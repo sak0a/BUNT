@@ -1,4 +1,4 @@
-"""Preview, isolate or restore warm pipeline state with Jaxe closed."""
+"""Preview, isolate or restore warm pipeline state with BUNT closed."""
 import argparse
 import json
 from pathlib import Path

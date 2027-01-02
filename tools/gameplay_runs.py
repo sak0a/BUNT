@@ -104,29 +104,29 @@ def read_run(folder, laps, training=False, soak=False):
 
 def environment(settings, folder, route, game, laps, soak_seconds):
     env = {k: v for k, v in os.environ.items()
-           if not k.upper().startswith(("JAXE_", "LLVM_PROFILE_"))}
+           if not k.upper().startswith(("BUNT_", "LLVM_PROFILE_"))}
     for key, value in settings.items():
-        if not re.fullmatch("JAXE_[A-Z0-9_]+", key):
-            raise ValueError("Use a launcher environment JSON with JAXE_* keys only")
-        if not key.startswith("JAXE_DRIVE_") and key not in {
-                "JAXE_ROTATE", "JAXE_TURNS", "JAXE_CHECKPOINTS", "JAXE_RELAUNCHED_FROM", "JAXE_NEXT_ROUTE",
-                "JAXE_FSR_LEARN_PROFILE", "JAXE_STARTUP_PROFILE", "JAXE_REPLAY_SCENE"}:
+        if not re.fullmatch("BUNT_[A-Z0-9_]+", key):
+            raise ValueError("Use a launcher environment JSON with BUNT_* keys only")
+        if not key.startswith("BUNT_DRIVE_") and key not in {
+                "BUNT_ROTATE", "BUNT_TURNS", "BUNT_CHECKPOINTS", "BUNT_RELAUNCHED_FROM", "BUNT_NEXT_ROUTE",
+                "BUNT_FSR_LEARN_PROFILE", "BUNT_STARTUP_PROFILE", "BUNT_REPLAY_SCENE"}:
             env[key] = str(value)
-    env.update(JAXE_LOG="info", JAXE_DRIVE_CAMERA="1", JAXE_DRIVE_BENCH="1",
-               JAXE_DRIVE_DONE=str(folder/"done.txt"), JAXE_DRIVE_DIR=str(folder),
-               JAXE_DRIVE_LAPS=str(laps), JAXE_DRIVE_AUTO_EXIT="1", JAXE_DRIVE_SETTLE="0",
-               JAXE_DRIVE_UP=str(settings.get("JAXE_DRIVE_UP", "6")),
-               JAXE_DRIVE_SPEED=str(settings.get("JAXE_DRIVE_SPEED", "20")),
-               JAXE_GAME_DIR=str(game.parent), JAXE_HISTORY_DIR=str(folder/"history"),
-               JAXE_DATA_DIR=str(folder/"data"), JAXE_CACHE_DIR=str(folder/"cache"),
-               JAXE_LAUNCHER_DIR=str(folder), JAXE_STREET_ROUTE=str(route),
-               JAXE_PERF_LOG="1", JAXE_CARD_CLOCK="1", JAXE_FRAME_RATE="0", JAXE_FRAME_INTERVAL_MS="0",
-               JAXE_VSYNC="0", JAXE_BACKGROUND_FPS="0", JAXE_LOADING_FPS="0", JAXE_PAUSE_FPS="0",
-               JAXE_PRELOAD_THREADS="24")
-    if any(env.get(k) == "0" for k in ("JAXE_PRELOAD", "JAXE_PREWARM")):
+    env.update(BUNT_LOG="info", BUNT_DRIVE_CAMERA="1", BUNT_DRIVE_BENCH="1",
+               BUNT_DRIVE_DONE=str(folder/"done.txt"), BUNT_DRIVE_DIR=str(folder),
+               BUNT_DRIVE_LAPS=str(laps), BUNT_DRIVE_AUTO_EXIT="1", BUNT_DRIVE_SETTLE="0",
+               BUNT_DRIVE_UP=str(settings.get("BUNT_DRIVE_UP", "6")),
+               BUNT_DRIVE_SPEED=str(settings.get("BUNT_DRIVE_SPEED", "20")),
+               BUNT_GAME_DIR=str(game.parent), BUNT_HISTORY_DIR=str(folder/"history"),
+               BUNT_DATA_DIR=str(folder/"data"), BUNT_CACHE_DIR=str(folder/"cache"),
+               BUNT_LAUNCHER_DIR=str(folder), BUNT_STREET_ROUTE=str(route),
+               BUNT_PERF_LOG="1", BUNT_CARD_CLOCK="1", BUNT_FRAME_RATE="0", BUNT_FRAME_INTERVAL_MS="0",
+               BUNT_VSYNC="0", BUNT_BACKGROUND_FPS="0", BUNT_LOADING_FPS="0", BUNT_PAUSE_FPS="0",
+               BUNT_PRELOAD_THREADS="24")
+    if any(env.get(k) == "0" for k in ("BUNT_PRELOAD", "BUNT_PREWARM")):
         raise ValueError("Use the normal prepared profile with prewarming enabled")
     if soak_seconds:
-        env["JAXE_DRIVE_SETTLED"] = str(soak_seconds)
+        env["BUNT_DRIVE_SETTLED"] = str(soak_seconds)
     return env
 
 
@@ -134,7 +134,7 @@ def run(args, engine, folder, route, *, training=False, soak=False):
     laps = args.laps if training or soak else 1
     env = environment(args.settings, folder, route, args.game, laps, args.idle if soak else 0)
     if args.checkpoints and soak:
-        env["JAXE_CHECKPOINTS"] = str(args.checkpoints)
+        env["BUNT_CHECKPOINTS"] = str(args.checkpoints)
     command = [str(engine), "run", str(args.game), "--execute", "--console", args.console, "--", "-skipToIIS"]
     with (folder/"stdout.log").open("xb") as out, (folder/"stderr.log").open("xb") as err:
         proc = subprocess.Popen(command, cwd=folder, env=env, stdout=out, stderr=err,

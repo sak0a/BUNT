@@ -1,4 +1,4 @@
-"""Run local Jaxe regression suites with resumable, per-step reports."""
+"""Run local BUNT regression suites with resumable, per-step reports."""
 import argparse
 import hashlib
 import json
@@ -12,9 +12,9 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     name: ["cargo", "test", "--locked", "-p", name]
-    for name in ("jaxe-pipeline", "jaxe-shader", "jaxe-gpu", "jaxe-loader", "jaxe")
+    for name in ("bunt-pipeline", "bunt-shader", "bunt-gpu", "bunt-loader", "bunt")
 }
-SUITES["release"] = ["cargo", "build", "--locked", "--release", "-p", "jaxe"]
+SUITES["release"] = ["cargo", "build", "--locked", "--release", "-p", "bunt-engine"]
 SUITES["tools"] = [sys.executable, "-B", "tools/test_regression_batch.py"]
 
 
@@ -29,7 +29,7 @@ def fingerprint():
             digest.update(hashlib.sha256((ROOT / os.fsdecode(path)).read_bytes()).digest())
     digest.update(subprocess.check_output(["rustc", "-Vv"], cwd=ROOT))
     for key, value in sorted(os.environ.items()):
-        if key.startswith(("JAXE_", "RUST", "CARGO_")):
+        if key.startswith(("BUNT_", "RUST", "CARGO_")):
             digest.update((key + "=" + value + "\0").encode())
     return digest.hexdigest()
 
@@ -79,7 +79,7 @@ def run(directory, suites, revision, resume, timeout=1800):
 
     def save():
         write(state, json.dumps(data, indent=2))
-        lines = ["# Jaxe regression run", "", "Source fingerprint " + revision, "",
+        lines = ["# BUNT regression run", "", "Source fingerprint " + revision, "",
                  "| Step | Result | Seconds | Attempts | Log |", "|---|---|---:|---:|---|"]
         for name in suites:
             tries = data["steps"].get(name, [])

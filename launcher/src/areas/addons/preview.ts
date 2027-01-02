@@ -35,8 +35,8 @@ let files = [
   "C:\\Games\\BUNT\\mods\\night-traffic.asi",
   "C:\\Games\\BUNT\\mods\\vehicle-names.dll",
   "C:\\Games\\BUNT\\bin\\mods\\a-mod-with-a-name-that-is-much-longer-than-the-names-of-most-other-mods.dll",
-  "C:\\Users\\Player\\AppData\\Local\\jaxe\\mods\\prone-firing.asi",
-  "C:\\Users\\Player\\AppData\\Local\\jaxe\\mods\\vehicle-names.dll",
+  "C:\\Users\\Player\\AppData\\Local\\BUNT\\mods\\prone-firing.asi",
+  "C:\\Users\\Player\\AppData\\Local\\BUNT\\mods\\vehicle-names.dll",
   "C:\\Games\\BUNT\\mods\\quicksave.dll",
 ];
 
@@ -48,7 +48,7 @@ function installed(): InstalledMod[] {
   return files.map((path) => {
     const name = path.split("\\").at(-1)!;
     const rule = order.find((one) => one.name === name);
-    const [jaxes, hidden] = [name === "quicksave.dll", files.find((one) => one.endsWith(`\\${name}`)) !== path];
+    const [bunts, hidden] = [name === "quicksave.dll", files.find((one) => one.endsWith(`\\${name}`)) !== path];
     const on = rule?.on ?? true;
     const out = rule?.needs && !order.find((one) => one.name === rule.needs)?.on ? rule.needs : undefined;
     return {
@@ -58,10 +58,10 @@ function installed(): InstalledMod[] {
       size: 40_000 + name.length * 91_000,
       version: name.startsWith("night") ? "2.0.1.0" : "",
       product: name.startsWith("night") ? "Night Traffic" : "",
-      on: jaxes || hidden ? null : on,
-      why: jaxes ? text("addons.own.jaxe") : hidden ? text("addons.own.hidden") : on && out ? text("addons.own.needs", out) : null,
+      on: bunts || hidden ? null : on,
+      why: bunts ? text("addons.own.bunt") : hidden ? text("addons.own.hidden") : on && out ? text("addons.own.needs", out) : null,
       loads: !hidden && on && !out,
-      own: !jaxes,
+      own: !bunts,
     };
   });
 }

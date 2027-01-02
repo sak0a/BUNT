@@ -17,8 +17,8 @@ import third_party_licenses as licenses
 from check_release_zip import LICENSED
 from former_names import GONE, OLDER_ENGINE, RETIRED, STAND_INS
 
-# Every folder apps/jaxe/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
-# check (JAXE_RAY_SOUND) and by-hand (JAXE_BY_HAND_SHADERS), KEY as in shader_id().
+# Every folder apps/bunt-engine/build.rs wrote on Linux with DXC 1.10 at upstream 4db77fe9, the two of the ray
+# check (BUNT_RAY_SOUND) and by-hand (BUNT_BY_HAND_SHADERS), KEY as in shader_id().
 SHADER_FOLDERS = """
 . by-hand contact/high/KEY contact/low/KEY contact/medium/KEY fast-cs fast-cs/rt-off-indirect/KEY
 fast-cs/rt-off-world/KEY finalgather finalgather-static
@@ -37,14 +37,14 @@ spatial-denoise/fast spatial-denoise/stability vignette vignette/soft-bloom volu
 # What the pinned runtime 2026.12.30.1 cannot have, because these folders are newer.
 NEW_FOLDERS = ("ray-sound", "radeon-lighting/ray-sound", "by-hand")
 SOURCES = build.ROOT / "shaders/replace"
-# The tight texts (JAXE_TIGHT_COMPUTE_SHADERS). Their folder may be empty.
+# The tight texts (BUNT_TIGHT_COMPUTE_SHADERS). Their folder may be empty.
 if any((SOURCES / "tight").glob("*.hlsl")):
     NEW_FOLDERS += ("tight",)
 SHADER_LIST = build.shader_list
 
 
 def kerosene(version):
-    return b"MZ" + "Kerosene for Jaxe (F12)".encode("utf-16le") + f"\0{version}\0".encode("utf-16le")
+    return b"MZ" + "Kerosene for BUNT (F12)".encode("utf-16le") + f"\0{version}\0".encode("utf-16le")
 
 
 class WindowsPackage(unittest.TestCase):
@@ -57,7 +57,7 @@ class WindowsPackage(unittest.TestCase):
         for file in build.EXTRAS:
             (self.cache / file).write_bytes(b"fixture")
         with ZipFile(self.cache / build.RX, "w") as rx:
-            rx.writestr("jaxe-rx6000.exe", b"engine")
+            rx.writestr("bunt-rx6000.exe", b"engine")
             rx.writestr("shader-replace-rx6000/test.dxil", b"shader")
         fake = {p.name: build.digest(p) for p in self.cache.iterdir()}
         patcher = patch.object(build, "EXTRAS", fake)
@@ -69,17 +69,17 @@ class WindowsPackage(unittest.TestCase):
         self.variant = "polaris/1234567890abcdef/" + self.shader
         self.runtime = self.root / build.BASE_NAME
         with ZipFile(self.runtime, "w") as base:
-            for name in ("bin/jaxe.exe", "jaxe.ps1", "jaxe Launcher.cmd", "bin/bindings.ini",
+            for name in ("bin/bunt-engine.exe", "jaxe.ps1", "jaxe Launcher.cmd", "bin/bindings.ini",
                          "bin/D3D12/D3D12Core.dll", "bin/SDL3.dll", "version.txt", "LICENSE",
                          "optiscaler/OptiScaler.dll", "optiscaler/Licenses/LatencyFleX2.txt",
-                         "licenses/quicksave/README.md", "saves/jaxe-saves.zip", "saves/presets/progress-70.zip",
+                         "licenses/quicksave/README.md", "saves/bunt-saves.zip", "saves/presets/progress-70.zip",
                          "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v1/manifest",
                          *OLDER_ENGINE, "bin/shader-replace/" + self.shader,
                          "bin/shader-replace/polaris/aaaaaaaaaaaaaaaa/" + self.shader):
                 base.writestr(name, b"old")
-        for path in (self.ui, self.engine / "jaxe.exe", self.engine / "steam_api64.dll",
+        for path in (self.ui, self.engine / "bunt-engine.exe", self.engine / "steam_api64.dll",
                      self.engine / "steam-controller-support/steam-controller-support.vdf",
-                     self.root / "bindings.ini", self.root / "release/jaxe.ico",
+                     self.root / "bindings.ini", self.root / "release/bunt.ico",
                      self.root / "target/shader-replace" / self.shader,
                      self.root / "target/shader-replace" / self.variant):
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,11 +123,11 @@ class WindowsPackage(unittest.TestCase):
         self.assertEqual(run.call_args_list[3].kwargs["env"]["CARGO_TARGET_DIR"], str(target / "launcher"))
 
     def test_build_replaces_both_programs_and_preserves_runtime_files(self):
-        (self.engine / "jaxe.ini").write_bytes(b"omit")
+        (self.engine / "bunt.ini").write_bytes(b"omit")
         archive = self.package()
         with ZipFile(archive) as z:
             self.assertEqual(z.read("BUNT.exe"), self.ui.read_bytes())
-            self.assertEqual(z.read("bin/jaxe.exe"), b"MZnew")
+            self.assertEqual(z.read("bin/bunt-engine.exe"), b"MZnew")
             self.assertEqual(z.read("bin/bindings.ini"), b"MZnew")
             self.assertEqual(z.read("bin/D3D12/D3D12Core.dll"), b"old")
             self.assertEqual(z.read("LICENSE"), b"old")
@@ -138,7 +138,7 @@ class WindowsPackage(unittest.TestCase):
             self.assertNotIn("mods/sixm_host.dll", z.namelist())
             self.assertEqual(z.read("version.txt").decode(), build.BASE_VERSION)
             self.assertEqual(z.read("bin/shader-replace/" + self.variant), b"MZnew")
-            self.assertFalse(any("aaaaaaaaaaaaaaaa" in x or x.endswith((".log", ".ini.tmp", "jaxe.ini"))
+            self.assertFalse(any("aaaaaaaaaaaaaaaa" in x or x.endswith((".log", ".ini.tmp", "bunt.ini"))
                                  for x in z.namelist()))
         stamp = archive.with_suffix(".zip.sha256").read_text()
         self.assertEqual(stamp, f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
@@ -223,7 +223,7 @@ class WindowsPackage(unittest.TestCase):
         self.assertEqual({str(Path(name).parent.as_posix()) for name in expected if not name.startswith("tight/")},
                          set(SHADER_FOLDERS))
         # A folder added to build.rs has to reach shader_list() too. Read each folder name it uses.
-        script = (build.ROOT / "apps/jaxe/build.rs").read_text(encoding="utf-8")
+        script = (build.ROOT / "apps/bunt-engine/build.rs").read_text(encoding="utf-8")
         body = script[script.index("fn replacements() {"):]
         used = set(re.findall(r'\.join\("([a-z][a-z-]*)"\)', body)) | set(re.findall(r'\(\s*"([a-z][a-z-]+)", ', body))
         used |= set(re.findall(r'^\s*"((?:finalgather|lighting)[a-z/-]*)",$', body, re.M))
@@ -252,9 +252,9 @@ class WindowsPackage(unittest.TestCase):
         self.assertEqual(build.shader_id(f"tight/{'a' * 16}/ray-limit/{'b' * 16}/{rays}.dxil"),
                          f"tight/KEY/ray-limit/KEY/{rays}.dxil")
 
-    @unittest.skipUnless(os.environ.get("JAXE_TEST_SHADER_PACK"), "set JAXE_TEST_SHADER_PACK to a built target folder")
+    @unittest.skipUnless(os.environ.get("BUNT_TEST_SHADER_PACK"), "set BUNT_TEST_SHADER_PACK to a built target folder")
     def test_real_build_output_is_packed_whole(self):
-        folder = Path(os.environ["JAXE_TEST_SHADER_PACK"]) / "shader-replace"
+        folder = Path(os.environ["BUNT_TEST_SHADER_PACK"]) / "shader-replace"
         files = build.shaders(folder, SHADER_LIST(SOURCES), [])
         self.assertEqual(set(files.values()), {p for p in folder.rglob("*") if p.is_file()})
 
@@ -284,7 +284,7 @@ class WindowsPackage(unittest.TestCase):
 
     def test_setup_has_the_icon_of_bunt(self):
         # Setup, its uninstaller and the shortcuts of earlier versions take this file, BUNT.exe the other.
-        self.assertEqual((build.ROOT / "release/jaxe.ico").read_bytes(),
+        self.assertEqual((build.ROOT / "release/bunt.ico").read_bytes(),
                          (build.ROOT / "launcher/src-tauri/icons/icon.ico").read_bytes())
 
     def test_optiscaler_and_the_licences_are_exactly_those_of_this_checkout(self):
@@ -307,7 +307,7 @@ class WindowsPackage(unittest.TestCase):
                          {name for name in files if name.startswith("optiscaler/")})
         self.assertIn("licenses/quicksave/README.md", packed)
         for name in ("bin/steam_api64.dll", "bin/steam-controller-support/steam-controller-support.vdf",
-                     "saves/jaxe-saves.zip", "saves/presets/progress-70.zip",
+                     "saves/bunt-saves.zip", "saves/presets/progress-70.zip",
                      "bench/save/0009000000000001/config/SARC0015~f3ad35e1a05a7da0/v1/manifest"):
             self.assertIn(name, packed)
         (self.root / "release/licenses/sdl3/LICENSE.txt").unlink()

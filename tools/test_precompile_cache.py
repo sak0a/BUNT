@@ -19,9 +19,9 @@ def main():
         (cache / "pipelines").mkdir(parents=True)
         for name in ("created-pipelines.bin", "created-shaders.bin"):
             shutil.copyfile(args.pipelines / name, cache / "pipelines" / name)
-        env = {k: v for k, v in os.environ.items() if not k.startswith("JAXE_")}
-        env.update(JAXE_CACHE_DIR=str(cache), JAXE_DATA_DIR=str(Path(work) / "data"),
-                   JAXE_PRELOAD_THREADS="24")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("BUNT_")}
+        env.update(BUNT_CACHE_DIR=str(cache), BUNT_DATA_DIR=str(Path(work) / "data"),
+                   BUNT_PRELOAD_THREADS="24")
 
         def run(command, **settings):
             output = subprocess.check_output([engine, command], cwd=work, env=env | settings,
@@ -40,7 +40,7 @@ def main():
         loose = shaders.rename(cache / "loose")
         shaders.mkdir()
         (loose / snapshot.name).rename(snapshot)
-        warm = run("precompile", JAXE_SHADER_AUDIT="1")
+        warm = run("precompile", BUNT_SHADER_AUDIT="1")
         if not re.search(r"Compared [1-9]\d* cached translations, 0 mismatches", warm):
             raise RuntimeError("Warm precompile did not reuse the prepared shaders")
         if any(shaders.glob("??/*")):

@@ -18,49 +18,49 @@ pub const LOW_GLOBAL_ILLUMINATION: &str = "medium";
 pub fn set_radeon_lighting(e: &mut Pairs, extra: &mut Pairs) -> Vec<String> {
     // Broad probe captures would disable the limit trace and change the synchronization under test.
     const OFF: [&str; 5] = [
-        "JAXE_ASYNC_COMPUTE",
-        "JAXE_PROBE_CHAIN",
-        "JAXE_GUIDE_LEGACY",
-        "JAXE_RT_FAST_TRACE",
-        "JAXE_ALIAS_SHARE",
+        "BUNT_ASYNC_COMPUTE",
+        "BUNT_PROBE_CHAIN",
+        "BUNT_GUIDE_LEGACY",
+        "BUNT_RT_FAST_TRACE",
+        "BUNT_ALIAS_SHARE",
     ];
     const ON: [&str; 16] = [
-        "JAXE_BARRIER_ORDER_FIX",
-        "JAXE_RT_CURRENT_FRAME",
-        "JAXE_LOCAL_SHADOW_ISOLATION",
-        "JAXE_FINAL_GATHER_0",
-        "JAXE_FINAL_GATHER_1",
-        "JAXE_FINAL_GATHER_SYNC",
-        "JAXE_FIXED_PARITY",
-        "JAXE_GI_HISTORY",
-        "JAXE_GI_NORMALS",
-        "JAXE_REFLECTION_TRACK",
-        "JAXE_SIGNED_GUIDE",
-        "JAXE_RDNA_REFLECTIONS",
-        "JAXE_REFLECTION_RULES",
-        "JAXE_REFLECTION_SYNC",
-        "JAXE_PROBE_CHAIN_SYNC",
-        "JAXE_IRRADIANCE_GUARD",
+        "BUNT_BARRIER_ORDER_FIX",
+        "BUNT_RT_CURRENT_FRAME",
+        "BUNT_LOCAL_SHADOW_ISOLATION",
+        "BUNT_FINAL_GATHER_0",
+        "BUNT_FINAL_GATHER_1",
+        "BUNT_FINAL_GATHER_SYNC",
+        "BUNT_FIXED_PARITY",
+        "BUNT_GI_HISTORY",
+        "BUNT_GI_NORMALS",
+        "BUNT_REFLECTION_TRACK",
+        "BUNT_SIGNED_GUIDE",
+        "BUNT_RDNA_REFLECTIONS",
+        "BUNT_REFLECTION_RULES",
+        "BUNT_REFLECTION_SYNC",
+        "BUNT_PROBE_CHAIN_SYNC",
+        "BUNT_IRRADIANCE_GUARD",
     ];
     const QUIET: [&str; 9] = [
-        "JAXE_ONE_QUEUE",
-        "JAXE_LIGHTING_SYNC",
-        "JAXE_LIGHTING_PROBES",
-        "JAXE_LIGHTING_DEEP",
-        "JAXE_LIGHTING_STATS",
-        "JAXE_LIGHTING_EDGES",
-        "JAXE_REFLECTION_PROBES",
-        "JAXE_PROBE_WRITERS",
-        "JAXE_FILTER_STATS",
+        "BUNT_ONE_QUEUE",
+        "BUNT_LIGHTING_SYNC",
+        "BUNT_LIGHTING_PROBES",
+        "BUNT_LIGHTING_DEEP",
+        "BUNT_LIGHTING_STATS",
+        "BUNT_LIGHTING_EDGES",
+        "BUNT_REFLECTION_PROBES",
+        "BUNT_PROBE_WRITERS",
+        "BUNT_FILTER_STATS",
     ];
-    e.set("JAXE_FAST_COMPUTE_SHADERS", "b1317a69b11072be");
-    e.set("JAXE_SUBRENDER_WORKERS", 5);
+    e.set("BUNT_FAST_COMPUTE_SHADERS", "b1317a69b11072be");
+    e.set("BUNT_SUBRENDER_WORKERS", 5);
     for name in [
-        "JAXE_SMART_TRIM",
-        "JAXE_COMPACT_HEAPS",
-        "JAXE_VIEW_RESIDENCY",
-        "JAXE_OBJECT_DIRECT",
-        "JAXE_COPY_ON_GRAPHICS",
+        "BUNT_SMART_TRIM",
+        "BUNT_COMPACT_HEAPS",
+        "BUNT_VIEW_RESIDENCY",
+        "BUNT_OBJECT_DIRECT",
+        "BUNT_COPY_ON_GRAPHICS",
     ] {
         e.remove(name);
     }
@@ -69,8 +69,8 @@ pub fn set_radeon_lighting(e: &mut Pairs, extra: &mut Pairs) -> Vec<String> {
     for (name, value) in values.clone().chain(QUIET.map(|name| (name, "0"))) {
         e.set(name, value);
     }
-    e.set("JAXE_LIGHTING_MONITOR", 1);
-    e.set("JAXE_IRRADIANCE_LIMIT_TRACE", 1);
+    e.set("BUNT_LIGHTING_MONITOR", 1);
+    e.set("BUNT_IRRADIANCE_LIMIT_TRACE", 1);
 
     let mut taken = Vec::new();
     for (name, value) in values {
@@ -79,9 +79,9 @@ pub fn set_radeon_lighting(e: &mut Pairs, extra: &mut Pairs) -> Vec<String> {
             taken.push(name.to_owned());
         }
     }
-    if replaces_guarded_shaders(extra.text("JAXE_FAST_COMPUTE_SHADERS")) {
-        extra.remove("JAXE_FAST_COMPUTE_SHADERS");
-        taken.push("JAXE_FAST_COMPUTE_SHADERS".to_owned());
+    if replaces_guarded_shaders(extra.text("BUNT_FAST_COMPUTE_SHADERS")) {
+        extra.remove("BUNT_FAST_COMPUTE_SHADERS");
+        taken.push("BUNT_FAST_COMPUTE_SHADERS".to_owned());
     }
     taken
 }
@@ -134,24 +134,24 @@ pub fn is_mesh_guard_gpu(hw: &Hardware) -> bool {
 /// `Set-UploadPolicy`. Auto keeps the shipped direct feed. Advanced switches are applied last.
 pub fn set_upload(s: &Settings, e: &mut Pairs) {
     let direct = !is_one_of(s.get("UploadMode"), &["Staged", "Off"]);
-    e.set("JAXE_FEED_DIRECT", i32::from(direct));
+    e.set("BUNT_FEED_DIRECT", i32::from(direct));
     if s.is("UploadMode", "Off") {
-        e.set("JAXE_GPU_UPLOAD", 0);
+        e.set("BUNT_GPU_UPLOAD", 0);
     }
     if s.on("DirectObjects") {
-        e.set("JAXE_OBJECT_DIRECT", 1);
+        e.set("BUNT_OBJECT_DIRECT", 1);
     }
     if s.is("DirectObjects", "Off") {
-        e.set("JAXE_OBJECT_DIRECT", 0);
+        e.set("BUNT_OBJECT_DIRECT", 0);
     }
     // Without a word the engine has it on.
-    e.set("JAXE_PIECES_DIRECT", i32::from(s.on("DirectPieces")));
+    e.set("BUNT_PIECES_DIRECT", i32::from(s.on("DirectPieces")));
     let reserve = s.get("UploadReserve");
     if let Some(size) = ["512", "1024", "2048"]
         .iter()
         .find(|size| reserve.eq_ignore_ascii_case(&format!("{size} MB")))
     {
-        e.set("JAXE_UPLOAD_RESERVE_MB", size);
+        e.set("BUNT_UPLOAD_RESERVE_MB", size);
     }
 }
 
@@ -159,24 +159,24 @@ pub fn set_upload(s: &Settings, e: &mut Pairs) {
 /// launcher's on a PC with two; explicit budgets still win.
 pub fn set_stream(hw: &Hardware, s: &Settings, series_s: bool, e: &mut Pairs) {
     let managed = !s.is("MemoryManagement", "Off");
-    set_missing(e, "JAXE_MEMORY_AUTO", i32::from(managed));
+    set_missing(e, "BUNT_MEMORY_AUTO", i32::from(managed));
     if !s.is("StreamBudget", "Auto") {
-        set_missing(e, "JAXE_STREAM_AUTO", 0);
+        set_missing(e, "BUNT_STREAM_AUTO", 0);
         return;
     }
     // Keep the native admission budget for required UI loads.
     if hw.is_amd {
-        set_missing(e, "JAXE_STREAM_KEEP_TOTAL", 1);
+        set_missing(e, "BUNT_STREAM_KEEP_TOTAL", 1);
     }
     // The explicit reclaim opt-in for larger cards works without the automatic choice of a profile. Its pool settings
     // can still be overridden.
-    if hw.vram_gb > 12 && e.text("JAXE_VRAM_RECLAIM") == "1" && managed {
-        set_missing(e, "JAXE_STREAM_AUTO", 1);
+    if hw.vram_gb > 12 && e.text("BUNT_VRAM_RECLAIM") == "1" && managed {
+        set_missing(e, "BUNT_STREAM_AUTO", 1);
     }
     // The engine takes the default floor from the active console. Explicit floors stay.
-    if e.text("JAXE_STREAM_AUTO") == "1" {
+    if e.text("BUNT_STREAM_AUTO") == "1" {
         let floor = if series_s { 2000 } else { 3600 };
-        set_missing(e, "JAXE_STREAM_FLOOR_MB", floor);
+        set_missing(e, "BUNT_STREAM_FLOOR_MB", floor);
     }
 }
 
@@ -190,14 +190,14 @@ pub fn set_missing(e: &mut Pairs, name: &str, value: i32) {
 /// custom values stay when the preset changes.
 pub fn set_lens_effects(s: &Settings, e: &mut Pairs) {
     if s.is("LensEffects", "Soft") {
-        e.set("JAXE_STARBURST", 65);
-        e.set("JAXE_LENS_GHOSTS", 50);
-        e.set("JAXE_SOFT_BLOOM", 1);
+        e.set("BUNT_STARBURST", 65);
+        e.set("BUNT_LENS_GHOSTS", 50);
+        e.set("BUNT_SOFT_BLOOM", 1);
         return;
     }
     for (key, name) in [
-        ("StarburstStrength", "JAXE_STARBURST"),
-        ("GhostStrength", "JAXE_LENS_GHOSTS"),
+        ("StarburstStrength", "BUNT_STARBURST"),
+        ("GhostStrength", "BUNT_LENS_GHOSTS"),
     ] {
         // 100 % is the game's own.
         let steps = (0..100).step_by(5).map(|n| n.to_string());
@@ -211,13 +211,13 @@ pub fn set_lens_effects(s: &Settings, e: &mut Pairs) {
             e.set(name, 1);
         }
     };
-    on("LensBloom", &["Soft"], "JAXE_SOFT_BLOOM");
-    on("LensPrecision", &["Glare", "Both"], "JAXE_GLARE_PRECISION");
-    on("LensPrecision", &["Bloom", "Both"], "JAXE_BLOOM_PRECISION");
+    on("LensBloom", &["Soft"], "BUNT_SOFT_BLOOM");
+    on("LensPrecision", &["Glare", "Both"], "BUNT_GLARE_PRECISION");
+    on("LensPrecision", &["Bloom", "Both"], "BUNT_BLOOM_PRECISION");
     on(
         "LensExposure",
         &["Upscaler auto exposure"],
-        "JAXE_UPSCALER_AUTO_EXPOSURE",
+        "BUNT_UPSCALER_AUTO_EXPOSURE",
     );
 }
 

@@ -1,18 +1,18 @@
 # Physical allocation for incomplete mip chains
 
-Jaxe automatically uses tiled backing for eligible streamed textures. To use ordinary placed textures, set `JAXE_MIP_TILES=0` and restart. Remove the override or set it to `1` to restore automatic selection. The setting does not change the HUD, frame limit or save data.
+BUNT automatically uses tiled backing for eligible streamed textures. To use ordinary placed textures, set `BUNT_MIP_TILES=0` and restart. Remove the override or set it to `1` to restore automatic selection. The setting does not change the HUD, frame limit or save data.
 
-**The launchers send `JAXE_MIP_TILES=0`** until a matched Windows A/B exists. Growth in place does not wait for async compute that may read the texture. Set `JAXE_MIP_TILES=1` in Advanced variables to try it.
+**The launchers send `BUNT_MIP_TILES=0`** until a matched Windows A/B exists. Growth in place does not wait for async compute that may read the texture. Set `BUNT_MIP_TILES=1` in Advanced variables to try it.
 
 ## Hardware sampler feedback probe
 
-The diagnostic `jaxe feedback-shader INPUT OUTPUT --instruction OFFSET --texture SRV --feedback UAV` generates a validated DXIL variant for an explicit-LOD pixel sample. Use decimal offsets and heap indices. Bind an SRV and a distinct paired MinMip UAV on a feedback-capable device for replay. Keep the variant out of ordinary caches. The device test samples a missing level and a backed tail, decodes touched regions and uses the finest requested level for a separate allocation. Gameplay retention still uses bound views. This diagnostic does not drive automatic eviction.
+The diagnostic `bunt-engine feedback-shader INPUT OUTPUT --instruction OFFSET --texture SRV --feedback UAV` generates a validated DXIL variant for an explicit-LOD pixel sample. Use decimal offsets and heap indices. Bind an SRV and a distinct paired MinMip UAV on a feedback-capable device for replay. Keep the variant out of ordinary caches. The device test samples a missing level and a backed tail, decodes touched regions and uses the finest requested level for a separate allocation. Gameplay retention still uses bound views. This diagnostic does not drive automatic eviction.
 
 ## When the pool is useful
 
-A streamed texture can already be small. For example, when a 2048 × 2048 texture starts at its second level, the host usually creates a 1024 × 1024 resource. That compact resource has no unused prefix. If additional detail is likely to stream in, reserving the full virtual chain can let Jaxe map the higher levels later without copying the rest of the texture.
+A streamed texture can already be small. For example, when a 2048 × 2048 texture starts at its second level, the host usually creates a 1024 × 1024 resource. That compact resource has no unused prefix. If additional detail is likely to stream in, reserving the full virtual chain can let BUNT map the higher levels later without copying the rest of the texture.
 
-Only a new, uncached in-place handle without a CPU reader can request a larger virtual chain. Jaxe checks pool capacity first and allows one speculative reservation every four presented frames. Unused opportunities do not accumulate. Existing handles can grow independently. The compact layout stays available until a reservation succeeds.
+Only a new, uncached in-place handle without a CPU reader can request a larger virtual chain. BUNT checks pool capacity first and allows one speculative reservation every four presented frames. Unused opportunities do not accumulate. Existing handles can grow independently. The compact layout stays available until a reservation succeeds.
 
 The allocator checks the first held level relative to the host resource (`held - base`). A gap can also occur if the requested top level is not block aligned and the device cannot start a block-compressed resource there.
 
@@ -22,7 +22,7 @@ A candidate must pass all of these checks.
 - At least one unused host level and tiled resource tier 2 or higher.
 - The driver's tiling must permit the remaining levels to fit in at most 64 tiles. The reduction must be at least half the chain **and** at least eight 64 KiB tiles (512 KiB). The calculation includes the complete packed tail.
 
-The allocator acquires the entire range before publishing a handle. If the layout, budget, heap, clear buffer or range check fails, creation falls back to the existing placed allocator. An exclusive texture with fully uploaded levels and no pending changes can grow on the same resource. Jaxe prepares the extra tile range outside the shared handle lock, then checks that the handle still owns the same texture and needs the same levels. Shared textures, shrinking and failed growth use the separate allocation path.
+The allocator acquires the entire range before publishing a handle. If the layout, budget, heap, clear buffer or range check fails, creation falls back to the existing placed allocator. An exclusive texture with fully uploaded levels and no pending changes can grow on the same resource. BUNT prepares the extra tile range outside the shared handle lock, then checks that the handle still owns the same texture and needs the same levels. Shared textures, shrinking and failed growth use the separate allocation path.
 
 Selecting a texture for a live override fixes the range covered by its backup. Later growth uses a separate texture so clearing the override can restore newly streamed detail. If an override arrives during in-place growth, the next repaint pass picks it up after publication.
 
@@ -56,8 +56,8 @@ The two byte counters exclude the upload buffer, ordinary placements and driver 
 Run the following PowerShell checks in a disposable process on a tier 2 or higher D3D12 device. Each hardware case starts a separate test process because the device, capability cache and retirement queue are global.
 
 ```powershell
-$env:JAXE_PRELOAD_THREADS = '24'
-$env:JAXE_MIP_TILES = '1'
+$env:BUNT_PRELOAD_THREADS = '24'
+$env:BUNT_MIP_TILES = '1'
 $cases = @(
     'texevents::complete_and_compact_handles_keep_placed_storage'
     'texevents::native_shape_selects_tiles_only_for_a_missing_host_prefix'
@@ -75,9 +75,9 @@ $cases = @(
 )
 foreach ($case in $cases) {
     if ($case.EndsWith('disabled_keeps_partial_handles_placed')) {
-        $env:JAXE_MIP_TILES = '0'
+        $env:BUNT_MIP_TILES = '0'
     }
-    $output = cargo test --locked -p jaxe-gpu --lib -- $case --exact --ignored --nocapture --test-threads=1
+    $output = cargo test --locked -p bunt-gpu --lib -- $case --exact --ignored --nocapture --test-threads=1
     $output
     if ($LASTEXITCODE -ne 0 -or !($output -match 'test result: ok. 1 passed')) {
         throw "Failed or missing hardware check $case"

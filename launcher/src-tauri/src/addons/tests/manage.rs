@@ -48,7 +48,7 @@ fn is_outdated<T>(done: Result<T, Refusal>) -> bool {
     matches!(done, Err(Refusal::Failed { lines }) if key(lines.clone()) == "addons.own.changed")
 }
 
-/// The names the engine would load, in its order: what `load_ordered` of apps/jaxe/src/mods.rs makes of the file,
+/// The names the engine would load, in its order: what `load_ordered` of apps/bunt-engine/src/mods.rs makes of the file,
 /// without what the mods need.
 fn order_of_engine(base: &Base) -> Vec<String> {
     let rules = order::effective(base).unwrap();
@@ -86,7 +86,7 @@ fn every_mod_in_the_folders_is_listed_with_what_the_next_start_does() {
             state("beta.asi", false, ""),
             state("delta.dll", true, "addons.own.needs"),
             state("gamma.dll", true, "addons.own.needs"),
-            state("quicksave.dll", Value::Null, "addons.own.jaxe"),
+            state("quicksave.dll", Value::Null, "addons.own.bunt"),
             state("Alpha.dll", Value::Null, "addons.own.hidden"),
             state("plugin.asi", Value::Null, "addons.own.hosted"),
             state("ViceHook.dll", true, ""),
@@ -256,7 +256,7 @@ fn a_number_from_an_old_list_never_means_another_file() {
     assert_eq!(path, root.join("mods").join("b.dll"));
     let never = manage::own_file(&base, 99);
     assert!(matches!(never, Err(Refusal::Unknown)));
-    // What Jaxe puts there has its own switch.
+    // What BUNT puts there has its own switch.
     tree(&root, &[("mods/quicksave.dll", "x")]);
     assert!(is_outdated(manage::own_file(
         &base,
@@ -267,8 +267,8 @@ fn a_number_from_an_old_list_never_means_another_file() {
 #[test]
 fn the_page_sees_a_switch_at_once_and_what_it_may_not_do_is_refused() {
     let test = testing::ctx("manage-actions");
-    test.file("jaxe/mods/a.dll", "x");
-    test.file("jaxe/bin/plugins/modmee.asi", "x");
+    test.file("bunt/mods/a.dll", "x");
+    test.file("bunt/bin/plugins/modmee.asi", "x");
     refresh(&test.ctx);
     let fact = || test.ctx.facts()["addons"].clone();
     assert_eq!(fact()["found"], json!(["modmee-character-editor"]));
@@ -292,13 +292,13 @@ fn the_page_sees_a_switch_at_once_and_what_it_may_not_do_is_refused() {
 #[test]
 fn the_page_sees_what_was_changed_in_the_folders_when_it_looks_again() {
     let test = testing::ctx("manage-look");
-    test.file("jaxe/mods/a.dll", "x");
-    test.file("jaxe/mods/order.ini", "no rule at all");
+    test.file("bunt/mods/a.dll", "x");
+    test.file("bunt/mods/order.ini", "no rule at all");
     refresh(&test.ctx);
     let fact = || test.ctx.facts()["addons"]["installed"].clone();
     assert_eq!(fact()["stops"], true);
-    test.file("jaxe/mods/order.ini", "a.dll=off");
-    test.file("jaxe/mods/b.dll", "x");
+    test.file("bunt/mods/order.ini", "a.dll=off");
+    test.file("bunt/mods/b.dll", "x");
     assert!(action(&test.ctx, "look", Value::Null).is_ok());
     let now = fact();
     assert_eq!(now["broken"], Value::Null);

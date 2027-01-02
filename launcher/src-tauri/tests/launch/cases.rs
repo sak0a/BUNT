@@ -1,9 +1,9 @@
 //! The settings the plans are made for, on which PC and in which install.
 
-use jaxe_launcher::cli::Options;
-use jaxe_launcher::hardware::{Hardware, Screen};
-use jaxe_launcher::launch::{Menus, Run};
-use jaxe_launcher::schema::schema;
+use bunt_launcher::cli::Options;
+use bunt_launcher::hardware::{Hardware, Screen};
+use bunt_launcher::launch::{Menus, Run};
+use bunt_launcher::schema::schema;
 
 use super::pcs;
 
@@ -99,7 +99,7 @@ const NEURAL: &[(&str, &str)] = &[("AmdNrQuickNr", "On"), ("AmdNrEnabled", "On")
 /// For the parts of *Hardware support*, on a PC that is small enough for all of them.
 const HELPERS: &[(&str, &str)] = &[
     ("SupportPack", "Custom"),
-    ("Extra", "JAXE_DSTORAGE_WORKERS=2"),
+    ("Extra", "BUNT_DSTORAGE_WORKERS=2"),
 ];
 
 /// Every choice of every row, one at a time over the bases, on the five PCs of `pcs::EVERY`. `each/<base>/<PC>` is
@@ -283,7 +283,7 @@ fn console_match(cases: &mut Vec<Case>, pcs: &[Hardware]) {
             // Their rows are gone, and what was saved for them is no pick of it.
             ("D_grass_lod", "1.5"),
             ("D_volumetrics_quality", "low"),
-            ("Extra", "JAXE_VRS=1"),
+            ("Extra", "BUNT_VRS=1"),
         ] {
             cases.push(case.clone().with(&[other]));
             // It is on all the same, and a change is all that differs. The same in a start, and in no benchmark.
@@ -405,78 +405,78 @@ fn screens(cases: &mut Vec<Case>) {
 
 /// What the player wrote under Advanced switches, among it switches the launcher keeps for itself.
 const EXTRAS: &[&str] = &[
-    "JAXE_RADEON_LIGHTING=1",
-    "JAXE_RADEON_LIGHTING=1;JAXE_ASYNC_COMPUTE=1;JAXE_GI_NORMALS=0;JAXE_ALIAS_SHARE=0",
-    "JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=All",
-    "JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=x, 34fb51b8a0312e82 ,y",
-    "JAXE_RADEON_LIGHTING=1;JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be;JAXE_LOG=debug",
-    "JAXE_RADEON_LIGHTING=1;JAXE_SHADER_REPLACE=C:\\shaders",
-    "JAXE_RADEON_LIGHTING=0",
-    "JAXE_SHADER_REPLACE=C:\\shaders",
-    "JAXE_CPU_BALANCED=1",
-    "JAXE_CPU_BALANCED=0",
-    "JAXE_CPU_BALANCED=1;JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_CPU=1;JAXE_RECORD_PRIORITY=1",
-    "JAXE_SUBRENDER_WORKERS=3;JAXE_PRELOAD_THREADS=2;JAXE_APU_WORKERS=2;JAXE_TITLE_PRIO_CLAMP=0",
-    "JAXE_SUBRENDER_WORKERS=5",
-    "JAXE_SUBMIT_AHEAD=0",
-    "JAXE_HELPER_PRIORITY=above;JAXE_SUBMIT_AHEAD_PRIORITY=above;JAXE_SUBRENDER_ORDER=1;JAXE_TITLE_PRIO_CLAMP=Normal",
-    "JAXE_RX6000_RENDER_AUTO=0;JAXE_RX7000_AUTO=Off",
-    "JAXE_RX6000_LIVE_LANES=0;JAXE_RX7000_AUTO=1",
-    "JAXE_NVIDIA_MESH_GUARD=0",
-    "JAXE_STRICT_SHADERS=1;JAXE_NVIDIA_MESH_GUARD=1",
-    "JAXE_DRIVE_BENCH=1",
-    "JAXE_D3D12_DRED=0",
-    "JAXE_D3D12_DRED=Off",
-    "JAXE_D3D12_DRED=",
-    "JAXE_D3D12_DRED=1;JAXE_COOP=host;JAXE_NATIVE_NR=pre,100,0",
-    "JAXE_RT=off",
-    "JAXE_RT=Off;JAXE_ALIAS_SHARE=1",
-    "JAXE_IRRADIANCE_GUARD=1",
-    "JAXE_ASYNC_COMPUTE=0",
-    "JAXE_LIGHTING_TAA=1",
-    "JAXE_FULL_SIZE_REFLECTIONS=1",
-    "JAXE_MEMORY_AUTO=0",
-    "JAXE_MEMORY_AUTO= off ;JAXE_STREAM_AUTO=1",
-    "JAXE_STREAM_AUTO=1;JAXE_VRAM_RECLAIM=1",
-    "JAXE_VRAM_RECLAIM=1",
-    "JAXE_STREAM_FLOOR_MB=1000;JAXE_STREAM_KEEP_TOTAL=0",
-    "JAXE_CARD_BUDGET_MB=7000",
-    "JAXE_CARD_BUDGET_MB=7000 MB",
-    "JAXE_ANTILAG2=0",
-    "JAXE_ANTILAG2=1",
-    "JAXE_ANTILAG2=",
-    "JAXE_DRIVE_CAMERA=0",
-    "JAXE_XESS_FG=2",
-    "JAXE_XESS_FG=4;JAXE_FRAME_GENERATION=",
-    "JAXE_FRAME_GENERATION=2x;JAXE_FRAME_GENERATOR=FSR",
-    "JAXE_FRAME_GENERATION=4x",
-    "JAXE_UPSCALER=off",
-    " apu_workers=2 ; dsp_thread=1;; Jaxe_Something=a b=c ;NOT_OURS=1;JAXE_BAD-NAME=1;JAXE_TWICE=1;JAXE_TWICE=2",
-    "JAXE_LOG=",
-    "JAXE_NO_MODS=0;JAXE_DOF=on",
-    "JAXE_POLARIS_AUTO=0",
-    "JAXE_GPU_PROFILE_SHOWN=stale;JAXE_POLARIS_AUTO=1",
-    "JAXE_RDNA1_AUTO=False;JAXE_LEGACY_GPU=Experimental",
-    "JAXE_LEGACY_GPU=Off;JAXE_SUPPORT_PACK=ram",
-    "JAXE_DSTORAGE_AUTO_WORKERS=8;JAXE_DSTORAGE_WORKERS=4",
-    "JAXE_GUARD_MESH_INDIRECT=Reported",
-    "JAXE_MESH_GUARD_LITE=0;JAXE_MESH_BARRIER=off;JAXE_CABLE_BARRIER=",
-    "JAXE_RX6000_TUNING=off",
-    "JAXE_PRO_DETAIL=1",
-    "JAXE_ADAPTIVE_FSR=0",
-    "JAXE_ADAPTIVE_FSR= On ;JAXE_FSR_TARGET_FPS=50",
-    "JAXE_ADAPTIVE_FSR=1;JAXE_FRAME_RATE=40",
-    "JAXE_ADAPTIVE_FSR=1;JAXE_UPSCALER_SCALE=0.6",
-    "JAXE_ALIAS_SHARE=1;JAXE_NATIVE_RENDER=1;JAXE_RDNA4=all",
-    "JAXE_FAST_SIM=1",
-    "JAXE_DYNAMIC_ASYNC=1;JAXE_BC7_DISK=1",
-    "JAXE_PREPARE_AHEAD=1;JAXE_TRANSLATE_DEMAND=auto;JAXE_TRANSFER_LANES=1;JAXE_COPY_SHARED_BUDGET=;\
-     JAXE_MIP_SAMPLE_SHADER=df939974040ca239;JAXE_SPARSE_UNMAP_BATCH=16",
-    "JAXE_UPSCALER_BIAS=1;JAXE_RELAY_COPY_QUEUE=1;JAXE_WORLD_LIGHTING=",
-    "JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto",
-    "JAXE_SMEM_VEC=1;JAXE_BATCH_SIGNALS=1;JAXE_FED_HEAP_HIGH= ;JAXE_PIECES_DIRECT=1",
-    "JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ",
-    "JAXE_FAST_SIM=jobs;JAXE_GROUP_BARRIER_LISTS=1;JAXE_RECENT_PIPELINES=1",
+    "BUNT_RADEON_LIGHTING=1",
+    "BUNT_RADEON_LIGHTING=1;BUNT_ASYNC_COMPUTE=1;BUNT_GI_NORMALS=0;BUNT_ALIAS_SHARE=0",
+    "BUNT_RADEON_LIGHTING=1;BUNT_FAST_COMPUTE_SHADERS=All",
+    "BUNT_RADEON_LIGHTING=1;BUNT_FAST_COMPUTE_SHADERS=x, 34fb51b8a0312e82 ,y",
+    "BUNT_RADEON_LIGHTING=1;BUNT_FAST_COMPUTE_SHADERS=b1317a69b11072be;BUNT_LOG=debug",
+    "BUNT_RADEON_LIGHTING=1;BUNT_SHADER_REPLACE=C:\\shaders",
+    "BUNT_RADEON_LIGHTING=0",
+    "BUNT_SHADER_REPLACE=C:\\shaders",
+    "BUNT_CPU_BALANCED=1",
+    "BUNT_CPU_BALANCED=0",
+    "BUNT_CPU_BALANCED=1;BUNT_SUBRENDER_WORKERS=3;BUNT_PRELOAD_CPU=1;BUNT_RECORD_PRIORITY=1",
+    "BUNT_SUBRENDER_WORKERS=3;BUNT_PRELOAD_THREADS=2;BUNT_APU_WORKERS=2;BUNT_TITLE_PRIO_CLAMP=0",
+    "BUNT_SUBRENDER_WORKERS=5",
+    "BUNT_SUBMIT_AHEAD=0",
+    "BUNT_HELPER_PRIORITY=above;BUNT_SUBMIT_AHEAD_PRIORITY=above;BUNT_SUBRENDER_ORDER=1;BUNT_TITLE_PRIO_CLAMP=Normal",
+    "BUNT_RX6000_RENDER_AUTO=0;BUNT_RX7000_AUTO=Off",
+    "BUNT_RX6000_LIVE_LANES=0;BUNT_RX7000_AUTO=1",
+    "BUNT_NVIDIA_MESH_GUARD=0",
+    "BUNT_STRICT_SHADERS=1;BUNT_NVIDIA_MESH_GUARD=1",
+    "BUNT_DRIVE_BENCH=1",
+    "BUNT_D3D12_DRED=0",
+    "BUNT_D3D12_DRED=Off",
+    "BUNT_D3D12_DRED=",
+    "BUNT_D3D12_DRED=1;BUNT_COOP=host;BUNT_NATIVE_NR=pre,100,0",
+    "BUNT_RT=off",
+    "BUNT_RT=Off;BUNT_ALIAS_SHARE=1",
+    "BUNT_IRRADIANCE_GUARD=1",
+    "BUNT_ASYNC_COMPUTE=0",
+    "BUNT_LIGHTING_TAA=1",
+    "BUNT_FULL_SIZE_REFLECTIONS=1",
+    "BUNT_MEMORY_AUTO=0",
+    "BUNT_MEMORY_AUTO= off ;BUNT_STREAM_AUTO=1",
+    "BUNT_STREAM_AUTO=1;BUNT_VRAM_RECLAIM=1",
+    "BUNT_VRAM_RECLAIM=1",
+    "BUNT_STREAM_FLOOR_MB=1000;BUNT_STREAM_KEEP_TOTAL=0",
+    "BUNT_CARD_BUDGET_MB=7000",
+    "BUNT_CARD_BUDGET_MB=7000 MB",
+    "BUNT_ANTILAG2=0",
+    "BUNT_ANTILAG2=1",
+    "BUNT_ANTILAG2=",
+    "BUNT_DRIVE_CAMERA=0",
+    "BUNT_XESS_FG=2",
+    "BUNT_XESS_FG=4;BUNT_FRAME_GENERATION=",
+    "BUNT_FRAME_GENERATION=2x;BUNT_FRAME_GENERATOR=FSR",
+    "BUNT_FRAME_GENERATION=4x",
+    "BUNT_UPSCALER=off",
+    " apu_workers=2 ; dsp_thread=1;; Bunt_Something=a b=c ;NOT_OURS=1;BUNT_BAD-NAME=1;BUNT_TWICE=1;BUNT_TWICE=2",
+    "BUNT_LOG=",
+    "BUNT_NO_MODS=0;BUNT_DOF=on",
+    "BUNT_POLARIS_AUTO=0",
+    "BUNT_GPU_PROFILE_SHOWN=stale;BUNT_POLARIS_AUTO=1",
+    "BUNT_RDNA1_AUTO=False;BUNT_LEGACY_GPU=Experimental",
+    "BUNT_LEGACY_GPU=Off;BUNT_SUPPORT_PACK=ram",
+    "BUNT_DSTORAGE_AUTO_WORKERS=8;BUNT_DSTORAGE_WORKERS=4",
+    "BUNT_GUARD_MESH_INDIRECT=Reported",
+    "BUNT_MESH_GUARD_LITE=0;BUNT_MESH_BARRIER=off;BUNT_CABLE_BARRIER=",
+    "BUNT_RX6000_TUNING=off",
+    "BUNT_PRO_DETAIL=1",
+    "BUNT_ADAPTIVE_FSR=0",
+    "BUNT_ADAPTIVE_FSR= On ;BUNT_FSR_TARGET_FPS=50",
+    "BUNT_ADAPTIVE_FSR=1;BUNT_FRAME_RATE=40",
+    "BUNT_ADAPTIVE_FSR=1;BUNT_UPSCALER_SCALE=0.6",
+    "BUNT_ALIAS_SHARE=1;BUNT_NATIVE_RENDER=1;BUNT_RDNA4=all",
+    "BUNT_FAST_SIM=1",
+    "BUNT_DYNAMIC_ASYNC=1;BUNT_BC7_DISK=1",
+    "BUNT_PREPARE_AHEAD=1;BUNT_TRANSLATE_DEMAND=auto;BUNT_TRANSFER_LANES=1;BUNT_COPY_SHARED_BUDGET=;\
+     BUNT_MIP_SAMPLE_SHADER=df939974040ca239;BUNT_SPARSE_UNMAP_BATCH=16",
+    "BUNT_UPSCALER_BIAS=1;BUNT_RELAY_COPY_QUEUE=1;BUNT_WORLD_LIGHTING=",
+    "BUNT_UPSCALER_BIAS=1;BUNT_ROAD_GRADIENTS=auto",
+    "BUNT_SMEM_VEC=1;BUNT_BATCH_SIGNALS=1;BUNT_FED_HEAP_HIGH= ;BUNT_PIECES_DIRECT=1",
+    "BUNT_FAST_SIM=;BUNT_PIECES_DIRECT= ",
+    "BUNT_FAST_SIM=jobs;BUNT_GROUP_BARRIER_LISTS=1;BUNT_RECENT_PIPELINES=1",
 ];
 
 fn advanced_switches(cases: &mut Vec<Case>) {
@@ -515,17 +515,17 @@ fn advanced_switches(cases: &mut Vec<Case>) {
 fn polaris(cases: &mut Vec<Case>) {
     let extras = [
         "",
-        "JAXE_POLARIS_AUTO=0",
-        "JAXE_POLARIS_AUTO=off",
-        "JAXE_POLARIS_AUTO=Off",
-        "JAXE_POLARIS_AUTO=OFF",
-        "JAXE_POLARIS_AUTO=1",
-        "JAXE_POLARIS_AUTO=",
-        "JAXE_POLARIS_AUTO=false",
-        "JAXE_POLARIS_AUTO=00",
-        " jaxe_polaris_auto= 0 ",
-        "JAXE_POLARIS_AUTO=1;JAXE_POLARIS_AUTO=0",
-        "JAXE_POLARIS_AUTO=0;JAXE_POLARIS_AUTO=on",
+        "BUNT_POLARIS_AUTO=0",
+        "BUNT_POLARIS_AUTO=off",
+        "BUNT_POLARIS_AUTO=Off",
+        "BUNT_POLARIS_AUTO=OFF",
+        "BUNT_POLARIS_AUTO=1",
+        "BUNT_POLARIS_AUTO=",
+        "BUNT_POLARIS_AUTO=false",
+        "BUNT_POLARIS_AUTO=00",
+        " bunt_polaris_auto= 0 ",
+        "BUNT_POLARIS_AUTO=1;BUNT_POLARIS_AUTO=0",
+        "BUNT_POLARIS_AUTO=0;BUNT_POLARIS_AUTO=on",
     ];
     let readings = [
         ("Updated", None),
@@ -567,15 +567,15 @@ fn polaris(cases: &mut Vec<Case>) {
 fn older(cases: &mut Vec<Case>) {
     let extras = [
         "",
-        "JAXE_RDNA1_AUTO=0",
-        "JAXE_RDNA1_AUTO=FALSE",
-        "JAXE_RDNA1_AUTO=1",
-        "JAXE_LEGACY_GPU=off",
-        "JAXE_LEGACY_GPU=Experimental",
-        "JAXE_LEGACY_GPU=auto",
-        "JAXE_SHADER_REPLACE=C:\\shaders",
-        "JAXE_LEGACY_GPU=experimental;JAXE_STREAM_AUTO=0",
-        "JAXE_LEGACY_GPU=experimental;JAXE_MEMORY_AUTO=0",
+        "BUNT_RDNA1_AUTO=0",
+        "BUNT_RDNA1_AUTO=FALSE",
+        "BUNT_RDNA1_AUTO=1",
+        "BUNT_LEGACY_GPU=off",
+        "BUNT_LEGACY_GPU=Experimental",
+        "BUNT_LEGACY_GPU=auto",
+        "BUNT_SHADER_REPLACE=C:\\shaders",
+        "BUNT_LEGACY_GPU=experimental;BUNT_STREAM_AUTO=0",
+        "BUNT_LEGACY_GPU=experimental;BUNT_MEMORY_AUTO=0",
     ];
     let picks: [&[(&str, &str)]; 14] = [
         &[],
@@ -632,16 +632,16 @@ fn older(cases: &mut Vec<Case>) {
 fn support(cases: &mut Vec<Case>, count: usize) {
     let extras = [
         "",
-        "JAXE_DSTORAGE_WORKERS=2",
-        "JAXE_DSTORAGE_WORKERS= 2 ;JAXE_DSTORAGE_PRIORITY=auto",
-        "JAXE_DSTORAGE_WORKERS=2;JAXE_DSTORAGE_PRIORITY=normal",
-        "JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0",
-        "JAXE_DSTORAGE_WORKERS=2;JAXE_STREAM_GUARD=0;JAXE_STREAM_COOPERATE=off",
-        "JAXE_DSTORAGE_WORKERS=3;JAXE_APU_WORKERS=1;JAXE_MIP_READ_POOL=0",
-        "JAXE_MEMORY_AUTO=0;JAXE_DSP_WORKERS=1",
-        "JAXE_COMPACT_HEAPS=0;DSP_THREAD=1",
-        "JAXE_TEX_BLOCK_MB=8",
-        "JAXE_TEST_VRAM_GB=6",
+        "BUNT_DSTORAGE_WORKERS=2",
+        "BUNT_DSTORAGE_WORKERS= 2 ;BUNT_DSTORAGE_PRIORITY=auto",
+        "BUNT_DSTORAGE_WORKERS=2;BUNT_DSTORAGE_PRIORITY=normal",
+        "BUNT_DSTORAGE_WORKERS=2;BUNT_STREAM_GUARD=0",
+        "BUNT_DSTORAGE_WORKERS=2;BUNT_STREAM_GUARD=0;BUNT_STREAM_COOPERATE=off",
+        "BUNT_DSTORAGE_WORKERS=3;BUNT_APU_WORKERS=1;BUNT_MIP_READ_POOL=0",
+        "BUNT_MEMORY_AUTO=0;BUNT_DSP_WORKERS=1",
+        "BUNT_COMPACT_HEAPS=0;DSP_THREAD=1",
+        "BUNT_TEX_BLOCK_MB=8",
+        "BUNT_TEST_VRAM_GB=6",
     ];
     // Around every step of the memory, and the small processors.
     for pc in pcs::CARDS.len()..count.min(pcs::CARDS.len() + 130) {
@@ -688,9 +688,9 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
             ("D_volumetrics_quality", "low"),
             ("D_texture_streaming_quality", "low"),
         ],
-        &[("Extra", "JAXE_PRO_DETAIL=0")],
-        &[("Extra", "JAXE_PRO_DETAIL=1;JAXE_RT= Off ")],
-        &[("Extra", "JAXE_PRO_DETAIL=2")],
+        &[("Extra", "BUNT_PRO_DETAIL=0")],
+        &[("Extra", "BUNT_PRO_DETAIL=1;BUNT_RT= Off ")],
+        &[("Extra", "BUNT_PRO_DETAIL=2")],
     ];
     for pc in 0..count.min(pcs::CARDS.len() + 100) {
         for (n, pick) in picks.into_iter().enumerate() {
@@ -710,10 +710,10 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
             );
         }
     }
-    let on = "JAXE_ADAPTIVE_FSR=1";
+    let on = "BUNT_ADAPTIVE_FSR=1";
     for (n, pick) in [
         &[("Extra", on)][..],
-        &[("Extra", "JAXE_ADAPTIVE_FSR=yes"), ("FrameRate", "60")],
+        &[("Extra", "BUNT_ADAPTIVE_FSR=yes"), ("FrameRate", "60")],
         &[("Extra", on), ("FrameRate", "50")],
         &[("Extra", on), ("FrameRate", "120")],
         &[("Extra", on), ("FrameRate", "30 game, 60 shown")],
@@ -722,7 +722,7 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
         &[("Extra", on), ("Upscaler", "DittoSR (Experimental)")],
         &[("Extra", on), ("Upscaler", "FSR 4.1.2 Lite (Experimental)")],
         &[("Extra", on), ("GenericProfile", "On")],
-        &[("Extra", "JAXE_ADAPTIVE_FSR=2")],
+        &[("Extra", "BUNT_ADAPTIVE_FSR=2")],
         &[],
         &[("Extra", on), ("UpscaleQuality", "Native")],
     ]
@@ -762,10 +762,10 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
                     ("Multiplayer", "On"),
                     ("AmdNrEnabled", "On"),
                     ("Taa", "Off"),
-                    ("Extra", "JAXE_DRIVE_BENCH=1"),
-                    ("Extra", "JAXE_UPSCALER=off"),
-                    ("Extra", "JAXE_FSR_VERSION=3.1"),
-                    ("Extra", "JAXE_FSR_PATH=C:\\fsr"),
+                    ("Extra", "BUNT_DRIVE_BENCH=1"),
+                    ("Extra", "BUNT_UPSCALER=off"),
+                    ("Extra", "BUNT_FSR_VERSION=3.1"),
+                    ("Extra", "BUNT_FSR_PATH=C:\\fsr"),
                     ("NoExcuseMode", "Balanced"),
                     ("NoExcuseMode", "performance"),
                     ("Theme", "Windows"),
@@ -796,12 +796,12 @@ fn trials(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     for light in ["Profile", "off", "low", "medium", "high"] {
         for extra in [
             "",
-            "JAXE_SCREEN_LIGHT=0",
-            "JAXE_SCREEN_LIGHT=1",
-            "JAXE_SCREEN_LIGHT=",
-            "JAXE_RT=on",
-            "JAXE_RT=off",
-            "JAXE_RT=;JAXE_PRO_DETAIL=1",
+            "BUNT_SCREEN_LIGHT=0",
+            "BUNT_SCREEN_LIGHT=1",
+            "BUNT_SCREEN_LIGHT=",
+            "BUNT_RT=on",
+            "BUNT_RT=off",
+            "BUNT_RT=;BUNT_PRO_DETAIL=1",
         ] {
             for console in ["Profile", "PS5 Pro"] {
                 for pc in [0, 1] {
@@ -840,17 +840,17 @@ fn trials(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     ];
     let extras = [
         "",
-        "JAXE_NVIDIA_4GB=0",
-        "JAXE_NVIDIA_4GB=Off",
-        "JAXE_NVIDIA_4GB=1",
-        "JAXE_LEGACY_GPU=auto",
-        "JAXE_RT=on;JAXE_AMBIENT=0;JAXE_REFLEX_SLEEP=1",
-        "JAXE_UPSCALER=fsr",
-        "JAXE_STREAM_FLOOR_MB=1600",
-        "JAXE_STREAM_AUTO=0",
-        "JAXE_STREAM_KEEP_TOTAL=0",
-        "JAXE_MEMORY_AUTO=off",
-        "JAXE_SHADOW_DISTANCE=high;JAXE_DLSS_PRESET=J",
+        "BUNT_NVIDIA_4GB=0",
+        "BUNT_NVIDIA_4GB=Off",
+        "BUNT_NVIDIA_4GB=1",
+        "BUNT_LEGACY_GPU=auto",
+        "BUNT_RT=on;BUNT_AMBIENT=0;BUNT_REFLEX_SLEEP=1",
+        "BUNT_UPSCALER=fsr",
+        "BUNT_STREAM_FLOOR_MB=1600",
+        "BUNT_STREAM_AUTO=0",
+        "BUNT_STREAM_KEEP_TOTAL=0",
+        "BUNT_MEMORY_AUTO=off",
+        "BUNT_SHADOW_DISTANCE=high;BUNT_DLSS_PRESET=J",
     ];
     let names = ["GTX 1650 SUPER", "RTX 3050 Laptop GPU", "RTX 4090"];
     let of = |name: &str| pcs.iter().position(|pc| pc.gpu.contains(name)).unwrap();
@@ -928,7 +928,7 @@ fn runs(cases: &mut Vec<Case>) {
                 };
                 cases.push(case.clone());
                 cases.push(case.with(&[
-                    ("Extra", "JAXE_RADEON_LIGHTING=1"),
+                    ("Extra", "BUNT_RADEON_LIGHTING=1"),
                     ("D_reflection_quality", "ultra"),
                 ]));
             }
@@ -944,9 +944,9 @@ fn runs(cases: &mut Vec<Case>) {
         ] {
             for extra in [
                 "",
-                "JAXE_CPU_BALANCED=1",
-                "JAXE_X=1",
-                "JAXE_NATIVE_NR=pre,100,0",
+                "BUNT_CPU_BALANCED=1",
+                "BUNT_X=1",
+                "BUNT_NATIVE_NR=pre,100,0",
             ] {
                 for threads in ["Auto", "Max"] {
                     let case = Case {
@@ -973,7 +973,7 @@ fn rest(cases: &mut Vec<Case>) {
         (
             TITLE,
             [
-                ("Extra", "JAXE_GPU_PROFILE_SHOWN=x;JAXE_RELEASE=1;JAXE_ANTILAG2=0;JAXE_NO_MODS=0;JAXE_SDL_PATH=x"),
+                ("Extra", "BUNT_GPU_PROFILE_SHOWN=x;BUNT_RELEASE=1;BUNT_ANTILAG2=0;BUNT_NO_MODS=0;BUNT_SDL_PATH=x"),
                 ("Engine", "Newest"),
             ],
         ),

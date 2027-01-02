@@ -39,7 +39,7 @@ pub(super) struct Card {
     pub polaris: bool,
     /// An RX 5000 with its own profile.
     pub rx5000_auto: bool,
-    /// `JAXE_LEGACY_GPU` for the engine, where it is not on Auto.
+    /// `BUNT_LEGACY_GPU` for the engine, where it is not on Auto.
     legacy: Option<&'static str>,
     pub legacy_trial: bool,
     /// An NVIDIA card with 4 GB that gets its own lighter detail.
@@ -60,11 +60,11 @@ impl Card {
         let profile = series_profile(card, s);
         let polaris = card.generation == Gen::Polaris && card.is_amd;
         let rdna1 = card.generation == Gen::Rdna1 && card.is_amd;
-        let rx5000_auto = rdna1 && auto_series && !is_one_of(extra.text("JAXE_RDNA1_AUTO"), &OFF);
+        let rx5000_auto = rdna1 && auto_series && !is_one_of(extra.text("BUNT_RDNA1_AUTO"), &OFF);
         // The engine knows these two only as they are written here.
         let polaris_auto =
-            polaris && auto_series && !matches!(extra.get("JAXE_POLARIS_AUTO"), Some("0" | "off"));
-        let mode = extra.get("JAXE_LEGACY_GPU").unwrap_or(s.get("LegacyGpu"));
+            polaris && auto_series && !matches!(extra.get("BUNT_POLARIS_AUTO"), Some("0" | "off"));
+        let mode = extra.get("BUNT_LEGACY_GPU").unwrap_or(s.get("LegacyGpu"));
         let legacy_off = is_one_of(mode, &OFF);
         let legacy_trial = mode.eq_ignore_ascii_case("experimental");
         let own = auto_series && !legacy_off;
@@ -97,7 +97,7 @@ impl Card {
             },
             legacy_trial,
             nvidia_4gb,
-            trial: nvidia_4gb && legacy_trial && !is_one_of(extra.text("JAXE_NVIDIA_4GB"), &OFF),
+            trial: nvidia_4gb && legacy_trial && !is_one_of(extra.text("BUNT_NVIDIA_4GB"), &OFF),
             lighter: polaris_auto || rx5000_auto || legacy_display || nvidia_4gb,
             // Classic can describe another card.
             mesh: s.is("MeshGuard", "Profile")
@@ -110,12 +110,12 @@ impl Card {
 impl Draft<'_> {
     pub fn older_cards(&mut self) {
         if let Some(mode) = self.card.legacy {
-            self.e.set("JAXE_LEGACY_GPU", mode);
+            self.e.set("BUNT_LEGACY_GPU", mode);
         }
         if !self.card.nvidia_4gb {
             return;
         }
-        self.e.set("JAXE_COMPACT_HEAPS", 1);
+        self.e.set("BUNT_COMPACT_HEAPS", 1);
         for (key, value) in [
             ("texture_detail", "2 levels down"),
             ("volumetrics_quality", "low"),
@@ -151,19 +151,19 @@ impl Draft<'_> {
                 self.game.set(key, value);
             }
         }
-        self.e.set("JAXE_NVIDIA_4GB", 1);
+        self.e.set("BUNT_NVIDIA_4GB", 1);
         if self.has_screen_light() {
-            self.e.set("JAXE_AMBIENT", 0);
+            self.e.set("BUNT_AMBIENT", 0);
         }
         for (name, value) in [
-            ("JAXE_RT", "off"),
-            ("JAXE_AMBIENT", "1"),
-            ("JAXE_REFLEX_SLEEP", "0"),
-            ("JAXE_SOLID_CABLES", "1"),
-            ("JAXE_D3D12_BACKGROUND", "0"),
-            ("JAXE_D3D_BG_IDLE", "1"),
-            ("JAXE_DLSS_PRESET", "K"),
-            ("JAXE_SHADOW_DISTANCE", "low"),
+            ("BUNT_RT", "off"),
+            ("BUNT_AMBIENT", "1"),
+            ("BUNT_REFLEX_SLEEP", "0"),
+            ("BUNT_SOLID_CABLES", "1"),
+            ("BUNT_D3D12_BACKGROUND", "0"),
+            ("BUNT_D3D_BG_IDLE", "1"),
+            ("BUNT_DLSS_PRESET", "K"),
+            ("BUNT_SHADOW_DISTANCE", "low"),
         ] {
             if !self.e.contains(name) {
                 self.e.set(name, value);
@@ -186,7 +186,7 @@ impl Draft<'_> {
         self.card.trial
             && is_match!(r"(?i)\bRTX", &self.adapter.gpu)
             && self.s.is("FrameGen", "Off")
-            && !self.extra.contains("JAXE_UPSCALER")
+            && !self.extra.contains("BUNT_UPSCALER")
             && dll.is_file()
     }
 
@@ -195,13 +195,13 @@ impl Draft<'_> {
         self.card.trial
             && managed
             && self.s.is("StreamBudget", "Auto")
-            && !self.e.contains("JAXE_STREAM_AUTO")
-            && !self.e.contains("JAXE_STREAM_FLOOR_MB")
+            && !self.e.contains("BUNT_STREAM_AUTO")
+            && !self.e.contains("BUNT_STREAM_FLOOR_MB")
     }
 
     /// The PS5 Pro's preset gets more detail where it was picked by hand and the card has room for it.
     pub(super) fn pro_detail(&mut self) {
-        let asked = self.e.get("JAXE_PRO_DETAIL").map(str::to_owned);
+        let asked = self.e.get("BUNT_PRO_DETAIL").map(str::to_owned);
         if !self.pro && asked.is_none() {
             return;
         }
@@ -210,8 +210,8 @@ impl Draft<'_> {
         let family = series(card);
         // The engine turns ray tracing off for it at its start.
         let light =
-            self.e.get("JAXE_SCREEN_LIGHT").is_none_or(|own| own == "1") && self.has_screen_light();
-        let rt = match self.e.text("JAXE_RT") {
+            self.e.get("BUNT_SCREEN_LIGHT").is_none_or(|own| own == "1") && self.has_screen_light();
+        let rt = match self.e.text("BUNT_RT") {
             "" if light => "off",
             own => own.trim(),
         };
@@ -231,7 +231,7 @@ impl Draft<'_> {
             && card.ram_gb >= 23
             && !is_match!(r"(?i)\bLaptop\b|\bRX\s*\d{4}\s*[MS]\b", &card.gpu)
             && !is_low_end(card, s);
-        self.e.set("JAXE_PRO_DETAIL", i32::from(eligible));
+        self.e.set("BUNT_PRO_DETAIL", i32::from(eligible));
         if !eligible || self.leveled {
             return;
         }
@@ -251,24 +251,24 @@ impl Draft<'_> {
     /// `Set-LearnedFsrScale`: the render scale the engine found for the last session's frame rate.
     pub(super) fn learned_scale(&mut self) {
         // Held until a matched Windows A/B: it lowers the render size at every start and a 60 FPS cap never raises it
-        // again. `JAXE_ADAPTIVE_FSR=1` turns it on.
-        let name = "JAXE_ADAPTIVE_FSR";
+        // again. `BUNT_ADAPTIVE_FSR=1` turns it on.
+        let name = "BUNT_ADAPTIVE_FSR";
         let adaptive = self.e.get(name).or(self.around.own.get(name));
         if !adaptive.is_some_and(|own| is_one_of(own.trim(), &["1", "true", "on", "yes"]))
             || self.run.is_bench()
-            || !self.is("JAXE_UPSCALER", "fsr")
-            || self.is("JAXE_DRIVE_BENCH", "1")
-            || self.e.contains("JAXE_UPSCALER_SCALE")
+            || !self.is("BUNT_UPSCALER", "fsr")
+            || self.is("BUNT_DRIVE_BENCH", "1")
+            || self.e.contains("BUNT_UPSCALER_SCALE")
         {
             return;
         }
         // A capped game cannot reach a higher rate with a smaller picture.
-        let cap = match self.e.get("JAXE_FRAME_RATE") {
+        let cap = match self.e.get("BUNT_FRAME_RATE") {
             Some(own) => own,
             None if self.rate.eq_ignore_ascii_case("30 game, 60 shown") => "30",
             None => &self.rate,
         };
-        let mut target = self.e.get("JAXE_FSR_TARGET_FPS").map(str::to_owned);
+        let mut target = self.e.get("BUNT_FSR_TARGET_FPS").map(str::to_owned);
         if target.is_none()
             && cap.len() == 2
             && is_number(cap)
@@ -276,7 +276,7 @@ impl Draft<'_> {
         {
             target = Some(cap.to_owned());
             self.e
-                .set("JAXE_FSR_TARGET_FPS", target.as_deref().unwrap_or_default());
+                .set("BUNT_FSR_TARGET_FPS", target.as_deref().unwrap_or_default());
         }
         let (card, s) = (self.adapter, &self.s);
         let selection = if s.on("GenericProfile") {
@@ -301,16 +301,16 @@ impl Draft<'_> {
             .then(|| fs::read_to_string(self.install.root.join("fsr-recommendation.txt")).ok())
             .flatten();
         let scale = advice.and_then(|text| recommended(&text, &profile));
-        self.e.set("JAXE_FSR_LEARN_PROFILE", profile);
+        self.e.set("BUNT_FSR_LEARN_PROFILE", profile);
         if let Some(scale) = scale {
-            self.e.set("JAXE_UPSCALER_SCALE", format!("{scale:.2}"));
+            self.e.set("BUNT_UPSCALER_SCALE", format!("{scale:.2}"));
         }
     }
 
     /// `Get-HardwareSupport`: the helpers for small PCs. Resolved at each launch, nothing of this PC is saved, and the
     /// engine checks the processor, the adapter and the memory again. Returns what the summary says.
     pub(super) fn support(&mut self) -> String {
-        self.e.remove("JAXE_SUPPORT_PACK");
+        self.e.remove("BUNT_SUPPORT_PACK");
         let auto = self.s.is("SupportPack", "Auto");
         if !(auto || self.s.is("SupportPack", "Custom"))
             || self.run.is_bench()
@@ -322,7 +322,7 @@ impl Draft<'_> {
         if helpers.is_empty() {
             return String::new();
         }
-        self.e.set("JAXE_SUPPORT_PACK", helpers.join(","));
+        self.e.set("BUNT_SUPPORT_PACK", helpers.join(","));
         format!(", Hardware support ({})", helpers.join(", "))
     }
 
@@ -339,17 +339,17 @@ impl Draft<'_> {
             && layout.threads == threads;
         let small = known && threads <= 8 && fast <= 4;
         let workers = (threads / 4).max(2).to_string();
-        let priority = e.get("JAXE_DSTORAGE_PRIORITY").map(str::trim);
+        let priority = e.get("BUNT_DSTORAGE_PRIORITY").map(str::trim);
         [
             // Never over another number of workers, a priority set by hand or the launcher's own number.
             (
                 "storage",
                 wanted("PackStorage")
                     && known
-                    && e.text("JAXE_DSTORAGE_WORKERS").trim() == workers
-                    && !e.contains("JAXE_DSTORAGE_AUTO_WORKERS")
+                    && e.text("BUNT_DSTORAGE_WORKERS").trim() == workers
+                    && !e.contains("BUNT_DSTORAGE_AUTO_WORKERS")
                     && priority.is_none_or(|own| own == "auto")
-                    && (on("JAXE_STREAM_GUARD") || on("JAXE_STREAM_COOPERATE")),
+                    && (on("BUNT_STREAM_GUARD") || on("BUNT_STREAM_COOPERATE")),
             ),
             (
                 "textures",
@@ -357,30 +357,30 @@ impl Draft<'_> {
                     && !card.gpu.is_empty()
                     && card.classic_vram_gb.is_none_or(|gb| gb == 0)
                     && (6..=8).contains(&card.vram_gb)
-                    && on("JAXE_MEMORY_AUTO")
-                    && on("JAXE_COMPACT_HEAPS")
-                    && !e.contains("JAXE_TEX_BLOCK_MB")
-                    && !e.contains("JAXE_TEST_VRAM_GB"),
+                    && on("BUNT_MEMORY_AUTO")
+                    && on("BUNT_COMPACT_HEAPS")
+                    && !e.contains("BUNT_TEX_BLOCK_MB")
+                    && !e.contains("BUNT_TEST_VRAM_GB"),
             ),
             (
                 "ram",
                 wanted("PackRam")
                     && (1..=16).contains(&card.ram_gb)
-                    && !e.contains("JAXE_MIP_READ_POOL"),
+                    && !e.contains("BUNT_MIP_READ_POOL"),
             ),
             (
                 "apu",
                 wanted("PackApu")
                     && small
-                    && !e.contains("JAXE_APU_WORKERS")
+                    && !e.contains("BUNT_APU_WORKERS")
                     && !self.around.apu_workers,
             ),
             (
                 "dsp",
                 wanted("PackDsp")
                     && small
-                    && !e.contains("JAXE_DSP_WORKERS")
-                    && !e.contains("JAXE_DSP_THREAD")
+                    && !e.contains("BUNT_DSP_WORKERS")
+                    && !e.contains("BUNT_DSP_THREAD")
                     && !self.around.dsp_thread,
             ),
         ]

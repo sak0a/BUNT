@@ -46,7 +46,7 @@ function open(key, value) {
 test("Kerosene's newest release is only taken after a yes, and an arrow key alone does not even ask", async () => {
   for (const [answer, expected] of [["ui.btn.No", []], ["ui.btn.Yes", [{ KeroseneChannel: "Latest upstream" }]]]) {
     dialog = undefined;
-    const { edits, press, shows } = open("KeroseneChannel", "Jaxe managed");
+    const { edits, press, shows } = open("KeroseneChannel", "BUNT managed");
     press("ArrowDown");
     await later();
     assert.equal(dialog, undefined, "the arrow opens the list");
@@ -63,7 +63,7 @@ test("Kerosene's newest release is only taken after a yes, and an arrow key alon
     named(answer).dispatchEvent(new Event("click"));
     await later();
     assert.deepEqual(edits, expected);
-    assert.equal(shows(), "Jaxe managed", "the row shows what is saved");
+    assert.equal(shows(), "BUNT managed", "the row shows what is saved");
   }
 });
 
@@ -75,6 +75,6 @@ test("back to the managed release, and any other choice, needs no question", asy
   other.press("End");
   await later();
   assert.equal(dialog, undefined);
-  assert.deepEqual(back.edits, [{ KeroseneChannel: "Jaxe managed" }]);
+  assert.deepEqual(back.edits, [{ KeroseneChannel: "BUNT managed" }]);
   assert.equal(other.edits.length, 1);
 });

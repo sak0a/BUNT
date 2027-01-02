@@ -24,7 +24,7 @@ function open() {
   return { settings, file, held, ran, told, run };
 }
 
-test("Play does not start the game while an edit is not in jaxe.ini, and says why", async () => {
+test("Play does not start the game while an edit is not in bunt.ini, and says why", async () => {
   for (const [why, text] of [["busy", "app.saveBusy"], ["failed", "app.saveFailed"], [new Error("lost"), "app.saveFailed"]]) {
     const { settings, held, ran, told, run } = open();
     held.why = why;
@@ -70,7 +70,7 @@ test("looking something up and opening a folder go on, and what the window does 
 
 test("Play does not start without a switch the player did not allow", async () => {
   const { settings, held, ran, told, run } = open();
-  settings.edit({ VSync: "On", Extra: "JAXE_LOG=D:\\log" });
+  settings.edit({ VSync: "On", Extra: "BUNT_LOG=D:\\log" });
   const first = run("start.play");
   held.why = "refused";
   assert.equal(await first, undefined);
@@ -95,7 +95,7 @@ test("every action that runs without the settings is one the window has and the 
   assert.match(shell, /const app: App = \{[^}]*\n    run,\n    job: async \(name, input\) => \{\n      const id = await run</, "jobs too");
 });
 
-test("no action that runs without the settings starts a job or is known to use jaxe.ini", () => {
+test("no action that runs without the settings starts a job or is known to use bunt.ini", () => {
   const code = sources().join("\n");
   for (const name of WITHOUT_SETTINGS) assert.ok(!code.includes(`job("${name}"`), `${name} is a job`);
   // Read in src-tauri/src: these read settings to do their work, or write them.

@@ -27,7 +27,7 @@ pub struct Launch {
     /// As they are typed in a console.
     pub(super) arguments: Vec<String>,
     pub(super) program: PathBuf,
-    /// Every `JAXE_*` variable the engine gets.
+    /// Every `BUNT_*` variable the engine gets.
     pub(super) env: Pairs,
     pub(super) plan: Plan,
     /// `run-<stamp>.log`.
@@ -37,7 +37,7 @@ pub struct Launch {
     pub(super) hardware: Hardware,
     pub(super) engine_hash: String,
     pub(super) recovery: Option<Recovery>,
-    /// The settings F10 changed that `jaxe.ini` could not take.
+    /// The settings F10 changed that `bunt.ini` could not take.
     pub(super) unsaved: Vec<&'static str>,
     /// The line of the flicker test for the log.
     pub(super) flicker: Option<String>,
@@ -57,7 +57,7 @@ impl Launch {
         title: &Title,
         once: bool,
     ) -> Done<bool> {
-        let own_data = PathBuf::from(self.plan.env.text("JAXE_DATA_DIR"));
+        let own_data = PathBuf::from(self.plan.env.text("BUNT_DATA_DIR"));
         let data = saves::data_root(ctx);
         let bench = how.run.is_bench();
         // Without an id the game has no folder there, and its files would end up in that of all games.
@@ -125,7 +125,7 @@ impl Launch {
             mode: match how.run {
                 Run::Tune => "tune",
                 Run::Bench { .. } => "benchmark",
-                _ if has(&self.plan.env, "JAXE_INPUT_SCRIPT") => "script",
+                _ if has(&self.plan.env, "BUNT_INPUT_SCRIPT") => "script",
                 _ => "play",
             },
             vise: prepared,
@@ -137,7 +137,7 @@ impl Launch {
         )?;
         if !ctx.options.no_gui {
             // Apart from the newest logs, which are sent with a report.
-            let copy = format!("launcher/launcher-{}.jaxe.ini", self.stamp);
+            let copy = format!("launcher/launcher-{}.bunt.ini", self.stamp);
             let copied = fs::create_dir_all(logs.join("launcher"))
                 .and_then(|()| transfer::write_settings(&self.settings, &logs.join(copy)));
             warn(ui, copied.map_err(Stop::from), |why| {
@@ -149,7 +149,7 @@ impl Launch {
 
     /// `Backup-LaunchSave`, for the player's own saves. Whether nothing is left to copy.
     pub(super) fn back_up(&self, ctx: &Ctx, ui: &dyn Ui) -> bool {
-        if has(&self.plan.env, "JAXE_DATA_DIR") {
+        if has(&self.plan.env, "BUNT_DATA_DIR") {
             return true;
         }
         let result = saves::backup_before_start(ctx);
@@ -199,8 +199,8 @@ impl Launch {
         };
         // Another launcher can have made BUNT's own folder since `environment` asked for the one that counts. What is
         // played from here on would stay in the old one.
-        let is_home = !has(&self.plan.env, "JAXE_DATA_DIR");
-        if is_home && !Path::new(self.env.text("JAXE_DATA_DIR")).starts_with(install.shared()) {
+        let is_home = !has(&self.plan.env, "BUNT_DATA_DIR");
+        if is_home && !Path::new(self.env.text("BUNT_DATA_DIR")).starts_with(install.shared()) {
             history("failed");
             return Err(text!("saves.homeMoved").into());
         }
@@ -223,7 +223,7 @@ impl Launch {
                 text!("start.captureStays", &why)
             });
         }
-        let bench = self.plan.env.get("JAXE_DRIVE_DIR").map(PathBuf::from);
+        let bench = self.plan.env.get("BUNT_DRIVE_DIR").map(PathBuf::from);
         Ok(Started {
             child,
             log,
@@ -233,7 +233,7 @@ impl Launch {
     }
 }
 
-/// Every `JAXE_*` variable of the engine. `fsr`: the folder with FSR's files. An empty one is not set, as in Windows.
+/// Every `BUNT_*` variable of the engine. `fsr`: the folder with FSR's files. An empty one is not set, as in Windows.
 pub(super) fn environment(
     ctx: &Ctx,
     settings: &Settings,
@@ -245,13 +245,13 @@ pub(super) fn environment(
     let install = &ctx.install;
     let (bin, logs) = (install.bin(), install.logs());
     let mut env: Pairs = [
-        ("JAXE_GAME_DIR", game.to_owned()),
-        ("JAXE_LAUNCHER_DIR", install.root.clone()),
-        ("JAXE_CACHE_DIR", install.cache(settings)),
-        ("JAXE_DATA_DIR", saves::data_root(ctx)),
-        ("JAXE_FSR_PATH", fsr.to_owned()),
-        ("JAXE_DLSS_PATH", bin.join("dlss")),
-        ("JAXE_XESS_PATH", bin.join("xess")),
+        ("BUNT_GAME_DIR", game.to_owned()),
+        ("BUNT_LAUNCHER_DIR", install.root.clone()),
+        ("BUNT_CACHE_DIR", install.cache(settings)),
+        ("BUNT_DATA_DIR", saves::data_root(ctx)),
+        ("BUNT_FSR_PATH", fsr.to_owned()),
+        ("BUNT_DLSS_PATH", bin.join("dlss")),
+        ("BUNT_XESS_PATH", bin.join("xess")),
     ]
     .iter()
     .map(|(name, path)| (*name, path.to_string_lossy()))
@@ -261,8 +261,8 @@ pub(super) fn environment(
     }
     if settings.on("DebugMode") || settings.on("CrashData") || plan.capture_once {
         for (name, file) in [
-            ("JAXE_CULL_TRACE", "cull"),
-            ("JAXE_UPLOAD_JOURNAL", "journal"),
+            ("BUNT_CULL_TRACE", "cull"),
+            ("BUNT_UPLOAD_JOURNAL", "journal"),
         ] {
             if !has(&env, name) {
                 env.set(name, logs.join(format!("{file}-{stamp}.bin")).display());
@@ -301,7 +301,7 @@ pub(super) fn has(env: &Pairs, name: &str) -> bool {
 
 fn is_switch(name: &str) -> bool {
     name.get(..5)
-        .is_some_and(|start| start.eq_ignore_ascii_case("JAXE_"))
+        .is_some_and(|start| start.eq_ignore_ascii_case("BUNT_"))
 }
 
 /// `Confirm-LaunchPreview`.

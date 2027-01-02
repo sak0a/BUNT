@@ -92,30 +92,30 @@ mod tests {
 
     #[test]
     fn a_fix_only_touches_its_own_entry_of_a_list() {
-        let extra = "A=1; jaxe_leave_out = x ;JAXE_LEAVE_OUT=aa, bb";
-        assert!(has(extra, "JAXE_LEAVE_OUT", "BB"));
+        let extra = "A=1; bunt_leave_out = x ;BUNT_LEAVE_OUT=aa, bb";
+        assert!(has(extra, "BUNT_LEAVE_OUT", "BB"));
         assert_eq!(
-            with(extra, "JAXE_LEAVE_OUT", "cc"),
-            "A=1;jaxe_leave_out = x;JAXE_LEAVE_OUT=aa,bb,cc"
+            with(extra, "BUNT_LEAVE_OUT", "cc"),
+            "A=1;bunt_leave_out = x;BUNT_LEAVE_OUT=aa,bb,cc"
         );
         assert_eq!(
-            without("JAXE_LEAVE_OUT=aa,bb", "JAXE_LEAVE_OUT", "AA"),
-            "JAXE_LEAVE_OUT=bb"
+            without("BUNT_LEAVE_OUT=aa,bb", "BUNT_LEAVE_OUT", "AA"),
+            "BUNT_LEAVE_OUT=bb"
         );
         assert_eq!(
-            without("A=1;JAXE_LEAVE_OUT=aa", "JAXE_LEAVE_OUT", "aa"),
+            without("A=1;BUNT_LEAVE_OUT=aa", "BUNT_LEAVE_OUT", "aa"),
             "A=1"
         );
     }
 
     #[test]
     fn another_switch_with_a_longer_name_is_left_alone() {
-        let extra = "JAXE_VSYNC_X=1";
-        assert!(!has(extra, "JAXE_VSYNC", "1") && !mentions(extra, "JAXE_VSYNC"));
+        let extra = "BUNT_VSYNC_X=1";
+        assert!(!has(extra, "BUNT_VSYNC", "1") && !mentions(extra, "BUNT_VSYNC"));
         assert_eq!(
-            with(extra, "JAXE_VSYNC", "1"),
-            "JAXE_VSYNC_X=1;JAXE_VSYNC=1"
+            with(extra, "BUNT_VSYNC", "1"),
+            "BUNT_VSYNC_X=1;BUNT_VSYNC=1"
         );
-        assert_eq!(without(extra, "JAXE_VSYNC", "1"), extra);
+        assert_eq!(without(extra, "BUNT_VSYNC", "1"), extra);
     }
 }

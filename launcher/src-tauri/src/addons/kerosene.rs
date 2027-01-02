@@ -1,6 +1,6 @@
 //! Kerosene (MIT; github.com/ACDevkit/Kerosene): a second mod menu (F12), off by default. Its host `ViceHook.dll` and
 //! data come from a release into `kerosene\`: the pinned one, or with the setting `KeroseneChannel` its author's newest
-//! one into `kerosene.upstream\`. The menu of the pinned one is jaxe's rebuild in `kerosene-patched\`: no controller
+//! one into `kerosene.upstream\`. The menu of the pinned one is BUNT's rebuild in `kerosene-patched\`: no controller
 //! buttons open it, and its quick actions have no key unless the player picks one.
 
 use std::fs;
@@ -28,7 +28,7 @@ const REPO: &str = "ACDevkit/Kerosene";
 /// Between two looks for a newer upstream release at a start.
 const CHECK_HOURS: u64 = 6;
 pub const CHANNEL: &str = "KeroseneChannel";
-pub const MANAGED: &str = "Jaxe managed";
+pub const MANAGED: &str = "BUNT managed";
 const UPSTREAM: &str = "Latest upstream";
 
 /// Whether the window asks before it takes this choice, because Play then downloads and runs what others release. Nothing

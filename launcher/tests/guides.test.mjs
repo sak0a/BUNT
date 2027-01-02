@@ -25,7 +25,7 @@ beforeEach(() => {
 function guide(Extra, at) {
   const heard = [];
   const settings = { editable: true, values: { Extra } };
-  const launch = () => ({ summary: "", stock: { JAXE_VSYNC: "0" }, active: { JAXE_VSYNC: "0" }, hardware: [] });
+  const launch = () => ({ summary: "", stock: { BUNT_VSYNC: "0" }, active: { BUNT_VSYNC: "0" }, hardware: [] });
   const app = {
     settings,
     facts: { known: { launch: launch(), hardware: { gpu: "RX 9070 XT", generation: "RDNA4", vramGb: 16 } }, subscribe: (listener) => (heard.push(listener), () => {}) },
@@ -69,10 +69,10 @@ test("a switch is found by its name in any case and by its text, and the number 
   const all = shown.names().length;
   assert.equal(shown.count(), `${all} / ${all}`);
   shown.type(" legACY_aVx ");
-  assert.deepEqual(shown.names(), ["JAXE_LEGACY_AVX"]);
+  assert.deepEqual(shown.names(), ["BUNT_LEGACY_AVX"]);
   assert.equal(shown.count(), `1 / ${all}`);
   shown.type("Watch for wrong textures");
-  assert.deepEqual(shown.names(), ["JAXE_MIP_TILES"]);
+  assert.deepEqual(shown.names(), ["BUNT_MIP_TILES"]);
   // No pattern.
   shown.type("[*");
   assert.deepEqual(shown.names(), []);
@@ -81,15 +81,15 @@ test("a switch is found by its name in any case and by its text, and the number 
 });
 
 test("a switch that the search hides is no longer the one Insert means", () => {
-  const shown = guide("JAXE_VSYNC=1");
-  shown.pick("JAXE_VSYNC");
+  const shown = guide("BUNT_VSYNC=1");
+  shown.pick("BUNT_VSYNC");
   shown.type("VSYNC");
-  assert.match(shown.about(), /^JAXE_VSYNC/, "one that still shows stays picked");
+  assert.match(shown.about(), /^BUNT_VSYNC/, "one that still shows stays picked");
   shown.type("LEGACY_AVX");
   assert.equal(shown.about(), t("sw.pick"));
   assert.equal(shown.value.value, "");
   shown.insert();
-  assert.equal(shown.app.settings.values.Extra, "JAXE_VSYNC=1");
+  assert.equal(shown.app.settings.values.Extra, "BUNT_VSYNC=1");
   assert.ok(shown.status().includes(t("sw.pickFirst")));
   // The arrow keys walk over what shows alone, and Tab reaches it.
   const [line] = shown.lines().filter(({ hidden }) => !hidden);
@@ -97,36 +97,36 @@ test("a switch that the search hides is no longer the one Insert means", () => {
 });
 
 test("switches set by hand that the reference does not have are rows of their own", () => {
-  const extra = "JAXE_VSYNC=1; jaxe_my_own=a=b;JAXE_INPUT_SCRIPT=x;JAXE_OTHER=2;JAXE_MY_OWN=c;PATH=x";
+  const extra = "BUNT_VSYNC=1; bunt_my_own=a=b;BUNT_INPUT_SCRIPT=x;BUNT_OTHER=2;BUNT_MY_OWN=c;PATH=x";
   const shown = guide(extra);
   assert.equal(shown.names().length, guide("").names().length + 2);
-  assert.deepEqual(shown.names().slice(-2), ["JAXE_MY_OWN", "JAXE_OTHER"]);
+  assert.deepEqual(shown.names().slice(-2), ["BUNT_MY_OWN", "BUNT_OTHER"]);
   const cells = (name) => shown.line(name).children.map(({ text }) => text);
   // The last one counts, as in a start.
-  assert.deepEqual(cells("JAXE_MY_OWN"), ["JAXE_MY_OWN", t("launch.notSet"), "c", t("sw.manual")]);
+  assert.deepEqual(cells("BUNT_MY_OWN"), ["BUNT_MY_OWN", t("launch.notSet"), "c", t("sw.manual")]);
   shown.type(t("sw.manual"));
   assert.equal(shown.names().length, 2);
-  shown.pick("JAXE_OTHER");
+  shown.pick("BUNT_OTHER");
   assert.equal(shown.value.value, "2");
   shown.value.value = "3";
   shown.insert();
-  assert.equal(cells("JAXE_OTHER")[2], "3");
-  assert.equal(shown.app.settings.values.Extra, withSwitch(extra, "JAXE_OTHER", "3"));
+  assert.equal(cells("BUNT_OTHER")[2], "3");
+  assert.equal(shown.app.settings.values.Extra, withSwitch(extra, "BUNT_OTHER", "3"));
   // One of another card's list is there too: the guide would not show that it is set.
-  assert.deepEqual(manualSwitches("JAXE_POLARIS_AUTO=0", new Set(["JAXE_VSYNC"])), [{ name: "JAXE_POLARIS_AUTO", value: "0" }]);
-  assert.deepEqual(manualSwitches("jaxe_vsync=0;;JAXE_=1;x", new Set(["JAXE_VSYNC"])), []);
+  assert.deepEqual(manualSwitches("BUNT_POLARIS_AUTO=0", new Set(["BUNT_VSYNC"])), [{ name: "BUNT_POLARIS_AUTO", value: "0" }]);
+  assert.deepEqual(manualSwitches("bunt_vsync=0;;BUNT_=1;x", new Set(["BUNT_VSYNC"])), []);
 });
 
 test("Copy Extra copies the player's own switches, whatever is searched for", async () => {
-  const shown = guide(" JAXE_VSYNC=1;JAXE_INPUT_SCRIPT=x;JAXE_MY_OWN=a=b ");
+  const shown = guide(" BUNT_VSYNC=1;BUNT_INPUT_SCRIPT=x;BUNT_MY_OWN=a=b ");
   shown.type("LEGACY");
   await shown.copy();
-  assert.deepEqual(copied, ["JAXE_VSYNC=1;JAXE_MY_OWN=a=b"]);
+  assert.deepEqual(copied, ["BUNT_VSYNC=1;BUNT_MY_OWN=a=b"]);
   assert.ok(shown.status().includes(t("sw.copied")));
   isBusy = true;
   await shown.copy();
   assert.ok(shown.status().includes(t("sw.copyFailed")));
-  const none = guide("JAXE_INPUT_SCRIPT=x");
+  const none = guide("BUNT_INPUT_SCRIPT=x");
   isBusy = false;
   await none.copy();
   assert.equal(copied.length, 1, "nothing to copy leaves the clipboard alone");
@@ -137,12 +137,12 @@ test("the box for Advanced switches copies what is typed, saved or not", () => {
   const asked = [];
   const control = switchesBox({ key: "Extra", choices: [], labelledBy: "", describedBy: "", pick: () => {} }, () => {}, (list) => asked.push(list));
   const [input] = control.element.all(({ tag }) => tag === "input");
-  control.show("JAXE_VSYNC=1", []);
-  input.value = "JAXE_VSYNC=1;JAXE_LOG=D:";
+  control.show("BUNT_VSYNC=1", []);
+  input.value = "BUNT_VSYNC=1;BUNT_LOG=D:";
   const [, copy] = control.element.all(({ tag }) => tag === "button");
   assert.equal(copy.attributes["aria-label"], t("sw.copy"));
   copy.dispatchEvent(new Event("click"));
-  assert.deepEqual(asked, ["JAXE_VSYNC=1;JAXE_LOG=D:"]);
+  assert.deepEqual(asked, ["BUNT_VSYNC=1;BUNT_LOG=D:"]);
 });
 
 test("every language has the words of the search and the copy", async () => {

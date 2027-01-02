@@ -52,7 +52,7 @@
 //
 // The LDS words. On the console thread (0, 0), when it is a lane of the copy, writes LDS dword 0 = 0 and dword 1
 // = 0xffffffff (0x1c0-0x1cc; 0x5728-0x5734 in the second copy) before the copy's max and min (0x3f8, 0x400; read
-// at 0x40c). When it is not, nothing writes them; the translator's by_hash (jaxe-shader emit/by_hash/code.rs)
+// at 0x40c). When it is not, nothing writes them; the translator's by_hash (bunt-shader emit/by_hash/code.rs)
 // has every lane of the copy write them. Here thread (0, 0) of the group writes both identities before every copy
 // that runs, whichever copy it belongs to, then a barrier, the copy's lanes' atomics, a barrier: a group whose
 // thread 0 is dry and other lanes water gets the least and greatest of the copy's own lanes, by_hash's values.
@@ -356,7 +356,7 @@ void views_init()
 // which every thread passes after its reads: no barrier after the reads. Every meeting is called by every
 // thread of the group, in the same order.
 groupshared uint g_lds[2];
-#if JAXE_VOLUME_WORK
+#if BUNT_VOLUME_WORK
 static const uint MAX_WAVES = 2u;  // [WaveSize(32)] and 64 threads per group
 #else
 static const uint MAX_WAVES = 16u;                                // 64 threads, waves of 4 lanes or more
@@ -1994,7 +1994,7 @@ void store_slices(int lo, int top, float3 sumS, float3 sumT, float count, uint f
 // group calls it, `inc` says whether the thread is one of the copy's lanes.
 void run_copy(bool inc, uint lx, uint ly)
 {
-#if JAXE_VOLUME_WORK
+#if BUNT_VOLUME_WORK
     // Each low half is a pixel key in [0, 0x0707]. Even a half-float
     // with all bits set cannot collide with the empty minimum sentinel.
     uint key = (ly << 8u) | lx;

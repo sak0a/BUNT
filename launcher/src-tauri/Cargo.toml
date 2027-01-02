@@ -1,5 +1,5 @@
 [package]
-name = "jaxe-launcher"
+name = "bunt-launcher"
 version = "0.1.0"
 description = "BUNT Launcher"
 default-run = "BUNT"
@@ -15,7 +15,7 @@ name = "BUNT"
 path = "src/main.rs"
 
 [lib]
-name = "jaxe_launcher"
+name = "bunt_launcher"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

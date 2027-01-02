@@ -44,7 +44,7 @@ pub enum State {
     Done,
 }
 
-/// `$Root\.jaxe-packages`, with `<id>.pkg`, and `<id>.attempt` for when it was last asked for.
+/// `$Root\.bunt-packages`, with `<id>.pkg`, and `<id>.attempt` for when it was last asked for.
 struct Pending {
     dir: PathBuf,
     file: PathBuf,
@@ -53,7 +53,7 @@ struct Pending {
 
 impl Kit {
     fn pending(&self, id: Id) -> Pending {
-        let dir = self.root.join(".jaxe-packages");
+        let dir = self.root.join(".bunt-packages");
         Pending {
             file: dir.join(format!("{}.pkg", id.name())),
             attempt: dir.join(format!("{}.attempt", id.name())),

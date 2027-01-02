@@ -31,8 +31,8 @@ test("the last game is only spoken of when it gave a reason to look at the Fixes
 });
 
 test("a fix that overrides the player's own switches names them", () => {
-  const row = { key: "radeonLighting", state: "on", ignored: ["JAXE_A", "JAXE_B"] };
-  assert.equal(fixAbout("radeonLighting", row), `${t("fix.radeonLighting.desc")} The fix ignores JAXE_A, JAXE_B.`);
+  const row = { key: "radeonLighting", state: "on", ignored: ["BUNT_A", "BUNT_B"] };
+  assert.equal(fixAbout("radeonLighting", row), `${t("fix.radeonLighting.desc")} The fix ignores BUNT_A, BUNT_B.`);
   assert.equal(fixAbout("radeonLighting", { ...row, ignored: [] }), t("fix.radeonLighting.desc"));
   assert.equal(fixAbout("radeonLighting", undefined), t("fix.radeonLighting.desc"));
   assert.deepEqual(["unavailable", "auto", "on", "off"].map((state) => fixState({ ...row, state })), ["Unavailable", "Auto (on)", "Applied", "Not applied"]);
@@ -47,7 +47,7 @@ test("the number at the page's name is said with its words", () => {
 test("in the preview every fix can be applied and taken out again beside the player's own switches", () => {
   const facts = {};
   const world = {
-    values: { ...defaults, Extra: "JAXE_MINE=1" },
+    values: { ...defaults, Extra: "BUNT_MINE=1" },
     change: (changes) => (Object.assign(world.values, changes), preview.refresh(world)),
     fact: (name, value) => (facts[name] = value),
   };

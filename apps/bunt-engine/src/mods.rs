@@ -1,0 +1,268 @@
+//! Native mod DLL/ASI loader and MFG Unlocker loader for `bunt`.
+//!
+//! - `BUNT_MFG_UNLOCKER=1` or `BUNT_MFG_UNLOCKER_DLL=<path>`: loads MFG Unlocker (`winmm.dll`)
+//!   before the D3D12 device or Streamline initializes, unlocking DLSS Frame Generation / MFG
+//!   on RTX 30-series GPUs.
+//! - Built-in `mods\` loader: loads every `.dll` / `.asi` in `<bunt-root>\mods`, `<exe-dir>\mods`,
+//!   and `mods` in `bunt_names::home` (deduplicated by filename). Set `BUNT_NO_MODS=1` to disable.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static MFG_LOADED: AtomicBool = AtomicBool::new(false);
+
+#[allow(dead_code)] // for the NVIDIA build (DLSS frame generation)
+pub fn mfg_loaded() -> bool {
+    MFG_LOADED.load(Ordering::Relaxed)
+}
+
+#[cfg(windows)]
+fn load_library(path: &Path) -> Result<(), u32> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::GetLastError;
+    use windows_sys::Win32::System::LibraryLoader::LoadLibraryW;
+
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: NUL-terminated UTF-16 path.
+    let handle = unsafe { LoadLibraryW(wide.as_ptr()) };
+    if handle.is_null() {
+        Err(unsafe { GetLastError() })
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+fn load_library(_path: &Path) -> Result<(), u32> {
+    Err(0)
+}
+
+fn find_mfg_dll() -> Option<PathBuf> {
+    if let Some(explicit) = std::env::var_os("BUNT_MFG_UNLOCKER_DLL")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+    {
+        return Some(explicit);
+    }
+    let enabled = std::env::var("BUNT_MFG_UNLOCKER").is_ok_and(|v| v.trim() == "1");
+    if !enabled {
+        return None;
+    }
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin_dir) = exe.parent() {
+            candidates.push(bin_dir.join("mfg").join("winmm.dll"));
+            if let Some(root) = bin_dir.parent() {
+                candidates.push(root.join("mfg").join("winmm.dll"));
+            }
+        }
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+        candidates.push(bunt_names::home::home(&local).join("mfg").join("winmm.dll"));
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+/// Loads MFG Unlocker before D3D12 / Streamline initialization when requested.
+pub fn load_mfg() {
+    let Some(dll) = find_mfg_dll() else {
+        if std::env::var("BUNT_MFG_UNLOCKER").is_ok_and(|v| v.trim() == "1") {
+            tracing::warn!(
+                "BUNT_MFG_UNLOCKER=1 set, but winmm.dll was not found in mfg\\ or %LOCALAPPDATA%\\BUNT\\mfg\\"
+            );
+        }
+        return;
+    };
+    match load_library(&dll) {
+        Ok(()) => {
+            MFG_LOADED.store(true, Ordering::Relaxed);
+            tracing::info!(path = %dll.display(), "MFG Unlocker loaded (Backspace opens its menu)");
+            eprintln!(
+                "MFG Unlocker loaded ({}). Backspace opens its menu.",
+                dll.display()
+            );
+        }
+        Err(code) => {
+            tracing::warn!(path = %dll.display(), error = code, "MFG Unlocker failed to load");
+            eprintln!("MFG Unlocker did not load (Windows error {code}): running without it.");
+        }
+    }
+}
+
+/// Loads `.dll` and `.asi` mods from `<bunt-root>\mods`, `<exe-dir>\mods`, and `mods` in `bunt_names::home`.
+pub fn load_mods() {
+    if std::env::var("BUNT_NO_MODS").is_ok_and(|v| v.trim() == "1") {
+        return;
+    }
+    let mut dirs = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin_dir) = exe.parent() {
+            if let Some(root) = bin_dir.parent() {
+                dirs.push(root.join("mods"));
+            }
+            dirs.push(bin_dir.join("mods"));
+        }
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+        dirs.push(bunt_names::home::home(&local).join("mods"));
+    }
+
+    let mut seen_names: HashSet<String> = HashSet::new();
+    let mut dlls: Vec<PathBuf> = Vec::new();
+
+    let order = dirs.first().map(|dir| dir.join("order.ini"));
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        // A plugin host here (ViceHook.dll, for Kerosene) loads this folder's .asi plugins itself:
+        // loading them too would run each twice.
+        let host_owns_asi = dir.join("ViceHook.dll").is_file();
+        let mut found: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.extension().is_some_and(|ext| {
+                        ext.eq_ignore_ascii_case("dll")
+                            || (ext.eq_ignore_ascii_case("asi") && !host_owns_asi)
+                    })
+            })
+            .collect();
+        found.sort();
+        for path in found {
+            if let Some(file_name) = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_ascii_lowercase())
+            {
+                if seen_names.insert(file_name) {
+                    dlls.push(path);
+                }
+            }
+        }
+    }
+
+    let rules = match order.map(std::fs::read_to_string).transpose() {
+        Ok(v) => v.unwrap_or_default(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => {
+            tracing::warn!(%e,"mod order unreadable, skipping mods");
+            return;
+        }
+    };
+    load_ordered(&dlls, &rules, |dll| {
+        let name = dll
+            .file_stem()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match load_library(dll) {
+            Ok(()) => {
+                tracing::info!(mod_name = %name, path = %dll.display(), "mod loaded");
+                eprintln!("Mod {name} loaded ({}).", dll.display());
+                true
+            }
+            Err(code) => {
+                tracing::warn!(mod_name = %name, path = %dll.display(), error = code, "mod failed to load");
+                eprintln!("Mod {name} did not load (Windows error {code}): running without it.");
+                false
+            }
+        }
+    });
+}
+
+/// Resolve only discovered files. A failed, disabled or circular prerequisite
+/// blocks every dependent. Independent mods keep list or discovery order.
+fn load_ordered(files: &[PathBuf], text: &str, mut load: impl FnMut(&std::path::Path) -> bool) {
+    use std::collections::HashMap;
+    let available: HashMap<_, _> = files
+        .iter()
+        .filter_map(|path| {
+            Some((
+                path.file_name()?.to_string_lossy().to_ascii_lowercase(),
+                path,
+            ))
+        })
+        .collect();
+    let mut keys = Vec::new();
+    let mut rules = HashMap::new();
+    let mut blocked = HashSet::new();
+    for line in text
+        .trim_start_matches(char::from_u32(0xfeff).unwrap())
+        .lines()
+        .map(str::trim)
+    {
+        if line.is_empty() || line.starts_with(['#', ';']) {
+            continue;
+        }
+        let Some((name, rest)) = line.split_once('=') else {
+            tracing::warn!("invalid order.ini, skipping mods");
+            return;
+        };
+        let name = name.trim().to_ascii_lowercase();
+        let mut fields = rest.split(',').map(|v| v.trim().to_ascii_lowercase());
+        if fields.next().as_deref() != Some("on") || rules.contains_key(&name) {
+            blocked.insert(name.clone());
+        }
+        rules.insert(
+            name.clone(),
+            fields.filter(|n| !n.is_empty()).collect::<Vec<_>>(),
+        );
+        keys.push(name);
+    }
+    keys.extend(
+        files
+            .iter()
+            .filter_map(|path| Some(path.file_name()?.to_string_lossy().to_ascii_lowercase())),
+    );
+    let mut loaded = HashSet::new();
+    for key in keys {
+        let mut stack = vec![(key, false)];
+        while let Some((key, ready)) = stack.pop() {
+            if loaded.contains(&key) {
+                continue;
+            }
+            let Some(path) = available.get(&key) else {
+                continue;
+            };
+            let deps = rules.get(&key).map(Vec::as_slice).unwrap_or_default();
+            if !ready {
+                if !blocked.insert(key.clone()) {
+                    continue;
+                }
+                stack.push((key, true));
+                stack.extend(deps.iter().rev().map(|dep| (dep.clone(), false)));
+            } else if let Some(dep) = deps.iter().find(|dep| !loaded.contains(*dep)) {
+                tracing::warn!(%key,%dep,"mod prerequisite unavailable");
+            } else if load(path) {
+                loaded.insert(key);
+            }
+        }
+    }
+}
+
+#[test]
+fn dependencies_precede_consumers_and_failures_block_only_dependents() {
+    let files = ["a.dll", "b.dll", "c.asi", "d.dll", "e.dll"].map(PathBuf::from);
+    let order = |s: &str| {
+        let mut seen = Vec::new();
+        load_ordered(&files, s, |path| {
+            seen.push(path.to_str().unwrap().to_owned());
+            !path.ends_with("d.dll")
+        });
+        seen
+    };
+    assert_eq!(order(""), ["a.dll", "b.dll", "c.asi", "d.dll", "e.dll"]);
+    assert_eq!(
+        order("C.asi=on,b.dll\na.dll=off\ne.dll=on,d.dll"),
+        ["b.dll", "c.asi", "d.dll"]
+    );
+    assert_eq!(
+        order("a.dll=on,b.dll\nb.dll=on,a.dll\nc.asi=on,missing.dll"),
+        ["d.dll", "e.dll"]
+    );
+}

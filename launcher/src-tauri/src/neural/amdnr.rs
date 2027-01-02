@@ -50,8 +50,8 @@ pub fn set(kit: &Kit, ui: &dyn Ui, nr: &mut Pairs, env: &mut Pairs, engine: &str
     let shown = nrini::shown(nr);
     let module = kit.bin.join(proxy);
     let written = optini::read(&kit.opti_ini())?;
-    let names = ["JAXE_UPSCALER_VARIANT", "JAXE_FG_ROUTE"];
-    let modules = ["JAXE_UPSCALER_MODULE", "JAXE_FG_MODULE"];
+    let names = ["BUNT_UPSCALER_VARIANT", "BUNT_FG_ROUTE"];
+    let modules = ["BUNT_UPSCALER_MODULE", "BUNT_FG_MODULE"];
     let providers = nrini::providers(nr, &written);
     for ((name, by), value) in names.iter().zip(modules).zip(providers) {
         if let Some(value) = value {
@@ -60,8 +60,8 @@ pub fn set(kit: &Kit, ui: &dyn Ui, nr: &mut Pairs, env: &mut Pairs, engine: &str
         }
     }
     if !shown.is_empty() {
-        env.set("JAXE_NR_SHOWN", shown);
-        env.set("JAXE_NR_PROXY", module.display());
+        env.set("BUNT_NR_SHOWN", shown);
+        env.set("BUNT_NR_PROXY", module.display());
     }
     Ok(Placed::Ours)
 }

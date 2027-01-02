@@ -161,11 +161,11 @@ mod tests {
     const OWN: &str = "Theme=Gold\r\nQuality=Ultra\r\nD_reflection_quality=medium\r\nResolution=1440p\r\n\
         Upscaler=FSR\r\nUpscaleQuality=Balanced\r\nFrameRate=60\r\nFrameGen=FSR 2x\r\nAntiLag=On\r\nMods=On\r\n\
         ModMenu=On\r\nMultiplayer=On\r\nKerosene=On\r\nAddProne=On\r\nVignette=Off\r\nCompile=Smooth\r\n\
-        CrashData=Next game\r\nAmdNrQuickNr=On\r\nExtra=JAXE_A=1;JAXE_B=two words\r\n";
+        CrashData=Next game\r\nAmdNrQuickNr=On\r\nExtra=BUNT_A=1;BUNT_B=two words\r\n";
 
     fn test(name: &str, more: &str) -> Test {
         let test = testing::ctx(name);
-        test.file("jaxe/jaxe.ini", format!("{OWN}{more}"));
+        test.file("bunt/bunt.ini", format!("{OWN}{more}"));
         test
     }
 
@@ -240,7 +240,7 @@ mod tests {
         assert_eq!(kind(start(&test)), "done");
         assert_eq!(stored(&test), kept);
         // Also after the player changed something in it.
-        test.change(&[("D_reflection_quality", "ultra"), ("Extra", "JAXE_C=3")])
+        test.change(&[("D_reflection_quality", "ultra"), ("Extra", "BUNT_C=3")])
             .unwrap();
         assert_eq!(
             fact(&test)["differ"],
@@ -262,10 +262,10 @@ mod tests {
         assert_eq!(kind(slots::rename(&first, 2, "Test")), "done");
         // As the next launcher finds it, whichever that is: nothing is known but the files.
         let root = &first.install.root;
-        let files = ["jaxe.ini", "profiles.json"].map(|name| fs::read(root.join(name)).unwrap());
+        let files = ["bunt.ini", "profiles.json"].map(|name| fs::read(root.join(name)).unwrap());
         let next = testing::ctx("match-opened");
-        for (name, bytes) in ["jaxe.ini", "profiles.json"].iter().zip(files) {
-            next.file(&format!("jaxe/{name}"), bytes);
+        for (name, bytes) in ["bunt.ini", "profiles.json"].iter().zip(files) {
+            next.file(&format!("bunt/{name}"), bytes);
         }
         assert_eq!(fact(&next)["saved"], "yes");
         assert_eq!(kind(stop(&next, false)), "done");
@@ -286,7 +286,7 @@ mod tests {
         .enumerate()
         {
             let test = test(&format!("match-damaged-{i}"), "");
-            let file = test.file("jaxe/profiles.json", damaged);
+            let file = test.file("bunt/profiles.json", damaged);
             let before = fs::read(test.install.ini()).unwrap();
             assert_eq!(fact(&test)["saved"], "broken", "{damaged}");
             let said = start(&test).unwrap();
@@ -305,7 +305,7 @@ mod tests {
         let said = start(&test).unwrap();
         drop(held);
         // Elsewhere the folder takes no new file, so the player's settings cannot be saved first. Windows holds the files
-        // that are there: they are saved, then jaxe.ini refuses the change, and what was saved goes again.
+        // that are there: they are saved, then bunt.ini refuses the change, and what was saved goes again.
         let key = said["lines"][0]["key"].as_str().unwrap();
         let known = ["match.refused", "app.saveBusy", "app.saveFailed"];
         assert!(known.contains(&key), "{said}");
@@ -336,7 +336,7 @@ mod tests {
         assert_eq!(kind(start(&test)), "done");
         let whole = crate::launch::preview(&test);
         assert_eq!(whole.game.text("grass_lod"), "default");
-        assert_eq!(whole.env.text("JAXE_VRS"), "0");
+        assert_eq!(whole.env.text("BUNT_VRS"), "0");
         test.change(&[("D_reflection_quality", "medium")]).unwrap();
         let changed = crate::launch::preview(&test);
         let differ = |a: &Pairs, b: &Pairs| -> Vec<String> {

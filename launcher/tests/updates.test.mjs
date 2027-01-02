@@ -37,9 +37,9 @@ function draw(text) {
 }
 
 test("a line has bold, italic and code; what is not closed stays as it is", () => {
-  assert.deepEqual(looks("**Pan** across the *carpet* with `JAXE_A=0`."), ["strong:Pan", " across the ", "em:carpet", " with ", "code:JAXE_A=0", "."]);
+  assert.deepEqual(looks("**Pan** across the *carpet* with `BUNT_A=0`."), ["strong:Pan", " across the ", "em:carpet", " with ", "code:BUNT_A=0", "."]);
   assert.deepEqual(looks("**a `b` c**"), ["strong:a ", "code:b", "strong: c"]);
-  assert.deepEqual(looks("JAXE_THEME_ACCENT / JAXE_THEME_BG and _so_"), ["JAXE_THEME_ACCENT / JAXE_THEME_BG and ", "em:so"]);
+  assert.deepEqual(looks("BUNT_THEME_ACCENT / BUNT_THEME_BG and _so_"), ["BUNT_THEME_ACCENT / BUNT_THEME_BG and ", "em:so"]);
   assert.deepEqual(looks("2 * 3 * 4, **open and *also"), ["2 * 3 * 4, **open and *also"]);
   assert.deepEqual(looks(String.raw`\*not\* \[a\](b) 5 < 6`), ["*not* [a](b) 5 < 6"]);
   assert.deepEqual(looks("****"), ["****"]);

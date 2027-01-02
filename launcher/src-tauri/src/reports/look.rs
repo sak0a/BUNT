@@ -80,7 +80,7 @@ struct Evidence {
 
 fn evidence(ctx: &Ctx, check: &Check, seen: i64) -> Evidence {
     static WAITED: LazyLock<Regex> =
-        pattern!("(?i)^jaxe: host GPU (?:not responding|responding again):");
+        pattern!("(?i)^bunt: host GPU (?:not responding|responding again):");
     static RECORDS: LazyLock<Regex> = pattern!(r"(?im)^unix time \d+, process \d+\r?$");
     let session = &check.session;
     let earlier = |entry: &Entry| session.before.is_none_or(|before| entry.changed < before);
@@ -128,9 +128,9 @@ fn evidence(ctx: &Ctx, check: &Check, seen: i64) -> Evidence {
 /// for the usual ones the name of the log. Never the place of an exception the game went on from. `run`: the log, when it
 /// is surely the one of this end.
 fn exit_detail(tail: &str, code: Option<&str>, run: Option<&str>) -> Vec<Text> {
-    static EXCEPTION: LazyLock<Regex> = pattern!(r"(?im)^jaxe: unhandled exception\b[^\r\n]*");
+    static EXCEPTION: LazyLock<Regex> = pattern!(r"(?im)^bunt: unhandled exception\b[^\r\n]*");
     static PLACE: LazyLock<Regex> = pattern!(concat!(
-        r"(?i)^jaxe: unhandled exception (0x80000003|0xc0000005|0xc00000fd) at ",
+        r"(?i)^bunt: unhandled exception (0x80000003|0xc0000005|0xc00000fd) at ",
         r"([a-z0-9_.-]{1,100}\.(?:dll|exe)\+0x[0-9a-f]{1,16}|0x[0-9a-f]{1,16})(?:\s|$)",
     ));
     let run = run.filter(|run| run_stamp(run).is_some());
@@ -161,18 +161,18 @@ fn exit_detail(tail: &str, code: Option<&str>, run: Option<&str>) -> Vec<Text> {
 /// `Invoke-CrashCheck` up to the question.
 pub fn look(ctx: &Ctx, check: &Check) -> Look {
     static FATAL: LazyLock<Regex> = pattern!(concat!(
-        r"(?im)^(?:jaxe: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
+        r"(?im)^(?:bunt: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
         r"|host abort \(the process exits with code 3\)|thread .+ panicked at )",
         r"|(?:copies back: |mips: the title's branch )[^\r\n]*; stopping\s*$",
         r"|title: (?:aborts|calls terminate|passed an invalid parameter)\b",
         r"|host GPU device removed (?:after|while)\b",
     ));
     static GPU: LazyLock<Regex> =
-        pattern!(r"(?im)^jaxe: host GPU failure:|host GPU device removed (?:after|while)\b");
-    static GPU_RECORD: LazyLock<Regex> = pattern!("(?i)^jaxe: host GPU failure:");
+        pattern!(r"(?im)^bunt: host GPU failure:|host GPU device removed (?:after|while)\b");
+    static GPU_RECORD: LazyLock<Regex> = pattern!("(?i)^bunt: host GPU failure:");
     static CLEAN: LazyLock<Regex> = pattern!(r"(?i)title: suspending \((?:window closed|quit)");
     static REMOVED: LazyLock<Regex> = pattern!("(?i)device removed");
-    // `jaxe-gpu` `rtx50.rs` ends the failure with it, on an RTX 50 alone.
+    // `bunt-gpu` `rtx50.rs` ends the failure with it, on an RTX 50 alone.
     static LOST_WITH: LazyLock<Regex> =
         pattern!("; rtx 50: mesh program ([0-9a-f]{16}) was among the work on the card");
     static BENCH: LazyLock<Regex> = pattern!(r"(?i)drive bench: the done file is written \(");

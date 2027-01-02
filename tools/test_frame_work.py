@@ -71,14 +71,14 @@ class FrameTools(unittest.TestCase):
             audit = inventory(root, root, {"ok.dxil", "lost.dxil"})
             self.assertEqual(audit["missing_both"], ["lost.dxil"])
             report = root / "out.log"
-            report.write_text("JAXE_COVERAGE 01 1 0 0 1\nJAXE_COVERAGE 02 0 0 1 0\n"
-                              "JAXE_COVERAGE 03 1 1 0 0\n", encoding="utf-8")
+            report.write_text("BUNT_COVERAGE 01 1 0 0 1\nBUNT_COVERAGE 02 0 0 1 0\n"
+                              "BUNT_COVERAGE 03 1 1 0 0\n", encoding="utf-8")
             self.assertEqual([r["state"] for r in coverage(report)],
                              ["missing", "duplicate", "complete"])
 
     def test_shader_checker_requires_matching_input_records_even_with_identical_dxil(self):
-        complete = "JAXE_COVERAGE first 1 1 0 0\n"
-        duplicate = "JAXE_COVERAGE second 0 0 1 0\n"
+        complete = "BUNT_COVERAGE first 1 1 0 0\n"
+        duplicate = "BUNT_COVERAGE second 0 0 1 0\n"
         good = complete + duplicate
         cases = [
             (good, duplicate + complete, 0),
@@ -96,7 +96,7 @@ class FrameTools(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             for i, (a, b, expected) in enumerate(cases):
                 def translate(args, *, env, stdout, **kwargs):
-                    (Path(env["JAXE_EMIT_DUMP"]) / "identical.dxil").write_bytes(b"same")
+                    (Path(env["BUNT_EMIT_DUMP"]) / "identical.dxil").write_bytes(b"same")
                     rows = a if Path(stdout.name).stem == "a" else b
                     stdout.write((rows + "containers   2 (1 duplicates skipped)\n").encode())
                 out = Path(work) / str(i)

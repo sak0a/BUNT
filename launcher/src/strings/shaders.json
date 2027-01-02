@@ -34,7 +34,7 @@
   "shaders.gone": "The shader cache in {0} is gone. If it is on another drive, connect that one and press Play again. Otherwise BUNT begins a new one, and this start takes long.",
   "shaders.beginNew": "Go on",
   "shaders.linked": "{0} is a link or a file. The cache can only move from one real folder to another.",
-  "shaders.notACache": "{0} is not a folder for the shader cache alone. Choose another one, or correct CacheDir in jaxe.ini.",
+  "shaders.notACache": "{0} is not a folder for the shader cache alone. Choose another one, or correct CacheDir in bunt.ini.",
   "shaders.noCache": "There is no shader cache to reset.",
   "shaders.noReleases": "Could not load shader releases.",
   "shaders.noPack": "No compatible shader release was published. You can install a trusted local folder.",

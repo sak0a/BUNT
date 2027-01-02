@@ -7,11 +7,11 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use jaxe_launcher::ini::Document;
-use jaxe_launcher::schema::schema;
-use jaxe_launcher::settings::Settings;
-use jaxe_launcher::testing::{self, Test};
-use jaxe_launcher::transfer::{
+use bunt_launcher::ini::Document;
+use bunt_launcher::schema::schema;
+use bunt_launcher::settings::Settings;
+use bunt_launcher::testing::{self, Test};
+use bunt_launcher::transfer::{
     apply_settings, export_profile, import_profile, read_settings, write_settings,
 };
 
@@ -39,8 +39,8 @@ fn cases() -> Vec<(String, String)> {
         ("StreamBudget=2000 MB", "StreamBudget=1650 MB\n"),
         ("Language=Deutsch", "Language=Français\nLanguage=français (french)"),
         (
-            "TesterKey=synthetic\nExtra=JAXE_A=1\nGameDir=C:\\Games\\Title",
-            "TesterKey=x\nExtra=JAXE_BAD=1\nGameDir=C:\\Bad\nCacheDir=C:\\Bad\nProfile=RX 6000\n\
+            "TesterKey=synthetic\nExtra=BUNT_A=1\nGameDir=C:\\Games\\Title",
+            "TesterKey=x\nExtra=BUNT_BAD=1\nGameDir=C:\\Bad\nCacheDir=C:\\Bad\nProfile=RX 6000\n\
              CrashReports=Always\nCrashData=Next game\nUltrawide=3440x1440 (21:9)\nNope=1\n=1\n # x\n",
         ),
         ("CrashData=On", ""),
@@ -72,7 +72,7 @@ fn cases() -> Vec<(String, String)> {
         // Play then downloads and runs what others release, which only the player's yes to a question allows.
         ("", "Kerosene=On\nMods=On\nKeroseneChannel=latest upstream"),
         ("KeroseneChannel=Latest upstream", "KeroseneChannel=Latest upstream\nTheme=Gold"),
-        ("KeroseneChannel=Latest upstream", "KeroseneChannel=Jaxe managed"),
+        ("KeroseneChannel=Latest upstream", "KeroseneChannel=BUNT managed"),
     ]
     .into_iter()
     .map(|(now, file)| (now.to_owned(), file.to_owned()))
@@ -96,28 +96,28 @@ fn install(name: &str) -> Test {
         format!("<Executable Name=\"Game.exe\"/><TitleId>{TITLE}</TitleId>"),
     );
     t.file(
-        "jaxe/jaxe.ini",
+        "bunt/bunt.ini",
         format!(
             "\u{feff}Theme=Gold\r\nProfile=RX 6000\r\nResolution=1440p\r\nTesterKey=synthetic-key\r\nGameDir={}\r\n\
-             Extra=JAXE_PRIVATE=1\r\nCrashData=On\r\nLanguage=Español\r\nD_texture_detail=★ full\r\n\
+             Extra=BUNT_PRIVATE=1\r\nCrashData=On\r\nLanguage=Español\r\nD_texture_detail=★ full\r\n\
              KeroseneChannel=Latest upstream\r\n",
             game.display()
         ),
     );
     t.file(
-        "jaxe/bin/bindings.ini",
+        "bunt/bin/bindings.ini",
         "Jump=Space\r\nName=Señal \"x\" \\ \u{7}\r\n",
     );
-    t.file("jaxe/mods/order.ini", "First.dll=on");
-    let data = format!("local/jaxe/data/{TITLE}");
+    t.file("bunt/mods/order.ini", "First.dll=on");
+    let data = format!("local/BUNT/data/{TITLE}");
     t.file(
         &format!("{data}/settings.ini"),
         "\u{feff}[Video]\r\nHud=1\r\n",
     );
     t.file(&format!("{data}/pad.ini"), "A=X");
     t.file(
-        "jaxe/profiles.json",
-        r#"{"Slot1":{"Profile":"RX 7000","Extra":"JAXE_PRIVATE=2","Saved":"2026-01-02","Name":"Noche\tseñal",
+        "bunt/profiles.json",
+        r#"{"Slot1":{"Profile":"RX 7000","Extra":"BUNT_PRIVATE=2","Saved":"2026-01-02","Name":"Noche\tseñal",
             "Settings":{"Resolution":"4K","TesterKey":"synthetic-key","CrashData":"On","Theme":"Nope",
             "D_texture_detail":"★ full","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Both",
             "Kerosene":"On","KeroseneChannel":"Latest upstream"}},
@@ -144,7 +144,7 @@ fn files(t: &Test) -> BTreeMap<String, Vec<u8>> {
         }
     }
     let mut found = BTreeMap::new();
-    for part in ["jaxe", "local"] {
+    for part in ["bunt", "local"] {
         walk(t.dir(), &t.dir().join(part), &mut found);
     }
     found
@@ -166,16 +166,16 @@ fn change(t: &Test) {
             ("Resolution", "720p"),
             ("Profile", "Auto"),
             ("Theme", "Red"),
-            ("KeroseneChannel", "Jaxe managed"),
+            ("KeroseneChannel", "BUNT managed"),
         ])
         .unwrap();
-    t.file(&format!("local/jaxe/data/{TITLE}/pad.ini"), "A=B");
-    t.file(&format!("local/jaxe/data/{TITLE}/hud.ini"), "Own=1");
-    fs::remove_file(t.dir().join("jaxe/mods/order.ini")).unwrap();
+    t.file(&format!("local/BUNT/data/{TITLE}/pad.ini"), "A=B");
+    t.file(&format!("local/BUNT/data/{TITLE}/hud.ini"), "Own=1");
+    fs::remove_file(t.dir().join("bunt/mods/order.ini")).unwrap();
     // Console match is on there.
     t.file(
-        "jaxe/profiles.json",
-        r#"{"Slot4":{"Settings":{"Resolution":"4K"}},"SlotBefore":{"Profile":"Auto","Extra":"JAXE_OWN=1","Settings":{"Mods":"On"}}}"#,
+        "bunt/profiles.json",
+        r#"{"Slot4":{"Settings":{"Resolution":"4K"}},"SlotBefore":{"Profile":"Auto","Extra":"BUNT_OWN=1","Settings":{"Mods":"On"}}}"#,
     );
 }
 
@@ -228,7 +228,7 @@ fn settings_are_exported_and_imported_as_known() {
 fn a_portable_profile_is_written_and_read_as_known() {
     let (from, to) = (install("transfer-from"), install("transfer-to"));
     change(&to);
-    let file = to.dir().join("portable.jaxeprofile");
+    let file = to.dir().join("portable.buntprofile");
     export_profile(&from, &file).unwrap();
     let own = json(&file);
     assert!(!own.to_string().contains("synthetic-key"));
@@ -248,11 +248,11 @@ fn a_portable_profile_is_written_and_read_as_known() {
     let before = files(&to);
     import_profile(&to, &file).unwrap();
     let here = files(&to);
-    let ini = to.dir().join("jaxe/jaxe.ini");
-    let was = Settings::read(&Document::decode(&before["jaxe/jaxe.ini"]));
-    let mut all = vec![("jaxe/jaxe.ini".to_owned(), changed(&was, &settings(&ini)))];
+    let ini = to.dir().join("bunt/bunt.ini");
+    let was = Settings::read(&Document::decode(&before["bunt/bunt.ini"]));
+    let mut all = vec![("bunt/bunt.ini".to_owned(), changed(&was, &settings(&ini)))];
     for (name, content) in &here {
-        if before.get(name) == Some(content) || name.ends_with("jaxe.ini") {
+        if before.get(name) == Some(content) || name.ends_with("bunt.ini") {
             continue;
         }
         let content = String::from_utf8_lossy(content).into_owned();
@@ -264,20 +264,20 @@ fn a_portable_profile_is_written_and_read_as_known() {
     }
     testing::known_values("transfer-import", &[(to.dir(), "")], all);
 
-    assert!(here.contains_key("jaxe/mods/order.ini") && here.contains_key("jaxe/profiles.json"));
-    assert_eq!(settings(&ini).get("KeroseneChannel"), "Jaxe managed");
-    let setups = json(&to.dir().join("jaxe/profiles.json"));
+    assert!(here.contains_key("bunt/mods/order.ini") && here.contains_key("bunt/profiles.json"));
+    assert_eq!(settings(&ini).get("KeroseneChannel"), "BUNT managed");
+    let setups = json(&to.dir().join("bunt/profiles.json"));
     let setup = &setups["Slot1"]["Settings"];
     assert_eq!(setup["Kerosene"], "On");
     assert!(setup["KeroseneChannel"].is_null() && setups["Slot4"].is_null());
     let own = &setups["SlotBefore"];
     assert_eq!(
         (&own["Extra"], &own["Settings"]["Mods"]),
-        (&"JAXE_OWN=1".into(), &"On".into())
+        (&"BUNT_OWN=1".into(), &"On".into())
     );
     let exact = "FSR 4 INT8 Exact (RX 6000/7000)";
     assert_eq!(setups["Slot2"]["Settings"]["Upscaler"], exact);
     assert_eq!(setups["Slot5"]["Settings"]["Upscaler"], "FSR");
-    let backups = fs::read_dir(to.dir().join("jaxe/profile-backups")).unwrap();
+    let backups = fs::read_dir(to.dir().join("bunt/profile-backups")).unwrap();
     assert_eq!(backups.count(), 1);
 }

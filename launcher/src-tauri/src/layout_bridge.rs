@@ -207,7 +207,7 @@ pub fn supported_share(text: &str) -> bool {
         .any(|tile| tile.component.is_some() || tile.width.is_some() || tile.height.is_some());
     matches!(
         data.format.as_str(),
-        "bunt-play-layout" | "jaxe-play-layout"
+        "bunt-play-layout" | "bunt-play-layout"
     ) && data.version == if extended { 2 } else { 1 }
         && valid_name(&data.name)
         && valid(&data.tiles)

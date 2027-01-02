@@ -442,7 +442,7 @@ fn offer_amd_fix(ctx: &Ctx, ui: &dyn Ui) {
 /// Leaving out the program that the engine names after an RTX 50 was lost with it. Part of the picture goes with it, so it
 /// takes the player's yes. Whether it was given.
 fn offer_leaving_out(ctx: &Ctx, ui: &dyn Ui, crash: &Crash) -> bool {
-    const SWITCH: &str = "JAXE_LEAVE_OUT";
+    const SWITCH: &str = "BUNT_LEAVE_OUT";
     let Some(program) = &crash.leave_out else {
         return false;
     };

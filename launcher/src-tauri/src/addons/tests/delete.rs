@@ -51,7 +51,7 @@ fn a_mod_with_files_that_may_not_be_written_to_is_deleted_with_all_that_belongs_
     assert!(content(&root.join("bin")).is_empty());
     assert!(!dir.join("files.json").exists());
     let mut left: Vec<_> = content(&dir).into_keys().collect();
-    // Where the system has no Recycle Bin that Jaxe knows, the folder is renamed.
+    // Where the system has no Recycle Bin that BUNT knows, the folder is renamed.
     left.retain(|name| !name.starts_with("files.recycled/"));
     assert!(left.is_empty(), "{left:?}");
 }
@@ -104,7 +104,7 @@ fn deleting_a_mod_turns_its_switch_off_and_no_other() {
     let test = testing::ctx("delete-settings");
     let root = test.install.root.clone();
     mod_in_game(&root);
-    test.file("jaxe/jaxe.ini", "AddViceNet=On\r\nAddGarage=On\r\n");
+    test.file("bunt/bunt.ini", "AddViceNet=On\r\nAddGarage=On\r\n");
     test.store.load();
     let m = catalog::find("AddViceNet").unwrap();
     let base = Base::testing(&root, Arc::new(Pages::default()));

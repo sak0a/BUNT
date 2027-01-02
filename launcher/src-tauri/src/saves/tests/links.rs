@@ -80,10 +80,10 @@ fn a_link_that_cannot_be_looked_at_fails_the_backup_too() {
 fn saves_behind_a_dead_link_are_not_taken_for_none() {
     for at in [0, 2, 3] {
         let world = World::new("dead-none");
-        let start = world.test.dir().join("jaxe/saves");
+        let start = world.test.dir().join("bunt/saves");
         fs::create_dir_all(&start).unwrap();
         zip_of(&world.other, &start.join("start.zip"));
-        let legacy = world.test.dir().join("jaxe/data").join(TITLE);
+        let legacy = world.test.dir().join("bunt/data").join(TITLE);
         slot(&account_in(&legacy.join("saves")), "SARC0007", 1, "older");
         // Only the slot that is on the drive.
         let account = account_in(&world.place.saves());
@@ -105,7 +105,7 @@ fn an_older_installs_data_with_a_dead_link_waits_until_the_drive_is_back() {
         for settings in [false, true] {
             let world = World::new("dead-migrate");
             let here = world.place.here();
-            let legacy = world.test.dir().join("jaxe/data").join(TITLE);
+            let legacy = world.test.dir().join("bunt/data").join(TITLE);
             unplugged(&world, &parts(&world)[at]);
             fs::create_dir_all(legacy.parent().unwrap()).unwrap();
             fs::rename(&here, &legacy).unwrap();
@@ -154,7 +154,7 @@ fn a_dead_link_does_not_make_an_import_take_other_saves() {
     fs::create_dir_all(&first).unwrap();
     link(&world.test.dir().join("unplugged"), &first.join("saves"));
     slot(&account_in(&second.join("saves")), "SARC0008", 1, "other");
-    let program = install.join("bin/jaxe.exe");
+    let program = install.join("bin/bunt-engine.exe");
     put(program.clone(), "");
     // Beside the program, and in a folder that holds two.
     let folder = world.test.dir().join("folder");

@@ -24,7 +24,7 @@ export function switchesFor(generation: string | undefined): typeof schema.switc
 export function manualSwitches(list: string, known: ReadonlySet<string>): { name: string; value: string }[] {
   const found = new Map<string, string>();
   for (const entry of savedSwitches(list).split(";")) {
-    const [, name, value] = /^(JAXE_\w+)=(.*)$/i.exec(entry.trim()) ?? [];
+    const [, name, value] = /^(BUNT_\w+)=(.*)$/i.exec(entry.trim()) ?? [];
     if (name && !known.has(name.toUpperCase())) found.set(name.toUpperCase(), value!);
   }
   return [...found].map(([name, value]) => ({ name, value }));

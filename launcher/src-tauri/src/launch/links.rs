@@ -39,7 +39,7 @@ pub const ULTRAWIDE: Links = &[
     ("3840x1080 (32:9)", "3840x1080"),
     ("5120x1440 (32:9)", "5120x1440"),
 ];
-/// Fullscreen is borderless in the game too (jaxe has no exclusive fullscreen); the No Signal fix is borderless with
+/// Fullscreen is borderless in the game too (BUNT has no exclusive fullscreen); the No Signal fix is borderless with
 /// its own switches, kept from the launcher's pick.
 pub const DISPLAY: Links = &[
     ("Windowed", "windowed"),
@@ -162,13 +162,13 @@ pub fn set_frame_gen_key(plan: &mut Plan) {
 
 fn runs(env: &Pairs) -> &'static str {
     let is = |name: &str, value: &str| env.text(name).eq_ignore_ascii_case(value);
-    if is("JAXE_XESS_FG", "2") {
+    if is("BUNT_XESS_FG", "2") {
         "xess 2x"
-    } else if !env.text("JAXE_XESS_FG").is_empty() {
+    } else if !env.text("BUNT_XESS_FG").is_empty() {
         "default"
-    } else if is("JAXE_FRAME_GENERATOR", "fsr") && is("JAXE_FRAME_GENERATION", "2x") {
+    } else if is("BUNT_FRAME_GENERATOR", "fsr") && is("BUNT_FRAME_GENERATION", "2x") {
         "fsr 3.1 2x"
-    } else if !env.text("JAXE_FRAME_GENERATION").is_empty() {
+    } else if !env.text("BUNT_FRAME_GENERATION").is_empty() {
         "default"
     } else {
         "off"
@@ -190,7 +190,7 @@ mod tests {
             assert_eq!(neural_frame_gen(plain), neural);
             assert_eq!(plain_frame_gen(neural), plain);
         }
-        // jaxe's own generators are not the suite's.
+        // BUNT's own generators are not the suite's.
         assert_eq!(neural_frame_gen("XeSS 2x"), "Off");
         assert_eq!(neural_frame_gen("XeSS 5x (OptiScaler)"), "Off");
         assert_eq!(plain_frame_gen("XeFG 2x"), "XeSS 2x");

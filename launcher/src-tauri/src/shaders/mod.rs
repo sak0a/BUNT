@@ -106,7 +106,7 @@ pub mod tests {
     #[test]
     fn nothing_touches_the_cache_or_the_engine_while_the_game_runs() {
         let t = testing::ctx("shaders-busy");
-        t.file("local/jaxe/cache/shaders/x", "");
+        t.file("local/BUNT/cache/shaders/x", "");
         IDLE.set(Some(false));
         let ui = Script::default();
         let busy = |text: text::Text| Err(Stop::from(text));
@@ -117,12 +117,12 @@ pub mod tests {
             cache::reset(&t, &ui),
             busy(text!("shaders.closeBeforeReset"))
         );
-        t.file("local/jaxe/cache/pipelines/created-pipelines.bin", "");
+        t.file("local/BUNT/cache/pipelines/created-pipelines.bin", "");
         t.file(
-            "local/jaxe/cache/images/jaxe-image-0123456789abcdef.dll",
+            "local/BUNT/cache/images/bunt-image-0123456789abcdef.dll",
             "",
         );
-        let cache = testing::real(&t.dir().join("local/jaxe/cache"));
+        let cache = testing::real(&t.dir().join("local/BUNT/cache"));
         t.ctx
             .change(&[("CacheDir", cache.to_str().unwrap())])
             .unwrap();
@@ -165,7 +165,7 @@ pub mod tests {
     #[test]
     fn a_game_that_starts_while_a_file_is_picked_stops_the_work() {
         let t = testing::ctx("shaders-picker");
-        let list = t.file("local/jaxe/cache/pipelines/created-pipelines.bin", "x");
+        let list = t.file("local/BUNT/cache/pipelines/created-pipelines.bin", "x");
         let ui = StartsGame(t.dir().join("picked"));
         let ended = |work: &dyn Fn() -> Done, text: text::Text| {
             IDLE.set(Some(true));

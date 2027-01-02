@@ -1,5 +1,5 @@
 # 34fb51b8a0312e82: which place of the tight text parts from today's on the card? Each trial is the tight text with one place
-# put as today's text has it, `all` with the four. From the repository root, after `cargo build --locked --release -p jaxe`,
+# put as today's text has it, `all` with the four. From the repository root, after `cargo build --locked --release -p bunt-engine`,
 # with target\tight.exe and the saved scenes (see the head of tools\compare_tight_shaders.cpp):
 #   .\trial.ps1 -Dxc <dxc.exe>
 param([string]$Dxc = $env:DXC, [string]$Tool = 'target\tight.exe', [string]$Scenes = 'target\tight\scenes\34fb51b8a0312e82')

@@ -47,14 +47,14 @@ pub fn dry_run_in(
     let skips = settings.is("Intro", "Skip");
     let (folder, game) = game(ctx, settings);
     let mut env = Pairs::from_iter([
-        ("JAXE_DATA_DIR", text(&saves::data_root(ctx))),
-        ("JAXE_CACHE_DIR", text(&ctx.install.cache(settings))),
-        ("JAXE_GAME_DIR", text(&folder)),
-        ("JAXE_LAUNCHER_DIR", text(root)),
+        ("BUNT_DATA_DIR", text(&saves::data_root(ctx))),
+        ("BUNT_CACHE_DIR", text(&ctx.install.cache(settings))),
+        ("BUNT_GAME_DIR", text(&folder)),
+        ("BUNT_LAUNCHER_DIR", text(root)),
     ]);
     if skips {
         let save = root.join("bench").join("save");
-        env.set("JAXE_STARTUP_PROFILE", text(&save));
+        env.set("BUNT_STARTUP_PROFILE", text(&save));
     }
     for (name, value) in plan.env.iter() {
         env.set(name, value);
@@ -118,7 +118,7 @@ fn lines(
 
     let own = read_switches(settings.get("Extra"));
     for name in sorted(env.iter().chain(own.iter()).map(|(name, _)| name)) {
-        if name.eq_ignore_ascii_case("JAXE_SAVE_IDENTITIES") {
+        if name.eq_ignore_ascii_case("BUNT_SAVE_IDENTITIES") {
             continue;
         }
         let origin = match (own.get(&name), env.get(&name)) {
@@ -186,12 +186,12 @@ pub fn launch_info(ctx: &Ctx) -> String {
             s("FrameGen")
         ),
         format!("Launch summary: {}", plan.summary),
-        "JAXE_* switches:".to_owned(),
+        "BUNT_* switches:".to_owned(),
     ];
     lines.extend(
         plan.env
             .iter()
-            .filter(|(name, _)| name.starts_with("JAXE_"))
+            .filter(|(name, _)| name.starts_with("BUNT_"))
             .map(|(name, value)| format!("  {name}={value}")),
     );
     if !s("Extra").is_empty() {
@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn the_copied_text_has_the_pc_the_picks_and_the_switches() {
-        let test = test("launch-info", "JAXE_FEED_DIRECT=0;RUST_LOG=trace");
+        let test = test("launch-info", "BUNT_FEED_DIRECT=0;RUST_LOG=trace");
         test.machine.set(Hardware {
             gpu: "AMD Radeon RX 9070 XT".to_owned(),
             generation: crate::hardware::Gen::Rdna4,
@@ -237,8 +237,8 @@ mod tests {
         has("VRAM: 16 GB");
         has("RAM: 32 GB, CPU threads: 16");
         has("Resolution: 1440p");
-        has("JAXE_* switches:");
-        has("  JAXE_FEED_DIRECT=0");
+        has("BUNT_* switches:");
+        has("  BUNT_FEED_DIRECT=0");
         assert!(!text.contains("  RUST_LOG=") && !text.contains(KEY));
     }
 
@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn a_dry_run_changes_nothing_and_never_names_the_tester_key() {
-        let test = test("launch-dry", "JAXE_FEED_DIRECT=0");
+        let test = test("launch-dry", "BUNT_FEED_DIRECT=0");
         let files = || {
             let mut all: Vec<_> = walk(test.dir());
             all.sort();
@@ -270,7 +270,7 @@ mod tests {
         let lines = dry_run_lines(&test, &test.settings());
         assert!(lines[0].starts_with("Dry run. ") && lines.contains(&"Engine switches".to_owned()));
         assert!(
-            lines.contains(&"[advanced] JAXE_FEED_DIRECT=0".to_owned()),
+            lines.contains(&"[advanced] BUNT_FEED_DIRECT=0".to_owned()),
             "{lines:?}"
         );
         assert!(!lines.join("\n").contains(KEY));

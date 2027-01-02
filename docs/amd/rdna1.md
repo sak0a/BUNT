@@ -28,17 +28,17 @@ In Advanced variables set one of these values and restart. Remove the entry to r
 
 | Setting | Effect |
 | --- | --- |
-| `JAXE_RDNA1_AUTO=0` | Disable automatic RX 5000 tuning and renderer compatibility. Devices without enhanced barriers may fail startup and mesh geometry may be missing. |
-| `JAXE_RDNA1_PIXEL_GUARD=0` | Keep individual texture and sampler indices when checking unexpected materials. |
-| `JAXE_RDNA1_BARY=0` | Use approximate interpolation on devices without native barycentrics. |
-| `JAXE_RDNA1_FAST_MESH=0` | Use serial unpack and disable pairing. |
-| `JAXE_RDNA1_PAIRS=0` | Disable adjacent draw pairing independently. Use `observe` to count candidates while keeping separate draws. |
-| `JAXE_ASTRA_RETICLE_RELAY=0` | Disable the weapon sight replacements without changing the AMD crash guard. |
-| `JAXE_MOTION_DENOISE=0` | Disable the spatial lighting repair. |
-| `JAXE_RDNA_REFLECTIONS=0` | Disable the reflection filter. |
+| `BUNT_RDNA1_AUTO=0` | Disable automatic RX 5000 tuning and renderer compatibility. Devices without enhanced barriers may fail startup and mesh geometry may be missing. |
+| `BUNT_RDNA1_PIXEL_GUARD=0` | Keep individual texture and sampler indices when checking unexpected materials. |
+| `BUNT_RDNA1_BARY=0` | Use approximate interpolation on devices without native barycentrics. |
+| `BUNT_RDNA1_FAST_MESH=0` | Use serial unpack and disable pairing. |
+| `BUNT_RDNA1_PAIRS=0` | Disable adjacent draw pairing independently. Use `observe` to count candidates while keeping separate draws. |
+| `BUNT_ASTRA_RETICLE_RELAY=0` | Disable the weapon sight replacements without changing the AMD crash guard. |
+| `BUNT_MOTION_DENOISE=0` | Disable the spatial lighting repair. |
+| `BUNT_RDNA_REFLECTIONS=0` | Disable the reflection filter. |
 
 ## Development notes
 
-The geometry stage adapts [LumeGX-RDNA1 v1.0.14](https://github.com/gabztoo/LumeGX-RDNA1/blob/a3f2bbca585c2dc821b72c6635ae4e371c4c1149/crates/larp-shader/src/emit/bary.rs) under GPL-3.0-or-later. [Vodka Legacy](https://github.com/cgz12345/vodka-legacy/tree/999b5fc01317b5707a6a39b80f1923bd3f9de746), [Larp-Navi](https://github.com/kazin1898/Larp-Navi/tree/d92fd78b74adb0dce9aa3256b7e5177987c16c1a) and [LowSpec](https://github.com/sazory28/vodka-nomesh-lowspec/tree/88737c953b3f2ccf706ce1c56c895ea98718439f) informed the pixel guard, capability checks and memory tiers. Jaxe uses its own indexed conversion and retains the existing no-ray lighting passes.
+The geometry stage adapts [LumeGX-RDNA1 v1.0.14](https://github.com/gabztoo/LumeGX-RDNA1/blob/a3f2bbca585c2dc821b72c6635ae4e371c4c1149/crates/larp-shader/src/emit/bary.rs) under GPL-3.0-or-later. [Vodka Legacy](https://github.com/cgz12345/vodka-legacy/tree/999b5fc01317b5707a6a39b80f1923bd3f9de746), [Larp-Navi](https://github.com/kazin1898/Larp-Navi/tree/d92fd78b74adb0dce9aa3256b7e5177987c16c1a) and [LowSpec](https://github.com/sazory28/vodka-nomesh-lowspec/tree/88737c953b3f2ccf706ce1c56c895ea98718439f) informed the pixel guard, capability checks and memory tiers. BUNT uses its own indexed conversion and retains the existing no-ray lighting passes.
 
 For device validation, run `cargo test` in `launcher/src-tauri` and `pnpm test` in `launcher`. Run the isolated D3D12 tests in separate processes. The triangle test needs DXC on PATH. The pipeline fixtures also need a compatible shader sample cache and built replacement shaders. Verify a cold start, a warm restart, indoor and outdoor transitions, traffic, moving characters and glass on actual hardware before drawing conclusions about playability or performance.

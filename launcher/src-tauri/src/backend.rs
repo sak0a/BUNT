@@ -49,7 +49,7 @@ impl Backend {
         self.shows.load(Ordering::Relaxed)
     }
 
-    /// Starts what runs beside the window, once it can hear about it: the watch on `jaxe.ini`, and the areas' own work.
+    /// Starts what runs beside the window, once it can hear about it: the watch on `bunt.ini`, and the areas' own work.
     fn begin(&self) {
         let Some(ctx) = self
             .ctx

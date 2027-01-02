@@ -2,7 +2,7 @@
 // the time of each. Input: the made-up scenes of tools/tight, no game files.
 //
 // From the repository root. First the shaders and the scenes (python and numpy), in PowerShell:
-//   cargo build --locked --release -p jaxe
+//   cargo build --locked --release -p bunt-engine
 //   $hash = "a25ed0e3d4d521ba"
 //   python tools\tight\compare.py $hash --save target\tight\scenes
 // Then this program, in an x64 Visual Studio developer shell, or with mingw-w64:
@@ -22,7 +22,7 @@
 // What the times cannot tell: the card's clocks are not fixed, its caches are warm from the repeats, nothing else runs
 // beside the program, and the scenes are not the game's mix. They compare two programs here, not frames.
 //
-// Root signature as the engine's (crates/jaxe-gpu/src/pipeline/host.rs): user data b0 space0 as root constants, root
+// Root signature as the engine's (crates/bunt-gpu/src/pipeline/host.rs): user data b0 space0 as root constants, root
 // views b/t/u<n> space1, static samplers s<n> space0, both heaps indexed directly. In the scenes slots 4,094 and 4,095
 // stand for the heap view 606,783 and the null view 999,999. Here both numbers show the same view.
 // Programs that trace rays need structures, which the scenes do not have: they are refused, not covered.
@@ -243,7 +243,7 @@ static Scene read(const fs::path &dir) {
     return s;
 }
 
-// What a container binds (PSV0, as crates/jaxe-gpu/src/shader_replace.rs reads it).
+// What a container binds (PSV0, as crates/bunt-gpu/src/shader_replace.rs reads it).
 struct Binding {
     U kind, space, lower, upper, resource;
     bool operator==(const Binding &o) const {

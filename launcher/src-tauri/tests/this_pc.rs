@@ -1,14 +1,14 @@
 //! What the launcher finds out about the PC it runs on. The rules behind it are in `hardware.rs`, on made-up PCs.
 //!
-//! With `JAXE_TEST_ENGINE` set to a `jaxe.exe`, its check of the graphics card is read as well.
+//! With `BUNT_TEST_ENGINE` set to a `bunt-engine.exe`, its check of the graphics card is read as well.
 #![cfg(windows)]
 
 use std::process::Command;
 
-use jaxe_launcher::hardware::rebar;
-use jaxe_launcher::hardware::{self, detect, read};
-use jaxe_launcher::text;
-use jaxe_launcher::text::Text;
+use bunt_launcher::hardware::rebar;
+use bunt_launcher::hardware::{self, detect, read};
+use bunt_launcher::text;
+use bunt_launcher::text::Text;
 
 #[test]
 fn this_pc_has_a_card_memory_and_a_screen() {
@@ -19,7 +19,7 @@ fn this_pc_has_a_card_memory_and_a_screen() {
     assert!(system.build >= 10_240 && !system.windows.is_empty());
     let screen = hardware::screen();
     assert!(screen.width >= 640 && screen.height >= 480);
-    let Some(engine) = std::env::var_os("JAXE_TEST_ENGINE") else {
+    let Some(engine) = std::env::var_os("BUNT_TEST_ENGINE") else {
         return;
     };
     let output = Command::new(engine)

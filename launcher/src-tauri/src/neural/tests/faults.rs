@@ -31,7 +31,7 @@ pub fn install_with_suite() -> Install {
     for (name, content) in &packages.files {
         fs::write(dir.path().join(name), content).unwrap();
     }
-    let root = dir.path().join("jaxe");
+    let root = dir.path().join("bunt");
     let kit = Kit {
         bin: root.join("bin"),
         amdnr: root.join("amdnr"),
@@ -184,7 +184,7 @@ fn an_update_that_is_killed_at_any_moment_misses_no_file_and_comes_again() {
         // `amdnr` may be a junction to another drive, where nothing can be moved to.
         let drive = move |path: &Path| {
             let is_move = path.starts_with(&amdnr)
-                && !path.to_string_lossy().ends_with(".jaxe-part")
+                && !path.to_string_lossy().ends_with(".bunt-part")
                 && !place::part_of(path).exists();
             match is_other_drive && is_move {
                 true => Err(io::ErrorKind::CrossesDevices.into()),
@@ -299,7 +299,7 @@ fn a_changed_archive_is_not_unpacked() {
 #[test]
 fn a_mark_that_names_another_folder_takes_nothing_from_there() {
     let Install { dir, kit } = install_with_suite();
-    fs::write(dir.path().join("jaxe/winmm.dll"), "the player's").unwrap();
+    fs::write(dir.path().join("bunt/winmm.dll"), "the player's").unwrap();
     for name in [r"..\winmm.dll", "../winmm.dll", r"C:\winmm.dll", ".."] {
         opti::write(&kit, b"x", &opti::mark_of(b"x", Some(name), "")).unwrap();
         opti::set(&kit, &Script::default(), None).unwrap();
@@ -348,9 +348,9 @@ fn stopping_while_files_are_compared_ends_it_and_the_next_start_goes_on() {
 #[test]
 fn the_window_hears_what_is_installed_and_can_only_name_known_packages() {
     let test = testing::ctx("neural-fact");
-    let suite = test.file("jaxe/amdnr/OptiScaler.dll", "x");
-    test.file("jaxe/amdnr/OptiScaler.ini", "x");
-    test.file("jaxe/amdnr/amdnr-version.txt", "0.3.5.8.31\r\nX\r\n");
+    let suite = test.file("bunt/amdnr/OptiScaler.dll", "x");
+    test.file("bunt/amdnr/OptiScaler.ini", "x");
+    test.file("bunt/amdnr/amdnr-version.txt", "0.3.5.8.31\r\nX\r\n");
     refresh(&test.ctx);
     let told = || {
         let events = test.events();

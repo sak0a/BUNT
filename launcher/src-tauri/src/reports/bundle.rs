@@ -133,7 +133,7 @@ struct Choice {
     files: Vec<Entry>,
     /// The records of this session, in place of the whole `crashes.log`.
     records: Option<String>,
-    /// `launcher-<stamp>.jaxe.ini` is there, so the settings of now need not go in.
+    /// `launcher-<stamp>.bunt.ini` is there, so the settings of now need not go in.
     snapshot: bool,
 }
 
@@ -164,7 +164,7 @@ impl Bundle<'_> {
         let number = u32::from_le_bytes(number) >> 1;
         let zip = Zip(self
             .temp
-            .join(format!("jaxe-logs-{}-{number}.zip", stamp())));
+            .join(format!("bunt-logs-{}-{number}.zip", stamp())));
         let file = File::create_new(&zip.0)?;
         self.fill(file, &choice, size, session, stopped)?;
         Ok(Some(zip))
@@ -239,7 +239,7 @@ impl Bundle<'_> {
     }
 
     fn snapshot(&self, stamp: &str) -> Option<Entry> {
-        let name = format!("launcher-{stamp}.jaxe.ini");
+        let name = format!("launcher-{stamp}.bunt.ini");
         Entry::at(&self.logs.join("launcher").join(name))
     }
 
@@ -306,7 +306,7 @@ impl Bundle<'_> {
             .collect()
     }
 
-    /// The game's own crash reports, jaxe's record of crashes and the game's settings. For a session only what was
+    /// The game's own crash reports, BUNT's record of crashes and the game's settings. For a session only what was
     /// written in it.
     fn add_title(
         &self,
@@ -460,7 +460,7 @@ impl Bundle<'_> {
             }
         }
         if size == Size::Whole && !choice.snapshot && session.is_none() {
-            begin(&mut zip, "current.jaxe.ini", 0)?;
+            begin(&mut zip, "current.bunt.ini", 0)?;
             zip.write_all(self.settings_now()?.as_bytes())?;
         }
         zip.finish().map_err(io::Error::other)?.sync_all()
@@ -486,11 +486,11 @@ impl Bundle<'_> {
         Ok(if share { without_colours(&text) } else { text })
     }
 
-    /// The settings that may be shared, as *Export Settings* writes them. Never `jaxe.ini` itself: it has the tester's
+    /// The settings that may be shared, as *Export Settings* writes them. Never `bunt.ini` itself: it has the tester's
     /// key, paths and Advanced switches.
     fn settings_now(&self) -> io::Result<String> {
         let folder = TempDir::inside(&self.temp, "settings")?;
-        let file = folder.path().join("current.jaxe.ini");
+        let file = folder.path().join("current.bunt.ini");
         transfer::write_settings(self.settings, &file)?;
         let text = match fs::read_to_string(&file) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),

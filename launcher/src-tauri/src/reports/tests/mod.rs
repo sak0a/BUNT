@@ -27,7 +27,7 @@ mod relay;
 mod sending;
 
 pub const DEVICE_REMOVED: &str =
-    "jaxe: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)";
+    "bunt: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)";
 
 /// The name of the player's folder.
 pub const FOLDER: &str = "ExampleFolder";
@@ -60,7 +60,7 @@ pub fn put(test: &Test, path: &str, content: impl AsRef<[u8]>, changed: SystemTi
     path
 }
 
-/// An install with a title whose data is in `local/jaxe/data/ABCD`.
+/// An install with a title whose data is in `local/BUNT/data/ABCD`.
 pub fn install(name: &str) -> Test {
     let test = testing::ctx(name);
     let config = r#"<Game><TitleId>ABCD</TitleId><Executable Name="Game.exe"/></Game>"#;
@@ -181,7 +181,7 @@ pub fn next_request(listener: &TcpListener) -> (TcpStream, Vec<u8>) {
     loop {
         let (mut peer, _) = listener.accept().unwrap();
         let request = read_whole(&mut peer);
-        if String::from_utf8_lossy(&request).contains("jaxe-launcher/") {
+        if String::from_utf8_lossy(&request).contains("bunt-launcher/") {
             return (peer, request);
         }
     }

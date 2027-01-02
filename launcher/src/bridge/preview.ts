@@ -90,7 +90,7 @@ export function previewBridge(): Bridge {
 
   // For trying out, from the browser's console, what only another program or a full disk can cause.
   Object.assign(window, {
-    jaxePreview: {
+    buntPreview: {
       outside: (changes: Record<string, string>) => change(changes, false),
       fact: world.fact,
       state: (next: FileState) => ((state = next), serial++, tell(snapshot())),

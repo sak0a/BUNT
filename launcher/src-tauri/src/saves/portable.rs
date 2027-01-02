@@ -18,10 +18,10 @@ use crate::ui::{Done, Kind, Pick, Picked, Ui};
 /// `Show-PortableSave`.
 pub fn ask(place: &Place, ui: &dyn Ui, restore: bool) -> Done {
     let what = if restore { Picked::Open } else { Picked::Save };
-    let name = (!restore).then(|| format!("jaxe-save-{}.zip", files::stamp()));
+    let name = (!restore).then(|| format!("bunt-save-{}.zip", files::stamp()));
     let picked = ui.pick(Pick {
         what,
-        filter: Some(("Jaxe save (*.zip)", &["zip"])),
+        filter: Some(("BUNT save (*.zip)", &["zip"])),
         name,
         ..Pick::default()
     });

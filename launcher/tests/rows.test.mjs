@@ -35,7 +35,7 @@ function situations(count) {
       set[key] = spell[next(spell.length)](all[next(all.length)]);
     }
     if (i % 5 === 1) set.Ultrawide = schema.ultrawide.at(-1);
-    if (i % 5 === 2) set.Extra = "JAXE_A=1; jaxe_probe_opt=0";
+    if (i % 5 === 2) set.Extra = "BUNT_A=1; bunt_probe_opt=0";
     if (i % 5 === 3) set.StreamBudget = "1650";
     if (i % 4 === 1) set.SupportPack = "Custom";
     // The parts of Hardware support that the plan has.

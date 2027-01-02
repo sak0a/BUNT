@@ -133,7 +133,7 @@ struct Aside<'a> {
 impl<'a> Aside<'a> {
     fn new(ctx: &'a Ctx, ui: &'a dyn Ui) -> Done<Self> {
         let now = chrono::Local::now().format("%Y%m%d%H%M%S%f");
-        let name = format!("jaxe-tune-{}-{now}.txt", std::process::id());
+        let name = format!("bunt-tune-{}-{now}.txt", std::process::id());
         let input = std::env::temp_dir().join(name);
         files::write_new(&input, auto::INPUT.as_bytes())?;
         ctx.window.set_aside();

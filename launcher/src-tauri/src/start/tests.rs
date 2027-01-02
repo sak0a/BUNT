@@ -28,12 +28,12 @@ use super::recovery::{self, Proof};
 use super::run::{Basis, How, finish_update, free_stamp};
 
 const FILE: &str = "[a]\r\nfov_scale = 1.1\r\nunknown = 1\r\n";
-pub(super) const SETTINGS: &str = "local/jaxe/data/AB12/settings.ini";
+pub(super) const SETTINGS: &str = "local/BUNT/data/AB12/settings.ini";
 
 /// An install with a game and its settings.
 pub(super) fn place(name: &str) -> Test {
     let test = testing::ctx(name);
-    test.file("jaxe/bin/jaxe.exe", "engine lens_flare_intensity");
+    test.file("bunt/bin/bunt-engine.exe", "engine lens_flare_intensity");
     test.file("game/Game.exe", "game");
     test.file(
         "game/MicrosoftGame.Config",
@@ -72,7 +72,7 @@ pub(super) fn basis(test: &Test, settings: Settings) -> Basis {
 
 pub(super) fn plan() -> Plan {
     Plan {
-        env: [("JAXE_LOG", "info"), ("JAXE_EMPTY", "")]
+        env: [("BUNT_LOG", "info"), ("BUNT_EMPTY", "")]
             .into_iter()
             .collect(),
         cmd: vec!["--gpu".to_owned(), "--console".to_owned(), "ps5".to_owned()],
@@ -103,7 +103,7 @@ fn recorder(test: &Test, code: i32) {
     testing::program(
         &engine,
         &format!(
-            "pwd -P > \"$JAXE_GAME_DIR/folder.txt\"\ncd \"$JAXE_GAME_DIR\"\nenv > env.txt\n\
+            "pwd -P > \"$BUNT_GAME_DIR/folder.txt\"\ncd \"$BUNT_GAME_DIR\"\nenv > env.txt\n\
              printf '%s\\n' \"$@\" > args.txt\necho out\necho err >&2\nexit {code}"
         ),
     );
@@ -116,15 +116,15 @@ fn recorder(test: &Test, code: i32) {
 
 #[test]
 fn the_engine_gets_its_own_switches_and_none_that_are_left_over() {
-    if std::env::var_os("JAXE_STALE").is_none() {
+    if std::env::var_os("BUNT_STALE").is_none() {
         // Once more, as a launcher that has switches of another start.
         let name = "start::tests::the_engine_gets_its_own_switches_and_none_that_are_left_over";
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name])
             .envs([
-                ("JAXE_STALE", "1"),
-                ("JAXE_LOG", "trace"),
-                ("jaxe_lower", "1"),
+                ("BUNT_STALE", "1"),
+                ("BUNT_LOG", "trace"),
+                ("bunt_lower", "1"),
             ])
             .output()
             .unwrap();
@@ -151,7 +151,7 @@ fn the_engine_gets_its_own_switches_and_none_that_are_left_over() {
         .lines()
         .filter(|line| {
             line.get(..5)
-                .is_some_and(|start| start.eq_ignore_ascii_case("jaxe_"))
+                .is_some_and(|start| start.eq_ignore_ascii_case("bunt_"))
         })
         .map(str::to_owned)
         .collect();
@@ -159,7 +159,7 @@ fn the_engine_gets_its_own_switches_and_none_that_are_left_over() {
     seen.sort();
     expected.sort();
     assert_eq!(seen, expected);
-    assert!(seen.contains(&"JAXE_LOG=info".to_owned()));
+    assert!(seen.contains(&"BUNT_LOG=info".to_owned()));
 
     let args = fs::read_to_string(game.join("args.txt")).unwrap();
     let program = game.join("Game.exe").display().to_string();
@@ -199,7 +199,7 @@ fn card(gpu: &str, generation: Gen, vram_gb: u32) -> Hardware {
     }
 }
 
-/// The `JAXE_*` variables of the engine's process when this card's game starts, with this in Advanced.
+/// The `BUNT_*` variables of the engine's process when this card's game starts, with this in Advanced.
 fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, String> {
     let mut settings = test.settings();
     settings.set("Extra", extra);
@@ -216,7 +216,7 @@ fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, Strin
     started.child.wait().unwrap();
     let seen = fs::read_to_string(test.dir().join("game/env.txt")).unwrap();
     seen.lines()
-        .filter(|line| line.starts_with("JAXE_"))
+        .filter(|line| line.starts_with("BUNT_"))
         .filter_map(|line| line.split_once('='))
         .map(|(name, value)| (name.to_owned(), value.to_owned()))
         .collect()
@@ -226,7 +226,7 @@ fn switches(test: &Test, card: &Hardware, extra: &str) -> BTreeMap<String, Strin
 /// request turns that on, for one game or for all.
 #[test]
 fn a_first_play_records_no_crash_data_and_next_game_records_it_once() {
-    const NAMES: [&str; 3] = ["JAXE_D3D12_DRED", "JAXE_CULL_TRACE", "JAXE_UPLOAD_JOURNAL"];
+    const NAMES: [&str; 3] = ["BUNT_D3D12_DRED", "BUNT_CULL_TRACE", "BUNT_UPLOAD_JOURNAL"];
     for (gpu, generation, gb) in [
         ("AMD Radeon RX 9070 XT", Gen::Rdna4, 16),
         ("AMD Radeon RX 6600", Gen::Rdna2, 8),
@@ -264,7 +264,7 @@ fn a_first_play_records_no_crash_data_and_next_game_records_it_once() {
             assert_eq!(play(""), [true; 3], "{gpu}: {key} stays");
             // The engine takes any value for on, so this one must not be sent.
             assert!(
-                !play("JAXE_D3D12_DRED=0")[0],
+                !play("BUNT_D3D12_DRED=0")[0],
                 "{gpu}: {key}, turned off by hand"
             );
             test.change(&[(key, "Off")]).unwrap();
@@ -368,7 +368,7 @@ fn a_restart_keeps_only_a_step_of_f10_beside_the_same_preset() {
 /// A window in front of the game would hold a lap at the player's 30 FPS.
 #[test]
 fn a_benchmark_keeps_its_speed_behind_another_window() {
-    const NAME: &str = "JAXE_BACKGROUND_FPS";
+    const NAME: &str = "BUNT_BACKGROUND_FPS";
     let test = place("start-background");
     let card = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
     let sent = |settings: &Settings, run| {
@@ -393,7 +393,7 @@ fn a_benchmark_keeps_its_speed_behind_another_window() {
 /// The PCI ids of a card, which is all the engine goes by.
 const RX_9070_XT: &str = "1002:7550";
 
-/// `JAXE_RDNA4` as the engine reads it on an RX 9070 XT, in a process of its own.
+/// `BUNT_RDNA4` as the engine reads it on an RX 9070 XT, in a process of its own.
 fn trials(value: &str) -> u32 {
     trials_on(RX_9070_XT, Some(value))
 }
@@ -403,9 +403,9 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--nocapture"])
-        .envs([("JAXE_ASKED", "engine"), ("JAXE_ASKED_CARD", ids)])
-        .env_remove("JAXE_RDNA4")
-        .envs(value.map(|value| ("JAXE_RDNA4", value)))
+        .envs([("BUNT_ASKED", "engine"), ("BUNT_ASKED_CARD", ids)])
+        .env_remove("BUNT_RDNA4")
+        .envs(value.map(|value| ("BUNT_RDNA4", value)))
         .output()
         .unwrap();
     let said = String::from_utf8_lossy(&output.stdout);
@@ -413,40 +413,40 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
     trials.expect(&said).1.trim().parse().unwrap()
 }
 
-/// Held: `JAXE_ALIAS_SHARE` from 16 GB on where the card is no Radeon, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`,
-/// `JAXE_VRR_HZ`, `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of
-/// 6b96ab05, the seven of 680cd344, four parts of `JAXE_RDNA4` and the adaptive FSR scale.
+/// Held: `BUNT_ALIAS_SHARE` from 16 GB on where the card is no Radeon, `BUNT_NATIVE_RENDER`, `BUNT_MIP_TILES`,
+/// `BUNT_VRR_HZ`, `BUNT_DYNAMIC_ASYNC`, `BUNT_BC7_DISK`, `BUNT_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of
+/// 6b96ab05, the seven of 680cd344, four parts of `BUNT_RDNA4` and the adaptive FSR scale.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
     const OFF: [&str; 22] = [
-        "JAXE_NATIVE_RENDER",
-        "JAXE_MIP_TILES",
-        "JAXE_VRR_HZ",
-        "JAXE_DYNAMIC_ASYNC",
-        "JAXE_BC7_DISK",
-        "JAXE_PREPARE_AHEAD",
-        "JAXE_TRANSLATE_DEMAND",
-        "JAXE_TRANSFER_LANES",
-        "JAXE_COPY_SHARED_BUDGET",
-        "JAXE_MIP_SAMPLE_SHADER",
-        "JAXE_SPARSE_UNMAP_BATCH",
-        "JAXE_RELAY_COPY_QUEUE",
-        "JAXE_WORLD_LIGHTING",
-        "JAXE_UPSCALER_BIAS",
-        "JAXE_BATCH_SIGNALS",
-        "JAXE_FED_HEAP_HIGH",
-        "JAXE_GROUP_BARRIER_LISTS",
-        "JAXE_RECENT_PIPELINES",
-        "JAXE_SMEM_VEC",
-        "JAXE_RETAIN_GEOMETRY",
-        "JAXE_FAST_SIM",
-        "JAXE_PIECES_DIRECT",
+        "BUNT_NATIVE_RENDER",
+        "BUNT_MIP_TILES",
+        "BUNT_VRR_HZ",
+        "BUNT_DYNAMIC_ASYNC",
+        "BUNT_BC7_DISK",
+        "BUNT_PREPARE_AHEAD",
+        "BUNT_TRANSLATE_DEMAND",
+        "BUNT_TRANSFER_LANES",
+        "BUNT_COPY_SHARED_BUDGET",
+        "BUNT_MIP_SAMPLE_SHADER",
+        "BUNT_SPARSE_UNMAP_BATCH",
+        "BUNT_RELAY_COPY_QUEUE",
+        "BUNT_WORLD_LIGHTING",
+        "BUNT_UPSCALER_BIAS",
+        "BUNT_BATCH_SIGNALS",
+        "BUNT_FED_HEAP_HIGH",
+        "BUNT_GROUP_BARRIER_LISTS",
+        "BUNT_RECENT_PIPELINES",
+        "BUNT_SMEM_VEC",
+        "BUNT_RETAIN_GEOMETRY",
+        "BUNT_FAST_SIM",
+        "BUNT_PIECES_DIRECT",
     ];
     let new = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
-    let asked = std::env::var("JAXE_ASKED").unwrap_or_default();
+    let asked = std::env::var("BUNT_ASKED").unwrap_or_default();
     if asked == "engine" {
-        let ids = std::env::var("JAXE_ASKED_CARD").unwrap();
+        let ids = std::env::var("BUNT_ASKED_CARD").unwrap();
         let (vendor, device) = ids.split_once(':').unwrap();
         let number = |id| u32::from_str_radix(id, 16).unwrap();
         println!(
@@ -460,41 +460,41 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         let test = place(&format!("start-holds-{asked}"));
         recorder(&test, 0);
         let got = switches(&test, &new, "");
-        assert_eq!(got["JAXE_ALIAS_SHARE"], "0");
-        assert_eq!(got["JAXE_NATIVE_RENDER"], "workers-callbacks");
-        assert_eq!(got["JAXE_RDNA4"], "all");
-        assert_eq!(got["JAXE_DYNAMIC_ASYNC"], "1");
-        assert_eq!(got["JAXE_BC7_DISK"], "1");
-        assert_eq!(got["JAXE_FOG_DEFAULT"], "75");
-        assert_eq!(got["JAXE_PREPARE_AHEAD"], "1");
-        assert_eq!(got["JAXE_TRANSLATE_DEMAND"], "auto");
-        assert_eq!(got["JAXE_TRANSFER_LANES"], "1");
-        assert_eq!(got["JAXE_COPY_SHARED_BUDGET"], "1");
-        assert_eq!(got["JAXE_MIP_SAMPLE_SHADER"], "df939974040ca239");
-        assert_eq!(got["JAXE_SPARSE_UNMAP_BATCH"], "16");
-        assert_eq!(got["JAXE_RELAY_COPY_QUEUE"], "1");
-        assert_eq!(got["JAXE_WORLD_LIGHTING"], "1");
-        assert_eq!(got["JAXE_UPSCALER_BIAS"], "1");
-        assert_eq!(got["JAXE_BATCH_SIGNALS"], "1");
-        assert_eq!(got["JAXE_FED_HEAP_HIGH"], "1");
-        assert_eq!(got["JAXE_GROUP_BARRIER_LISTS"], "1");
-        assert_eq!(got["JAXE_RECENT_PIPELINES"], "1");
-        assert_eq!(got["JAXE_SMEM_VEC"], "1");
-        assert_eq!(got["JAXE_RETAIN_GEOMETRY"], "1");
+        assert_eq!(got["BUNT_ALIAS_SHARE"], "0");
+        assert_eq!(got["BUNT_NATIVE_RENDER"], "workers-callbacks");
+        assert_eq!(got["BUNT_RDNA4"], "all");
+        assert_eq!(got["BUNT_DYNAMIC_ASYNC"], "1");
+        assert_eq!(got["BUNT_BC7_DISK"], "1");
+        assert_eq!(got["BUNT_FOG_DEFAULT"], "75");
+        assert_eq!(got["BUNT_PREPARE_AHEAD"], "1");
+        assert_eq!(got["BUNT_TRANSLATE_DEMAND"], "auto");
+        assert_eq!(got["BUNT_TRANSFER_LANES"], "1");
+        assert_eq!(got["BUNT_COPY_SHARED_BUDGET"], "1");
+        assert_eq!(got["BUNT_MIP_SAMPLE_SHADER"], "df939974040ca239");
+        assert_eq!(got["BUNT_SPARSE_UNMAP_BATCH"], "16");
+        assert_eq!(got["BUNT_RELAY_COPY_QUEUE"], "1");
+        assert_eq!(got["BUNT_WORLD_LIGHTING"], "1");
+        assert_eq!(got["BUNT_UPSCALER_BIAS"], "1");
+        assert_eq!(got["BUNT_BATCH_SIGNALS"], "1");
+        assert_eq!(got["BUNT_FED_HEAP_HIGH"], "1");
+        assert_eq!(got["BUNT_GROUP_BARRIER_LISTS"], "1");
+        assert_eq!(got["BUNT_RECENT_PIPELINES"], "1");
+        assert_eq!(got["BUNT_SMEM_VEC"], "1");
+        assert_eq!(got["BUNT_RETAIN_GEOMETRY"], "1");
         // Concrete goes with it, unless the later choice takes it back.
-        assert_eq!(got["JAXE_ROAD_GRADIENTS"], "protected");
-        let soft = switches(&test, &new, "JAXE_UPSCALER_BIAS=0");
-        assert_eq!(soft["JAXE_ROAD_GRADIENTS"], "auto");
+        assert_eq!(got["BUNT_ROAD_GRADIENTS"], "protected");
+        let soft = switches(&test, &new, "BUNT_UPSCALER_BIAS=0");
+        assert_eq!(soft["BUNT_ROAD_GRADIENTS"], "auto");
         // The steps of Auto Tune have them too.
         let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
-        assert_eq!(step.env.text("JAXE_SPARSE_UNMAP_BATCH"), "16");
+        assert_eq!(step.env.text("BUNT_SPARSE_UNMAP_BATCH"), "16");
         // The lap has them too, and is no standard one.
         let (settings, run) = bench::settings(&test.settings(), "");
         assert_eq!(run, Run::Bench { custom: true });
         let lap = plans::plan(&test.ctx, &new, &settings, run, None);
-        assert_eq!(lap.env.text("JAXE_RDNA4"), "all");
+        assert_eq!(lap.env.text("BUNT_RDNA4"), "all");
         // Advanced is the later choice.
-        assert_eq!(switches(&test, &new, "JAXE_RDNA4=0")["JAXE_RDNA4"], "0");
+        assert_eq!(switches(&test, &new, "BUNT_RDNA4=0")["BUNT_RDNA4"], "0");
         return;
     }
     let test = place("start-holds");
@@ -514,66 +514,66 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         (&card("Intel(R) Arc(TM) B580 Graphics", Gen::Other, 12), "1"),
     ] {
         // Nothing chosen, and names without a value, which the engine would read as everything.
-        let blank = "JAXE_RDNA4=;JAXE_NATIVE_RENDER= ;JAXE_MIP_TILES=;JAXE_VRR_HZ=;JAXE_ALIAS_SHARE=;\
-                     JAXE_DYNAMIC_ASYNC=;JAXE_BC7_DISK= ;JAXE_FOG_DEFAULT=;JAXE_PREPARE_AHEAD=;\
-                     JAXE_TRANSLATE_DEMAND= ;JAXE_TRANSFER_LANES=;JAXE_COPY_SHARED_BUDGET=;\
-                     JAXE_MIP_SAMPLE_SHADER=;JAXE_SPARSE_UNMAP_BATCH= ;JAXE_RELAY_COPY_QUEUE=;\
-                     JAXE_WORLD_LIGHTING= ;JAXE_UPSCALER_BIAS=;JAXE_ROAD_GRADIENTS= ;\
-                     JAXE_BATCH_SIGNALS=;JAXE_FED_HEAP_HIGH= ;JAXE_GROUP_BARRIER_LISTS=;\
-                     JAXE_RECENT_PIPELINES=;JAXE_SMEM_VEC= ;JAXE_RETAIN_GEOMETRY=;\
-                     JAXE_FAST_SIM=;JAXE_PIECES_DIRECT= ";
+        let blank = "BUNT_RDNA4=;BUNT_NATIVE_RENDER= ;BUNT_MIP_TILES=;BUNT_VRR_HZ=;BUNT_ALIAS_SHARE=;\
+                     BUNT_DYNAMIC_ASYNC=;BUNT_BC7_DISK= ;BUNT_FOG_DEFAULT=;BUNT_PREPARE_AHEAD=;\
+                     BUNT_TRANSLATE_DEMAND= ;BUNT_TRANSFER_LANES=;BUNT_COPY_SHARED_BUDGET=;\
+                     BUNT_MIP_SAMPLE_SHADER=;BUNT_SPARSE_UNMAP_BATCH= ;BUNT_RELAY_COPY_QUEUE=;\
+                     BUNT_WORLD_LIGHTING= ;BUNT_UPSCALER_BIAS=;BUNT_ROAD_GRADIENTS= ;\
+                     BUNT_BATCH_SIGNALS=;BUNT_FED_HEAP_HIGH= ;BUNT_GROUP_BARRIER_LISTS=;\
+                     BUNT_RECENT_PIPELINES=;BUNT_SMEM_VEC= ;BUNT_RETAIN_GEOMETRY=;\
+                     BUNT_FAST_SIM=;BUNT_PIECES_DIRECT= ";
         for extra in ["", blank] {
             let got = switches(&test, card, extra);
-            assert_eq!(got["JAXE_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
+            assert_eq!(got["BUNT_ALIAS_SHARE"], shares, "{} {extra}", card.gpu);
             for name in OFF {
                 assert_eq!(got[name], "0", "{} {name} {extra}", card.gpu);
             }
-            assert_eq!(got["JAXE_FOG_DEFAULT"], "title", "{} {extra}", card.gpu);
-            assert_eq!(got["JAXE_ROAD_GRADIENTS"], "auto", "{} {extra}", card.gpu);
+            assert_eq!(got["BUNT_FOG_DEFAULT"], "title", "{} {extra}", card.gpu);
+            assert_eq!(got["BUNT_ROAD_GRADIENTS"], "auto", "{} {extra}", card.gpu);
             // Whatever Windows calls the card, the engine knows it, and without a list runs every trial on an RX 9000.
-            let sent = got.get("JAXE_RDNA4").map(String::as_str);
+            let sent = got.get("BUNT_RDNA4").map(String::as_str);
             let told = format!("{} {extra}, sent {sent:?}", card.gpu);
             assert_eq!(trials_on(RX_9070_XT, sent), trials(LIST), "{told}");
             assert_eq!(sent, Some(LIST), "{told}");
-            for name in ["JAXE_UPSCALER_SCALE", "JAXE_FSR_LEARN_PROFILE"] {
+            for name in ["BUNT_UPSCALER_SCALE", "BUNT_FSR_LEARN_PROFILE"] {
                 assert_eq!(got.get(name), None, "{} {name}", card.gpu);
             }
             // A default beside them stays.
-            assert_eq!(got["JAXE_SUBMIT_AHEAD"], "1");
-            assert_eq!(got.get("JAXE_PIECES_QUEUE"), None);
+            assert_eq!(got["BUNT_SUBMIT_AHEAD"], "1");
+            assert_eq!(got.get("BUNT_PIECES_QUEUE"), None);
         }
     }
     // Either side of a comparison, in play and in the benchmark.
     for choice in [
-        "JAXE_ALIAS_SHARE=0",
-        "JAXE_ALIAS_SHARE=1",
-        "JAXE_NATIVE_RENDER=workers-callbacks",
-        "JAXE_MIP_TILES=1",
-        "JAXE_VRR_HZ=auto",
-        "JAXE_VRR_HZ=144",
-        "JAXE_DYNAMIC_ASYNC=1",
-        "JAXE_BC7_DISK=1",
-        "JAXE_FOG_DEFAULT=100",
-        "JAXE_FOG_DEFAULT=card",
-        "JAXE_RDNA4=all",
-        "JAXE_RDNA4=0",
-        "JAXE_PREPARE_AHEAD=1",
-        "JAXE_TRANSLATE_DEMAND=auto",
-        "JAXE_TRANSFER_LANES=1",
-        "JAXE_COPY_SHARED_BUDGET=1",
-        "JAXE_MIP_SAMPLE_SHADER=auto",
-        "JAXE_SPARSE_UNMAP_BATCH=16",
-        "JAXE_RELAY_COPY_QUEUE=1",
-        "JAXE_WORLD_LIGHTING=1",
-        "JAXE_UPSCALER_BIAS=1",
-        "JAXE_ROAD_GRADIENTS=0",
-        "JAXE_BATCH_SIGNALS=1",
-        "JAXE_FED_HEAP_HIGH=1",
-        "JAXE_GROUP_BARRIER_LISTS=1",
-        "JAXE_RECENT_PIPELINES=1",
-        "JAXE_SMEM_VEC=1",
-        "JAXE_RETAIN_GEOMETRY=1",
-        "JAXE_PIECES_DIRECT=1",
+        "BUNT_ALIAS_SHARE=0",
+        "BUNT_ALIAS_SHARE=1",
+        "BUNT_NATIVE_RENDER=workers-callbacks",
+        "BUNT_MIP_TILES=1",
+        "BUNT_VRR_HZ=auto",
+        "BUNT_VRR_HZ=144",
+        "BUNT_DYNAMIC_ASYNC=1",
+        "BUNT_BC7_DISK=1",
+        "BUNT_FOG_DEFAULT=100",
+        "BUNT_FOG_DEFAULT=card",
+        "BUNT_RDNA4=all",
+        "BUNT_RDNA4=0",
+        "BUNT_PREPARE_AHEAD=1",
+        "BUNT_TRANSLATE_DEMAND=auto",
+        "BUNT_TRANSFER_LANES=1",
+        "BUNT_COPY_SHARED_BUDGET=1",
+        "BUNT_MIP_SAMPLE_SHADER=auto",
+        "BUNT_SPARSE_UNMAP_BATCH=16",
+        "BUNT_RELAY_COPY_QUEUE=1",
+        "BUNT_WORLD_LIGHTING=1",
+        "BUNT_UPSCALER_BIAS=1",
+        "BUNT_ROAD_GRADIENTS=0",
+        "BUNT_BATCH_SIGNALS=1",
+        "BUNT_FED_HEAP_HIGH=1",
+        "BUNT_GROUP_BARRIER_LISTS=1",
+        "BUNT_RECENT_PIPELINES=1",
+        "BUNT_SMEM_VEC=1",
+        "BUNT_RETAIN_GEOMETRY=1",
+        "BUNT_PIECES_DIRECT=1",
     ] {
         let (name, value) = choice.split_once('=').unwrap();
         assert_eq!(switches(&test, &new, choice)[name], value);
@@ -583,19 +583,19 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
         assert_eq!(plan.env.text(name), value);
     }
     for (extra, road) in [
-        ("JAXE_UPSCALER_BIAS=1", "protected"),
-        ("JAXE_UPSCALER_BIAS=1;JAXE_ROAD_GRADIENTS=auto", "auto"),
+        ("BUNT_UPSCALER_BIAS=1", "protected"),
+        ("BUNT_UPSCALER_BIAS=1;BUNT_ROAD_GRADIENTS=auto", "auto"),
     ] {
-        assert_eq!(switches(&test, &new, extra)["JAXE_ROAD_GRADIENTS"], road);
+        assert_eq!(switches(&test, &new, extra)["BUNT_ROAD_GRADIENTS"], road);
     }
     let (settings, run) = bench::settings(&test.settings(), "");
     let lap = plans::plan(&test.ctx, &new, &settings, run, None);
-    assert_eq!(lap.env.text("JAXE_RDNA4"), LIST);
-    assert_eq!(lap.env.text("JAXE_ALIAS_SHARE"), "1");
+    assert_eq!(lap.env.text("BUNT_RDNA4"), LIST);
+    assert_eq!(lap.env.text("BUNT_ALIAS_SHARE"), "1");
     // What a player chose on a card that shares nothing by itself.
     let other = card("NVIDIA GeForce RTX 4080", Gen::Other, 16);
     assert_eq!(
-        switches(&test, &other, "JAXE_ALIAS_SHARE=1")["JAXE_ALIAS_SHARE"],
+        switches(&test, &other, "BUNT_ALIAS_SHARE=1")["BUNT_ALIAS_SHARE"],
         "1"
     );
     let step = plans::plan(&test.ctx, &new, &test.settings(), Run::Tune, None);
@@ -623,35 +623,35 @@ fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     }
 
     let own = [
-        ("JAXE_ALIAS_SHARE", "0"),
-        ("JAXE_NATIVE_RENDER", " workers-callbacks "),
-        ("JAXE_RDNA4", "all"),
-        ("JAXE_DYNAMIC_ASYNC", "1"),
-        ("JAXE_BC7_DISK", "1"),
-        ("JAXE_FOG_DEFAULT", "75"),
-        ("JAXE_PREPARE_AHEAD", "1"),
-        ("JAXE_TRANSLATE_DEMAND", "auto"),
-        ("JAXE_TRANSFER_LANES", "1"),
-        ("JAXE_COPY_SHARED_BUDGET", "1"),
-        ("JAXE_MIP_SAMPLE_SHADER", "df939974040ca239"),
-        ("JAXE_SPARSE_UNMAP_BATCH", "16"),
-        ("JAXE_RELAY_COPY_QUEUE", "1"),
-        ("JAXE_WORLD_LIGHTING", "1"),
-        ("JAXE_UPSCALER_BIAS", "1"),
-        ("JAXE_BATCH_SIGNALS", "1"),
-        ("JAXE_FED_HEAP_HIGH", "1"),
-        ("JAXE_GROUP_BARRIER_LISTS", "1"),
-        ("JAXE_RECENT_PIPELINES", "1"),
-        ("JAXE_SMEM_VEC", "1"),
-        ("JAXE_RETAIN_GEOMETRY", "1"),
+        ("BUNT_ALIAS_SHARE", "0"),
+        ("BUNT_NATIVE_RENDER", " workers-callbacks "),
+        ("BUNT_RDNA4", "all"),
+        ("BUNT_DYNAMIC_ASYNC", "1"),
+        ("BUNT_BC7_DISK", "1"),
+        ("BUNT_FOG_DEFAULT", "75"),
+        ("BUNT_PREPARE_AHEAD", "1"),
+        ("BUNT_TRANSLATE_DEMAND", "auto"),
+        ("BUNT_TRANSFER_LANES", "1"),
+        ("BUNT_COPY_SHARED_BUDGET", "1"),
+        ("BUNT_MIP_SAMPLE_SHADER", "df939974040ca239"),
+        ("BUNT_SPARSE_UNMAP_BATCH", "16"),
+        ("BUNT_RELAY_COPY_QUEUE", "1"),
+        ("BUNT_WORLD_LIGHTING", "1"),
+        ("BUNT_UPSCALER_BIAS", "1"),
+        ("BUNT_BATCH_SIGNALS", "1"),
+        ("BUNT_FED_HEAP_HIGH", "1"),
+        ("BUNT_GROUP_BARRIER_LISTS", "1"),
+        ("BUNT_RECENT_PIPELINES", "1"),
+        ("BUNT_SMEM_VEC", "1"),
+        ("BUNT_RETAIN_GEOMETRY", "1"),
     ];
     let name = "start::tests::features_without_a_measurement_stay_off_until_someone_turns_them_on";
     // Opened by itself, and by `jaxe Launcher.cmd`, whose script always waits for the window.
-    for (asked, ready) in [("own", ""), ("script", r"Local\JaxeReady-0")] {
+    for (asked, ready) in [("own", ""), ("script", r"Local\BuntReady-0")] {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", name])
             .envs(own)
-            .envs([("JAXE_ASKED", asked), ("JAXE_LAUNCHER_READY", ready)])
+            .envs([("BUNT_ASKED", asked), ("BUNT_LAUNCHER_READY", ready)])
             .output()
             .unwrap();
         let said = String::from_utf8_lossy(&output.stdout);
@@ -691,7 +691,7 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
                 let plan = plans::plan(&test.ctx, &hardware, &settings, Run::Play, None);
                 plan.env.text(name).to_owned()
             };
-            let share = |rules, seen| sent(rules, seen, "JAXE_ALIAS_SHARE", "");
+            let share = |rules, seen| sent(rules, seen, "BUNT_ALIAS_SHARE", "");
             // Every Radeon shares.
             let radeon = generation != Gen::Other;
             let wants = if radeon { "1" } else { wants };
@@ -704,12 +704,12 @@ fn what_depends_on_the_memory_of_the_card_goes_by_its_corrected_size() {
             for (rules, seen) in [("Classic", classic), ("Updated", corrected)] {
                 let reset = if corrected < 12 { "0" } else { "" };
                 let told = format!("{told}, {rules}");
-                assert_eq!(sent(rules, seen, "JAXE_LOAD_RESET", ""), reset, "{told}");
+                assert_eq!(sent(rules, seen, "BUNT_LOAD_RESET", ""), reset, "{told}");
                 if generation == Gen::Rdna4 {
-                    let lit = |name| sent(rules, seen, name, "JAXE_RADEON_LIGHTING=1");
+                    let lit = |name| sent(rules, seen, name, "BUNT_RADEON_LIGHTING=1");
                     let direct = if corrected >= 16 { "1" } else { "" };
-                    assert_eq!(lit("JAXE_RADEON_LIGHTING"), "1", "{told}");
-                    assert_eq!(lit("JAXE_OBJECT_DIRECT"), direct, "{told}");
+                    assert_eq!(lit("BUNT_RADEON_LIGHTING"), "1", "{told}");
+                    assert_eq!(lit("BUNT_OBJECT_DIRECT"), direct, "{told}");
                 }
             }
         }
@@ -737,7 +737,7 @@ fn shared_memory_goes_by_the_card_the_engine_runs_on() {
         settings.set("ProfileRules", "Classic");
         let plan = plans::plan(&test.ctx, &named, &settings, Run::Play, None);
         let told = format!("{} beside {}", runs.gpu, named.gpu);
-        assert_eq!(plan.env.text("JAXE_ALIAS_SHARE"), wants, "{told}");
+        assert_eq!(plan.env.text("BUNT_ALIAS_SHARE"), wants, "{told}");
     }
 }
 
@@ -819,7 +819,7 @@ fn a_start_after_the_move_leaves_the_former_folder_alone() {
     assert!(started.child.wait().unwrap().success());
     let env = fs::read_to_string(test.dir().join("game/env.txt")).unwrap();
     let own = test.dir().join("local/BUNT");
-    for (name, folder) in [("JAXE_CACHE_DIR", "cache"), ("JAXE_DATA_DIR", "data")] {
+    for (name, folder) in [("BUNT_CACHE_DIR", "cache"), ("BUNT_DATA_DIR", "data")] {
         let line = format!("{name}={}", own.join(folder).display());
         assert!(env.lines().any(|found| found == line), "{line}: {env}");
     }
@@ -850,7 +850,7 @@ fn an_engine_that_cannot_start_is_told_and_noted() {
 /// A save of the player's, as far as a backup looks at it.
 fn save(test: &Test) {
     let account = crate::saves::account(test).replace('\\', "/");
-    let version = format!("local/jaxe/data/AB12/saves/{account}/SARC0001~f3a9/v1");
+    let version = format!("local/BUNT/data/AB12/saves/{account}/SARC0001~f3a9/v1");
     let texts = ["SARC0001", "SARC0001", "Save Game Data"];
     let text = |t: &str| [&(t.len() as u32).to_le_bytes(), t.as_bytes()].concat();
     let manifest: Vec<u8> = texts.into_iter().flat_map(text).collect();
@@ -860,7 +860,7 @@ fn save(test: &Test) {
 
 /// The copies of the saves that starts made, oldest first.
 fn backups(test: &Test) -> Vec<String> {
-    in_folder(&test.dir().join("local/jaxe/backups/AB12/auto"))
+    in_folder(&test.dir().join("local/BUNT/backups/AB12/auto"))
 }
 
 #[test]
@@ -900,7 +900,7 @@ fn a_backup_that_failed_is_still_to_be_made() {
     let ui = Script::default();
     let how = How::tune(test.dir().join("input.txt"), true);
     // Something is in the way of the first copy: the game starts all the same.
-    let taken = test.dir().join("local/jaxe/backups");
+    let taken = test.dir().join("local/BUNT/backups");
     fs::write(&taken, "").unwrap();
     assert!(launch(&test, &ui, &how).unwrap().is_some());
     assert!(how.backup.get());
@@ -927,7 +927,7 @@ fn a_declined_preview_leaves_everything_as_it_was() {
         assert_eq!(ui.told().len(), 1);
         assert_eq!(fs::read_to_string(test.dir().join(SETTINGS)).unwrap(), FILE);
         assert_eq!(
-            in_folder(&test.dir().join("local/jaxe/data/AB12")),
+            in_folder(&test.dir().join("local/BUNT/data/AB12")),
             ["settings.ini"]
         );
         assert_eq!(in_folder(&test.install.logs()), [""; 0]);
@@ -944,9 +944,9 @@ fn a_resumed_launch_does_not_touch_the_games_own_settings() {
     let launch = launch(&test, &Script::answering(&[Some(0)]), &how)
         .unwrap()
         .unwrap();
-    assert_eq!(launch.env.text("JAXE_RECOVERY_SESSION"), "1");
+    assert_eq!(launch.env.text("BUNT_RECOVERY_SESSION"), "1");
     assert!(!launch.repeatable);
-    let data = test.dir().join("local/jaxe/data/AB12");
+    let data = test.dir().join("local/BUNT/data/AB12");
     assert_eq!(fs::read_to_string(data.join("settings.ini")).unwrap(), FILE);
     let once = fs::read_to_string(data.join("settings-recovery.ini")).unwrap();
     assert_eq!(once, "[untested]\r\nframe_gen = off\r\nfov_scale = 1.3\r\n");
@@ -976,7 +976,7 @@ fn a_resumed_launch_does_without_the_plugin_that_may_have_ended_the_last_one() {
         let plan = launch.unwrap().unwrap().plan;
         assert!(plan.summary.contains(said), "{}", plan.summary);
         assert_eq!(plan.opti, None);
-        assert!(plan.env.text("JAXE_UPSCALER_VARIANT").is_empty());
+        assert!(plan.env.text("BUNT_UPSCALER_VARIANT").is_empty());
     }
 }
 
@@ -985,7 +985,7 @@ fn a_resumed_launch_does_without_the_plugin_that_may_have_ended_the_last_one() {
 fn a_folder_that_cannot_be_written_stops_the_start_and_keeps_the_settings_whole() {
     use std::os::unix::fs::PermissionsExt;
     let test = place("start-readonly");
-    let data = test.dir().join("local/jaxe/data/AB12");
+    let data = test.dir().join("local/BUNT/data/AB12");
     let allow = |mode| fs::set_permissions(&data, fs::Permissions::from_mode(mode)).unwrap();
     allow(0o555);
     let result = launch(&test, &Script::default(), &How::new(Run::Play));
@@ -1000,13 +1000,13 @@ fn the_lighting_fix_needs_all_of_its_shaders() {
     let test = place("start-lighting");
     let start = || {
         let mut plan = plan();
-        plan.env.set("JAXE_RADEON_LIGHTING", "1");
+        plan.env.set("BUNT_RADEON_LIGHTING", "1");
         let ui = Script::default();
         let how = How::new(Run::Play);
         let launch = basis(&test, test.settings()).launch(&test.ctx, &ui, &how, plan);
         (launch.unwrap().is_some(), ui.told().len())
     };
-    let file = |name: &str| format!("jaxe/bin/shader-replace/{name}.compute.dxil");
+    let file = |name: &str| format!("bunt/bin/shader-replace/{name}.compute.dxil");
     LIGHTING
         .iter()
         .for_each(|name| drop(test.file(&file(name), "")));
@@ -1019,17 +1019,17 @@ fn the_lighting_fix_needs_all_of_its_shaders() {
 fn a_switch_of_several_lines_is_not_written_to_the_log() {
     let test = place("start-lines");
     let mut plan = plan();
-    plan.env.set("JAXE_LINES", "a\r\nsecond");
+    plan.env.set("BUNT_LINES", "a\r\nsecond");
     let (ui, how) = (Script::default(), How::new(Run::Play));
     let basis = basis(&test, test.settings());
     let launch = basis.launch(&test.ctx, &ui, &how, plan).unwrap().unwrap();
-    assert_eq!(launch.env.text("JAXE_LINES"), "a\r\nsecond");
+    assert_eq!(launch.env.text("BUNT_LINES"), "a\r\nsecond");
     let notes = test
         .install
         .logs()
         .join(format!("settings-{}.txt", launch.stamp));
     let notes = fs::read_to_string(notes).unwrap();
-    assert!(notes.contains("\r\nJAXE_LINES=<redacted>\r\n") && !notes.contains("second"));
+    assert!(notes.contains("\r\nBUNT_LINES=<redacted>\r\n") && !notes.contains("second"));
 }
 
 #[test]
@@ -1055,11 +1055,11 @@ fn an_engine_put_beside_the_running_one_takes_its_place() {
     let test = place("start-newer");
     let engine = test.install.engine();
     finish_update(&engine).unwrap();
-    test.file("jaxe/bin/jaxe.exe.new", "newer JAXE_STARBURST");
+    test.file("bunt/bin/bunt-engine.exe.new", "newer BUNT_STARBURST");
     assert!(!knows(&engine, LENS));
     finish_update(&engine).unwrap();
     assert!(knows(&engine, LENS));
-    assert_eq!(in_folder(&test.install.bin()), ["jaxe.exe"]);
+    assert_eq!(in_folder(&test.install.bin()), ["bunt-engine.exe"]);
 }
 
 fn look(test: &Test, ui: &Script, upscaler: &str) -> recovery::Recovery {
@@ -1081,11 +1081,11 @@ fn look(test: &Test, ui: &Script, upscaler: &str) -> recovery::Recovery {
 /// A log with a full picture, and one of a start that only came to the device.
 fn logs() -> (String, &'static str) {
     let frame =
-        |n| format!("2026-01-01T10:00:0{n}Z  INFO jaxe_gpu::host: 60.0 fps, x, 2000 draws/frame\n");
-    let world = "2026-01-01T10:00:09Z  INFO jaxe_hle::benchfly: play world confirmed\n";
+        |n| format!("2026-01-01T10:00:0{n}Z  INFO bunt_gpu::host: 60.0 fps, x, 2000 draws/frame\n");
+    let world = "2026-01-01T10:00:09Z  INFO bunt_hle::benchfly: play world confirmed\n";
     (
         (0..3).map(frame).collect::<String>() + world,
-        "jaxe_gpu::session: boot stage=device elapsed_ms=9\n",
+        "bunt_gpu::session: boot stage=device elapsed_ms=9\n",
     )
 }
 
@@ -1125,7 +1125,7 @@ fn settings_that_worked_are_offered_once_after_a_failure() {
 /// The last words of a session on a card that hung, after it was played.
 fn hung() -> String {
     logs().0
-        + "2026-01-01T10:00:10Z ERROR jaxe_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n"
+        + "2026-01-01T10:00:10Z ERROR bunt_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n"
 }
 
 #[test]
@@ -1147,7 +1147,7 @@ fn a_hang_offers_one_calm_start_without_the_trials() {
         let ui = Script::answering(&[Some(0)]);
         (look(&test, &ui, "FSR").retry, ui.told().len())
     };
-    set("JAXE_DS_TRIGGERS=0; jaxe_rdna4 = all;JAXE_NATIVE_RENDER=workers-callbacks;JAXE_LOG=debug");
+    set("BUNT_DS_TRIGGERS=0; bunt_rdna4 = all;BUNT_NATIVE_RENDER=workers-callbacks;BUNT_LOG=debug");
     hang(&hung(), 1);
     let (calm, asked) = next();
     let calm = calm.unwrap();
@@ -1159,7 +1159,7 @@ fn a_hang_offers_one_calm_start_without_the_trials() {
             "30",
             "Off",
             "Off",
-            "JAXE_DS_TRIGGERS=0;JAXE_LOG=debug",
+            "BUNT_DS_TRIGGERS=0;BUNT_LOG=debug",
             "FSR"
         ]
     );
@@ -1169,7 +1169,7 @@ fn a_hang_offers_one_calm_start_without_the_trials() {
 
     // What the process says of a hang without the log's own line counts too.
     hang(
-        "jaxe: host GPU failure: a fence; device removed: 0x887A0006\r\n",
+        "bunt: host GPU failure: a fence; device removed: 0x887A0006\r\n",
         1,
     );
     assert!(next().0.is_some());
@@ -1186,9 +1186,9 @@ fn a_hang_offers_one_calm_start_without_the_trials() {
         assert_eq!(next(), (None, 0), "{log}");
     }
     for extra in [
-        "JAXE_GPU_RECOVERY=0",
-        "JAXE_FRAME_RATE=90",
-        "JAXE_XESS_FG=2",
+        "BUNT_GPU_RECOVERY=0",
+        "BUNT_FRAME_RATE=90",
+        "BUNT_XESS_FG=2",
     ] {
         set(extra);
         hang(&hung(), 1);
@@ -1200,7 +1200,7 @@ fn a_hang_offers_one_calm_start_without_the_trials() {
         ("FrameGen", "Off"),
         ("AmdNrFgMode", "Off"),
     ];
-    for (extra, asks) in [("", 0), ("JAXE_RDNA4=0", 0), ("JAXE_RDNA4=all", 1)] {
+    for (extra, asks) in [("", 0), ("BUNT_RDNA4=0", 0), ("BUNT_RDNA4=all", 1)] {
         set(extra);
         test.ctx.change(&slow).unwrap();
         hang(&hung(), 1);
@@ -1215,27 +1215,27 @@ fn a_calm_start_keeps_off_what_the_player_turned_off() {
     recorder(&test, 0);
     let small = card("AMD Radeon RX 9060 XT", Gen::Rdna4, 8);
     for (extra, name, value) in [
-        ("JAXE_RDNA4=0", "JAXE_RDNA4", "0"),
-        ("JAXE_RDNA4=Off", "JAXE_RDNA4", "Off"),
-        ("JAXE_RDNA4=tiles", "JAXE_RDNA4", "tiles"),
-        ("JAXE_RDNA4=tiles, dxc,mips", "JAXE_RDNA4", "tiles,mips"),
-        ("JAXE_RDNA4=dxc", "JAXE_RDNA4", "0"),
+        ("BUNT_RDNA4=0", "BUNT_RDNA4", "0"),
+        ("BUNT_RDNA4=Off", "BUNT_RDNA4", "Off"),
+        ("BUNT_RDNA4=tiles", "BUNT_RDNA4", "tiles"),
+        ("BUNT_RDNA4=tiles, dxc,mips", "BUNT_RDNA4", "tiles,mips"),
+        ("BUNT_RDNA4=dxc", "BUNT_RDNA4", "0"),
         // The engine turns every part off for a name it does not know.
-        ("JAXE_RDNA4=tiles,none", "JAXE_RDNA4", "tiles,none"),
-        ("JAXE_RDNA4=tiles,,dxc", "JAXE_RDNA4", "tiles,,dxc"),
+        ("BUNT_RDNA4=tiles,none", "BUNT_RDNA4", "tiles,none"),
+        ("BUNT_RDNA4=tiles,,dxc", "BUNT_RDNA4", "tiles,,dxc"),
         (
-            "JAXE_RDNA4=all",
-            "JAXE_RDNA4",
+            "BUNT_RDNA4=all",
+            "BUNT_RDNA4",
             "tiles,probe,limit,mips,prebuild",
         ),
         (
-            "JAXE_RDNA4=tiles,all",
-            "JAXE_RDNA4",
+            "BUNT_RDNA4=tiles,all",
+            "BUNT_RDNA4",
             "tiles,probe,limit,mips,prebuild",
         ),
-        ("JAXE_ALIAS_SHARE=0", "JAXE_ALIAS_SHARE", "0"),
-        ("JAXE_NATIVE_RENDER=1", "JAXE_NATIVE_RENDER", "0"),
-        ("JAXE_FOG_DEFAULT=100", "JAXE_FOG_DEFAULT", "title"),
+        ("BUNT_ALIAS_SHARE=0", "BUNT_ALIAS_SHARE", "0"),
+        ("BUNT_NATIVE_RENDER=1", "BUNT_NATIVE_RENDER", "0"),
+        ("BUNT_FOG_DEFAULT=100", "BUNT_FOG_DEFAULT", "title"),
     ] {
         let changes = [("FrameRate", "60"), ("Extra", extra)];
         test.ctx.change(&changes).unwrap();
@@ -1275,7 +1275,7 @@ fn resuming_without_a_usable_file_says_so() {
     let none = restore();
     let long = "x".repeat(70_000);
     for content in ["", "{", "\u{0}\u{1}", &long] {
-        test.file("jaxe/logs/launcher/last-play.json", content);
+        test.file("bunt/logs/launcher/last-play.json", content);
         assert_eq!(restore(), none, "{:.9}", content);
     }
     for content in [
@@ -1284,7 +1284,7 @@ fn resuming_without_a_usable_file_says_so() {
         "7",
         r#"{"Version":1,"Identity":"x","Values":[]}"#,
     ] {
-        test.file("jaxe/logs/launcher/last-play.json", content);
+        test.file("bunt/logs/launcher/last-play.json", content);
         assert_ne!(restore(), none, "{content}");
     }
 }
@@ -1293,7 +1293,7 @@ fn resuming_without_a_usable_file_says_so() {
 fn a_history_that_is_no_table_does_not_stop_a_start() {
     let test = place("start-history-odd");
     let log = test.install.logs().join("run-20260101-100000.log.err");
-    let table = "jaxe/logs/launcher/play-history.csv";
+    let table = "bunt/logs/launcher/play-history.csv";
     for content in ["", "\u{0}", "Run\r\n\"2026", "a,b\r\n1,2,3\r\n"] {
         test.file(table, content);
         super::history::began(&test.install, &log, "started", &plan());
@@ -1313,7 +1313,7 @@ fn a_history_that_is_no_table_does_not_stop_a_start() {
 #[test]
 fn a_game_without_a_title_id_gets_no_files_in_the_folder_of_all_games() {
     let test = place("start-no-id");
-    let data = test.dir().join("local/jaxe/data");
+    let data = test.dir().join("local/BUNT/data");
     let start = |how: How, answers: &[Option<usize>]| {
         let mut basis = basis(&test, test.settings());
         basis.title.id.clear();
@@ -1341,7 +1341,7 @@ fn a_game_without_a_title_id_gets_no_files_in_the_folder_of_all_games() {
 #[test]
 fn story_quicksave_uses_the_deployed_menu_instead_of_the_requested_one() {
     let test = place("story");
-    test.file("jaxe/mods/quicksave.dll", "story");
+    test.file("bunt/mods/quicksave.dll", "story");
     test.change(&[("Mods", "On"), ("ModMenu", "On"), ("Multiplayer", "Off")])
         .unwrap();
     for deployed in [false, true] {
@@ -1353,7 +1353,7 @@ fn story_quicksave_uses_the_deployed_menu_instead_of_the_requested_one() {
             .unwrap()
             .unwrap();
         assert_eq!(
-            launch.env.text("JAXE_QUICKSAVE"),
+            launch.env.text("BUNT_QUICKSAVE"),
             if deployed { "" } else { "1" }
         );
     }
@@ -1363,7 +1363,7 @@ fn story_quicksave_uses_the_deployed_menu_instead_of_the_requested_one() {
 fn settings_log_names_only_deployed_mods_with_numeric_versions() {
     let test = place("deployed");
     let ui = Script::default();
-    test.file("jaxe/addons/AddPandaMart/files/mods/legacy.asi", "phone");
+    test.file("bunt/addons/AddPandaMart/files/mods/legacy.asi", "phone");
     test.change(&[
         ("Mods", "On"),
         ("AddPandaMart", "On"),
@@ -1378,7 +1378,7 @@ fn settings_log_names_only_deployed_mods_with_numeric_versions() {
         ("v8\r\nprivate", true, false),
         ("1234567", true, false),
     ] {
-        test.file("jaxe/addons/AddPandaMart/version.txt", tag);
+        test.file("bunt/addons/AddPandaMart/version.txt", tag);
         let mut settings = test.settings();
         settings.set("AddPandaMart", if on { "On" } else { "Off" });
         let mut basis = basis(&test, settings.clone());

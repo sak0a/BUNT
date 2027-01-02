@@ -9,7 +9,7 @@ D_global_illumination_quality=high
 D_lens_flare_intensity=ultraviolet
 FlickerProtection=Auto
 Language=Español
-Extra=JAXE_A=1;JAXE_B=x=y; 
+Extra=BUNT_A=1;BUNT_B=x=y; 
 ShowUltraPill=Off
 SmoothOnce=7
 BackgroundFps=30

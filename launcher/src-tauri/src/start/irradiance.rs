@@ -12,8 +12,8 @@ use crate::pairs::Pairs;
 pub fn apply(plan: &mut Plan) {
     static CAP: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?i)\b\d+ fps\b").expect("a valid pattern"));
-    plan.env.remove("JAXE_SHADER_REPLACE");
-    plan.env.set("JAXE_RADEON_LIGHTING", "1");
+    plan.env.remove("BUNT_SHADER_REPLACE");
+    plan.env.set("BUNT_RADEON_LIGHTING", "1");
     for (key, value) in [
         ("frame_rate", "0"),
         ("taa", "default"),
@@ -32,8 +32,8 @@ pub fn apply(plan: &mut Plan) {
         CAP.replace_all(&plan.summary, "uncapped").into_owned() + ", irradiance limit trace";
     // Nothing of the player's own is in this run.
     set_radeon_lighting(&mut plan.env, &mut Pairs::default());
-    plan.env.set("JAXE_PRELOAD_THREADS", "24");
-    plan.env.set("JAXE_LOG", "info");
-    plan.env.set("JAXE_FRAME_RATE", "0");
-    plan.env.remove("JAXE_LIGHTING_TAA");
+    plan.env.set("BUNT_PRELOAD_THREADS", "24");
+    plan.env.set("BUNT_LOG", "info");
+    plan.env.set("BUNT_FRAME_RATE", "0");
+    plan.env.remove("BUNT_LIGHTING_TAA");
 }

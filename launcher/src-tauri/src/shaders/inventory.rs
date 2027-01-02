@@ -119,7 +119,7 @@ fn is_own(group: &str, prefix: Option<&str>, name: &str) -> bool {
         r"pipelines\blobs" => prefix.is_some() && is_hex(name, 30),
         "dstorage" => matches!(name, "data.bin" | "index.bin"),
         _ => name
-            .strip_prefix("jaxe-image-")
+            .strip_prefix("bunt-image-")
             .and_then(|rest| rest.strip_suffix(".dll"))
             .is_some_and(|hash| is_hex(hash, 16)),
     }
@@ -208,7 +208,7 @@ mod tests {
         put(format!("shaders/00/{}", "1".repeat(62)), 7);
         put("dstorage/data.bin".into(), 1);
         put("dstorage/index.bin".into(), 1);
-        put(format!("images/jaxe-image-{}.dll", "0".repeat(16)), 3);
+        put(format!("images/bunt-image-{}.dll", "0".repeat(16)), 3);
         // The temporary folder of macOS is behind a link, and what a link leads to is left out.
         let cache = testing::real(&t.dir().join("cache"));
         (t, cache)
@@ -287,7 +287,7 @@ mod tests {
         assert!(!folder.exists() && cache.join("pipelines/blobs").is_dir());
     }
 
-    /// All pipelines' blobs in one file beside their folder (`JAXE_PIPELINE_PACK` of the engine) are copies of what is in
+    /// All pipelines' blobs in one file beside their folder (`BUNT_PIPELINE_PACK` of the engine) are copies of what is in
     /// it. With the folder alone gone, the engine would give them out again.
     #[test]
     fn the_copies_in_one_file_go_with_the_folder() {

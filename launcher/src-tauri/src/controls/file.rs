@@ -116,7 +116,7 @@ fn positive(value: &str) -> Option<f32> {
 fn scans(comment: &str) -> impl Iterator<Item = Option<Binding>> {
     comment
         .trim_start()
-        .strip_prefix("jaxe-scan ")
+        .strip_prefix("bunt-scan ")
         .unwrap_or_default()
         .split_whitespace()
         .map(Binding::tag)
@@ -339,7 +339,7 @@ fn list(keys: &[Binding]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     if keys.iter().any(|k| k.scan != 0) {
-        text.push_str(" # jaxe-scan");
+        text.push_str(" # bunt-scan");
         for k in keys {
             text.push(' ');
             if k.scan == 0 {
@@ -377,11 +377,11 @@ fn push_line(out: &mut String, line: &str, end: &str) {
     out.push_str(end);
 }
 
-/// The engine reads only a leading, case-sensitive "jaxe-scan " after the first #.
+/// The engine reads only a leading, case-sensitive "bunt-scan " after the first #.
 /// Each word takes a key's place, even a dash or a player's word. A later tag can still match.
 fn player_comment(line: &str, name: &str) -> Option<String> {
     let comment = &line[line.find('#')?..];
-    let tags = comment[1..].trim_start().strip_prefix("jaxe-scan");
+    let tags = comment[1..].trim_start().strip_prefix("bunt-scan");
     let Some(tags) = tags.filter(|s| s.starts_with(' ') && schema().control(name).is_some()) else {
         return Some(comment.to_owned());
     };

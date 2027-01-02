@@ -42,7 +42,7 @@ index 4911517..bfeaa34 100644
 -            }
 -        }
 -
-+        // Jaxe reserves controller chords for gameplay. Keep navigation once open.
++        // BUNT reserves controller chords for gameplay. Keep navigation once open.
          if (!menu_open) {
              reset_nav();
              return out;

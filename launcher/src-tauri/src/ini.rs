@@ -1,4 +1,4 @@
-//! The text of `jaxe.ini`: one `Key=value` per line, UTF-8 with a byte-order mark and CRLF line ends, as Windows
+//! The text of `bunt.ini`: one `Key=value` per line, UTF-8 with a byte-order mark and CRLF line ends, as Windows
 //! PowerShell's `Set-Content -Encoding UTF8` in `Save-Settings` writes it.
 //!
 //! The document keeps every line in its place. The PowerShell launcher drops what it does not know when it saves; this
@@ -177,10 +177,10 @@ mod tests {
 
     #[test]
     fn values_keep_equals_signs_and_spaces_but_no_line_breaks() {
-        let mut doc = Document::parse("Extra=JAXE_A=1;JAXE_B=2 \n");
-        assert_eq!(doc.get("Extra"), Some("JAXE_A=1;JAXE_B=2 "));
-        doc.set("Extra", "JAXE_A=1\r\nTesterKey=x");
-        assert_eq!(doc.get("Extra"), Some("JAXE_A=1  TesterKey=x"));
+        let mut doc = Document::parse("Extra=BUNT_A=1;BUNT_B=2 \n");
+        assert_eq!(doc.get("Extra"), Some("BUNT_A=1;BUNT_B=2 "));
+        doc.set("Extra", "BUNT_A=1\r\nTesterKey=x");
+        assert_eq!(doc.get("Extra"), Some("BUNT_A=1  TesterKey=x"));
         assert_eq!(doc.get("TesterKey"), None);
     }
 

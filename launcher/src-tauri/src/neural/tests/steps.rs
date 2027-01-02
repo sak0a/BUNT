@@ -412,7 +412,7 @@ impl Played {
             let jobs = self.jobs.0.lock().unwrap();
             let jobs = jobs
                 .iter()
-                .map(|(id, _, _, sha, state)| format!("Jaxe {} {state} {sha}", id.name()));
+                .map(|(id, _, _, sha, state)| format!("BUNT {} {state} {sha}", id.name()));
             seen["jobs"] = json!(jobs.collect::<Vec<_>>());
             let begin = Instant::now();
             let file = kit.amdnr.join("opened");
@@ -453,7 +453,7 @@ impl Played {
             transfers: &self.jobs,
             hardware: &hardware,
             settings: &settings,
-            engine: "jaxe.exe",
+            engine: "bunt-engine.exe",
             run: run_of(step),
         };
         let result = start.prepare(&mut plan);
@@ -518,7 +518,7 @@ fn plain(value: &Value, root: &str) -> Value {
 
 /// The list of compared files has their times.
 fn hide_times(files: &mut BTreeMap<String, Value>) {
-    if let Some(list) = files.get_mut("amdnr/.jaxe-sync-v1") {
+    if let Some(list) = files.get_mut("amdnr/.bunt-sync-v1") {
         let mut lines: Vec<_> = list
             .as_str()
             .unwrap()
@@ -537,7 +537,7 @@ fn check_mark(seen: &mut Value, raw: &Value, dir: &TempDir) {
         let (_, text) = files.iter().find(|(k, _)| k.replace('\\', "/") == name)?;
         Some(text.as_str().unwrap().chars().map(|c| c as u8).collect())
     };
-    let (Some(ini), Some(mark)) = (bytes("bin/OptiScaler.ini"), bytes("bin/OptiScaler.jaxe"))
+    let (Some(ini), Some(mark)) = (bytes("bin/OptiScaler.ini"), bytes("bin/OptiScaler.bunt"))
     else {
         return;
     };
@@ -553,7 +553,7 @@ fn check_mark(seen: &mut Value, raw: &Value, dir: &TempDir) {
         let name = mark.split_once('|').map_or("winmm.dll", |(_, name)| name);
         assert_eq!(dll, hash(bytes(&format!("bin/{name}")).unwrap()));
     }
-    seen["files"]["bin/OptiScaler.jaxe"] = json!(mark.replace(&hash(ini), "(the ini)"));
+    seen["files"]["bin/OptiScaler.bunt"] = json!(mark.replace(&hash(ini), "(the ini)"));
 }
 
 /// Runs the cases. Every step must say, change and leave what `tests/known/<name>.txt` has, which was written while the

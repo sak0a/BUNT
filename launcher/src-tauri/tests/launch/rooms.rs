@@ -4,19 +4,19 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use jaxe_launcher::cli::Options;
-use jaxe_launcher::ctx::{Ctx, NoWindow};
-use jaxe_launcher::hardware::Hardware;
-use jaxe_launcher::ini::Document;
-use jaxe_launcher::install::Install;
-use jaxe_launcher::launch::{Run, Surroundings, plan_in};
-use jaxe_launcher::settings::Settings;
-use jaxe_launcher::testing;
+use bunt_launcher::cli::Options;
+use bunt_launcher::ctx::{Ctx, NoWindow};
+use bunt_launcher::hardware::Hardware;
+use bunt_launcher::ini::Document;
+use bunt_launcher::install::Install;
+use bunt_launcher::launch::{Run, Surroundings, plan_in};
+use bunt_launcher::settings::Settings;
+use bunt_launcher::testing;
 use serde_json::{Value, json};
 
 use super::cases::SCREEN;
 
-const FLARES: &str = "MZ...lens_flare_intensity...JAXE_STARBURST...";
+const FLARES: &str = "MZ...lens_flare_intensity...BUNT_STARBURST...";
 const TITLE: &str = "7A3B";
 const PROGRAM: &str = "Game.exe";
 
@@ -57,7 +57,7 @@ fn write(path: &Path, text: &str) {
 
 /// In the order of the constants in `cases.rs`.
 pub fn make(pc: &Hardware) -> Rooms {
-    let dir = std::env::temp_dir().join(format!("jaxe-launch-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bunt-launch-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let mut rooms = Rooms {
@@ -65,7 +65,7 @@ pub fn make(pc: &Hardware) -> Rooms {
         list: vec![],
     };
     let version = ("version.txt", "\u{feff}2026.12.24.1\r\n");
-    let engine = ("bin/jaxe.exe", FLARES);
+    let engine = ("bin/bunt-engine.exe", FLARES);
     rooms.add(false, &[version, engine]);
     // The RX 6000 shader package, and everything that is looked for beside it.
     let rooms_own = [
@@ -78,12 +78,12 @@ pub fn make(pc: &Hardware) -> Rooms {
     rooms.add(false, &rooms_own);
     // The same, with an engine without lens effects and no version.
     let old = [
-        ("bin/jaxe.exe", "MZ lens_flare_intensity"),
+        ("bin/bunt-engine.exe", "MZ lens_flare_intensity"),
         ("bin/shader-replace-rx6000/test.dxil", "shader"),
     ];
     rooms.add(false, &old);
     rooms.add(true, &[version, engine]);
-    let history = rooms.dir.join(format!("3/local/jaxe/data/{TITLE}/history"));
+    let history = rooms.dir.join(format!("3/local/BUNT/data/{TITLE}/history"));
     write(&history.join("next-route.txt"), "");
     let game = rooms.dir.join("3/local/game");
     write(&game.join(PROGRAM), "the game");
@@ -137,7 +137,7 @@ impl Rooms {
     fn add(&mut self, title: bool, files: &[(&str, &str)]) {
         let dir = self.dir.join(self.list.len().to_string());
         let room = Room {
-            install: dir.join("jaxe"),
+            install: dir.join("bunt"),
             local: dir.join("local"),
             title,
         };

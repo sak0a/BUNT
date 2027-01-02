@@ -48,29 +48,29 @@ struct Case {
 
 const SWITCHES: [&str; 24] = [
     "",
-    "JAXE_A=1; JAXE_VSYNC=1",
-    "jaxe_vsync = 1;JAXE_VSYNC=1",
-    "JAXE_VSYNC=0;JAXE_VSYNC=1",
-    "JAXE_VSYNC_X=1",
-    "JAXE_RADEON_LIGHTING=1",
-    "X; JAXE_RADEON_LIGHTING=0",
-    "JAXE_NVIDIA_MESH_GUARD=1",
-    "JAXE_NVIDIA_MESH_GUARD=0;;X",
-    "JAXE_ASTRA_RETICLE_RELAY=1",
-    "JAXE_ASTRA_RETICLE_RELAY=0",
-    "JAXE_ASTRA_RETICLE_RELAY",
-    "JAXE_LEAVE_OUT=11276d0c8bbe180a",
-    "JAXE_LEAVE_OUT=aa, 11276D0C8BBE180A ,bb;JAXE_NO_MODS=1",
-    "JAXE_LEAVE_OUT=aa;JAXE_LEAVE_OUT=11276d0c8bbe180a",
-    "jaxe_leave_out=11276d0c8bbe180a,,;Y=2",
-    "JAXE_APU_WORKERS=1;JAXE_DSP_THREAD=1;JAXE_SOUND_PACERS=16",
-    "JAXE_APU_WORKERS=1;JAXE_DSP_THREAD=1",
-    "JAXE_HEAP_NONUNIFORM=ON;JAXE_BARRIER_DEDUP=0",
-    "JAXE_AMD_LEAVE_OUT=06a8af4c912176a2,d36148c34da53e8c",
-    "JAXE_AMD_LEAVE_OUT=default",
-    "JAXE_STREAM_FLOOR_MB=3600;JAXE_ALIAS_SHARE=0;JAXE_LAZY_COMPUTE=0",
-    "A=b=c;JAXE_NO_MODS= 1 ;",
-    "JAXE_LEAVE_OUT=;JAXE_NO_MODS",
+    "BUNT_A=1; BUNT_VSYNC=1",
+    "bunt_vsync = 1;BUNT_VSYNC=1",
+    "BUNT_VSYNC=0;BUNT_VSYNC=1",
+    "BUNT_VSYNC_X=1",
+    "BUNT_RADEON_LIGHTING=1",
+    "X; BUNT_RADEON_LIGHTING=0",
+    "BUNT_NVIDIA_MESH_GUARD=1",
+    "BUNT_NVIDIA_MESH_GUARD=0;;X",
+    "BUNT_ASTRA_RETICLE_RELAY=1",
+    "BUNT_ASTRA_RETICLE_RELAY=0",
+    "BUNT_ASTRA_RETICLE_RELAY",
+    "BUNT_LEAVE_OUT=11276d0c8bbe180a",
+    "BUNT_LEAVE_OUT=aa, 11276D0C8BBE180A ,bb;BUNT_NO_MODS=1",
+    "BUNT_LEAVE_OUT=aa;BUNT_LEAVE_OUT=11276d0c8bbe180a",
+    "bunt_leave_out=11276d0c8bbe180a,,;Y=2",
+    "BUNT_APU_WORKERS=1;BUNT_DSP_THREAD=1;BUNT_SOUND_PACERS=16",
+    "BUNT_APU_WORKERS=1;BUNT_DSP_THREAD=1",
+    "BUNT_HEAP_NONUNIFORM=ON;BUNT_BARRIER_DEDUP=0",
+    "BUNT_AMD_LEAVE_OUT=06a8af4c912176a2,d36148c34da53e8c",
+    "BUNT_AMD_LEAVE_OUT=default",
+    "BUNT_STREAM_FLOOR_MB=3600;BUNT_ALIAS_SHARE=0;BUNT_LAZY_COMPUTE=0",
+    "A=b=c;BUNT_NO_MODS= 1 ;",
+    "BUNT_LEAVE_OUT=;BUNT_NO_MODS",
 ];
 
 fn case(pick: &mut Picker) -> Case {
@@ -103,13 +103,13 @@ fn case(pick: &mut Picker) -> Case {
         }
     }
     for (name, value) in [
-        ("JAXE_RADEON_LIGHTING", "1"),
-        ("JAXE_NVIDIA_MESH_GUARD", "1"),
-        ("JAXE_HOST_MAX_WAVE", "32"),
-        ("JAXE_BARRIER_DEDUP", "0"),
-        ("JAXE_LEAVE_OUT", "aa , 11276d0c8bbe180a"),
-        ("JAXE_RDNA1_AUTO", " Off "),
-        ("JAXE_RDNA1_AUTO", "1"),
+        ("BUNT_RADEON_LIGHTING", "1"),
+        ("BUNT_NVIDIA_MESH_GUARD", "1"),
+        ("BUNT_HOST_MAX_WAVE", "32"),
+        ("BUNT_BARRIER_DEDUP", "0"),
+        ("BUNT_LEAVE_OUT", "aa , 11276d0c8bbe180a"),
+        ("BUNT_RDNA1_AUTO", " Off "),
+        ("BUNT_RDNA1_AUTO", "1"),
     ] {
         if !env.contains(name) && pick.number(6) == 0 {
             env.set(name, value);
@@ -172,7 +172,7 @@ fn case(pick: &mut Picker) -> Case {
         lighting_available: pick.often(),
         lighting_default: pick.of(&[true, false]),
         lighting_conflicts: pick
-            .of(&[&[][..], &["JAXE_A"], &["JAXE_A", "JAXE_B"]])
+            .of(&[&[][..], &["BUNT_A"], &["BUNT_A", "BUNT_B"]])
             .iter()
             .map(|name| (*name).to_owned())
             .collect(),
@@ -416,7 +416,7 @@ fn write_game(folder: &Path, pick: &mut Picker) {
                 let (samples, severe) =
                     (pick.of(&[8, 12, 20, 30, 59, 60]), pick.of(&[0, 1, 5, 40]));
                 format!(
-                    "{info} jaxe_gpu::flash::report: AMD lighting: sampled frames samples={samples} mild=3 severe={severe}\n"
+                    "{info} bunt_gpu::flash::report: AMD lighting: sampled frames samples={samples} mild=3 severe={severe}\n"
                 )
             }
             3 | 4 => {
@@ -424,9 +424,9 @@ fn write_game(folder: &Path, pick: &mut Picker) {
                     pick.of(&["58.4", "31.0", "119.7", "24"]),
                     pick.of(&[120, 999, 1000, 4200, 9000]),
                 );
-                format!("{info} jaxe_gpu::host: {fps} fps, 16.9 ms GPU, {draws} draws/frame\n")
+                format!("{info} bunt_gpu::host: {fps} fps, 16.9 ms GPU, {draws} draws/frame\n")
             }
-            _ => format!("{info} jaxe_gpu::host: times between presents, longest 612.0 ms\r\n"),
+            _ => format!("{info} bunt_gpu::host: times between presents, longest 612.0 ms\r\n"),
         };
     }
     let write = |name: String, text: &str| {
@@ -534,14 +534,14 @@ fn ini(t: &Test) -> String {
 fn a_fix_is_applied_and_taken_out_again_beside_the_players_own_switches() {
     let t = testing::ctx("fixes-apply");
     t.file(
-        "jaxe/jaxe.ini",
-        "Theme=Gold\r\nExtra=JAXE_MINE=1;JAXE_LEAVE_OUT=aa\r\n",
+        "bunt/bunt.ini",
+        "Theme=Gold\r\nExtra=BUNT_MINE=1;BUNT_LEAVE_OUT=aa\r\n",
     );
     let said = run(&t, "apply", json!({ "key": "waterBlocks" })).unwrap();
     assert_eq!(said["key"], "ui.fixApplied");
     assert_eq!(
         ini(&t),
-        "Theme=Gold\r\nExtra=JAXE_MINE=1;JAXE_LEAVE_OUT=aa,11276d0c8bbe180a\r\n"
+        "Theme=Gold\r\nExtra=BUNT_MINE=1;BUNT_LEAVE_OUT=aa,11276d0c8bbe180a\r\n"
     );
     // The window knows before it has the answer.
     assert_eq!(fact(&t, "fixes")["applied"], 1);
@@ -550,7 +550,7 @@ fn a_fix_is_applied_and_taken_out_again_beside_the_players_own_switches() {
     assert_eq!(said["key"], "ui.fixReset");
     assert_eq!(
         ini(&t),
-        "Theme=Gold\r\nExtra=JAXE_MINE=1;JAXE_LEAVE_OUT=aa\r\n"
+        "Theme=Gold\r\nExtra=BUNT_MINE=1;BUNT_LEAVE_OUT=aa\r\n"
     );
     assert_eq!(fact(&t, "fixes")["applied"], 0);
 
@@ -563,7 +563,7 @@ fn only_fixes_and_choices_of_the_list_are_accepted() {
     let t = testing::ctx("fixes-refused");
     let before = ini(&t);
     for (name, input) in [
-        ("apply", json!({ "key": "JAXE_X=1" })),
+        ("apply", json!({ "key": "BUNT_X=1" })),
         ("apply", json!("waterBlocks")),
         ("reset", json!({})),
         ("flicker", json!({ "choice": "auto" })),
@@ -678,11 +678,11 @@ fn the_last_log_is_read_once_and_again_when_it_changes() {
     };
     assert_eq!(look(), None);
 
-    let log = "jaxe/logs/run-20261220-200000.log.err";
+    let log = "bunt/logs/run-20261220-200000.log.err";
     let fps =
-        "2026-12-20T20:00:05.000000Z  INFO jaxe_gpu::host: 60.0 fps, 16 ms, 5000 draws/frame\n";
+        "2026-12-20T20:00:05.000000Z  INFO bunt_gpu::host: 60.0 fps, 16 ms, 5000 draws/frame\n";
     t.file(
-        "jaxe/logs/settings-20261220-200000.txt",
+        "bunt/logs/settings-20261220-200000.txt",
         "shadowTest=v1-a trial\n",
     );
     t.file(log, "");

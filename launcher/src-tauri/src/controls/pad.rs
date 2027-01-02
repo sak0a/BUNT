@@ -42,7 +42,7 @@ fn percent(value: &str) -> Option<u32> {
 }
 
 /// The start of the file the engine writes.
-const NOTE: &str = "; jaxe: ";
+const NOTE: &str = "; bunt: ";
 
 /// Whether writing the file anew would lose something of the player's: a comment, or a line the engine leaves out.
 pub fn has_more(text: &str) -> bool {

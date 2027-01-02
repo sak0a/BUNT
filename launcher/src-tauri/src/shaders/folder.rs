@@ -35,7 +35,7 @@ pub(super) fn change(ctx: &Ctx, ui: &dyn Ui) -> Done {
         .ok_or(Stop::Cancelled)?;
     // The game may have been started meanwhile.
     check_idle()?;
-    let new = picked.join("jaxe-cache");
+    let new = picked.join("bunt-cache");
     if is_same(&new, &cache)? {
         return Ok(());
     }
@@ -288,18 +288,18 @@ mod tests {
 
     fn case(name: &str, has_before: bool, other_drive: bool) -> Case {
         let t = testing::ctx(name);
-        t.file("local/jaxe/cache/pipelines/created-pipelines.bin", "now");
-        t.file("local/jaxe/cache/shaders/0a/one", "now");
-        t.file("local/jaxe/cache/shaders/0b/two", "now");
+        t.file("local/BUNT/cache/pipelines/created-pipelines.bin", "now");
+        t.file("local/BUNT/cache/shaders/0a/one", "now");
+        t.file("local/BUNT/cache/shaders/0b/two", "now");
         fs::create_dir_all(t.dir().join("drive")).unwrap();
         if has_before {
-            t.file("drive/jaxe-cache/pipelines/created-pipelines.bin", "old");
-            t.file("drive/jaxe-cache/shaders/0c/three", "old");
+            t.file("drive/bunt-cache/pipelines/created-pipelines.bin", "old");
+            t.file("drive/bunt-cache/shaders/0c/three", "old");
         }
         OTHER_DRIVE.set(other_drive.then(|| t.dir().join("drive")));
         // Spelled as the launcher does, which shows these paths.
-        let cache = t.dir().join("local").join("jaxe").join("cache");
-        let new = t.dir().join("drive").join("jaxe-cache");
+        let cache = t.dir().join("local").join("BUNT").join("cache");
+        let new = t.dir().join("drive").join("bunt-cache");
         let (now, before) = (all(&cache), all(&new));
         Case {
             t,
@@ -478,7 +478,7 @@ mod tests {
         for other_drive in [false, true] {
             let case = case("folder-blocked", false, other_drive);
             // A folder cannot be made below a file.
-            let new = case.t.file("drive/file", "mine").join("jaxe-cache");
+            let new = case.t.file("drive/file", "mine").join("bunt-cache");
             let end = move_to(&case.t, &Script::default(), &case.cache, &new);
             assert!(matches!(end, Err(Stop::Failed(_))));
             assert_eq!(
@@ -516,7 +516,7 @@ mod tests {
             Ends::at(moment, true, |ui| case.go(ui));
             moment += 1;
         }
-        let block = case.t.file("local/jaxe/cache/shaders", "in the way");
+        let block = case.t.file("local/BUNT/cache/shaders", "in the way");
         assert_eq!(settle(&case.t, &Script::default()), Ok(false));
         assert!(case.cache.join("pipelines/created-pipelines.bin").exists());
         (case, block)
@@ -605,7 +605,7 @@ mod tests {
         }
 
         // The folder that is made there is a link itself, to the cache and to the saves.
-        let new = dir.join("drive").join("jaxe-cache");
+        let new = dir.join("drive").join("bunt-cache");
         link(&case.cache, &new);
         assert_eq!(pick(&case.t, &dir.join("drive")), Ok(()));
         assert_eq!(
@@ -613,11 +613,11 @@ mod tests {
             (case.now.clone(), String::new())
         );
         unlink(&new);
-        case.t.file("local/jaxe/data/save", "mine");
-        link(&dir.join("local/jaxe/data"), &new);
+        case.t.file("local/BUNT/data/save", "mine");
+        link(&dir.join("local/BUNT/data"), &new);
         let linked = refused(text!("shaders.linked", &new.display()));
         assert_eq!(pick(&case.t, &dir.join("drive")), linked);
-        assert_eq!(all(&dir.join("local/jaxe/data")).len(), 1);
+        assert_eq!(all(&dir.join("local/BUNT/data")).len(), 1);
         unlink(&new);
 
         // The cache is behind a link: what the link leads to is not the launcher's to move.
@@ -634,12 +634,12 @@ mod tests {
     #[test]
     fn a_folder_among_the_saves_or_in_the_install_is_no_place_for_the_cache() {
         let case = case("folder-own", false, false);
-        for folder in ["local/jaxe/data", "jaxe", "jaxe/bin"] {
+        for folder in ["local/BUNT/data", "bunt", "bunt/bin"] {
             let folder = case.t.dir().join(folder);
             fs::create_dir_all(&folder).unwrap();
-            let new = folder.join("jaxe-cache");
+            let new = folder.join("bunt-cache");
             let end = pick(&case.t, &folder);
-            match folder.ends_with("jaxe") {
+            match folder.ends_with("bunt") {
                 // Beside the PowerShell launcher, where nothing else has this name.
                 true => assert_eq!(end, Ok(())),
                 false => assert_eq!(end, Err(text!("shaders.notACache", &new.display()).into())),

@@ -22,13 +22,13 @@ use crate::ui::{Done, Ui};
 const LAST: &str = "last-cache.txt";
 /// In a cache folder: where its lists came from, so that they are asked for once.
 const TAKEN: &str = "lists-taken.txt";
-/// `JAXE_TAKE_LISTS=0` in the advanced switches leaves a new folder empty.
-const OFF: &str = "JAXE_TAKE_LISTS=0";
+/// `BUNT_TAKE_LISTS=0` in the advanced switches leaves a new folder empty.
+const OFF: &str = "BUNT_TAKE_LISTS=0";
 /// The engine reads two lists of some 100 MB.
 const LIMIT: Duration = Duration::from_secs(120);
 
-/// `JAXE_PREPARE_NEW=1` in the advanced switches: the engine can prepare the shaders before the game ever ran.
-const NEW: &str = "JAXE_PREPARE_NEW=1";
+/// `BUNT_PREPARE_NEW=1` in the advanced switches: the engine can prepare the shaders before the game ever ran.
+const NEW: &str = "BUNT_PREPARE_NEW=1";
 /// In a cache folder: all of that is done.
 const PREPARED: &str = "prepared.txt";
 
@@ -170,7 +170,7 @@ mod tests {
     }
 
     fn asked(t: &Test) -> Vec<String> {
-        let args = t.dir().join("jaxe/bin/jaxe.exe.args");
+        let args = t.dir().join("bunt/bin/bunt-engine.exe.args");
         let text = fs::read_to_string(args).unwrap_or_default();
         text.lines().map(str::to_owned).collect()
     }
@@ -219,14 +219,14 @@ mod tests {
     fn nothing_is_taken_twice_after_a_reset_or_against_the_players_switch() {
         let t = testing::ctx("history-not");
         engine(&t);
-        t.file("local/jaxe/cache/pipelines/drawn-pipelines.txt", "key\n");
+        t.file("local/BUNT/cache/pipelines/drawn-pipelines.txt", "key\n");
         let new = t.dir().join("new");
-        t.change(&[("Extra", "JAXE_A=1; JAXE_TAKE_LISTS=0")])
+        t.change(&[("Extra", "BUNT_A=1; BUNT_TAKE_LISTS=0")])
             .unwrap();
         start(&t, &new);
         assert_eq!(asked(&t), [""; 0]);
         // The control: without the switch the shared cache is found, with no note of the last one.
-        t.change(&[("Extra", "JAXE_A=1")]).unwrap();
+        t.change(&[("Extra", "BUNT_A=1")]).unwrap();
         start(&t, &new);
         assert_eq!(asked(&t).len(), 1);
         fs::remove_file(new.join(DRAWN)).unwrap();
@@ -243,11 +243,11 @@ mod tests {
         let t = testing::ctx("history-new");
         let new = || is_new(&t, &t.settings());
         assert!(!new(), "the switch is off");
-        t.change(&[("Extra", "JAXE_A=1; JAXE_PREPARE_NEW=1")])
+        t.change(&[("Extra", "BUNT_A=1; BUNT_PREPARE_NEW=1")])
             .unwrap();
         assert!(new());
         // What a compiler that was stopped leaves is no reason to stop offering it.
-        t.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        t.file("local/BUNT/cache/pipelines/blobs/ab/cd", "");
         assert!(new());
         prepared(&t, &t.settings());
         assert!(!new(), "all are made");
@@ -255,22 +255,22 @@ mod tests {
         t.change(&[("CacheDir", t.dir().join("other").to_str().unwrap())])
             .unwrap();
         assert!(new());
-        t.file("local/jaxe/cache/pipelines/drawn-pipelines.txt", "key\n");
+        t.file("local/BUNT/cache/pipelines/drawn-pipelines.txt", "key\n");
         assert!(!new());
-        t.change(&[("Extra", "JAXE_PREPARE_NEW=1;JAXE_TAKE_LISTS=0")])
+        t.change(&[("Extra", "BUNT_PREPARE_NEW=1;BUNT_TAKE_LISTS=0")])
             .unwrap();
         assert!(new(), "which the player does not want");
         t.change(&[("CacheDir", "")]).unwrap();
-        fs::remove_file(t.dir().join("local/jaxe/cache/prepared.txt")).unwrap();
+        fs::remove_file(t.dir().join("local/BUNT/cache/prepared.txt")).unwrap();
         assert!(!new(), "played with");
-        fs::remove_file(t.dir().join("local/jaxe/cache").join(DRAWN)).unwrap();
+        fs::remove_file(t.dir().join("local/BUNT/cache").join(DRAWN)).unwrap();
         assert!(new());
     }
 
     #[test]
     fn an_engine_that_fails_does_not_hold_up_the_game() {
         let t = testing::ctx("history-fails");
-        t.file("local/jaxe/cache/pipelines/drawn-pipelines.txt", "key\n");
+        t.file("local/BUNT/cache/pipelines/drawn-pipelines.txt", "key\n");
         let new = t.dir().join("new");
         start(&t, &new);
         testing::program(&t.install.engine(), "exit 1");

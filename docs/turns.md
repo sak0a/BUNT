@@ -1,15 +1,15 @@
-# Small effects within one lap: JAXE_TURNS
+# Small effects within one lap: BUNT_TURNS
 
-Two laps of one build differ by 0.3 to 0.5 FPS, so an A B B A block of laps cannot show what gives less than about 1 %. `JAXE_TURNS` switches one feature off and on every 32 frames within a lap, so both states meet the same street. On synthetic frame times one lap finds about 0.15 ms and four laps about half of that. What a real lap can tell is the first thing to measure (steps 1 and 2).
+Two laps of one build differ by 0.3 to 0.5 FPS, so an A B B A block of laps cannot show what gives less than about 1 %. `BUNT_TURNS` switches one feature off and on every 32 frames within a lap, so both states meet the same street. On synthetic frame times one lap finds about 0.15 ms and four laps about half of that. What a real lap can tell is the first thing to measure (steps 1 and 2).
 
 It answers "what does this give a frame". It does not judge p99.9, single hitches, memory, start-up or anything that is decided when a resource is made. Those keep the [A B B A drives](../.agents/skills/jaxe-performance/references/protocol.md), and a default needs them too. It needs pictures of both states as well: another port once measured +1.2 % for a change that partly came from a missing palm.
 
 ## On the Windows PC
 
-Use a build with the performance log, a warm cache, no frame limit, no VSync, no frame generation, the HUD hidden, and the game in front for the whole lap. Leave `JAXE_GPU_TIMING`, `JAXE_ROTATE` and other diagnostics unset.
+Use a build with the performance log, a warm cache, no frame limit, no VSync, no frame generation, the HUD hidden, and the game in front for the whole lap. Leave `BUNT_GPU_TIMING`, `BUNT_ROTATE` and other diagnostics unset.
 
 ```powershell
-cargo build --locked --release -p jaxe --features bench
+cargo build --locked --release -p bunt-engine --features bench
 $turns = '.agents/skills/jaxe-performance/scripts/turns.py'
 ```
 
@@ -22,7 +22,7 @@ $turns = '.agents/skills/jaxe-performance/scripts/turns.py'
 2. **Does the method hold here?** One lap with two equal states. The answer has to be `SAME_CLEAN`.
 
    ```powershell
-   $env:JAXE_TURNS = 'same'      # beside JAXE_PERF_LOG=1 and the settings of a scored drive
+   $env:BUNT_TURNS = 'same'      # beside BUNT_PERF_LOG=1 and the settings of a scored drive
    # one lap of the built-in drive, with its folder as the protocol has it:
    # tp-log.txt, done.txt, profile.txt, logs\perf-*.csv
    python -B $turns D:\ab\same1
@@ -31,15 +31,15 @@ $turns = '.agents/skills/jaxe-performance/scripts/turns.py'
 3. **The feature.** One lap, and more if the answer is not resolved. Laps of one feature with the same settings are pooled.
 
    ```powershell
-   $env:JAXE_TURNS = 'barriers'
+   $env:BUNT_TURNS = 'barriers'
    python -B $turns D:\ab\barriers1
    python -B $turns D:\ab\barriers1 D:\ab\barriers2
-   Remove-Item Env:JAXE_TURNS
+   Remove-Item Env:BUNT_TURNS
    ```
 
 If the runner keeps the game visible but never in front, for every lap, add `--background` to each of these commands. The answer is then `REVIEW` with a finding that holds for equal conditions only. In step 2 the finding has to be `SAME_CLEAN`.
 
-In the launcher set the same variable under Advanced variables. `JAXE_TURNS=barriers,48,12` asks for turns of 48 frames, 12 of which do not count (32 and 8 otherwise). A fourth number is the seed. Leave it out so that each lap draws its own order. The log says `by turns: feature=...` once, or why it was not done.
+In the launcher set the same variable under Advanced variables. `BUNT_TURNS=barriers,48,12` asks for turns of 48 frames, 12 of which do not count (32 and 8 otherwise). A fourth number is the seed. Leave it out so that each lap draws its own order. The log says `by turns: feature=...` once, or why it was not done.
 
 ## The answer
 
@@ -103,46 +103,46 @@ Repeat a lap before believing a small gain.
 | Name | Its own switch | A (off) | B (on) |
 | --- | --- | --- | --- |
 | `same` | | nothing | nothing |
-| `barriers` | `JAXE_GROUP_TRANSITIONS` | groups of transitions of neighbouring lists stay apart | they become one |
-| `barrier-groups` | `JAXE_BARRIER_GROUPS` | a call for each transition of a legacy barrier call | one call |
-| `narrow-sync` | `JAXE_BARRIER_NARROW_SYNC` | global barriers wait as widely as the title says | for the stages their accesses name |
-| `cross-dedup` | `JAXE_BARRIER_CROSS_DEDUP` | layouts are stated again | left out where they hold |
-| `window-barrier` | `JAXE_WINDOW_BARRIER` | a barrier ahead of each distant window draw (`each`) | one ahead of a run |
-| `exposure-wait` | `JAXE_EXPOSURE_WAIT` | no wait ahead of the exposure's counts. The picture can turn white if the card shows that fault | the wait |
-| `live-pages` | `JAXE_RT_LIVE_PAGES` | all pages of the table of bottom levels are read again | those that changed |
-| `persistent-tables` | `JAXE_PERSISTENT_TABLES` | each batch of top-level builds uploads that table | it is kept on the card |
-| `refresh-pages` | `JAXE_REFRESH_PAGES` | a write to title memory sends all gathered refreshes first | those of its pages |
-| `upload-ahead` | `JAXE_UPLOAD_AHEAD` | texture uploads go in one batch | a finished part goes first |
-| `pieces-in-place` | `JAXE_PIECES_IN_PLACE` | streamed pieces are read by the kernel | where they are |
-| `relay-each` | `JAXE_RELAY_EACH` | a landing takes all the card has run | it ends at the first fence signal |
-| `placed-rows` | `JAXE_PLACED_ROWS` | the rows are read back from the card | given from what was kept, as without `JAXE_TURNS`. Rare: its gain is in single long frames, so compare laps |
-| `empty` | `JAXE_EMPTY_GRIDS` | empty draws and dispatches are recorded | left out |
-| `skip-clwb` | `JAXE_SKIP_TITLE_CLWB` | the title's loop that writes cache lines back runs | left out for memory we feed (`=all`: for all) |
-| `feed-changed` | `JAXE_FEED_CHANGED` | the title's lasting data goes to the card whole each frame | the pieces somebody wrote |
-| `upload-used` | `JAXE_UPLOAD_USED` | a buffer goes up whole at a write lock's close | as far as it is used |
-| `upload-ranges` | `JAXE_UPLOAD_RANGES` | the same | it is compared, its unchanged ends stay |
-| `table-changed` | `JAXE_TABLE_CHANGED` | the title's table for the card is copied whole | its changed entries. Set `JAXE_UPLOAD_USED=1` for both states, or the copy still goes up whole |
-| `slot-spread` | `JAXE_SLOT_SPREAD` | all view slots the title freed go back to its pool as soon as they may | a burst goes back in parts. Its gain is in single long frames, see below |
-| `heaps-apart` | `JAXE_HEAPS_APART` | a heap gets its memory inside `CreateHeap` | it is asked for apart, and only the heap's maker waits. Rare: its gain is in single long frames, see below |
-| `kept-answers` | `JAXE_KEPT_ANSWERS` | a thread remembers the last 4 places of the graphics heap it asked about | and the last 16 of it and 16 other buffers |
-| `fed-heap-bytes` | `JAXE_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
-| `fed-heap-pieces` | `JAXE_FED_HEAP_PIECES` | a write of 256 KiB or more into the graphics heap, as of the title's lasting data once a frame, keeps others off all of its range until the last byte is out | off one 64 KiB of it after the other |
-| `join-parts` | `JAXE_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
-| `batch-signals` | `JAXE_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
-| `used-cuts` | `JAXE_CUT_USED_WRITES` | a submission is cut behind each write another queue has ever waited for | only where that queue starts sooner by it |
-| `table-copies` | `JAXE_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
-| `async-passes` | `JAXE_ASYNC_PASSES` | the title sends the passes of its own choice to its compute queues, to run beside the drawing | it sends those of the switch, which has to be set: a hexadecimal number with a bit for each |
-| `task-counts` | `JAXE_TASK_COUNTS=1` | a task of the title's that ends runs the title's step, and one that starts writes all of the table | only what changes of the table is written |
-| `wait-predict` | `JAXE_WAIT_PREDICT=1` and `JAXE_WAIT_SPIN_US` | a thread looks for all of the time before it sleeps | for 3 us where its waits for the object were long |
-| `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
+| `barriers` | `BUNT_GROUP_TRANSITIONS` | groups of transitions of neighbouring lists stay apart | they become one |
+| `barrier-groups` | `BUNT_BARRIER_GROUPS` | a call for each transition of a legacy barrier call | one call |
+| `narrow-sync` | `BUNT_BARRIER_NARROW_SYNC` | global barriers wait as widely as the title says | for the stages their accesses name |
+| `cross-dedup` | `BUNT_BARRIER_CROSS_DEDUP` | layouts are stated again | left out where they hold |
+| `window-barrier` | `BUNT_WINDOW_BARRIER` | a barrier ahead of each distant window draw (`each`) | one ahead of a run |
+| `exposure-wait` | `BUNT_EXPOSURE_WAIT` | no wait ahead of the exposure's counts. The picture can turn white if the card shows that fault | the wait |
+| `live-pages` | `BUNT_RT_LIVE_PAGES` | all pages of the table of bottom levels are read again | those that changed |
+| `persistent-tables` | `BUNT_PERSISTENT_TABLES` | each batch of top-level builds uploads that table | it is kept on the card |
+| `refresh-pages` | `BUNT_REFRESH_PAGES` | a write to title memory sends all gathered refreshes first | those of its pages |
+| `upload-ahead` | `BUNT_UPLOAD_AHEAD` | texture uploads go in one batch | a finished part goes first |
+| `pieces-in-place` | `BUNT_PIECES_IN_PLACE` | streamed pieces are read by the kernel | where they are |
+| `relay-each` | `BUNT_RELAY_EACH` | a landing takes all the card has run | it ends at the first fence signal |
+| `placed-rows` | `BUNT_PLACED_ROWS` | the rows are read back from the card | given from what was kept, as without `BUNT_TURNS`. Rare: its gain is in single long frames, so compare laps |
+| `empty` | `BUNT_EMPTY_GRIDS` | empty draws and dispatches are recorded | left out |
+| `skip-clwb` | `BUNT_SKIP_TITLE_CLWB` | the title's loop that writes cache lines back runs | left out for memory we feed (`=all`: for all) |
+| `feed-changed` | `BUNT_FEED_CHANGED` | the title's lasting data goes to the card whole each frame | the pieces somebody wrote |
+| `upload-used` | `BUNT_UPLOAD_USED` | a buffer goes up whole at a write lock's close | as far as it is used |
+| `upload-ranges` | `BUNT_UPLOAD_RANGES` | the same | it is compared, its unchanged ends stay |
+| `table-changed` | `BUNT_TABLE_CHANGED` | the title's table for the card is copied whole | its changed entries. Set `BUNT_UPLOAD_USED=1` for both states, or the copy still goes up whole |
+| `slot-spread` | `BUNT_SLOT_SPREAD` | all view slots the title freed go back to its pool as soon as they may | a burst goes back in parts. Its gain is in single long frames, see below |
+| `heaps-apart` | `BUNT_HEAPS_APART` | a heap gets its memory inside `CreateHeap` | it is asked for apart, and only the heap's maker waits. Rare: its gain is in single long frames, see below |
+| `kept-answers` | `BUNT_KEPT_ANSWERS` | a thread remembers the last 4 places of the graphics heap it asked about | and the last 16 of it and 16 other buffers |
+| `fed-heap-bytes` | `BUNT_FED_HEAP_BYTES` | a write into the graphics heap keeps others off the 64 KiB around it, and off its own 128 bytes as well | off its own 128 bytes |
+| `fed-heap-pieces` | `BUNT_FED_HEAP_PIECES` | a write of 256 KiB or more into the graphics heap, as of the title's lasting data once a frame, keeps others off all of its range until the last byte is out | off one 64 KiB of it after the other |
+| `join-parts` | `BUNT_JOIN_PARTS` | each part of a list behind a wait for a value is a submission of its own, and a call's first lists go in up to three | those whose waits are met go with the part ahead of them, while the card has other work |
+| `batch-signals` | `BUNT_BATCH_SIGNALS` | a submission is cut behind each write another queue may wait for | one call and one signal, for which that queue waits longer |
+| `used-cuts` | `BUNT_CUT_USED_WRITES` | a submission is cut behind each write another queue has ever waited for | only where that queue starts sooner by it |
+| `table-copies` | `BUNT_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
+| `async-passes` | `BUNT_ASYNC_PASSES` | the title sends the passes of its own choice to its compute queues, to run beside the drawing | it sends those of the switch, which has to be set: a hexadecimal number with a bit for each |
+| `task-counts` | `BUNT_TASK_COUNTS=1` | a task of the title's that ends runs the title's step, and one that starts writes all of the table | only what changes of the table is written |
+| `wait-predict` | `BUNT_WAIT_PREDICT=1` and `BUNT_WAIT_SPIN_US` | a thread looks for all of the time before it sleeps | for 3 us where its waits for the object were long |
+| `overlay`, `present`, `wc` | `BUNT_OVERLAP_OVERLAY`, `BUNT_SPLIT_PRESENT`, `BUNT_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
 
-`task-counts` needs `JAXE_TASK_COUNTS=1` beside it: the two steps are placed before the title starts, or not at all. The title's loop at a start is gone then, and A writes as much as it did but 32 bytes at a time in place of 16, so what is found here is a little too small.
+`task-counts` needs `BUNT_TASK_COUNTS=1` beside it: the two steps are placed before the title starts, or not at all. The title's loop at a start is gone then, and A writes as much as it did but 32 bytes at a time in place of 16, so what is found here is a little too small.
 
-`slot-spread` leaves nothing behind that makes the next turn wrong: both states use one queue and judge alike which slots are ready. But a burst that B has begun to spread is finished by the first frame of the A turn after it, which does not count, so the lap flatters B. Ask for long turns, `JAXE_TURNS=slot-spread,256,64`: after 64 frames less than 2 % of a burst is left. Such a lap can only say what the spreading costs the usual frame. What it is for comes too rarely: in 2.3 hours of one session three traced frames of 100 ms and more had their time there. Six in one state against none in the other are the least that is no chance (two-sided, 3 %), and that would be some 70 drives of 4 minutes for each state. So compare whole laps by the lines `slow submission begin` whose `slots_us` and `lingers_us` together are the larger part. Both belong to it: a slot that waits longer also lingers longer. A bench build writes them from 5 ms on. Two builds had 14 and 18 in their warm-ups on that PC. Count those of the first A lap: the same rule of six says how many blocks of A B B A it takes, and with six and more in a lap one block is enough. It shows that the stand is gone. Whether p99.9 and the frames over 50 ms moved is reported beside it, and is no proof with so few of them.
+`slot-spread` leaves nothing behind that makes the next turn wrong: both states use one queue and judge alike which slots are ready. But a burst that B has begun to spread is finished by the first frame of the A turn after it, which does not count, so the lap flatters B. Ask for long turns, `BUNT_TURNS=slot-spread,256,64`: after 64 frames less than 2 % of a burst is left. Such a lap can only say what the spreading costs the usual frame. What it is for comes too rarely: in 2.3 hours of one session three traced frames of 100 ms and more had their time there. Six in one state against none in the other are the least that is no chance (two-sided, 3 %), and that would be some 70 drives of 4 minutes for each state. So compare whole laps by the lines `slow submission begin` whose `slots_us` and `lingers_us` together are the larger part. Both belong to it: a slot that waits longer also lingers longer. A bench build writes them from 5 ms on. Two builds had 14 and 18 in their warm-ups on that PC. Count those of the first A lap: the same rule of six says how many blocks of A B B A it takes, and with six and more in a lap one block is enough. It shows that the stand is gone. Whether p99.9 and the frames over 50 ms moved is reported beside it, and is no proof with so few of them.
 
-Whole laps made it the default, so B leaves the switch unset now and A is `JAXE_SLOT_SPREAD=0`. An RX 9070 XT over the city at 60 m/s, six laps of two such blocks:
+Whole laps made it the default, so B leaves the switch unset now and A is `BUNT_SLOT_SPREAD=0`. An RX 9070 XT over the city at 60 m/s, six laps of two such blocks:
 
 | | on, three laps | off, three laps |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Whole laps made it the default, so B leaves the switch unset now and A is `JAXE_
 | Frames over 25 ms | 28, 29, 36 | 43, 39, 55 |
 | Frame rate | equal | equal |
 
-The first line passes the rule of six. The second points the same way, but is weak alone: three laps against three fall apart like that once in ten times by chance. Not measured are other cards and one that is short of memory, where the slots go back faster than here ([slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs)).
+The first line passes the rule of six. The second points the same way, but is weak alone: three laps against three fall apart like that once in ten times by chance. Not measured are other cards and one that is short of memory, where the slots go back faster than here ([slotfree.rs](../crates/bunt-gpu/src/slotfree.rs)).
 
 `heaps-apart` leaves nothing behind that makes the next turn wrong either: whoever gets a heap gets it with its memory in both states, and nothing tells later how it was made. But a heap made in B is not made again in A, and few frames have one at all, so a lap by turns can only say that the usual frame does not suffer. What it is for shows in the log of any build, with the switch or without: `a heap was long to make` names each heap over 16 ms with the submissions the card had when its making began (`flying`) and how many were seen finished by its end (`landed`), and `heaps made by any thread` counts them. `flying` above 0 with `landed=0` time and again, without the switch, is the card standing still. With no such lines there is nothing for the switch to win.
 
@@ -162,7 +162,7 @@ The line behind it, `who waited there`, has the same waits by thread: the title'
 
 `fed-heap-pieces` acts where `fed-heap-bytes` does, and either can be on without the other. The same line says what there is to win: how much of the waits fell `beside a write of 256 KiB or more`, and how long those take. Both states take the same locks, so a write of the last turn and one of this keep apart.
 
-`join-parts` writes a line for each state beside the frame rate, `host queues with parts apart` and `... joined`: calls, lists, waits and signals of the graphics and the compute queue a frame, how many of compute's waits were for graphics and for a joined submission, settles, how many parts were sent with the one ahead of them, and why the others were not. `JAXE_CARD_TIMES=1` writes it without the feature too, but do not have that on in the lap. Other lines on settles and submissions mix both states. On a card without D3D12 enhanced barriers the feature does nothing.
+`join-parts` writes a line for each state beside the frame rate, `host queues with parts apart` and `... joined`: calls, lists, waits and signals of the graphics and the compute queue a frame, how many of compute's waits were for graphics and for a joined submission, settles, how many parts were sent with the one ahead of them, and why the others were not. `BUNT_CARD_TIMES=1` writes it without the feature too, but do not have that on in the lap. Other lines on settles and submissions mix both states. On a card without D3D12 enhanced barriers the feature does nothing.
 
 What the first lap has to show, `joined` against `apart`:
 
@@ -178,7 +178,7 @@ Stop, leave the switch off and keep the log if the card is lost or reset, if the
 
 One thing changes that no picture shows: a time stamp that the title asks of the GPU is taken as its submission lands. Two parts sent as one get the same time, and the first gets it later. Nothing found so far steers by the time between two of them.
 
-`async-passes` needs the number in `JAXE_ASYNC_PASSES`, the title's five recording threads and hardware async compute, as the launcher sends them for an RX 7000 or RX 9000. The number for A is the title's own, `DE4F`. A pass runs with the same data either way, so the picture has to be the same. What the bits are, as far as other ports found out:
+`async-passes` needs the number in `BUNT_ASYNC_PASSES`, the title's five recording threads and hardware async compute, as the launcher sends them for an RX 7000 or RX 9000. The number for A is the title's own, `DE4F`. A pass runs with the same data either way, so the picture has to be the same. What the bits are, as far as other ports found out:
 
 | Bits | Pass |
 | --- | --- |
@@ -193,7 +193,7 @@ One thing changes that no picture shows: a time stamp that the title asks of the
 | `400` | ocean waves |
 | `2` | general work |
 
-The title has a path of its own for `100`, `2000`, `80` and `20` too but leaves them out, so nobody has seen them on a console. Have a lap with the D3D12 debug layer before any other with one of these. `0` sends nothing there: that turn says what all of it is worth. The log line of join-parts comes in this run as well, `host queues with the title's own passes ...` and `... with the passes of JAXE_ASYNC_PASSES ...`: the compute queue's lists a frame have to differ, or the bits asked for change nothing in this scene. After 600 frames another line says which passes the last frame had and whether the title changed the word itself. An RX 9070 XT once stopped for good in a wind pass on the compute queue in another port, so watch for lost cards with `4000`.
+The title has a path of its own for `100`, `2000`, `80` and `20` too but leaves them out, so nobody has seen them on a console. Have a lap with the D3D12 debug layer before any other with one of these. `0` sends nothing there: that turn says what all of it is worth. The log line of join-parts comes in this run as well, `host queues with the title's own passes ...` and `... with the passes of BUNT_ASYNC_PASSES ...`: the compute queue's lists a frame have to differ, or the bits asked for change nothing in this scene. After 600 frames another line says which passes the last frame had and whether the title changed the word itself. An RX 9070 XT once stopped for good in a wind pass on the compute queue in another port, so watch for lost cards with `4000`.
 
 `overlay` and `present` need the performance panel on the screen, all others want it hidden. The feature's own switch does not count in such a run. Everything else keeps its switch.
 
@@ -203,21 +203,21 @@ A turn begins at a present, while the frames after it are already being recorded
 
 | Switch | Why |
 | --- | --- |
-| `JAXE_CARD_HEAP_MB`, `JAXE_TEX_BLOCK_MB`, `JAXE_RT_WHOLE`, `JAXE_RT_TILE_AHEAD`, `JAXE_ALIAS_SHARE`, `JAXE_MIP_TILES` | Decided when a heap or texture is made. What B made is still there in A |
-| `JAXE_RDNA4`, `JAXE_SHADER_OPT`, `JAXE_SHADER_WORK`, replaced shaders | Part of the shader's key. A pipeline is made once |
-| `JAXE_ASYNC_COMPUTE`, `JAXE_TEXTURE_QUEUE`, `JAXE_LIGHTING_SCHEDULE` | Queues and the kind of each list are fixed at the start |
-| `JAXE_SUBRENDER_WORKERS`, priorities, `JAXE_NATIVE_RENDER` | Threads and hooks are set up once |
-| `JAXE_PIPELINE_GATE_DEMAND` and others of the cold cache | What B compiled, A has too |
-| `JAXE_FRAME_FENCES`, `JAXE_DEFER_PRESENT`, `JAXE_FRAME_GATE` | They change how many frames are under way, which is what the guard frames rest on |
-| `JAXE_DESCRIPTOR_RANGES`, `JAXE_OPT_VIEW_MIRROR` | Decided when a view heap is made |
-| `JAXE_STAGE_BARRIERS` | The list's record of who wrote has to be kept from its start. Turned on halfway it takes graphics writes for compute's, and the barrier is too narrow |
-| `JAXE_BARRIER_DEDUP` | Read several times in one `Barrier` call. Off at the first and on at a later one is a third way that no run uses, and it can state a global barrier D3D12 refuses. `narrow-sync` and `cross-dedup` are parts of it that are read once |
-| `JAXE_FOLD_SENDS` | Read as uploads are recorded and again as they are sent. Between two answers a buffer keeps the wrong state |
-| `JAXE_COPY_FIRST_USE` | Textures wait for their first use. Turned off, nobody ends that wait |
+| `BUNT_CARD_HEAP_MB`, `BUNT_TEX_BLOCK_MB`, `BUNT_RT_WHOLE`, `BUNT_RT_TILE_AHEAD`, `BUNT_ALIAS_SHARE`, `BUNT_MIP_TILES` | Decided when a heap or texture is made. What B made is still there in A |
+| `BUNT_RDNA4`, `BUNT_SHADER_OPT`, `BUNT_SHADER_WORK`, replaced shaders | Part of the shader's key. A pipeline is made once |
+| `BUNT_ASYNC_COMPUTE`, `BUNT_TEXTURE_QUEUE`, `BUNT_LIGHTING_SCHEDULE` | Queues and the kind of each list are fixed at the start |
+| `BUNT_SUBRENDER_WORKERS`, priorities, `BUNT_NATIVE_RENDER` | Threads and hooks are set up once |
+| `BUNT_PIPELINE_GATE_DEMAND` and others of the cold cache | What B compiled, A has too |
+| `BUNT_FRAME_FENCES`, `BUNT_DEFER_PRESENT`, `BUNT_FRAME_GATE` | They change how many frames are under way, which is what the guard frames rest on |
+| `BUNT_DESCRIPTOR_RANGES`, `BUNT_OPT_VIEW_MIRROR` | Decided when a view heap is made |
+| `BUNT_STAGE_BARRIERS` | The list's record of who wrote has to be kept from its start. Turned on halfway it takes graphics writes for compute's, and the barrier is too narrow |
+| `BUNT_BARRIER_DEDUP` | Read several times in one `Barrier` call. Off at the first and on at a later one is a third way that no run uses, and it can state a global barrier D3D12 refuses. `narrow-sync` and `cross-dedup` are parts of it that are read once |
+| `BUNT_FOLD_SENDS` | Read as uploads are recorded and again as they are sent. Between two answers a buffer keeps the wrong state |
+| `BUNT_COPY_FIRST_USE` | Textures wait for their first use. Turned off, nobody ends that wait |
 
-Not looked at to the end, so not offered: `JAXE_UPLOAD_BUDGET`, `JAXE_BARRIER_BATCHES`, `JAXE_BATCH_STATIC_BLAS`, `JAXE_AIM_STREAMING`.
+Not looked at to the end, so not offered: `BUNT_UPLOAD_BUDGET`, `BUNT_BARRIER_BATCHES`, `BUNT_BATCH_STATIC_BLAS`, `BUNT_AIM_STREAMING`.
 
-To add one, add it to `Feature` and `FEATURES` in [turns.rs](../crates/jaxe-gpu/src/turns.rs) with the reason it is free, and put `crate::turns::on(Feature::Name, usual)` where it is read. What only one state keeps up to date has to be kept in both.
+To add one, add it to `Feature` and `FEATURES` in [turns.rs](../crates/bunt-gpu/src/turns.rs) with the reason it is free, and put `crate::turns::on(Feature::Name, usual)` where it is read. What only one state keeps up to date has to be kept in both.
 
 ## What is written
 

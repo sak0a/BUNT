@@ -2,9 +2,9 @@
 // times. Every form draws the same. What a vertex holds and where the counts come from is as in the title's:
 // behind READS reads that wait for each other, and ROWS times four numbers beside the place.
 //   FORM 0  as translated today: the most is named at the start, every triangle is culled first and written again
-//   FORM 1  JAXE_MESH_ONCE=1: the most is named at the start, each output is written once at the end
-//   FORM 2  JAXE_MESH_ONCE=counts: the own counts are named at the end, then each output is written
-//   FORM 3  JAXE_MESH_ONCE=counts-first: the own counts are named as soon as they are read
+//   FORM 1  BUNT_MESH_ONCE=1: the most is named at the start, each output is written once at the end
+//   FORM 2  BUNT_MESH_ONCE=counts: the own counts are named at the end, then each output is written
+//   FORM 3  BUNT_MESH_ONCE=counts-first: the own counts are named as soon as they are read
 #define MOST 128
 
 cbuffer Of : register(b0)

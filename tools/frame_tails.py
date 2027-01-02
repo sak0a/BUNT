@@ -1,7 +1,7 @@
-"""Rank the slowest frames of Jaxe drive laps and join each to the clues recorded beside it.
+"""Rank the slowest frames of BUNT drive laps and join each to the clues recorded beside it.
 
 Diagnostic and read-only. It never launches, edits or uploads, and it clears or fails nothing: score a
-change with the matched comparison of the jaxe-performance skill. Workers overlap, so the joined figures
+change with the matched comparison of the bunt-performance skill. Workers overlap, so the joined figures
 are clues and never additive parts of a frame's time.
 """
 import argparse
@@ -16,11 +16,11 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-# The order of NAMES in crates/jaxe-gpu/src/submitzones.rs.
+# The order of NAMES in crates/bunt-gpu/src/submitzones.rs.
 STAGES = ("lock", "plan", "blocked", "sweep", "begin", "ask_once", "steps", "preludes", "flush",
           "snapshots", "pieces_send", "texture_send", "small_send", "card_before", "execute", "after",
           "sync", "queue", "join", "most", "land", "release", "present", "signal", "wait", "frame_wait")
-# The signals of Sample::attribution in crates/jaxe-gpu/src/frame_trace.rs and the trace field of each.
+# The signals of Sample::attribution in crates/bunt-gpu/src/frame_trace.rs and the trace field of each.
 SIGNALS = (("cpu_prepare", "prepare_us"), ("gpu_wait", "gpu_wait_us"), ("compilation", "pipeline_max_us"),
            ("streaming", "residency_us"), ("present", "present_us"))
 # Lines that each report one event. Periodic reports sit beside every frame and separate nothing.
@@ -538,7 +538,7 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False,
                          "keeps it as logs\\run-<stamp>.log.err in the install folder")
         elif inside < 0.9 * figures["frames"]:
             notes.append("the trace covers under 90% of frames (automatic mode, skipped or unmatched rows). "
-                         "Use JAXE_FRAME_TRACE=1 on a separate diagnostic lap")
+                         "Use BUNT_FRAME_TRACE=1 on a separate diagnostic lap")
         report["runs"].append(dict(
             run=run["name"], laps=len(laps), metrics=figures, notes=notes,
             csv=dict(rows=stats["rows"], edge_rows=stats["edge_rows"],

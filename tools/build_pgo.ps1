@@ -54,9 +54,9 @@ try {
     }
     $env:CARGO_ENCODED_RUSTFLAGS = (@($flags, $option) | Where-Object { $_ }) -join [char]31
     $target = Join-Path $build $Phase
-    & cargo build --locked --release --target $triple --target-dir $target -p jaxe --features bench
+    & cargo build --locked --release --target $triple --target-dir $target -p bunt-engine --features bench
     if ($LASTEXITCODE) { throw "PGO $Phase failed." }
-    $engine = Join-Path $target "$triple\release\jaxe.exe"
+    $engine = Join-Path $target "$triple\release\bunt-engine.exe"
     $meta.engine = $engine
     $meta.hash = (Get-FileHash -LiteralPath $engine).Hash
     $meta | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $build "$Phase.json") -Encoding utf8

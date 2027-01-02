@@ -1,5 +1,5 @@
 //! The updated launcher tells the one that started it that its window is up; until then the update can be taken back.
-//! `JAXE_LAUNCHER_READY` names a Windows event for it, as the PowerShell launcher does. Elsewhere, where only
+//! `BUNT_LAUNCHER_READY` names a Windows event for it, as the PowerShell launcher does. Elsewhere, where only
 //! development happens, it names a file.
 
 use std::collections::hash_map::RandomState;
@@ -10,12 +10,12 @@ use std::time::Duration;
 
 use regex::Regex;
 
-pub const VARIABLE: &str = "JAXE_LAUNCHER_READY";
+pub const VARIABLE: &str = "BUNT_LAUNCHER_READY";
 
 /// A new name, with 32 digits as a GUID has.
 fn new_name() -> String {
     let number = || RandomState::new().hash_one(VARIABLE);
-    format!(r"Local\JaxeReady-{:016x}{:016x}", number(), number())
+    format!(r"Local\BuntReady-{:016x}{:016x}", number(), number())
 }
 
 /// Whether a launcher waits for this one, which it does when it started this one in its own place. Stays true once
@@ -36,7 +36,7 @@ pub fn asked() -> Option<String> {
         std::env::remove_var(VARIABLE)
     };
     static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^Local\\JaxeReady-[a-f0-9]{32}$").expect("valid"));
+        LazyLock::new(|| Regex::new(r"(?i)^Local\\BuntReady-[a-f0-9]{32}$").expect("valid"));
     NAME.is_match(&name).then_some(name)
 }
 

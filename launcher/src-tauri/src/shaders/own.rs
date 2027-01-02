@@ -141,7 +141,7 @@ fn target(install: &Install) -> io::Result<PathBuf> {
 /// launcher's own.
 fn is_in_switches(ctx: &Ctx) -> bool {
     static FOLDER: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)(?:^|;)\s*JAXE_CACHE_DIR=\s*[^\s;]").expect("a valid pattern")
+        Regex::new(r"(?i)(?:^|;)\s*BUNT_CACHE_DIR=\s*[^\s;]").expect("a valid pattern")
     });
     FOLDER.is_match(ctx.settings().get("Extra"))
 }
@@ -149,7 +149,7 @@ fn is_in_switches(ctx: &Ctx) -> bool {
 /// Whether the player keeps the cache in a folder of their choice: in the settings, in Advanced switches or in the
 /// environment, where the game before an update leaves the standard one.
 fn is_chosen(ctx: &Ctx, former_cache: &Path) -> bool {
-    let named = std::env::var_os("JAXE_CACHE_DIR").map(PathBuf::from);
+    let named = std::env::var_os("BUNT_CACHE_DIR").map(PathBuf::from);
     !ctx.settings().get("CacheDir").is_empty()
         || is_in_switches(ctx)
         || named.is_some_and(|named| !named.as_os_str().is_empty() && named != former_cache)

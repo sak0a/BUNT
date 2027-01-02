@@ -97,7 +97,7 @@ test("the report shows the cap as a limit, and why a run is not compared", () =>
 test("the preview answers for its samples only, with a text to copy", () => {
   const report = preview.actions.report({ id: good.id });
   assert.equal(report.id, good.id);
-  assert.match(report.text, /^jaxe benchmark report\r\n/);
+  assert.match(report.text, /^BUNT benchmark report\r\n/);
   assert.throws(() => preview.actions.report({ id: "bench-1" }));
 });
 
@@ -177,7 +177,7 @@ test("a comparison names the build, the driver and the settings that differ", ()
   assert.deepEqual(differences(good, older), ["build", "driver", "RayTracing"]);
   assert.deepEqual(differences(good, good), []);
   assert.deepEqual(differences(good, { ...good, pc: "another" }), ["pc"]);
-  assert.deepEqual(differences(good, { ...good, switches: { ...good.switches, JAXE_NEW: "1" } }), ["JAXE_NEW"]);
+  assert.deepEqual(differences(good, { ...good, switches: { ...good.switches, BUNT_NEW: "1" } }), ["BUNT_NEW"]);
   // The difference is that of the figures as they are shown.
   assert.equal(delta(58.44, 55.97), 2.4);
   assert.equal(delta(21, 24.2), -3.2);
@@ -199,26 +199,26 @@ test("a comparison says that two runs are the same only when their reports leave
   assert.match(beside(all, all), same);
   assert.doesNotMatch(beside(all, all), /Not compared/);
 
-  const list = { withheld: ["JAXE_CACHE_DIR", "JAXE_LOG"] };
+  const list = { withheld: ["BUNT_CACHE_DIR", "BUNT_LOG"] };
   assert.doesNotMatch(beside(list, list), same);
   assert.match(beside(list, list), known);
-  assert.match(beside(list, list), /Not compared, because a report keeps only the names of these switches: JAXE_CACHE_DIR, JAXE_LOG\./);
+  assert.match(beside(list, list), /Not compared, because a report keeps only the names of these switches: BUNT_CACHE_DIR, BUNT_LOG\./);
   // Only one of the two has it: that is a difference, once, whatever its value.
-  assert.match(beside(list, all), /The two runs differ in: JAXE_CACHE_DIR, JAXE_LOG\./);
+  assert.match(beside(list, all), /The two runs differ in: BUNT_CACHE_DIR, BUNT_LOG\./);
   assert.doesNotMatch(beside(list, all), /Not compared/);
   // Both have it, and the older report keeps only its name: nobody knows whether they are the same.
-  const before = { withheld: ["JAXE_LOG", "JAXE_RDNA4"], switches: { JAXE_FAST: "1" } };
-  const after = { withheld: ["JAXE_LOG"], switches: { JAXE_FAST: "1", JAXE_RDNA4: "mode,cache" } };
+  const before = { withheld: ["BUNT_LOG", "BUNT_RDNA4"], switches: { BUNT_FAST: "1" } };
+  const after = { withheld: ["BUNT_LOG"], switches: { BUNT_FAST: "1", BUNT_RDNA4: "mode,cache" } };
   for (const [own, other] of [[before, after], [after, before]]) {
     assert.deepEqual(differences({ ...good, ...own }, { ...good, ...other }), []);
-    assert.deepEqual(uncompared({ ...good, ...own }, { ...good, ...other }), ["JAXE_LOG", "JAXE_RDNA4"]);
+    assert.deepEqual(uncompared({ ...good, ...own }, { ...good, ...other }), ["BUNT_LOG", "BUNT_RDNA4"]);
     assert.match(beside(own, other), known);
-    assert.match(beside(own, other), /only the names of these switches: JAXE_LOG, JAXE_RDNA4\./);
+    assert.match(beside(own, other), /only the names of these switches: BUNT_LOG, BUNT_RDNA4\./);
   }
   // Two reports that show it say whether it differs, and one that knows nothing of it leaves a difference.
-  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { ...after.switches, JAXE_RDNA4: "all" } }), ["JAXE_RDNA4"]);
-  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { JAXE_FAST: "1" } }), ["JAXE_RDNA4"]);
-  assert.deepEqual(uncompared({ ...good, ...list }, { ...good, withheld: ["JAXE_LOG"] }), ["JAXE_LOG"]);
+  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { ...after.switches, BUNT_RDNA4: "all" } }), ["BUNT_RDNA4"]);
+  assert.deepEqual(differences({ ...good, ...after }, { ...good, ...after, switches: { BUNT_FAST: "1" } }), ["BUNT_RDNA4"]);
+  assert.deepEqual(uncompared({ ...good, ...list }, { ...good, withheld: ["BUNT_LOG"] }), ["BUNT_LOG"]);
   // What a report does not know is not the same either.
   for (const unknown of [{ withheld: null }, { ...all, driver: null }]) {
     assert.doesNotMatch(beside(unknown, unknown), same);

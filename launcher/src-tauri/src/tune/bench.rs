@@ -97,7 +97,7 @@ const LONGEST: Duration = Duration::from_secs(25 * 60);
 const PAUSE: Duration = Duration::from_secs(2);
 
 /// Test runs only: `D_x=v;D_y=w` measures single settings against the preset.
-const OWN_SETTINGS: &str = "JAXE_BENCH_SET";
+const OWN_SETTINGS: &str = "BUNT_BENCH_SET";
 
 /// The settings of the run, which are never saved, and what kind of run they make it.
 pub fn settings(saved: &Settings, own: &str) -> (Settings, Run) {
@@ -281,7 +281,7 @@ fn write_report(
     let id = id.to_string_lossy().into_owned();
     // Without the tester's own values nobody knows what to hide.
     let own = ctx.store.private(&["TesterKey", "TesterName"]);
-    let own = own.map_err(|_| io::Error::other("jaxe.ini cannot be read"))?;
+    let own = own.map_err(|_| io::Error::other("bunt.ini cannot be read"))?;
     let shield = Shield::here().hiding(&own);
     let run = report::Run {
         id: &id,
@@ -478,7 +478,7 @@ mod tests {
         }
         fs::write(logs.join(self::csv()), csv).unwrap();
         let notes = "Made-up CPU | 16 threads | 32 GB RAM | Made-up GPU RDNA4 16 GB\r\nSeries X, BENCHMARK RUN\r\n\
-            engine=C:\\made\\up\\jaxe.exe sha256=00000000000000000000000000000000000000000000000000000000000000aa rxStamp= flareControl=True\r\n\
+            engine=C:\\made\\up\\bunt-engine.exe sha256=00000000000000000000000000000000000000000000000000000000000000aa rxStamp= flareControl=True\r\n\
             release=2026.12.20.3 mode=benchmark startedUtc=2026-12-24T11:00:00Z\r\n";
         fs::write(logs.join("settings-20261224-115900.txt"), notes).unwrap();
         fs::write(
@@ -580,8 +580,8 @@ mod tests {
     fn a_lap_with_debug_mode_or_a_trace_is_marked_and_decides_nothing() {
         for (name, from, to) in [
             ("debug", "Series X, ", "Series X, DEBUG MODE (slower), "),
-            ("stacks", "release=", "JAXE_STACKS=<redacted>\r\nrelease="),
-            ("off", "release=", "JAXE_GPU_TIMING=0\r\nrelease="),
+            ("stacks", "release=", "BUNT_STACKS=<redacted>\r\nrelease="),
+            ("off", "release=", "BUNT_GPU_TIMING=0\r\nrelease="),
         ] {
             let test = testing::ctx(&format!("bench-report-{name}"));
             let dir = lap(&test, "7", "0");

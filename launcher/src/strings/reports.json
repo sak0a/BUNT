@@ -18,10 +18,10 @@
   "reports.loginPage": "Go back to the BUNT launcher to see the result. You can close this tab.",
   "reports.loginDone": "Logged in as {0}. Reports from this PC now have the tester limits.",
   "reports.loginDoneNoName": "Logged in. Reports from this PC now have the tester limits.",
-  "reports.loginNotSaved": "The login worked, but the launcher could not keep it: jaxe.ini could not be written. Try again.",
+  "reports.loginNotSaved": "The login worked, but the launcher could not keep it: bunt.ini could not be written. Try again.",
   "reports.logoutStep": "Logging out",
   "reports.logoutDone": "Logged out. Reports from this PC now have the normal limits.",
-  "reports.logoutNotSaved": "Nothing was changed: jaxe.ini could not be written. Try again.",
+  "reports.logoutNotSaved": "Nothing was changed: bunt.ini could not be written. Try again.",
   "reports.notTester": "You are logged in at Fluxer, but this account does not have the Tester role in the configured Fluxer community.",
   "reports.loginOff": "The login with Fluxer is not switched on yet. You can send reports without it.",
   "reports.loginDenied": "The login was cancelled in the browser.",
@@ -55,5 +55,5 @@
   "reports.exitCode": "Exit code {0}",
   "reports.driverStopped": "The crash was the graphics driver stopping the game ('device removed').",
   "reports.askAmdFix": "Turn on the AMD crash fix for this card? It often stops these crashes; it can make some shadows flicker, and the next start builds the shaders again once (a few minutes). (Graphics > AMD crash fix: set it back to Auto to undo.)",
-  "reports.askLeaveOut": "One shader was among the work on the card at this crash, as at crashes of other RTX 50 cards. It is not known to be the cause. Leave it out from the next start on? This may help. The frayed outer layer of some moving models will be missing, possibly more of them. (System > Advanced switches: remove JAXE_LEAVE_OUT={0} to undo.)"
+  "reports.askLeaveOut": "One shader was among the work on the card at this crash, as at crashes of other RTX 50 cards. It is not known to be the cause. Leave it out from the next start on? This may help. The frayed outer layer of some moving models will be missing, possibly more of them. (System > Advanced switches: remove BUNT_LEAVE_OUT={0} to undo.)"
 }

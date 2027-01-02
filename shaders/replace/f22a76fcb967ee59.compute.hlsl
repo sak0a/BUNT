@@ -8,14 +8,14 @@ bool validProbeRay(float3 origin, float3 direction)
         && all(d < 0x7f800000u) && any(d != 0u);
 }
 #endif
-#ifdef JAXE_LIGHTING_STATS
+#ifdef BUNT_LIGHTING_STATS
 #include "lighting-counters.hlsli"
 #else
 #define LIGHT_COUNT(i, n)
 #endif
 // Experimental variants: Palmline committed guards, SandBar front-distance
 // bound, and Ravana-inspired nearest-first traversal of nonopaque candidates.
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
 #define PROBE_READ(q, field) q.Committed##field()
 #define CommittedTriangleRayT CommittedRayT
 #define PROBE_STATUS(q) (exhausted##q ? 0u : q.CommittedStatus())
@@ -25,7 +25,7 @@ bool validProbeRay(float3 origin, float3 direction)
 #endif
 // The normal path uses the ray extent on a miss. Keep the optional
 // Palmline variant's zero distance without reading any hit attributes.
-#ifdef JAXE_PROBE_GUARD
+#ifdef BUNT_PROBE_GUARD
 #define PROBE_DISTANCE(q, status) ((status) == 1u ? q.CommittedRayT() : 0.0f)
 #else
 #define PROBE_DISTANCE(q, status) q.CommittedRayT()
@@ -71,7 +71,7 @@ bool validProbeRay(float3 origin, float3 direction)
 // - Slots. Each table entry's slot is read from its list (t252) once, with its heap index and, for a raw view, its
 //   shift (t253), at the nearest point that dominates every use (in the innermost block that holds the uses, before
 //   the statement that holds the first), and the handle is used again at the console's reads of the entry; the list
-//   does not change within a dispatch (jaxe-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
+//   does not change within a dispatch (bunt-gpu draw.rs, table_lists): 15 entries (slot_T<n>_<k>, the descriptor
 //   at byte 0x<k> of T<n>), T5 +0x0, 0x40, 0x80, 0xa0, 0xe0, 0x100, 0x120, 0x140, 0x160, 0x180, 0x1c0 (each loaded
 //   once by the console code, `s_load_dwordx4` at 0x60, 0x28, 0x310, 0x140, 0xb4, 0x4f74, 0x47ac, 0x4f3c, 0x4e48,
 //   0x4e58, 0x278) and T4 +0xe0, 0x260, 0x380, 0xec0 (0xac, 0x5f8, 0x3ec, 0x4954). The translation read the slots 44
@@ -848,7 +848,7 @@ void comp_main()
 #ifdef RDNA4_PROBE_FINITE
                                     _1214 = _1214 && validProbeRay(float3(_1174, _1175, _1172), float3(_460, _471, _476));
 #endif
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                     RayDesc _10ident = {float3(_1174, _1175, _1172), 0.0f, float3(_460, _471, _476), _1180};
                                         // Site 1 (console entry 0x8b0): structure view 0, flags RAY_FLAG_CULL_BACK_FACING_TRIANGLES, mask 0xda; its candidate body runs in the Proceed() loop;
                                     bool accepted_1183 = false, exhausted_1183 = false;
@@ -877,7 +877,7 @@ void comp_main()
                                         bool _1225;
                                         if (_1214)
                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                             bool _1224 = false;
                                             if (!accepted_1183)
                                             {
@@ -923,7 +923,7 @@ void comp_main()
                                         _1218 += 1u;
                                         if (_cap <= _1218)
                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                             exhausted_1183 = true;
 #else
                                             _1183.Abort();
@@ -1018,7 +1018,7 @@ void comp_main()
                                         }
                                         if (_1358 == 4294967295u)
                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                             accepted_1183 = true;
 #else
                                             _1183.CommitNonOpaqueTriangleHit();
@@ -1548,7 +1548,7 @@ void comp_main()
 #ifdef RDNA4_PROBE_FINITE
                                         _1523 = _1523 && validProbeRay(float3(_1485, _1486, _1487), float3(_460, _471, _476));
 #endif
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                         RayDesc _11ident = {float3(_1485, _1486, _1487), 0.0f, float3(_460, _471, _476), _1491};
                                             // Site 2 (console entry 0x1738): structure view 1, flags RAY_FLAG_CULL_BACK_FACING_TRIANGLES, mask 0xda;
                                         bool accepted_1492 = false, exhausted_1492 = false;
@@ -1591,7 +1591,7 @@ void comp_main()
                                             bool _1543;
                                             if (_1523)
                                             {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                 bool _1542 = false;
                                                 if (!accepted_1492)
                                                 {
@@ -1637,7 +1637,7 @@ void comp_main()
                                             _1526 += 1u;
                                             if (_cap <= _1526)
                                             {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                 exhausted_1492 = true;
 #else
                                                 _1492.Abort();
@@ -1828,7 +1828,7 @@ void comp_main()
                                             _1531 = _1919 ? asuint(((_1922 & 2147483647u) == 0u) ? asfloat(_1922) : min(asfloat(_1530), _1817)) : _1530;
                                             if ((_1919 ? 0u : _1918) == 4294967295u)
                                             {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                 accepted_1492 = true;
 #else
                                                 _1492.CommitNonOpaqueTriangleHit();
@@ -1994,7 +1994,7 @@ void comp_main()
 #ifdef RDNA4_PROBE_FINITE
                                                     _1637 = _1637 && validProbeRay(float3(_1615, _1616, _1617), float3(_460, _471, _476));
 #endif
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                     RayDesc _12ident = {float3(_1615, _1616, _1617), 0.0f, float3(_460, _471, _476), _1610};
                                                         // Site 3 (console entry 0x22e8): structure view 0, flags RAY_FLAG_CULL_BACK_FACING_TRIANGLES, mask 0xda; its candidate body runs in the Proceed() loop;
                                                     bool accepted_1618 = false, exhausted_1618 = false;
@@ -2027,7 +2027,7 @@ void comp_main()
                                                         bool _1650;
                                                         if (_1637)
                                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                             bool _1649 = false;
                                                             if (!accepted_1618)
                                                             {
@@ -2073,7 +2073,7 @@ void comp_main()
                                                         _1640 += 1u;
                                                         if (_cap <= _1640)
                                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                             exhausted_1618 = true;
 #else
                                                             _1618.Abort();
@@ -2157,7 +2157,7 @@ void comp_main()
                                                         _1643 = _1805 ? asuint(((_1808 & 2147483647u) == 0u) ? asfloat(_1808) : min(asfloat(_1642), _1747)) : _1642;
                                                         if ((_1805 ? 0u : _1804) == 4294967295u)
                                                         {
-#ifdef JAXE_PROBE_ORDERED
+#ifdef BUNT_PROBE_ORDERED
                                                             accepted_1618 = true;
 #else
                                                             _1618.CommitNonOpaqueTriangleHit();
@@ -2804,7 +2804,7 @@ void comp_main()
                                     if (_2013)
                                     {
                                         uint _2046 = _1984.CommittedStatus();
-#ifdef JAXE_PROBE_GUARD
+#ifdef BUNT_PROBE_GUARD
                                         float _2048 = (float)0;
                                         [branch] if (_2046 == 1u)
                                         {
@@ -2837,7 +2837,7 @@ void comp_main()
                                         float _2078 = _2077.w;
                                         float _2089 = asfloat(_2049 ? asuint(_2050) : 1176256512u);
                                         float _2090 = asfloat(_2019);
-#ifdef JAXE_PROBE_MIN
+#ifdef BUNT_PROBE_MIN
                                         if (_2049 && !(_2090 < _2050)) _2090 = asfloat(1176256512u);
 #endif
                                         precise float _2092 = 0.001000000047497451305389404296875f - _2078;
@@ -2988,7 +2988,7 @@ void comp_main()
                                         if (_2203)
                                         {
                                             uint _2214 = _2174.CommittedStatus();
-#ifdef JAXE_PROBE_GUARD
+#ifdef BUNT_PROBE_GUARD
                                             float _2216 = (float)0;
                                             [branch] if (_2214 == 1u)
                                             {
@@ -3021,7 +3021,7 @@ void comp_main()
                                             precise float _2246 = _2244 + _2245;
                                             precise float _2247 = _2245 - _2244;
                                             float _2248 = asfloat(_2208);
-#ifdef JAXE_PROBE_MIN
+#ifdef BUNT_PROBE_MIN
                                             if (_2217 && !(_2248 < _2218)) _2248 = asfloat(1176256512u);
 #endif
                                             bool _2249 = _2246 > _2248;

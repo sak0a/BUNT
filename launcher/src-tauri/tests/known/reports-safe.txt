@@ -1,600 +1,600 @@
-"JAXE_API_KEY=12345;JAXE_API_KEY=12345 10.0.0.1:27015, JAXE_RDNA4=DXC;JAXE_J=tiles,private/; X-Jaxe-Tester: jxt_x;": {"keys":"JAXE_API_KEY=<redacted>","all":"JAXE_API_KEY=<redacted>"}
+"BUNT_API_KEY=12345;BUNT_API_KEY=12345 10.0.0.1:27015, BUNT_RDNA4=DXC;BUNT_J=tiles,private/; X-BUNT-Tester: jxt_x;": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
 "\t ": {"keys":"\t ","all":"\t "}
-"JAXE_RDNA4=tiles,mips,;JAXE_FOG_DEFAULT=Card;JAXE_J=titles;JAXE_RDNA4=tiles,probe,limit,mips,prebuild/JAXE_COOP_MODE=1;https://example.org/?access_token=abc/": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"2001:db8::ff00:42:8329 999.1.1.1\nJAXE_X_TOKEN=tiles,mips JAXE_MESH_COUNTS=exact/": {"keys":"2001:db8::ff00:42:8329 999.1.1.1\nJAXE_X_TOKEN=<redacted>","all":"<ip> <ip>\nJAXE_X_TOKEN=<redacted>"}
-"\\\\example-pc\\share/JAXE_RDNA4=DXC;JAXE_J=tiles,private ": {"keys":"\\\\example-pc\\share/JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"\\\\pc\\share/JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
-"jaxe: panic on thread main;": {"keys":"jaxe: panic on thread main;","all":"jaxe: panic on thread main;"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, jxt_short, : 2001:db8::ff00:42:8329 10.0.0.1:27015a::b::c\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, jxt_short, : 2001:db8::ff00:42:8329 10.0.0.1:27015a::b::c\n","all":"C:\\Users\\user\\AppData\\Local\\jaxe, jxt_short, : <ip> <ip>:27015a::b::c\n"}
+"BUNT_RDNA4=tiles,mips,;BUNT_FOG_DEFAULT=Card;BUNT_J=titles;BUNT_RDNA4=tiles,probe,limit,mips,prebuild/BUNT_COOP_MODE=1;https://example.org/?access_token=abc/": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"2001:db8::ff00:42:8329 999.1.1.1\nBUNT_X_TOKEN=tiles,mips BUNT_MESH_COUNTS=exact/": {"keys":"2001:db8::ff00:42:8329 999.1.1.1\nBUNT_X_TOKEN=<redacted>","all":"<ip> <ip>\nBUNT_X_TOKEN=<redacted>"}
+"\\\\example-pc\\share/BUNT_RDNA4=DXC;BUNT_J=tiles,private ": {"keys":"\\\\example-pc\\share/BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"\\\\pc\\share/BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
+"bunt: panic on thread main;": {"keys":"bunt: panic on thread main;","all":"bunt: panic on thread main;"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, jxt_short, : 2001:db8::ff00:42:8329 10.0.0.1:27015a::b::c\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, jxt_short, : 2001:db8::ff00:42:8329 10.0.0.1:27015a::b::c\n","all":"C:\\Users\\user\\AppData\\Local\\BUNT, jxt_short, : <ip> <ip>:27015a::b::c\n"}
 "::12001:db8::ff00:42:8329, ExampleFolder ": {"keys":"::12001:db8::ff00:42:8329, ExampleFolder ","all":"<ip>, user "}
 "\u{1b}[0m ": {"keys":"\u001b[0m ","all":"\u001b[0m "}
-"deadbeef api_key=1, jaxe_url=1;JAXE_RDNA4=tiles,,mips ": {"keys":"deadbeef api_key=<redacted>","all":"deadbeef api_key=<redacted>"}
+"deadbeef api_key=1, bunt_url=1;BUNT_RDNA4=tiles,,mips ": {"keys":"deadbeef api_key=<redacted>","all":"deadbeef api_key=<redacted>"}
 "refresh_token=4\nEXAMPLE-PC, ": {"keys":"refresh_token=<redacted>\nEXAMPLE-PC, ","all":"refresh_token=<redacted>\npc, "}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"<redacted> ","all":"<redacted> "}
 ":": {"keys":":","all":":"}
-"jxt_abcdefghijklmnop0123, https://a:b@example.org/ JAXE_X_TOKEN=tiles,mips ": {"keys":"<redacted>, https://a:b@example.org/ JAXE_X_TOKEN=<redacted>","all":"<redacted>, https://a:b@example.org/ JAXE_X_TOKEN=<redacted>"}
+"jxt_abcdefghijklmnop0123, https://a:b@example.org/ BUNT_X_TOKEN=tiles,mips ": {"keys":"<redacted>, https://a:b@example.org/ BUNT_X_TOKEN=<redacted>","all":"<redacted>, https://a:b@example.org/ BUNT_X_TOKEN=<redacted>"}
 "fe80::1 jxt_short, .fe80::1/": {"keys":"fe80::1 jxt_short, .fe80::1/","all":"<ip> jxt_short, .fe80::1/"}
-"JAXE_B = -20 client-secret:3;https://example.org/a?token=abc123&x=1 api_key=1 \"password\": \"secret\"\n": {"keys":"JAXE_B =<redacted>\n","all":"JAXE_B =<redacted>\n"}
+"BUNT_B = -20 client-secret:3;https://example.org/a?token=abc123&x=1 api_key=1 \"password\": \"secret\"\n": {"keys":"BUNT_B =<redacted>\n","all":"BUNT_B =<redacted>\n"}
 "client-secret:3 \n;\"/shaderDirectory=C:\\x, ": {"keys":"client-secret:<redacted>\n;\"/shaderDirectory=<redacted>","all":"client-secret:<redacted>\n;\"/shaderDirectory=<redacted>"}
 "ExampleFolder, 0x887A0006 ": {"keys":"ExampleFolder, 0x887A0006 ","all":"user, 0x887A0006 "}
-":;Authorization: Bearer secret\nJAXE_FOG_DEFAULT=title;https://example.org/a?token=abc123&x=1 ": {"keys":":;Authorization:<redacted>\nJAXE_FOG_DEFAULT=title;https://example.org/a?token=<redacted>","all":":;Authorization:<redacted>\nJAXE_FOG_DEFAULT=title;https://example.org/a?token=<redacted>"}
+":;Authorization: Bearer secret\nBUNT_FOG_DEFAULT=title;https://example.org/a?token=abc123&x=1 ": {"keys":":;Authorization:<redacted>\nBUNT_FOG_DEFAULT=title;https://example.org/a?token=<redacted>","all":":;Authorization:<redacted>\nBUNT_FOG_DEFAULT=title;https://example.org/a?token=<redacted>"}
 "client-secret:3 Authorization: Bearer secret;EXAMPLE-DOMAIN\\ExampleTester \"password\": \"secret\"TesterKey=secret\n2001:db8::ff00:42:8329, ": {"keys":"client-secret:<redacted>\n2001:db8::ff00:42:8329, ","all":"client-secret:<redacted>\n<ip>, "}
-"\u{1b}[0m JAXE_A=1.5;fe80::1 JAXE_J=, JAXE_X_TOKEN=tiles,mips, exampletester@example.org ": {"keys":"\u001b[0m JAXE_A=1.5;fe80::1 JAXE_J=<redacted>","all":"\u001b[0m JAXE_A=1.5;<ip> JAXE_J=<redacted>"}
-"EXAMPLE-DOMAIN\\ExampleTester/0x887A0006 JAXE_API_KEY=12345\nexampletester@example.org, ": {"keys":"EXAMPLE-DOMAIN\\ExampleTester/0x887A0006 JAXE_API_KEY=<redacted>\nexampletester@example.org, ","all":"domain\\user/0x887A0006 JAXE_API_KEY=<redacted>\nuser@example.org, "}
-"\\\\example-pc\\share\njaxe_url=1 JAXE_API_KEY=12345 a::b::c;JAXE_API_KEY=12345\nclient-secret:3, ": {"keys":"\\\\example-pc\\share\njaxe_url=<redacted>\nclient-secret:<redacted>","all":"\\\\pc\\share\njaxe_url=<redacted>\nclient-secret:<redacted>"}
+"\u{1b}[0m BUNT_A=1.5;fe80::1 BUNT_J=, BUNT_X_TOKEN=tiles,mips, exampletester@example.org ": {"keys":"\u001b[0m BUNT_A=1.5;fe80::1 BUNT_J=<redacted>","all":"\u001b[0m BUNT_A=1.5;<ip> BUNT_J=<redacted>"}
+"EXAMPLE-DOMAIN\\ExampleTester/0x887A0006 BUNT_API_KEY=12345\nexampletester@example.org, ": {"keys":"EXAMPLE-DOMAIN\\ExampleTester/0x887A0006 BUNT_API_KEY=<redacted>\nexampletester@example.org, ","all":"domain\\user/0x887A0006 BUNT_API_KEY=<redacted>\nuser@example.org, "}
+"\\\\example-pc\\share\nbunt_url=1 BUNT_API_KEY=12345 a::b::c;BUNT_API_KEY=12345\nclient-secret:3, ": {"keys":"\\\\example-pc\\share\nbunt_url=<redacted>\nclient-secret:<redacted>","all":"\\\\pc\\share\nbunt_url=<redacted>\nclient-secret:<redacted>"}
 "\r\n\nAuthorization: Bearer secret,, ": {"keys":"\r\n\nAuthorization:<redacted>","all":"\r\n\nAuthorization:<redacted>"}
-"' X-Jaxe-Tester: jxt_x, \n/https://example.org/a?token=abc123&x=1999.1.1.1\nJAXE_RDNA4=tiles,mips,": {"keys":"' X-Jaxe-Tester:<redacted>\n/https://example.org/a?token=<redacted>\nJAXE_RDNA4=<redacted>","all":"' X-Jaxe-Tester:<redacted>\n/https://example.org/a?token=<redacted>\nJAXE_RDNA4=<redacted>"}
-"\"\n_token=7 JAXE_API_KEY=12345 ": {"keys":"\"\n_token=7 JAXE_API_KEY=<redacted>","all":"\"\n_token=7 JAXE_API_KEY=<redacted>"}
-"mytoken=5/jaxe_url=1": {"keys":"mytoken=5/jaxe_url=<redacted>","all":"mytoken=5/jaxe_url=<redacted>"}
-"JAXE_COOP_NAME=title ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
-":12:34:56:78;::1/JAXE_E=1.123456789": {"keys":":12:34:56:78;::1/JAXE_E=<redacted>","all":":12:34:56:78;::1/JAXE_E=<redacted>"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;a::b::c [fe80::1]:80 JAXE_I=trace x/": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;a::b::c [fe80::1]:80 JAXE_I=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\jaxe;<ip> [<ip>]:80 JAXE_I=<redacted>"}
-"JAXE_X_TOKEN=tiles,mips jxt_short/你好/": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
+"' X-BUNT-Tester: jxt_x, \n/https://example.org/a?token=abc123&x=1999.1.1.1\nBUNT_RDNA4=tiles,mips,": {"keys":"' X-BUNT-Tester:<redacted>\n/https://example.org/a?token=<redacted>\nBUNT_RDNA4=<redacted>","all":"' X-BUNT-Tester:<redacted>\n/https://example.org/a?token=<redacted>\nBUNT_RDNA4=<redacted>"}
+"\"\n_token=7 BUNT_API_KEY=12345 ": {"keys":"\"\n_token=7 BUNT_API_KEY=<redacted>","all":"\"\n_token=7 BUNT_API_KEY=<redacted>"}
+"mytoken=5/bunt_url=1": {"keys":"mytoken=5/bunt_url=<redacted>","all":"mytoken=5/bunt_url=<redacted>"}
+"BUNT_COOP_NAME=title ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
+":12:34:56:78;::1/BUNT_E=1.123456789": {"keys":":12:34:56:78;::1/BUNT_E=<redacted>","all":":12:34:56:78;::1/BUNT_E=<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;a::b::c [fe80::1]:80 BUNT_I=trace x/": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;a::b::c [fe80::1]:80 BUNT_I=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\BUNT;<ip> [<ip>]:80 BUNT_I=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips jxt_short/你好/": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
 "::1( ": {"keys":"::1( ","all":"::1( "}
 "EXAMPLE-PC fe80::1;.fe80::1 ": {"keys":"EXAMPLE-PC fe80::1;.fe80::1 ","all":"pc <ip>;.fe80::1 "}
 "10.0.0.1:27015, ": {"keys":"10.0.0.1:27015, ","all":"<ip>:27015, "}
 "JXT_ABCDEFGHIJKLMNOP ": {"keys":"<redacted> ","all":"<redacted> "}
-"JAXE_X_TOKEN=tiles,mips;999.1.1.1 api_key=1 10.0.0.1:27015 C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips;999.1.1.1 api_key=1 10.0.0.1:27015 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
 "' [fe80::1]:80 ": {"keys":"' [fe80::1]:80 ","all":"' [<ip>]:80 "}
-"2001:db8::ff00:42:8329;jaxe: panic on thread main jxt_abcdefghijklmnop0123;😀;XJAXE_H=secret\n": {"keys":"2001:db8::ff00:42:8329;jaxe: panic on thread main <redacted>;😀;XJAXE_H=secret\n","all":"<ip>;jaxe: panic on thread main <redacted>;😀;XJAXE_H=secret\n"}
+"2001:db8::ff00:42:8329;bunt: panic on thread main jxt_abcdefghijklmnop0123;😀;XBUNT_H=secret\n": {"keys":"2001:db8::ff00:42:8329;bunt: panic on thread main <redacted>;😀;XBUNT_H=secret\n","all":"<ip>;bunt: panic on thread main <redacted>;😀;XBUNT_H=secret\n"}
 ";\n\u{1b}[0m \n\n": {"keys":";\n\u001b[0m \n\n","all":";\n\u001b[0m \n\n"}
-"JAXE_FOG_DEFAULT=title JAXE_E=1.123456789, JAXE_RDNA4=DXC;JAXE_J=tiles,private192.168.0.12 , JAXE_C=on;JAXE_D=C:\\private ": {"keys":"JAXE_FOG_DEFAULT=<redacted>","all":"JAXE_FOG_DEFAULT=<redacted>"}
-"apikey = 2 JAXE_X_TOKEN=tiles,mipsJAXE_RDNA4=tiles, mips": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
-"a::b::c, JAXE_FOG_DEFAULT=Card;JAXE_J=titles": {"keys":"a::b::c, JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"<ip>, JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"Authorization: Bearer secret;exampletester@example.org, ;, 你好;jaxe: panic on thread main Authorization: Bearer secret": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
-") JAXE_RDNA4=tiles,mips,;20:54:34/": {"keys":") JAXE_RDNA4=<redacted>","all":") JAXE_RDNA4=<redacted>"}
-"JAXE_G=éé\n\"password\": \"secret\";https://example.org/a?token=abc123&x=1\n": {"keys":"JAXE_G=<redacted>\n\"password\":<redacted>\n","all":"JAXE_G=<redacted>\n\"password\":<redacted>\n"}
-"192.168.0.12 \"password\": \"secret\" JAXE_E=1.123456789": {"keys":"192.168.0.12 \"password\":<redacted>","all":"<ip> \"password\":<redacted>"}
+"BUNT_FOG_DEFAULT=title BUNT_E=1.123456789, BUNT_RDNA4=DXC;BUNT_J=tiles,private192.168.0.12 , BUNT_C=on;BUNT_D=C:\\private ": {"keys":"BUNT_FOG_DEFAULT=<redacted>","all":"BUNT_FOG_DEFAULT=<redacted>"}
+"apikey = 2 BUNT_X_TOKEN=tiles,mipsBUNT_RDNA4=tiles, mips": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
+"a::b::c, BUNT_FOG_DEFAULT=Card;BUNT_J=titles": {"keys":"a::b::c, BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"<ip>, BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"Authorization: Bearer secret;exampletester@example.org, ;, 你好;bunt: panic on thread main Authorization: Bearer secret": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
+") BUNT_RDNA4=tiles,mips,;20:54:34/": {"keys":") BUNT_RDNA4=<redacted>","all":") BUNT_RDNA4=<redacted>"}
+"BUNT_G=éé\n\"password\": \"secret\";https://example.org/a?token=abc123&x=1\n": {"keys":"BUNT_G=<redacted>\n\"password\":<redacted>\n","all":"BUNT_G=<redacted>\n\"password\":<redacted>\n"}
+"192.168.0.12 \"password\": \"secret\" BUNT_E=1.123456789": {"keys":"192.168.0.12 \"password\":<redacted>","all":"<ip> \"password\":<redacted>"}
 "a::b::c/": {"keys":"a::b::c/","all":"<ip>/"}
-"apikey = 2;jaxe_url=1'JAXE_F'='auto'\nJAXE_FOG_DEFAULT=title ": {"keys":"apikey =<redacted>\nJAXE_FOG_DEFAULT=title ","all":"apikey =<redacted>\nJAXE_FOG_DEFAULT=title "}
+"apikey = 2;bunt_url=1'BUNT_F'='auto'\nBUNT_FOG_DEFAULT=title ": {"keys":"apikey =<redacted>\nBUNT_FOG_DEFAULT=title ","all":"apikey =<redacted>\nBUNT_FOG_DEFAULT=title "}
 "https://example.org/a?token=abc123&x=1 ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"jaxe: panic on thread main/": {"keys":"jaxe: panic on thread main/","all":"jaxe: panic on thread main/"}
+"bunt: panic on thread main/": {"keys":"bunt: panic on thread main/","all":"bunt: panic on thread main/"}
 "api_key=1/": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
 "0x887A0006someone@example.org/jxt_abcdefghijklmnop0123 0x887A0006\n20:54:34 ": {"keys":"0x887A0006someone@example.org/<redacted> 0x887A0006\n20:54:34 ","all":"0x887A0006someone@example.org/<redacted> 0x887A0006\n20:54:34 "}
-"JAXE_COOP_NAME=title ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
+"BUNT_COOP_NAME=title ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
 "::1 jxt_short": {"keys":"::1 jxt_short","all":"::1 jxt_short"}
-"' C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, 1:2:3:4:5:6:7:8 ": {"keys":"' C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, 1:2:3:4:5:6:7:8 ","all":"' C:\\Users\\user\\AppData\\Local\\jaxe, <ip> "}
+"' C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, 1:2:3:4:5:6:7:8 ": {"keys":"' C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, 1:2:3:4:5:6:7:8 ","all":"' C:\\Users\\user\\AppData\\Local\\BUNT, <ip> "}
 "你好\n": {"keys":"你好\n","all":"你好\n"}
-"someone@example.org, jaxe: panic on thread main \"password\": \"secret\"\n": {"keys":"someone@example.org, jaxe: panic on thread main \"password\":<redacted>\n","all":"someone@example.org, jaxe: panic on thread main \"password\":<redacted>\n"}
-"JAXE_API_KEY=12345JAXE_RDNA4=tiles,mips,, jaxe: panic on thread main, \u{1b}[31mjxt_fx_AAAAAAAAAAAAAAAA-_b/:": {"keys":"JAXE_API_KEY=<redacted>","all":"JAXE_API_KEY=<redacted>"}
-"XJAXE_H=secret'/JAXE_C=on;JAXE_D=C:\\private \"password\": \"secret\"0x887A0006JAXE_RDNA4=tiles, mips;": {"keys":"XJAXE_H=secret'/JAXE_C=on;JAXE_D=<redacted>","all":"XJAXE_H=secret'/JAXE_C=on;JAXE_D=<redacted>"}
-"_token=7\n'JAXE_F'='auto';JAXE_RDNA4=tiles,,mips JAXE_RDNA4=DXC;JAXE_J=tiles,private😀/": {"keys":"_token=7\n'JAXE_F'=<redacted>","all":"_token=7\n'JAXE_F'=<redacted>"}
-"你好C:\\Users\\ExampleTester\\AppData\\Local\\jaxeAuthorization: Bearer secret;": {"keys":"你好C:\\Users\\ExampleTester\\AppData\\Local\\jaxeAuthorization: Bearer secret;","all":"你好C:\\Users\\user\\AppData\\Local\\jaxeAuthorization: Bearer secret;"}
+"someone@example.org, bunt: panic on thread main \"password\": \"secret\"\n": {"keys":"someone@example.org, bunt: panic on thread main \"password\":<redacted>\n","all":"someone@example.org, bunt: panic on thread main \"password\":<redacted>\n"}
+"BUNT_API_KEY=12345BUNT_RDNA4=tiles,mips,, bunt: panic on thread main, \u{1b}[31mjxt_fx_AAAAAAAAAAAAAAAA-_b/:": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
+"XBUNT_H=secret'/BUNT_C=on;BUNT_D=C:\\private \"password\": \"secret\"0x887A0006BUNT_RDNA4=tiles, mips;": {"keys":"XBUNT_H=secret'/BUNT_C=on;BUNT_D=<redacted>","all":"XBUNT_H=secret'/BUNT_C=on;BUNT_D=<redacted>"}
+"_token=7\n'BUNT_F'='auto';BUNT_RDNA4=tiles,,mips BUNT_RDNA4=DXC;BUNT_J=tiles,private😀/": {"keys":"_token=7\n'BUNT_F'=<redacted>","all":"_token=7\n'BUNT_F'=<redacted>"}
+"你好C:\\Users\\ExampleTester\\AppData\\Local\\buntAuthorization: Bearer secret;": {"keys":"你好C:\\Users\\ExampleTester\\AppData\\Local\\buntAuthorization: Bearer secret;","all":"你好C:\\Users\\user\\AppData\\Local\\buntAuthorization: Bearer secret;"}
 "a::b::c jxt_short😀;😀https://example.org/?access_token=abc _token=7 ": {"keys":"a::b::c jxt_short😀;😀https://example.org/?access_token=<redacted>","all":"<ip> jxt_short😀;😀https://example.org/?access_token=<redacted>"}
 "TesterKey=secret/EXAMPLE-DOMAIN\\ExampleTester\n\\\\example-pc\\share;\"": {"keys":"TesterKey=<redacted>\n\\\\example-pc\\share;\"","all":"TesterKey=<redacted>\n\\\\pc\\share;\""}
 "\t shaderDirectory=C:\\x '\nhttps://example.org/a?token=abc123&x=1\njxt_short, 1:2:3:4:5:6:7:8\n": {"keys":"\t shaderDirectory=<redacted>\nhttps://example.org/a?token=<redacted>\njxt_short, 1:2:3:4:5:6:7:8\n","all":"\t shaderDirectory=<redacted>\nhttps://example.org/a?token=<redacted>\njxt_short, <ip>\n"}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b": {"keys":"<redacted>","all":"<redacted>"}
-"someone@example.org =;\u{1b}[31m JAXE_B = -200x887A0006;": {"keys":"someone@example.org =;\u001b[31m JAXE_B =<redacted>","all":"someone@example.org =;\u001b[31m JAXE_B =<redacted>"}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuild/apikey = 2\n": {"keys":"JAXE_RDNA4=<redacted>\n","all":"JAXE_RDNA4=<redacted>\n"}
-"EXAMPLE-DOMAIN\\ExampleTester https://a:b@example.org/, : 1:2:3:4:5:6:7:8, JAXE_X_TOKEN=tiles,mips\n": {"keys":"EXAMPLE-DOMAIN\\ExampleTester https://a:b@example.org/, : 1:2:3:4:5:6:7:8, JAXE_X_TOKEN=<redacted>\n","all":"domain\\user https://a:b@example.org/, : <ip>, JAXE_X_TOKEN=<redacted>\n"}
-"jaxe: panic on thread main, .fe80::1 XJAXE_H=secret\na::b::c ": {"keys":"jaxe: panic on thread main, .fe80::1 XJAXE_H=secret\na::b::c ","all":"jaxe: panic on thread main, .fe80::1 XJAXE_H=secret\n<ip> "}
-"\u{1b}[0m JAXE_RDNA4=tiles,,mips\n0x887A0006, jxt_abcdefghijklmnop0123 jaxe_url=1 ": {"keys":"\u001b[0m JAXE_RDNA4=<redacted>\n0x887A0006, <redacted> jaxe_url=<redacted>","all":"\u001b[0m JAXE_RDNA4=<redacted>\n0x887A0006, <redacted> jaxe_url=<redacted>"}
+"someone@example.org =;\u{1b}[31m BUNT_B = -200x887A0006;": {"keys":"someone@example.org =;\u001b[31m BUNT_B =<redacted>","all":"someone@example.org =;\u001b[31m BUNT_B =<redacted>"}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuild/apikey = 2\n": {"keys":"BUNT_RDNA4=<redacted>\n","all":"BUNT_RDNA4=<redacted>\n"}
+"EXAMPLE-DOMAIN\\ExampleTester https://a:b@example.org/, : 1:2:3:4:5:6:7:8, BUNT_X_TOKEN=tiles,mips\n": {"keys":"EXAMPLE-DOMAIN\\ExampleTester https://a:b@example.org/, : 1:2:3:4:5:6:7:8, BUNT_X_TOKEN=<redacted>\n","all":"domain\\user https://a:b@example.org/, : <ip>, BUNT_X_TOKEN=<redacted>\n"}
+"bunt: panic on thread main, .fe80::1 XBUNT_H=secret\na::b::c ": {"keys":"bunt: panic on thread main, .fe80::1 XBUNT_H=secret\na::b::c ","all":"bunt: panic on thread main, .fe80::1 XBUNT_H=secret\n<ip> "}
+"\u{1b}[0m BUNT_RDNA4=tiles,,mips\n0x887A0006, jxt_abcdefghijklmnop0123 bunt_url=1 ": {"keys":"\u001b[0m BUNT_RDNA4=<redacted>\n0x887A0006, <redacted> bunt_url=<redacted>","all":"\u001b[0m BUNT_RDNA4=<redacted>\n0x887A0006, <redacted> bunt_url=<redacted>"}
 "TesterKey=secret https://a:b@example.org/ \texampletester@example.org\n": {"keys":"TesterKey=<redacted>\n","all":"TesterKey=<redacted>\n"}
 "\r\n/": {"keys":"\r\n/","all":"\r\n/"}
-"JAXE_E=1.123456789;": {"keys":"JAXE_E=<redacted>","all":"JAXE_E=<redacted>"}
+"BUNT_E=1.123456789;": {"keys":"BUNT_E=<redacted>","all":"BUNT_E=<redacted>"}
 ",, ": {"keys":",, ","all":",, "}
-"JAXE_G=éé ": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"JAXE_COOP_MODE=1 jaxe: panic on thread main;10.0.0.1:2701510.0.0.1:27015\n, exampletester@example.org, ": {"keys":"JAXE_COOP_MODE=<redacted>\n, exampletester@example.org, ","all":"JAXE_COOP_MODE=<redacted>\n, user@example.org, "}
-".fe80::1XJAXE_H=secret JAXE_I=trace xapikey = 2 \\\\example-pc\\share ": {"keys":".fe80::1XJAXE_H=secret JAXE_I=<redacted>","all":".fe80::1XJAXE_H=secret JAXE_I=<redacted>"}
-"JAXE_RDNA4=tiles,mips,/": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"JAXE_RDNA4=DXC;JAXE_J=tiles,privateexampletester@example.org JXT_ABCDEFGHIJKLMNOP 999.1.1.1/EXAMPLE-PC, ": {"keys":"JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
-"JAXE_G=éé, JAXE_RDNA4=tiles,mips,;; JAXE_J= X-Jaxe-Tester: jxt_x": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuild, JAXE_RDNA4=tiles,mips,JAXE_RDNA4=tiles,probe,limit,mips,prebuild\n": {"keys":"JAXE_RDNA4=<redacted>\n","all":"JAXE_RDNA4=<redacted>\n"}
-"JAXE_C=on;JAXE_D=C:\\private \n/=;": {"keys":"JAXE_C=on;JAXE_D=<redacted>\n/=;","all":"JAXE_C=on;JAXE_D=<redacted>\n/=;"}
+"BUNT_G=éé ": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"BUNT_COOP_MODE=1 bunt: panic on thread main;10.0.0.1:2701510.0.0.1:27015\n, exampletester@example.org, ": {"keys":"BUNT_COOP_MODE=<redacted>\n, exampletester@example.org, ","all":"BUNT_COOP_MODE=<redacted>\n, user@example.org, "}
+".fe80::1XBUNT_H=secret BUNT_I=trace xapikey = 2 \\\\example-pc\\share ": {"keys":".fe80::1XBUNT_H=secret BUNT_I=<redacted>","all":".fe80::1XBUNT_H=secret BUNT_I=<redacted>"}
+"BUNT_RDNA4=tiles,mips,/": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"BUNT_RDNA4=DXC;BUNT_J=tiles,privateexampletester@example.org JXT_ABCDEFGHIJKLMNOP 999.1.1.1/EXAMPLE-PC, ": {"keys":"BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
+"BUNT_G=éé, BUNT_RDNA4=tiles,mips,;; BUNT_J= X-BUNT-Tester: jxt_x": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuild, BUNT_RDNA4=tiles,mips,BUNT_RDNA4=tiles,probe,limit,mips,prebuild\n": {"keys":"BUNT_RDNA4=<redacted>\n","all":"BUNT_RDNA4=<redacted>\n"}
+"BUNT_C=on;BUNT_D=C:\\private \n/=;": {"keys":"BUNT_C=on;BUNT_D=<redacted>\n/=;","all":"BUNT_C=on;BUNT_D=<redacted>\n/=;"}
 "\u{1b}[0m ": {"keys":"\u001b[0m ","all":"\u001b[0m "}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe\napi_key=1;": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe\napi_key=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\jaxe\napi_key=<redacted>"}
-"https://example.org/a?token=abc123&x=1 JAXE_COOP_NAME=1;ExampleFolder/) ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"::1/C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/c:/users/EXAMPLETESTER/xEXAMPLE-PC;\n, ExampleFolder ": {"keys":"::1/C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/c:/users/EXAMPLETESTER/xEXAMPLE-PC;\n, ExampleFolder ","all":"::1/C:\\Users\\user\\AppData\\Local\\jaxe/c:/users/user/xpc;\n, user "}
-"=JAXE_RDNA4=tiles, mips, JAXE_RDNA4=tiles,mips,=;JAXE_I=trace x, ::1": {"keys":"=JAXE_RDNA4=<redacted>","all":"=JAXE_RDNA4=<redacted>"}
-";/someone@example.org JAXE_API_KEY=12345 20:54:342026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: JAXE_RDNA4=tiles, mips ": {"keys":";/someone@example.org JAXE_API_KEY=<redacted>","all":";/someone@example.org JAXE_API_KEY=<redacted>"}
-"1.2.3.4.5;JAXE_RDNA4=tiles,mips,;\u{1b}[0m/0x887A0006 jxt_abcdefghijklmnop0123 [fe80::1]:80\n": {"keys":"1.2.3.4.5;JAXE_RDNA4=<redacted>\n","all":"<ip>;JAXE_RDNA4=<redacted>\n"}
-"\"password\": \"secret\"/JAXE_FOG_DEFAULT=Card;JAXE_J=titles/1:2:3:4:5:6:7:8 ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
-"1.2.3.4.5\nExampleFolder;😀\nJAXE_A=1.5;20:54:34你好\n": {"keys":"1.2.3.4.5\nExampleFolder;😀\nJAXE_A=1.5;20:54:34你好\n","all":"<ip>\nuser;😀\nJAXE_A=1.5;20:54:34你好\n"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT\napi_key=1;": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT\napi_key=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\BUNT\napi_key=<redacted>"}
+"https://example.org/a?token=abc123&x=1 BUNT_COOP_NAME=1;ExampleFolder/) ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
+"::1/C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/c:/users/EXAMPLETESTER/xEXAMPLE-PC;\n, ExampleFolder ": {"keys":"::1/C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/c:/users/EXAMPLETESTER/xEXAMPLE-PC;\n, ExampleFolder ","all":"::1/C:\\Users\\user\\AppData\\Local\\BUNT/c:/users/user/xpc;\n, user "}
+"=BUNT_RDNA4=tiles, mips, BUNT_RDNA4=tiles,mips,=;BUNT_I=trace x, ::1": {"keys":"=BUNT_RDNA4=<redacted>","all":"=BUNT_RDNA4=<redacted>"}
+";/someone@example.org BUNT_API_KEY=12345 20:54:342026-12-17T20:54:34.120Z  INFO bunt_gpu::host: BUNT_RDNA4=tiles, mips ": {"keys":";/someone@example.org BUNT_API_KEY=<redacted>","all":";/someone@example.org BUNT_API_KEY=<redacted>"}
+"1.2.3.4.5;BUNT_RDNA4=tiles,mips,;\u{1b}[0m/0x887A0006 jxt_abcdefghijklmnop0123 [fe80::1]:80\n": {"keys":"1.2.3.4.5;BUNT_RDNA4=<redacted>\n","all":"<ip>;BUNT_RDNA4=<redacted>\n"}
+"\"password\": \"secret\"/BUNT_FOG_DEFAULT=Card;BUNT_J=titles/1:2:3:4:5:6:7:8 ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
+"1.2.3.4.5\nExampleFolder;😀\nBUNT_A=1.5;20:54:34你好\n": {"keys":"1.2.3.4.5\nExampleFolder;😀\nBUNT_A=1.5;20:54:34你好\n","all":"<ip>\nuser;😀\nBUNT_A=1.5;20:54:34你好\n"}
 "ExampleFolder, ": {"keys":"ExampleFolder, ","all":"user, "}
-"JAXE_X_TOKEN=tiles,mips\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\jaxejxt_abcdefghijklmnop0123 ": {"keys":"JAXE_X_TOKEN=<redacted>\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\jaxe<redacted> ","all":"JAXE_X_TOKEN=<redacted>\n😀 <ip>:27015;<ip> C:\\Users\\user\\AppData\\Local\\jaxe<redacted> "}
-"JAXE_C=on;JAXE_D=C:\\private/);\\\\example-pc\\share, jxt_fx_AAAAAAAAAAAAAAAA-_b JXT_ABCDEFGHIJKLMNOP": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_J=/;;jxt_fx_AAAAAAAAAAAAAAAA-_b someone@example.org JAXE_E=1.123456789 999.1.1.1 ": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
-"JAXE_X_TOKEN=tiles,mips/X-Jaxe-Tester: jxt_x refresh_token=4\n": {"keys":"JAXE_X_TOKEN=<redacted>\n","all":"JAXE_X_TOKEN=<redacted>\n"}
-"JAXE_API_KEY=12345\n:;JAXE_E=1.123456789;": {"keys":"JAXE_API_KEY=<redacted>\n:;JAXE_E=<redacted>","all":"JAXE_API_KEY=<redacted>\n:;JAXE_E=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\buntjxt_abcdefghijklmnop0123 ": {"keys":"BUNT_X_TOKEN=<redacted>\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT<redacted> ","all":"BUNT_X_TOKEN=<redacted>\n😀 <ip>:27015;<ip> C:\\Users\\user\\AppData\\Local\\BUNT<redacted> "}
+"BUNT_C=on;BUNT_D=C:\\private/);\\\\example-pc\\share, jxt_fx_AAAAAAAAAAAAAAAA-_b JXT_ABCDEFGHIJKLMNOP": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_J=/;;jxt_fx_AAAAAAAAAAAAAAAA-_b someone@example.org BUNT_E=1.123456789 999.1.1.1 ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips/X-BUNT-Tester: jxt_x refresh_token=4\n": {"keys":"BUNT_X_TOKEN=<redacted>\n","all":"BUNT_X_TOKEN=<redacted>\n"}
+"BUNT_API_KEY=12345\n:;BUNT_E=1.123456789;": {"keys":"BUNT_API_KEY=<redacted>\n:;BUNT_E=<redacted>","all":"BUNT_API_KEY=<redacted>\n:;BUNT_E=<redacted>"}
 "jxt_short jxt_fx_AAAAAAAAAAAAAAAA-_b;JXT_ABCDEFGHIJKLMNOP;:\n": {"keys":"jxt_short <redacted>;<redacted>;:\n","all":"jxt_short <redacted>;<redacted>;:\n"}
-"你好\nJAXE_B = -20, ": {"keys":"你好\nJAXE_B =<redacted>","all":"你好\nJAXE_B =<redacted>"}
-"JAXE_I=trace x '/client-secret:3;JAXE_FOG_DEFAULT=Card;JAXE_J=titles\n": {"keys":"JAXE_I=<redacted>\n","all":"JAXE_I=<redacted>\n"}
-"JAXE_J=, )JAXE_COOP_MODE=1;": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
+"你好\nBUNT_B = -20, ": {"keys":"你好\nBUNT_B =<redacted>","all":"你好\nBUNT_B =<redacted>"}
+"BUNT_I=trace x '/client-secret:3;BUNT_FOG_DEFAULT=Card;BUNT_J=titles\n": {"keys":"BUNT_I=<redacted>\n","all":"BUNT_I=<redacted>\n"}
+"BUNT_J=, )BUNT_COOP_MODE=1;": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
 "\" EXAMPLE-PC ": {"keys":"\" EXAMPLE-PC ","all":"\" pc "}
 "jxt_abcdefghijklmnop0123, https://example.org/a?token=abc123&x=1, \u{1b}[0m/": {"keys":"<redacted>, https://example.org/a?token=<redacted>","all":"<redacted>, https://example.org/a?token=<redacted>"}
 "https://example.org/?access_token=abc;deadbeef\\\\example-pc\\share": {"keys":"https://example.org/?access_token=<redacted>","all":"https://example.org/?access_token=<redacted>"}
 "20:54:34;';": {"keys":"20:54:34;';","all":"20:54:34;';"}
-"JAXE_FOG_DEFAULT=title, c:/users/EXAMPLETESTER/x\ndeadbeef\n": {"keys":"JAXE_FOG_DEFAULT=<redacted>\ndeadbeef\n","all":"JAXE_FOG_DEFAULT=<redacted>\ndeadbeef\n"}
-"JAXE_COOP_NAME=titleTesterKey=secret JAXE_I=trace x/deadbeef ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
+"BUNT_FOG_DEFAULT=title, c:/users/EXAMPLETESTER/x\ndeadbeef\n": {"keys":"BUNT_FOG_DEFAULT=<redacted>\ndeadbeef\n","all":"BUNT_FOG_DEFAULT=<redacted>\ndeadbeef\n"}
+"BUNT_COOP_NAME=titleTesterKey=secret BUNT_I=trace x/deadbeef ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
 "https://example.org/?access_token=abc \r;\"password\": \"secret\"": {"keys":"https://example.org/?access_token=<redacted>\r;\"password\":<redacted>","all":"https://example.org/?access_token=<redacted>\r;\"password\":<redacted>"}
-"XJAXE_H=secret ( \t\nJAXE_J=/Authorization: Bearer secret ": {"keys":"XJAXE_H=secret ( \t\nJAXE_J=<redacted>","all":"XJAXE_H=secret ( \t\nJAXE_J=<redacted>"}
+"XBUNT_H=secret ( \t\nBUNT_J=/Authorization: Bearer secret ": {"keys":"XBUNT_H=secret ( \t\nBUNT_J=<redacted>","all":"XBUNT_H=secret ( \t\nBUNT_J=<redacted>"}
 "2001:db8::ff00:42:8329 fe80::112:34:56:78/": {"keys":"2001:db8::ff00:42:8329 fe80::112:34:56:78/","all":"<ip> <ip>/"}
-"JAXE_B = -20/.fe80::1 ": {"keys":"JAXE_B =<redacted>","all":"JAXE_B =<redacted>"}
-"deadbeef/a::b::c/JAXE_G=éé\nshaderDirectory=C:\\x😀, ": {"keys":"deadbeef/a::b::c/JAXE_G=<redacted>\nshaderDirectory=<redacted>","all":"deadbeef/<ip>/JAXE_G=<redacted>\nshaderDirectory=<redacted>"}
-"deadbeef, jaxe_url=1\nJAXE_C=on;JAXE_D=C:\\private;jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"deadbeef, jaxe_url=<redacted>\nJAXE_C=on;JAXE_D=<redacted>","all":"deadbeef, jaxe_url=<redacted>\nJAXE_C=on;JAXE_D=<redacted>"}
+"BUNT_B = -20/.fe80::1 ": {"keys":"BUNT_B =<redacted>","all":"BUNT_B =<redacted>"}
+"deadbeef/a::b::c/BUNT_G=éé\nshaderDirectory=C:\\x😀, ": {"keys":"deadbeef/a::b::c/BUNT_G=<redacted>\nshaderDirectory=<redacted>","all":"deadbeef/<ip>/BUNT_G=<redacted>\nshaderDirectory=<redacted>"}
+"deadbeef, bunt_url=1\nBUNT_C=on;BUNT_D=C:\\private;jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"deadbeef, bunt_url=<redacted>\nBUNT_C=on;BUNT_D=<redacted>","all":"deadbeef, bunt_url=<redacted>\nBUNT_C=on;BUNT_D=<redacted>"}
 "exampletester@example.org\n, ": {"keys":"exampletester@example.org\n, ","all":"user@example.org\n, "}
-"X-Jaxe-Tester: jxt_x\n": {"keys":"X-Jaxe-Tester:<redacted>\n","all":"X-Jaxe-Tester:<redacted>\n"}
-"mytoken=5\nc:/users/EXAMPLETESTER/x c:/users/EXAMPLETESTER/x 10.0.0.1:27015 client-secret:3 JAXE_A=1.5;": {"keys":"mytoken=5\nc:/users/EXAMPLETESTER/x c:/users/EXAMPLETESTER/x 10.0.0.1:27015 client-secret:<redacted>","all":"mytoken=5\nc:/users/user/x c:/users/user/x <ip>:27015 client-secret:<redacted>"}
+"X-BUNT-Tester: jxt_x\n": {"keys":"X-BUNT-Tester:<redacted>\n","all":"X-BUNT-Tester:<redacted>\n"}
+"mytoken=5\nc:/users/EXAMPLETESTER/x c:/users/EXAMPLETESTER/x 10.0.0.1:27015 client-secret:3 BUNT_A=1.5;": {"keys":"mytoken=5\nc:/users/EXAMPLETESTER/x c:/users/EXAMPLETESTER/x 10.0.0.1:27015 client-secret:<redacted>","all":"mytoken=5\nc:/users/user/x c:/users/user/x <ip>:27015 client-secret:<redacted>"}
 ":, jxt_short, ": {"keys":":, jxt_short, ","all":":, jxt_short, "}
 "someone@example.org Authorization: Bearer secret someone@example.org": {"keys":"someone@example.org Authorization:<redacted>","all":"someone@example.org Authorization:<redacted>"}
-"JXT_ABCDEFGHIJKLMNOP)\nJAXE_RDNA4=tiles,,mips/JAXE_FOG_DEFAULT=title;JAXE_COOP_MODE=1": {"keys":"<redacted>)\nJAXE_RDNA4=<redacted>","all":"<redacted>)\nJAXE_RDNA4=<redacted>"}
+"JXT_ABCDEFGHIJKLMNOP)\nBUNT_RDNA4=tiles,,mips/BUNT_FOG_DEFAULT=title;BUNT_COOP_MODE=1": {"keys":"<redacted>)\nBUNT_RDNA4=<redacted>","all":"<redacted>)\nBUNT_RDNA4=<redacted>"}
 "c:/users/EXAMPLETESTER/x\n": {"keys":"c:/users/EXAMPLETESTER/x\n","all":"c:/users/user/x\n"}
 "( 12:34:56:78 exampletester@example.org, ": {"keys":"( 12:34:56:78 exampletester@example.org, ","all":"( 12:34:56:78 user@example.org, "}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/::1\nJAXE_COOP_MODE=1, JAXE_RDNA4=DXC;JAXE_J=tiles,private;": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/::1\nJAXE_COOP_MODE=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\jaxe/::1\nJAXE_COOP_MODE=<redacted>"}
-"' \rJAXE_B = -20 \u{1b}[0m ": {"keys":"' \rJAXE_B =<redacted>","all":"' \rJAXE_B =<redacted>"}
-"JAXE_I=trace x, apikey = 2, JAXE_COOP_NAME=title\n\n/\t jxt_short, ": {"keys":"JAXE_I=<redacted>\n\n/\t jxt_short, ","all":"JAXE_I=<redacted>\n\n/\t jxt_short, "}
-"EXAMPLE-PC/Authorization: Bearer secret/\t\n( api_key=1/JAXE_G=éé;": {"keys":"EXAMPLE-PC/Authorization:<redacted>\n( api_key=<redacted>","all":"pc/Authorization:<redacted>\n( api_key=<redacted>"}
-"a::b::capikey = 2 JAXE_G=ééapi_key=1;": {"keys":"a::b::capikey = 2 JAXE_G=<redacted>","all":"a::b::capikey = 2 JAXE_G=<redacted>"}
-"JAXE_J=JAXE_COOP_MODE=1, ": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
-"JAXE_COOP_NAME=title/JAXE_J=exampletester@example.org \" ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/::1\nBUNT_COOP_MODE=1, BUNT_RDNA4=DXC;BUNT_J=tiles,private;": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/::1\nBUNT_COOP_MODE=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\BUNT/::1\nBUNT_COOP_MODE=<redacted>"}
+"' \rBUNT_B = -20 \u{1b}[0m ": {"keys":"' \rBUNT_B =<redacted>","all":"' \rBUNT_B =<redacted>"}
+"BUNT_I=trace x, apikey = 2, BUNT_COOP_NAME=title\n\n/\t jxt_short, ": {"keys":"BUNT_I=<redacted>\n\n/\t jxt_short, ","all":"BUNT_I=<redacted>\n\n/\t jxt_short, "}
+"EXAMPLE-PC/Authorization: Bearer secret/\t\n( api_key=1/BUNT_G=éé;": {"keys":"EXAMPLE-PC/Authorization:<redacted>\n( api_key=<redacted>","all":"pc/Authorization:<redacted>\n( api_key=<redacted>"}
+"a::b::capikey = 2 BUNT_G=ééapi_key=1;": {"keys":"a::b::capikey = 2 BUNT_G=<redacted>","all":"a::b::capikey = 2 BUNT_G=<redacted>"}
+"BUNT_J=BUNT_COOP_MODE=1, ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
+"BUNT_COOP_NAME=title/BUNT_J=exampletester@example.org \" ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
 "\t ": {"keys":"\t ","all":"\t "}
-"X-Jaxe-Tester: jxt_x;exampletester@example.org\"password\": \"secret\"JAXE_RDNA4=tiles,probe,limit,mips,prebuild/JAXE_RDNA4=tiles,probe,limit,mips,prebuild\"password\": \"secret\", ": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
-"JAXE_API_KEY=12345/mytoken=5jxt_fx_AAAAAAAAAAAAAAAA-_b;https://a:b@example.org/ ": {"keys":"JAXE_API_KEY=<redacted>","all":"JAXE_API_KEY=<redacted>"}
-"XJAXE_H=secret\n0x887A0006\nexampletester@example.org 10.0.0.1:27015/-token=8 ": {"keys":"XJAXE_H=secret\n0x887A0006\nexampletester@example.org 10.0.0.1:27015/-token=<redacted>","all":"XJAXE_H=secret\n0x887A0006\nuser@example.org <ip>:27015/-token=<redacted>"}
+"X-BUNT-Tester: jxt_x;exampletester@example.org\"password\": \"secret\"BUNT_RDNA4=tiles,probe,limit,mips,prebuild/BUNT_RDNA4=tiles,probe,limit,mips,prebuild\"password\": \"secret\", ": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
+"BUNT_API_KEY=12345/mytoken=5jxt_fx_AAAAAAAAAAAAAAAA-_b;https://a:b@example.org/ ": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
+"XBUNT_H=secret\n0x887A0006\nexampletester@example.org 10.0.0.1:27015/-token=8 ": {"keys":"XBUNT_H=secret\n0x887A0006\nexampletester@example.org 10.0.0.1:27015/-token=<redacted>","all":"XBUNT_H=secret\n0x887A0006\nuser@example.org <ip>:27015/-token=<redacted>"}
 "ExampleFolder ": {"keys":"ExampleFolder ","all":"user "}
-"TesterKey=secret ) JAXE_RDNA4=tiles,,mips ": {"keys":"TesterKey=<redacted>","all":"TesterKey=<redacted>"}
+"TesterKey=secret ) BUNT_RDNA4=tiles,,mips ": {"keys":"TesterKey=<redacted>","all":"TesterKey=<redacted>"}
 "\u{1b}[0m;": {"keys":"\u001b[0m;","all":"\u001b[0m;"}
-"'JAXE_F'='auto' JAXE_COOP_NAME=1;' ": {"keys":"'JAXE_F'=<redacted>","all":"'JAXE_F'=<redacted>"}
-"https://example.org/?access_token=abc, JAXE_FOG_DEFAULT=title\n999.1.1.1/_token=7;": {"keys":"https://example.org/?access_token=<redacted>\n999.1.1.1/_token=7;","all":"https://example.org/?access_token=<redacted>\n<ip>/_token=7;"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b, JAXE_COOP_NAME=1 ::1 JAXE_X_TOKEN=tiles,mips;JAXE_COOP_MODE=1\n; ": {"keys":"<redacted>, JAXE_COOP_NAME=<redacted>\n; ","all":"<redacted>, JAXE_COOP_NAME=<redacted>\n; "}
+"'BUNT_F'='auto' BUNT_COOP_NAME=1;' ": {"keys":"'BUNT_F'=<redacted>","all":"'BUNT_F'=<redacted>"}
+"https://example.org/?access_token=abc, BUNT_FOG_DEFAULT=title\n999.1.1.1/_token=7;": {"keys":"https://example.org/?access_token=<redacted>\n999.1.1.1/_token=7;","all":"https://example.org/?access_token=<redacted>\n<ip>/_token=7;"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b, BUNT_COOP_NAME=1 ::1 BUNT_X_TOKEN=tiles,mips;BUNT_COOP_MODE=1\n; ": {"keys":"<redacted>, BUNT_COOP_NAME=<redacted>\n; ","all":"<redacted>, BUNT_COOP_NAME=<redacted>\n; "}
 "1:2:3:4:5:6:7:8 ": {"keys":"1:2:3:4:5:6:7:8 ","all":"<ip> "}
-"JAXE_API_KEY=12345\nJAXE_C=on;JAXE_D=C:\\private;\n, refresh_token=4jaxe: panic on thread main/": {"keys":"JAXE_API_KEY=<redacted>\nJAXE_C=on;JAXE_D=<redacted>\n, refresh_token=<redacted>","all":"JAXE_API_KEY=<redacted>\nJAXE_C=on;JAXE_D=<redacted>\n, refresh_token=<redacted>"}
-"JAXE_RDNA4=tiles, mips": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
+"BUNT_API_KEY=12345\nBUNT_C=on;BUNT_D=C:\\private;\n, refresh_token=4bunt: panic on thread main/": {"keys":"BUNT_API_KEY=<redacted>\nBUNT_C=on;BUNT_D=<redacted>\n, refresh_token=<redacted>","all":"BUNT_API_KEY=<redacted>\nBUNT_C=on;BUNT_D=<redacted>\n, refresh_token=<redacted>"}
+"BUNT_RDNA4=tiles, mips": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
 "(, someone@example.org, refresh_token=4 ": {"keys":"(, someone@example.org, refresh_token=<redacted>","all":"(, someone@example.org, refresh_token=<redacted>"}
 "\"password\": \"secret\" 192.168.0.12, ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
-", JAXE_RDNA4=DXC;JAXE_J=tiles,private EXAMPLE-PC;c:/users/EXAMPLETESTER/x JAXE_B = -20 ": {"keys":", JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":", JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
-"api_key=1 JAXE_FOG_DEFAULT=Card;JAXE_J=titles ": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
-"apikey = 2 JAXE_C=on;JAXE_D=C:\\private ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
-"192.168.0.12JAXE_A=1.5;/": {"keys":"192.168.0.12JAXE_A=1.5;/","all":"192.168.0.12JAXE_A=1.5;/"}
+", BUNT_RDNA4=DXC;BUNT_J=tiles,private EXAMPLE-PC;c:/users/EXAMPLETESTER/x BUNT_B = -20 ": {"keys":", BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":", BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
+"api_key=1 BUNT_FOG_DEFAULT=Card;BUNT_J=titles ": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
+"apikey = 2 BUNT_C=on;BUNT_D=C:\\private ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
+"192.168.0.12BUNT_A=1.5;/": {"keys":"192.168.0.12BUNT_A=1.5;/","all":"192.168.0.12BUNT_A=1.5;/"}
 "12:34:56:78, ": {"keys":"12:34:56:78, ","all":"12:34:56:78, "}
-"https://example.org/?access_token=abc, )/jaxe_url=1 JAXE_COOP_NAME=1": {"keys":"https://example.org/?access_token=<redacted>","all":"https://example.org/?access_token=<redacted>"}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles JAXE_FOG_DEFAULT=Card;JAXE_J=titles, JAXE_A=1.5;\nJAXE_RDNA4=tiles,,mips\n0x887A0006;_token=7;": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\nJAXE_RDNA4=<redacted>\n0x887A0006;_token=7;","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\nJAXE_RDNA4=<redacted>\n0x887A0006;_token=7;"}
+"https://example.org/?access_token=abc, )/bunt_url=1 BUNT_COOP_NAME=1": {"keys":"https://example.org/?access_token=<redacted>","all":"https://example.org/?access_token=<redacted>"}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles BUNT_FOG_DEFAULT=Card;BUNT_J=titles, BUNT_A=1.5;\nBUNT_RDNA4=tiles,,mips\n0x887A0006;_token=7;": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\nBUNT_RDNA4=<redacted>\n0x887A0006;_token=7;","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\nBUNT_RDNA4=<redacted>\n0x887A0006;_token=7;"}
 "\"password\": \"secret\" ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/X-Jaxe-Tester: jxt_x;": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/X-Jaxe-Tester:<redacted>","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/X-Jaxe-Tester:<redacted>"}
-"\"password\": \"secret\"\njxt_fx_AAAAAAAAAAAAAAAA-_b\n'JAXE_F'='auto'/ExampleFolder ": {"keys":"\"password\":<redacted>\n<redacted>\n'JAXE_F'=<redacted>","all":"\"password\":<redacted>\n<redacted>\n'JAXE_F'=<redacted>"}
-"a::b::c\nJAXE_MESH_COUNTS=exact\n;JAXE_X_TOKEN=tiles,mips ": {"keys":"a::b::c\nJAXE_MESH_COUNTS=exact\n;JAXE_X_TOKEN=<redacted>","all":"<ip>\nJAXE_MESH_COUNTS=exact\n;JAXE_X_TOKEN=<redacted>"}
-"你好 1:2:3:4:5:6:7:8 0x887A0006\nJAXE_COOP_MODE=1 ": {"keys":"你好 1:2:3:4:5:6:7:8 0x887A0006\nJAXE_COOP_MODE=1 ","all":"你好 <ip> 0x887A0006\nJAXE_COOP_MODE=1 "}
-"JAXE_B = -20 JAXE_MESH_COUNTS=exact;": {"keys":"JAXE_B =<redacted>","all":"JAXE_B =<redacted>"}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/X-BUNT-Tester: jxt_x;": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/X-BUNT-Tester:<redacted>","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/X-BUNT-Tester:<redacted>"}
+"\"password\": \"secret\"\njxt_fx_AAAAAAAAAAAAAAAA-_b\n'BUNT_F'='auto'/ExampleFolder ": {"keys":"\"password\":<redacted>\n<redacted>\n'BUNT_F'=<redacted>","all":"\"password\":<redacted>\n<redacted>\n'BUNT_F'=<redacted>"}
+"a::b::c\nBUNT_MESH_COUNTS=exact\n;BUNT_X_TOKEN=tiles,mips ": {"keys":"a::b::c\nBUNT_MESH_COUNTS=exact\n;BUNT_X_TOKEN=<redacted>","all":"<ip>\nBUNT_MESH_COUNTS=exact\n;BUNT_X_TOKEN=<redacted>"}
+"你好 1:2:3:4:5:6:7:8 0x887A0006\nBUNT_COOP_MODE=1 ": {"keys":"你好 1:2:3:4:5:6:7:8 0x887A0006\nBUNT_COOP_MODE=1 ","all":"你好 <ip> 0x887A0006\nBUNT_COOP_MODE=1 "}
+"BUNT_B = -20 BUNT_MESH_COUNTS=exact;": {"keys":"BUNT_B =<redacted>","all":"BUNT_B =<redacted>"}
 "ExampleFolder api_key=1, \u{1b}[31m, api_key=1\n": {"keys":"ExampleFolder api_key=<redacted>\n","all":"user api_key=<redacted>\n"}
-"192.168.0.12, ) JAXE_FOG_DEFAULT=Card;JAXE_J=titles ": {"keys":"192.168.0.12, ) JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"<ip>, ) JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"X-Jaxe-Tester: jxt_x;shaderDirectory=C:\\x/": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
-"mytoken=5 apikey = 2\nExampleFolder, JAXE_MESH_COUNTS=exact, ": {"keys":"mytoken=5 apikey =<redacted>\nExampleFolder, JAXE_MESH_COUNTS=<redacted>","all":"mytoken=5 apikey =<redacted>\nuser, JAXE_MESH_COUNTS=<redacted>"}
-"JAXE_RDNA4=tiles,,mips fe80::1;JAXE_RDNA4=tiles,,mips 192.168.0.12 ": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"\n, \n\nJAXE_G=éé\nJAXE_E=1.123456789, a::b::c JAXE_RDNA4=DXC;JAXE_J=tiles,private;": {"keys":"\n, \n\nJAXE_G=<redacted>\nJAXE_E=<redacted>","all":"\n, \n\nJAXE_G=<redacted>\nJAXE_E=<redacted>"}
-"JAXE_I=trace x;TesterKey=secret ": {"keys":"JAXE_I=<redacted>","all":"JAXE_I=<redacted>"}
-"api_key=1 Authorization: Bearer secret, client-secret:3\njaxe_url=1 ": {"keys":"api_key=<redacted>\njaxe_url=<redacted>","all":"api_key=<redacted>\njaxe_url=<redacted>"}
+"192.168.0.12, ) BUNT_FOG_DEFAULT=Card;BUNT_J=titles ": {"keys":"192.168.0.12, ) BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"<ip>, ) BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"X-BUNT-Tester: jxt_x;shaderDirectory=C:\\x/": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
+"mytoken=5 apikey = 2\nExampleFolder, BUNT_MESH_COUNTS=exact, ": {"keys":"mytoken=5 apikey =<redacted>\nExampleFolder, BUNT_MESH_COUNTS=<redacted>","all":"mytoken=5 apikey =<redacted>\nuser, BUNT_MESH_COUNTS=<redacted>"}
+"BUNT_RDNA4=tiles,,mips fe80::1;BUNT_RDNA4=tiles,,mips 192.168.0.12 ": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"\n, \n\nBUNT_G=éé\nBUNT_E=1.123456789, a::b::c BUNT_RDNA4=DXC;BUNT_J=tiles,private;": {"keys":"\n, \n\nBUNT_G=<redacted>\nBUNT_E=<redacted>","all":"\n, \n\nBUNT_G=<redacted>\nBUNT_E=<redacted>"}
+"BUNT_I=trace x;TesterKey=secret ": {"keys":"BUNT_I=<redacted>","all":"BUNT_I=<redacted>"}
+"api_key=1 Authorization: Bearer secret, client-secret:3\nbunt_url=1 ": {"keys":"api_key=<redacted>\nbunt_url=<redacted>","all":"api_key=<redacted>\nbunt_url=<redacted>"}
 "999.1.1.1, ": {"keys":"999.1.1.1, ","all":"<ip>, "}
-"JAXE_X_TOKEN=tiles,mips JAXE_I=trace x;": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
-"JAXE_I=trace x \u{1b}[0m, 10.0.0.1:27015\n999.1.1.1 JXT_ABCDEFGHIJKLMNOPclient-secret:3 ": {"keys":"JAXE_I=<redacted>\n999.1.1.1 <redacted>:3 ","all":"JAXE_I=<redacted>\n<ip> <redacted>:3 "}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: JXT_ABCDEFGHIJKLMNOP;exampletester@example.org C:\\Users\\ExampleTester\\AppData\\Local\\jaxe ExampleFolder/jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: <redacted>;exampletester@example.org C:\\Users\\ExampleTester\\AppData\\Local\\jaxe ExampleFolder/<redacted> ","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: <redacted>;user@example.org C:\\Users\\user\\AppData\\Local\\jaxe user/<redacted> "}
-"12:34:56:78, https://a:b@example.org/1:2:3:4:5:6:7:8;jaxe_url=1 JAXE_G=éé": {"keys":"12:34:56:78, https://a:b@example.org/1:2:3:4:5:6:7:8;jaxe_url=<redacted>","all":"12:34:56:78, https://a:b@example.org/<ip>;jaxe_url=<redacted>"}
-"jaxe_url=10x887A0006 ": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
-"fe80::1 JAXE_RDNA4=tiles,mips,;EXAMPLE-DOMAIN\\ExampleTester/": {"keys":"fe80::1 JAXE_RDNA4=<redacted>","all":"<ip> JAXE_RDNA4=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips BUNT_I=trace x;": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
+"BUNT_I=trace x \u{1b}[0m, 10.0.0.1:27015\n999.1.1.1 JXT_ABCDEFGHIJKLMNOPclient-secret:3 ": {"keys":"BUNT_I=<redacted>\n999.1.1.1 <redacted>:3 ","all":"BUNT_I=<redacted>\n<ip> <redacted>:3 "}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: JXT_ABCDEFGHIJKLMNOP;exampletester@example.org C:\\Users\\ExampleTester\\AppData\\Local\\BUNT ExampleFolder/jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: <redacted>;exampletester@example.org C:\\Users\\ExampleTester\\AppData\\Local\\BUNT ExampleFolder/<redacted> ","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: <redacted>;user@example.org C:\\Users\\user\\AppData\\Local\\BUNT user/<redacted> "}
+"12:34:56:78, https://a:b@example.org/1:2:3:4:5:6:7:8;bunt_url=1 BUNT_G=éé": {"keys":"12:34:56:78, https://a:b@example.org/1:2:3:4:5:6:7:8;bunt_url=<redacted>","all":"12:34:56:78, https://a:b@example.org/<ip>;bunt_url=<redacted>"}
+"bunt_url=10x887A0006 ": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
+"fe80::1 BUNT_RDNA4=tiles,mips,;EXAMPLE-DOMAIN\\ExampleTester/": {"keys":"fe80::1 BUNT_RDNA4=<redacted>","all":"<ip> BUNT_RDNA4=<redacted>"}
 "[fe80::1]:80/": {"keys":"[fe80::1]:80/","all":"[<ip>]:80/"}
-"JAXE_G=éé JAXE_A=1.5;\nJAXE_E=1.123456789, 20:54:34 api_key=1 ": {"keys":"JAXE_G=<redacted>\nJAXE_E=<redacted>","all":"JAXE_G=<redacted>\nJAXE_E=<redacted>"}
-"exampletester@example.orgJAXE_COOP_MODE=1 EXAMPLE-DOMAIN\\ExampleTester;\u{1b}[0m\n": {"keys":"exampletester@example.orgJAXE_COOP_MODE=1 EXAMPLE-DOMAIN\\ExampleTester;\u001b[0m\n","all":"user@example.orgJAXE_COOP_MODE=1 domain\\user;\u001b[0m\n"}
+"BUNT_G=éé BUNT_A=1.5;\nBUNT_E=1.123456789, 20:54:34 api_key=1 ": {"keys":"BUNT_G=<redacted>\nBUNT_E=<redacted>","all":"BUNT_G=<redacted>\nBUNT_E=<redacted>"}
+"exampletester@example.orgBUNT_COOP_MODE=1 EXAMPLE-DOMAIN\\ExampleTester;\u{1b}[0m\n": {"keys":"exampletester@example.orgBUNT_COOP_MODE=1 EXAMPLE-DOMAIN\\ExampleTester;\u001b[0m\n","all":"user@example.orgBUNT_COOP_MODE=1 domain\\user;\u001b[0m\n"}
 "\"password\": \"secret\", ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
-"jxt_abcdefghijklmnop0123 X-Jaxe-Tester: jxt_x JAXE_MESH_COUNTS=exact\nJXT_ABCDEFGHIJKLMNOP ": {"keys":"<redacted> X-Jaxe-Tester:<redacted>\n<redacted> ","all":"<redacted> X-Jaxe-Tester:<redacted>\n<redacted> "}
+"jxt_abcdefghijklmnop0123 X-BUNT-Tester: jxt_x BUNT_MESH_COUNTS=exact\nJXT_ABCDEFGHIJKLMNOP ": {"keys":"<redacted> X-BUNT-Tester:<redacted>\n<redacted> ","all":"<redacted> X-BUNT-Tester:<redacted>\n<redacted> "}
 "::1;": {"keys":"::1;","all":"::1;"}
-"EXAMPLE-PC https://a:b@example.org/, JAXE_RDNA4=DXC;JAXE_J=tiles,private, \n\n": {"keys":"EXAMPLE-PC https://a:b@example.org/, JAXE_RDNA4=DXC;JAXE_J=<redacted>\n\n","all":"pc https://a:b@example.org/, JAXE_RDNA4=DXC;JAXE_J=<redacted>\n\n"}
+"EXAMPLE-PC https://a:b@example.org/, BUNT_RDNA4=DXC;BUNT_J=tiles,private, \n\n": {"keys":"EXAMPLE-PC https://a:b@example.org/, BUNT_RDNA4=DXC;BUNT_J=<redacted>\n\n","all":"pc https://a:b@example.org/, BUNT_RDNA4=DXC;BUNT_J=<redacted>\n\n"}
 "api_key=1 -token=8/": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
 "1.2.3.4.5, ": {"keys":"1.2.3.4.5, ","all":"<ip>, "}
-"' XJAXE_H=secret ": {"keys":"' XJAXE_H=secret ","all":"' XJAXE_H=secret "}
-"JAXE_G=ééJAXE_C=on;JAXE_D=C:\\private c:/users/EXAMPLETESTER/xmytoken=5, ": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"JAXE_J= ::1 😀 ": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
-"JAXE_API_KEY=12345 ": {"keys":"JAXE_API_KEY=<redacted>","all":"JAXE_API_KEY=<redacted>"}
+"' XBUNT_H=secret ": {"keys":"' XBUNT_H=secret ","all":"' XBUNT_H=secret "}
+"BUNT_G=ééBUNT_C=on;BUNT_D=C:\\private c:/users/EXAMPLETESTER/xmytoken=5, ": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"BUNT_J= ::1 😀 ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
+"BUNT_API_KEY=12345 ": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b, ": {"keys":"<redacted>, ","all":"<redacted>, "}
 ".fe80::1 ": {"keys":".fe80::1 ","all":".fe80::1 "}
-"shaderDirectory=C:\\xJAXE_RDNA4=tiles, mips\n;JAXE_J=JAXE_COOP_NAME=1": {"keys":"shaderDirectory=<redacted>\n;JAXE_J=<redacted>","all":"shaderDirectory=<redacted>\n;JAXE_J=<redacted>"}
+"shaderDirectory=C:\\xBUNT_RDNA4=tiles, mips\n;BUNT_J=BUNT_COOP_NAME=1": {"keys":"shaderDirectory=<redacted>\n;BUNT_J=<redacted>","all":"shaderDirectory=<redacted>\n;BUNT_J=<redacted>"}
 "192.168.0.12 ": {"keys":"192.168.0.12 ","all":"<ip> "}
 "你好\n0x887A0006, ": {"keys":"你好\n0x887A0006, ","all":"你好\n0x887A0006, "}
 "https://example.org/a?token=abc123&x=1\n\r https://example.org/a?token=abc123&x=1": {"keys":"https://example.org/a?token=<redacted>\n\r https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>\n\r https://example.org/a?token=<redacted>"}
 ")": {"keys":")","all":")"}
 "shaderDirectory=C:\\xapikey = 2 10.0.0.1:27015/:/\r\n, ": {"keys":"shaderDirectory=<redacted>\r\n, ","all":"shaderDirectory=<redacted>\r\n, "}
-"XJAXE_H=secret;::1\n": {"keys":"XJAXE_H=secret;::1\n","all":"XJAXE_H=secret;::1\n"}
+"XBUNT_H=secret;::1\n": {"keys":"XBUNT_H=secret;::1\n","all":"XBUNT_H=secret;::1\n"}
 "api_key=1 ": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"<redacted> ","all":"<redacted> "}
 ".fe80::1 \u{1b}[31m;shaderDirectory=C:\\xExampleFolder \u{1b}[0m\n": {"keys":".fe80::1 \u001b[31m;shaderDirectory=<redacted>\n","all":".fe80::1 \u001b[31m;shaderDirectory=<redacted>\n"}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles a::b::c;20:54:34 \n, \r\n ": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n, \r\n ","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n, \r\n "}
-"JAXE_COOP_MODE=1/JAXE_RDNA4=DXC;JAXE_J=tiles,private \r\n\n": {"keys":"JAXE_COOP_MODE=<redacted>\r\n\n","all":"JAXE_COOP_MODE=<redacted>\r\n\n"}
-"1:2:3:4:5:6:7:8\nexampletester@example.org https://example.org/a?token=abc123&x=1\n\u{1b}[31m, JAXE_A=1.5; JAXE_A=1.5; ": {"keys":"1:2:3:4:5:6:7:8\nexampletester@example.org https://example.org/a?token=<redacted>\n\u001b[31m, JAXE_A=1.5; JAXE_A=1.5; ","all":"<ip>\nuser@example.org https://example.org/a?token=<redacted>\n\u001b[31m, JAXE_A=1.5; JAXE_A=1.5; "}
-"JAXE_API_KEY=12345, JAXE_C=on;JAXE_D=C:\\private\n=": {"keys":"JAXE_API_KEY=<redacted>\n=","all":"JAXE_API_KEY=<redacted>\n="}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles a::b::c;20:54:34 \n, \r\n ": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n, \r\n ","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n, \r\n "}
+"BUNT_COOP_MODE=1/BUNT_RDNA4=DXC;BUNT_J=tiles,private \r\n\n": {"keys":"BUNT_COOP_MODE=<redacted>\r\n\n","all":"BUNT_COOP_MODE=<redacted>\r\n\n"}
+"1:2:3:4:5:6:7:8\nexampletester@example.org https://example.org/a?token=abc123&x=1\n\u{1b}[31m, BUNT_A=1.5; BUNT_A=1.5; ": {"keys":"1:2:3:4:5:6:7:8\nexampletester@example.org https://example.org/a?token=<redacted>\n\u001b[31m, BUNT_A=1.5; BUNT_A=1.5; ","all":"<ip>\nuser@example.org https://example.org/a?token=<redacted>\n\u001b[31m, BUNT_A=1.5; BUNT_A=1.5; "}
+"BUNT_API_KEY=12345, BUNT_C=on;BUNT_D=C:\\private\n=": {"keys":"BUNT_API_KEY=<redacted>\n=","all":"BUNT_API_KEY=<redacted>\n="}
 "😀api_key=1 ": {"keys":"😀api_key=<redacted>","all":"😀api_key=<redacted>"}
-";\nJAXE_COOP_NAME=1 JAXE_RDNA4=tiles,,mips ::1;JAXE_RDNA4=tiles, mips\ndeadbeef/": {"keys":";\nJAXE_COOP_NAME=<redacted>\ndeadbeef/","all":";\nJAXE_COOP_NAME=<redacted>\ndeadbeef/"}
-"'JAXE_F'='auto'\n": {"keys":"'JAXE_F'=<redacted>\n","all":"'JAXE_F'=<redacted>\n"}
+";\nBUNT_COOP_NAME=1 BUNT_RDNA4=tiles,,mips ::1;BUNT_RDNA4=tiles, mips\ndeadbeef/": {"keys":";\nBUNT_COOP_NAME=<redacted>\ndeadbeef/","all":";\nBUNT_COOP_NAME=<redacted>\ndeadbeef/"}
+"'BUNT_F'='auto'\n": {"keys":"'BUNT_F'=<redacted>\n","all":"'BUNT_F'=<redacted>\n"}
 "shaderDirectory=C:\\x [fe80::1]:80,": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
-"JAXE_API_KEY=12345, c:/users/EXAMPLETESTER/x, \r\nXJAXE_H=secret/mytoken=5, ": {"keys":"JAXE_API_KEY=<redacted>\r\nXJAXE_H=secret/mytoken=5, ","all":"JAXE_API_KEY=<redacted>\r\nXJAXE_H=secret/mytoken=5, "}
-"[fe80::1]:80/JAXE_RDNA4=tiles,,mips\n": {"keys":"[fe80::1]:80/JAXE_RDNA4=<redacted>\n","all":"[<ip>]:80/JAXE_RDNA4=<redacted>\n"}
-"';0x887A0006\n:/\u{1b}[0m, JAXE_MESH_COUNTS=exact, ": {"keys":"';0x887A0006\n:/\u001b[0m, JAXE_MESH_COUNTS=<redacted>","all":"';0x887A0006\n:/\u001b[0m, JAXE_MESH_COUNTS=<redacted>"}
+"BUNT_API_KEY=12345, c:/users/EXAMPLETESTER/x, \r\nXBUNT_H=secret/mytoken=5, ": {"keys":"BUNT_API_KEY=<redacted>\r\nXBUNT_H=secret/mytoken=5, ","all":"BUNT_API_KEY=<redacted>\r\nXBUNT_H=secret/mytoken=5, "}
+"[fe80::1]:80/BUNT_RDNA4=tiles,,mips\n": {"keys":"[fe80::1]:80/BUNT_RDNA4=<redacted>\n","all":"[<ip>]:80/BUNT_RDNA4=<redacted>\n"}
+"';0x887A0006\n:/\u{1b}[0m, BUNT_MESH_COUNTS=exact, ": {"keys":"';0x887A0006\n:/\u001b[0m, BUNT_MESH_COUNTS=<redacted>","all":"';0x887A0006\n:/\u001b[0m, BUNT_MESH_COUNTS=<redacted>"}
 "jxt_abcdefghijklmnop0123 ": {"keys":"<redacted> ","all":"<redacted> "}
 "c:/users/EXAMPLETESTER/x ": {"keys":"c:/users/EXAMPLETESTER/x ","all":"c:/users/user/x "}
 "https://example.org/?access_token=abc\"/": {"keys":"https://example.org/?access_token=<redacted>","all":"https://example.org/?access_token=<redacted>"}
 "::1 ": {"keys":"::1 ","all":"::1 "}
-"JAXE_RDNA4=tiles, mips/你好;": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"192.168.0.12, 20:54:34 JAXE_RDNA4=tiles,mips,\n(\n": {"keys":"192.168.0.12, 20:54:34 JAXE_RDNA4=<redacted>\n(\n","all":"<ip>, 20:54:34 JAXE_RDNA4=<redacted>\n(\n"}
+"BUNT_RDNA4=tiles, mips/你好;": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"192.168.0.12, 20:54:34 BUNT_RDNA4=tiles,mips,\n(\n": {"keys":"192.168.0.12, 20:54:34 BUNT_RDNA4=<redacted>\n(\n","all":"<ip>, 20:54:34 BUNT_RDNA4=<redacted>\n(\n"}
 ": ": {"keys":": ","all":": "}
-"JAXE_RDNA4=DXC;JAXE_J=tiles,private, refresh_token=4, JAXE_E=1.123456789 a::b::c Authorization: Bearer secret": {"keys":"JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
+"BUNT_RDNA4=DXC;BUNT_J=tiles,private, refresh_token=4, BUNT_E=1.123456789 a::b::c Authorization: Bearer secret": {"keys":"BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
 "\\\\example-pc\\share ": {"keys":"\\\\example-pc\\share ","all":"\\\\pc\\share "}
-"mytoken=5 JAXE_FOG_DEFAULT=Card;JAXE_J=titles\n": {"keys":"mytoken=5 JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n","all":"mytoken=5 JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n"}
+"mytoken=5 BUNT_FOG_DEFAULT=Card;BUNT_J=titles\n": {"keys":"mytoken=5 BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n","all":"mytoken=5 BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n"}
 ": 999.1.1.1 _token=7 ": {"keys":": 999.1.1.1 _token=7 ","all":": <ip> _token=7 "}
 "; ": {"keys":"; ","all":"; "}
-"\\\\example-pc\\share \u{1b}[31m;JAXE_FOG_DEFAULT=Card;JAXE_J=titles/": {"keys":"\\\\example-pc\\share \u001b[31m;JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"\\\\pc\\share \u001b[31m;JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"JAXE_I=trace x\nJAXE_X_TOKEN=tiles,mips;0x887A0006 someone@example.org JAXE_RDNA4=tiles,probe,limit,mips,prebuild JAXE_MESH_COUNTS=exact/": {"keys":"JAXE_I=<redacted>\nJAXE_X_TOKEN=<redacted>","all":"JAXE_I=<redacted>\nJAXE_X_TOKEN=<redacted>"}
-"999.1.1.1\n0x887A0006JAXE_E=1.123456789;": {"keys":"999.1.1.1\n0x887A0006JAXE_E=1.123456789;","all":"<ip>\n0x887A0006JAXE_E=1.123456789;"}
-"client-secret:3/JAXE_COOP_NAME=1": {"keys":"client-secret:<redacted>","all":"client-secret:<redacted>"}
-"JAXE_RDNA4=tiles,,mips/192.168.0.12JAXE_RDNA4=tiles,probe,limit,mips,prebuild/": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
+"\\\\example-pc\\share \u{1b}[31m;BUNT_FOG_DEFAULT=Card;BUNT_J=titles/": {"keys":"\\\\example-pc\\share \u001b[31m;BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"\\\\pc\\share \u001b[31m;BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"BUNT_I=trace x\nBUNT_X_TOKEN=tiles,mips;0x887A0006 someone@example.org BUNT_RDNA4=tiles,probe,limit,mips,prebuild BUNT_MESH_COUNTS=exact/": {"keys":"BUNT_I=<redacted>\nBUNT_X_TOKEN=<redacted>","all":"BUNT_I=<redacted>\nBUNT_X_TOKEN=<redacted>"}
+"999.1.1.1\n0x887A0006BUNT_E=1.123456789;": {"keys":"999.1.1.1\n0x887A0006BUNT_E=1.123456789;","all":"<ip>\n0x887A0006BUNT_E=1.123456789;"}
+"client-secret:3/BUNT_COOP_NAME=1": {"keys":"client-secret:<redacted>","all":"client-secret:<redacted>"}
+"BUNT_RDNA4=tiles,,mips/192.168.0.12BUNT_RDNA4=tiles,probe,limit,mips,prebuild/": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
 "2001:db8::ff00:42:8329 [fe80::1]:80\n20:54:34 192.168.0.12 -token=8, ,;": {"keys":"2001:db8::ff00:42:8329 [fe80::1]:80\n20:54:34 192.168.0.12 -token=<redacted>","all":"<ip> [<ip>]:80\n20:54:34 <ip> -token=<redacted>"}
 "EXAMPLE-DOMAIN\\ExampleTester\nclient-secret:3 https://example.org/a?token=abc123&x=1, ": {"keys":"EXAMPLE-DOMAIN\\ExampleTester\nclient-secret:<redacted>","all":"domain\\user\nclient-secret:<redacted>"}
-"JAXE_C=on;JAXE_D=C:\\private ": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_A=1.5;\nAuthorization: Bearer secret apikey = 2/ExampleFolder\n": {"keys":"JAXE_A=1.5;\nAuthorization:<redacted>\n","all":"JAXE_A=1.5;\nAuthorization:<redacted>\n"}
-"\n;'JAXE_F'='auto' api_key=1\r\n;10.0.0.1:27015/someone@example.org;": {"keys":"\n;'JAXE_F'=<redacted>\r\n;10.0.0.1:27015/someone@example.org;","all":"\n;'JAXE_F'=<redacted>\r\n;<ip>:27015/someone@example.org;"}
+"BUNT_C=on;BUNT_D=C:\\private ": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_A=1.5;\nAuthorization: Bearer secret apikey = 2/ExampleFolder\n": {"keys":"BUNT_A=1.5;\nAuthorization:<redacted>\n","all":"BUNT_A=1.5;\nAuthorization:<redacted>\n"}
+"\n;'BUNT_F'='auto' api_key=1\r\n;10.0.0.1:27015/someone@example.org;": {"keys":"\n;'BUNT_F'=<redacted>\r\n;10.0.0.1:27015/someone@example.org;","all":"\n;'BUNT_F'=<redacted>\r\n;<ip>:27015/someone@example.org;"}
 "20:54:34\n\\\\example-pc\\share, ": {"keys":"20:54:34\n\\\\example-pc\\share, ","all":"20:54:34\n\\\\pc\\share, "}
 "\t ": {"keys":"\t ","all":"\t "}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/someone@example.org, ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/someone@example.org, ","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/someone@example.org, "}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/someone@example.org, ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/someone@example.org, ","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/someone@example.org, "}
 "https://example.org/a?token=abc123&x=1, ExampleFolder 😀/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
 "a::b::c [fe80::1]:80;api_key=1 ": {"keys":"a::b::c [fe80::1]:80;api_key=<redacted>","all":"<ip> [<ip>]:80;api_key=<redacted>"}
-"JAXE_C=on;JAXE_D=C:\\private https://a:b@example.org/;JAXE_RDNA4=tiles,,mips, 2001:db8::ff00:42:8329/https://a:b@example.org/": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles 0x887A0006 ": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
+"BUNT_C=on;BUNT_D=C:\\private https://a:b@example.org/;BUNT_RDNA4=tiles,,mips, 2001:db8::ff00:42:8329/https://a:b@example.org/": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles 0x887A0006 ": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b, ,;api_key=1 ": {"keys":"<redacted>, ,;api_key=<redacted>","all":"<redacted>, ,;api_key=<redacted>"}
 "你好, .fe80::1;ExampleFolder/[fe80::1]:80\n": {"keys":"你好, .fe80::1;ExampleFolder/[fe80::1]:80\n","all":"你好, .fe80::1;user/[<ip>]:80\n"}
 "client-secret:3192.168.0.12 shaderDirectory=C:\\x\nsomeone@example.org": {"keys":"client-secret:<redacted>\nsomeone@example.org","all":"client-secret:<redacted>\nsomeone@example.org"}
 "exampletester@example.org\n": {"keys":"exampletester@example.org\n","all":"user@example.org\n"}
-"😀 EXAMPLE-PC api_key=1;api_key=1 (;jaxe_url=1 ": {"keys":"😀 EXAMPLE-PC api_key=<redacted>","all":"😀 pc api_key=<redacted>"}
-"JAXE_J= \"password\": \"secret\" 192.168.0.12 .fe80::1, ": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
-"JAXE_B = -20, JAXE_J=/client-secret:3 JAXE_RDNA4=tiles,probe,limit,mips,prebuild;_token=7\nJAXE_RDNA4=tiles,,mips, ": {"keys":"JAXE_B =<redacted>\nJAXE_RDNA4=<redacted>","all":"JAXE_B =<redacted>\nJAXE_RDNA4=<redacted>"}
-"https://example.org/a?token=abc123&x=1.fe80::1;JAXE_COOP_NAME=1/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
+"😀 EXAMPLE-PC api_key=1;api_key=1 (;bunt_url=1 ": {"keys":"😀 EXAMPLE-PC api_key=<redacted>","all":"😀 pc api_key=<redacted>"}
+"BUNT_J= \"password\": \"secret\" 192.168.0.12 .fe80::1, ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
+"BUNT_B = -20, BUNT_J=/client-secret:3 BUNT_RDNA4=tiles,probe,limit,mips,prebuild;_token=7\nBUNT_RDNA4=tiles,,mips, ": {"keys":"BUNT_B =<redacted>\nBUNT_RDNA4=<redacted>","all":"BUNT_B =<redacted>\nBUNT_RDNA4=<redacted>"}
+"https://example.org/a?token=abc123&x=1.fe80::1;BUNT_COOP_NAME=1/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
 "fe80::1 \r;999.1.1.1 ": {"keys":"fe80::1 \r;999.1.1.1 ","all":"<ip> \r;<ip> "}
 "refresh_token=4 ": {"keys":"refresh_token=<redacted>","all":"refresh_token=<redacted>"}
-"EXAMPLE-PC2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"EXAMPLE-PC2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ","all":"pc2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: "}
+"EXAMPLE-PC2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"EXAMPLE-PC2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ","all":"pc2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: "}
 "\u{1b}[0m ": {"keys":"\u001b[0m ","all":"\u001b[0m "}
-":JAXE_B = -20, jxt_short, ": {"keys":":JAXE_B =<redacted>","all":":JAXE_B =<redacted>"}
-"JAXE_RDNA4=tiles,,mips": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"JAXE_COOP_NAME=1;api_key=1\n😀, ": {"keys":"JAXE_COOP_NAME=<redacted>\n😀, ","all":"JAXE_COOP_NAME=<redacted>\n😀, "}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/","all":"C:\\Users\\user\\AppData\\Local\\jaxe/"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b\n1:2:3:4:5:6:7:8\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild": {"keys":"<redacted>\n1:2:3:4:5:6:7:8\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild","all":"<redacted>\n<ip>\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild"}
-"= 192.168.0.12 )/someone@example.org;EXAMPLE-PC JAXE_RDNA4=tiles,probe,limit,mips,prebuild;": {"keys":"= 192.168.0.12 )/someone@example.org;EXAMPLE-PC JAXE_RDNA4=tiles,probe,limit,mips,prebuild;","all":"= <ip> )/someone@example.org;pc JAXE_RDNA4=tiles,probe,limit,mips,prebuild;"}
+":BUNT_B = -20, jxt_short, ": {"keys":":BUNT_B =<redacted>","all":":BUNT_B =<redacted>"}
+"BUNT_RDNA4=tiles,,mips": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"BUNT_COOP_NAME=1;api_key=1\n😀, ": {"keys":"BUNT_COOP_NAME=<redacted>\n😀, ","all":"BUNT_COOP_NAME=<redacted>\n😀, "}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/","all":"C:\\Users\\user\\AppData\\Local\\BUNT/"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b\n1:2:3:4:5:6:7:8\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild": {"keys":"<redacted>\n1:2:3:4:5:6:7:8\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild","all":"<redacted>\n<ip>\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild"}
+"= 192.168.0.12 )/someone@example.org;EXAMPLE-PC BUNT_RDNA4=tiles,probe,limit,mips,prebuild;": {"keys":"= 192.168.0.12 )/someone@example.org;EXAMPLE-PC BUNT_RDNA4=tiles,probe,limit,mips,prebuild;","all":"= <ip> )/someone@example.org;pc BUNT_RDNA4=tiles,probe,limit,mips,prebuild;"}
 "\u{1b}[0m ;, 你好 ::1\n\u{1b}[0m \"password\": \"secret\";": {"keys":"\u001b[0m ;, 你好 ::1\n\u001b[0m \"password\":<redacted>","all":"\u001b[0m ;, 你好 ::1\n\u001b[0m \"password\":<redacted>"}
-"JAXE_A=1.5;/": {"keys":"JAXE_A=1.5;/","all":"JAXE_A=1.5;/"}
-"192.168.0.12/EXAMPLE-DOMAIN\\ExampleTester\nJAXE_API_KEY=12345 \u{1b}[31m;JAXE_B = -20/": {"keys":"192.168.0.12/EXAMPLE-DOMAIN\\ExampleTester\nJAXE_API_KEY=<redacted>","all":"<ip>/domain\\user\nJAXE_API_KEY=<redacted>"}
+"BUNT_A=1.5;/": {"keys":"BUNT_A=1.5;/","all":"BUNT_A=1.5;/"}
+"192.168.0.12/EXAMPLE-DOMAIN\\ExampleTester\nBUNT_API_KEY=12345 \u{1b}[31m;BUNT_B = -20/": {"keys":"192.168.0.12/EXAMPLE-DOMAIN\\ExampleTester\nBUNT_API_KEY=<redacted>","all":"<ip>/domain\\user\nBUNT_API_KEY=<redacted>"}
 "(, ": {"keys":"(, ","all":"(, "}
-"X-Jaxe-Tester: jxt_x _token=7/https://a:b@example.org/ ": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
-"XJAXE_H=secret\nclient-secret:3 JAXE_J= api_key=1 ": {"keys":"XJAXE_H=secret\nclient-secret:<redacted>","all":"XJAXE_H=secret\nclient-secret:<redacted>"}
+"X-BUNT-Tester: jxt_x _token=7/https://a:b@example.org/ ": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
+"XBUNT_H=secret\nclient-secret:3 BUNT_J= api_key=1 ": {"keys":"XBUNT_H=secret\nclient-secret:<redacted>","all":"XBUNT_H=secret\nclient-secret:<redacted>"}
 ":/,, 192.168.0.12\n1.2.3.4.5someone@example.org ": {"keys":":/,, 192.168.0.12\n1.2.3.4.5someone@example.org ","all":":/,, <ip>\n<ip>.5someone@example.org "}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles;JAXE_A=1.5;/": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles;BUNT_A=1.5;/": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
 "jxt_fx_AAAAAAAAAAAAAAAA-_b\n;": {"keys":"<redacted>\n;","all":"<redacted>\n;"}
-"JAXE_C=on;JAXE_D=C:\\private JAXE_MESH_COUNTS=exactJAXE_RDNA4=tiles,probe,limit,mips,prebuild;": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_E=1.1234567890x887A0006;JAXE_MESH_COUNTS=exact ": {"keys":"JAXE_E=<redacted>","all":"JAXE_E=<redacted>"}
-"JAXE_C=on;JAXE_D=C:\\private, JAXE_FOG_DEFAULT=Card;JAXE_J=titles/_token=7;JAXE_C=on;JAXE_D=C:\\private ": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_A=1.5;\nsomeone@example.org jxt_abcdefghijklmnop0123;https://a:b@example.org/shaderDirectory=C:\\x EXAMPLE-DOMAIN\\ExampleTester, ": {"keys":"JAXE_A=1.5;\nsomeone@example.org <redacted>;https://a:b@example.org/shaderDirectory=<redacted>","all":"JAXE_A=1.5;\nsomeone@example.org <redacted>;https://a:b@example.org/shaderDirectory=<redacted>"}
-"0x887A0006 'JAXE_F'='auto'https://example.org/a?token=abc123&x=1 Authorization: Bearer secret .fe80::1\n": {"keys":"0x887A0006 'JAXE_F'=<redacted>\n","all":"0x887A0006 'JAXE_F'=<redacted>\n"}
+"BUNT_C=on;BUNT_D=C:\\private BUNT_MESH_COUNTS=exactBUNT_RDNA4=tiles,probe,limit,mips,prebuild;": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_E=1.1234567890x887A0006;BUNT_MESH_COUNTS=exact ": {"keys":"BUNT_E=<redacted>","all":"BUNT_E=<redacted>"}
+"BUNT_C=on;BUNT_D=C:\\private, BUNT_FOG_DEFAULT=Card;BUNT_J=titles/_token=7;BUNT_C=on;BUNT_D=C:\\private ": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_A=1.5;\nsomeone@example.org jxt_abcdefghijklmnop0123;https://a:b@example.org/shaderDirectory=C:\\x EXAMPLE-DOMAIN\\ExampleTester, ": {"keys":"BUNT_A=1.5;\nsomeone@example.org <redacted>;https://a:b@example.org/shaderDirectory=<redacted>","all":"BUNT_A=1.5;\nsomeone@example.org <redacted>;https://a:b@example.org/shaderDirectory=<redacted>"}
+"0x887A0006 'BUNT_F'='auto'https://example.org/a?token=abc123&x=1 Authorization: Bearer secret .fe80::1\n": {"keys":"0x887A0006 'BUNT_F'=<redacted>\n","all":"0x887A0006 'BUNT_F'=<redacted>\n"}
 "[fe80::1]:80 192.168.0.12 1:2:3:4:5:6:7:8/https://a:b@example.org//": {"keys":"[fe80::1]:80 192.168.0.12 1:2:3:4:5:6:7:8/https://a:b@example.org//","all":"[<ip>]:80 <ip> <ip>/https://a:b@example.org//"}
 "shaderDirectory=C:\\x;\\\\example-pc\\share ": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
-"JAXE_E=1.123456789 \nclient-secret:3;https://a:b@example.org/ ": {"keys":"JAXE_E=<redacted>\nclient-secret:<redacted>","all":"JAXE_E=<redacted>\nclient-secret:<redacted>"}
+"BUNT_E=1.123456789 \nclient-secret:3;https://a:b@example.org/ ": {"keys":"BUNT_E=<redacted>\nclient-secret:<redacted>","all":"BUNT_E=<redacted>\nclient-secret:<redacted>"}
 "😀, ": {"keys":"😀, ","all":"😀, "}
-"deadbeef JAXE_RDNA4=DXC;JAXE_J=tiles,private ": {"keys":"deadbeef JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"deadbeef JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles;JXT_ABCDEFGHIJKLMNOP, \t;\", jaxe: panic on thread main/TesterKey=secret\n": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n"}
-"exampletester@example.org 1:2:3:4:5:6:7:8 :;JXT_ABCDEFGHIJKLMNOPJAXE_G=éé": {"keys":"exampletester@example.org 1:2:3:4:5:6:7:8 :;<redacted>=éé","all":"user@example.org <ip> :;<redacted>=éé"}
-"-token=8/XJAXE_H=secret 2001:db8::ff00:42:8329 deadbeef ": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
-"EXAMPLE-DOMAIN\\ExampleTesterX-Jaxe-Tester: jxt_xJAXE_RDNA4=tiles,mips, ExampleFolder2001:db8::ff00:42:8329\n;, ": {"keys":"EXAMPLE-DOMAIN\\ExampleTesterX-Jaxe-Tester: jxt_xJAXE_RDNA4=tiles,mips, ExampleFolder2001:db8::ff00:42:8329\n;, ","all":"domain\\userX-Jaxe-Tester: jxt_xJAXE_RDNA4=tiles,mips, user2001:db8::ff00:42:8329\n;, "}
-"X-Jaxe-Tester: jxt_x;1:2:3:4:5:6:7:8 JAXE_MESH_COUNTS=exact -token=8\n, JAXE_MESH_COUNTS=exact ": {"keys":"X-Jaxe-Tester:<redacted>\n, JAXE_MESH_COUNTS=exact ","all":"X-Jaxe-Tester:<redacted>\n, JAXE_MESH_COUNTS=exact "}
-"ExampleFolder;JAXE_MESH_COUNTS=exact 你好 c:/users/EXAMPLETESTER/x https://example.org/?access_token=abc ": {"keys":"ExampleFolder;JAXE_MESH_COUNTS=<redacted>","all":"user;JAXE_MESH_COUNTS=<redacted>"}
-"c:/users/EXAMPLETESTER/x XJAXE_H=secret;": {"keys":"c:/users/EXAMPLETESTER/x XJAXE_H=secret;","all":"c:/users/user/x XJAXE_H=secret;"}
-"JAXE_E=1.123456789\nJAXE_RDNA4=tiles, mipsjxt_short ": {"keys":"JAXE_E=<redacted>\nJAXE_RDNA4=<redacted>","all":"JAXE_E=<redacted>\nJAXE_RDNA4=<redacted>"}
-"0x887A0006\n0x887A0006/\r\n 0x887A0006/JAXE_COOP_NAME=title/": {"keys":"0x887A0006\n0x887A0006/\r\n 0x887A0006/JAXE_COOP_NAME=<redacted>","all":"0x887A0006\n0x887A0006/\r\n 0x887A0006/JAXE_COOP_NAME=<redacted>"}
+"deadbeef BUNT_RDNA4=DXC;BUNT_J=tiles,private ": {"keys":"deadbeef BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"deadbeef BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles;JXT_ABCDEFGHIJKLMNOP, \t;\", bunt: panic on thread main/TesterKey=secret\n": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n"}
+"exampletester@example.org 1:2:3:4:5:6:7:8 :;JXT_ABCDEFGHIJKLMNOPBUNT_G=éé": {"keys":"exampletester@example.org 1:2:3:4:5:6:7:8 :;<redacted>=éé","all":"user@example.org <ip> :;<redacted>=éé"}
+"-token=8/XBUNT_H=secret 2001:db8::ff00:42:8329 deadbeef ": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"EXAMPLE-DOMAIN\\ExampleTesterX-BUNT-Tester: jxt_xBUNT_RDNA4=tiles,mips, ExampleFolder2001:db8::ff00:42:8329\n;, ": {"keys":"EXAMPLE-DOMAIN\\ExampleTesterX-BUNT-Tester: jxt_xBUNT_RDNA4=tiles,mips, ExampleFolder2001:db8::ff00:42:8329\n;, ","all":"domain\\userX-BUNT-Tester: jxt_xBUNT_RDNA4=tiles,mips, user2001:db8::ff00:42:8329\n;, "}
+"X-BUNT-Tester: jxt_x;1:2:3:4:5:6:7:8 BUNT_MESH_COUNTS=exact -token=8\n, BUNT_MESH_COUNTS=exact ": {"keys":"X-BUNT-Tester:<redacted>\n, BUNT_MESH_COUNTS=exact ","all":"X-BUNT-Tester:<redacted>\n, BUNT_MESH_COUNTS=exact "}
+"ExampleFolder;BUNT_MESH_COUNTS=exact 你好 c:/users/EXAMPLETESTER/x https://example.org/?access_token=abc ": {"keys":"ExampleFolder;BUNT_MESH_COUNTS=<redacted>","all":"user;BUNT_MESH_COUNTS=<redacted>"}
+"c:/users/EXAMPLETESTER/x XBUNT_H=secret;": {"keys":"c:/users/EXAMPLETESTER/x XBUNT_H=secret;","all":"c:/users/user/x XBUNT_H=secret;"}
+"BUNT_E=1.123456789\nBUNT_RDNA4=tiles, mipsjxt_short ": {"keys":"BUNT_E=<redacted>\nBUNT_RDNA4=<redacted>","all":"BUNT_E=<redacted>\nBUNT_RDNA4=<redacted>"}
+"0x887A0006\n0x887A0006/\r\n 0x887A0006/BUNT_COOP_NAME=title/": {"keys":"0x887A0006\n0x887A0006/\r\n 0x887A0006/BUNT_COOP_NAME=<redacted>","all":"0x887A0006\n0x887A0006/\r\n 0x887A0006/BUNT_COOP_NAME=<redacted>"}
 "\t;": {"keys":"\t;","all":"\t;"}
-"JAXE_I=trace x\u{1b}[31m jxt_short _token=7 20:54:34 ": {"keys":"JAXE_I=<redacted>","all":"JAXE_I=<redacted>"}
+"BUNT_I=trace x\u{1b}[31m jxt_short _token=7 20:54:34 ": {"keys":"BUNT_I=<redacted>","all":"BUNT_I=<redacted>"}
 "192.168.0.12\n' \\\\example-pc\\shareJXT_ABCDEFGHIJKLMNOP ": {"keys":"192.168.0.12\n' \\\\example-pc\\share<redacted> ","all":"<ip>\n' \\\\pc\\share<redacted> "}
-"client-secret:3\nJAXE_G=éé\\\\example-pc\\share/": {"keys":"client-secret:<redacted>\nJAXE_G=<redacted>","all":"client-secret:<redacted>\nJAXE_G=<redacted>"}
-"JAXE_J= JAXE_COOP_MODE=1 :\n0x887A0006 ": {"keys":"JAXE_J=<redacted>\n0x887A0006 ","all":"JAXE_J=<redacted>\n0x887A0006 "}
-"\" 'JAXE_F'='auto' ": {"keys":"\" 'JAXE_F'=<redacted>","all":"\" 'JAXE_F'=<redacted>"}
-"Authorization: Bearer secret\n'JAXE_F'='auto'.fe80::1/C:\\Users\\ExampleTester\\AppData\\Local\\jaxe\n( ": {"keys":"Authorization:<redacted>\n'JAXE_F'=<redacted>\n( ","all":"Authorization:<redacted>\n'JAXE_F'=<redacted>\n( "}
-"1.2.3.4.5 \"\nC:\\Users\\ExampleTester\\AppData\\Local\\jaxe :\nexampletester@example.org, mytoken=5;": {"keys":"1.2.3.4.5 \"\nC:\\Users\\ExampleTester\\AppData\\Local\\jaxe :\nexampletester@example.org, mytoken=5;","all":"<ip> \"\nC:\\Users\\user\\AppData\\Local\\jaxe :\nuser@example.org, mytoken=5;"}
-"apikey = 2\n);JAXE_API_KEY=12345 ": {"keys":"apikey =<redacted>\n);JAXE_API_KEY=<redacted>","all":"apikey =<redacted>\n);JAXE_API_KEY=<redacted>"}
+"client-secret:3\nBUNT_G=éé\\\\example-pc\\share/": {"keys":"client-secret:<redacted>\nBUNT_G=<redacted>","all":"client-secret:<redacted>\nBUNT_G=<redacted>"}
+"BUNT_J= BUNT_COOP_MODE=1 :\n0x887A0006 ": {"keys":"BUNT_J=<redacted>\n0x887A0006 ","all":"BUNT_J=<redacted>\n0x887A0006 "}
+"\" 'BUNT_F'='auto' ": {"keys":"\" 'BUNT_F'=<redacted>","all":"\" 'BUNT_F'=<redacted>"}
+"Authorization: Bearer secret\n'BUNT_F'='auto'.fe80::1/C:\\Users\\ExampleTester\\AppData\\Local\\BUNT\n( ": {"keys":"Authorization:<redacted>\n'BUNT_F'=<redacted>\n( ","all":"Authorization:<redacted>\n'BUNT_F'=<redacted>\n( "}
+"1.2.3.4.5 \"\nC:\\Users\\ExampleTester\\AppData\\Local\\BUNT :\nexampletester@example.org, mytoken=5;": {"keys":"1.2.3.4.5 \"\nC:\\Users\\ExampleTester\\AppData\\Local\\BUNT :\nexampletester@example.org, mytoken=5;","all":"<ip> \"\nC:\\Users\\user\\AppData\\Local\\BUNT :\nuser@example.org, mytoken=5;"}
+"apikey = 2\n);BUNT_API_KEY=12345 ": {"keys":"apikey =<redacted>\n);BUNT_API_KEY=<redacted>","all":"apikey =<redacted>\n);BUNT_API_KEY=<redacted>"}
 "\r\n ": {"keys":"\r\n ","all":"\r\n "}
-"a::b::c;: apikey = 2 https://example.org/a?token=abc123&x=1;JAXE_FOG_DEFAULT=Card;JAXE_J=titles ,;": {"keys":"a::b::c;: apikey =<redacted>","all":"<ip>;: apikey =<redacted>"}
-"::1:;\\\\example-pc\\share JAXE_B = -20 ": {"keys":"::1:;\\\\example-pc\\share JAXE_B = -20 ","all":"::1:;\\\\pc\\share JAXE_B = -20 "}
-"https://example.org/a?token=abc123&x=1 jxt_fx_AAAAAAAAAAAAAAAA-_b/EXAMPLE-DOMAIN\\ExampleTester : JAXE_I=trace x;api_key=1/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"JAXE_RDNA4=tiles,,mips\n(/999.1.1.1/JAXE_MESH_COUNTS=exact;": {"keys":"JAXE_RDNA4=<redacted>\n(/999.1.1.1/JAXE_MESH_COUNTS=exact;","all":"JAXE_RDNA4=<redacted>\n(/<ip>/JAXE_MESH_COUNTS=exact;"}
-"0x887A0006 JAXE_RDNA4=DXC;JAXE_J=tiles,private1:2:3:4:5:6:7:8 \r/\";\t": {"keys":"0x887A0006 JAXE_RDNA4=DXC;JAXE_J=<redacted>\r/\";\t","all":"0x887A0006 JAXE_RDNA4=DXC;JAXE_J=<redacted>\r/\";\t"}
-"c:/users/EXAMPLETESTER/x -token=8 JAXE_RDNA4=tiles,,mips ": {"keys":"c:/users/EXAMPLETESTER/x -token=<redacted>","all":"c:/users/user/x -token=<redacted>"}
+"a::b::c;: apikey = 2 https://example.org/a?token=abc123&x=1;BUNT_FOG_DEFAULT=Card;BUNT_J=titles ,;": {"keys":"a::b::c;: apikey =<redacted>","all":"<ip>;: apikey =<redacted>"}
+"::1:;\\\\example-pc\\share BUNT_B = -20 ": {"keys":"::1:;\\\\example-pc\\share BUNT_B = -20 ","all":"::1:;\\\\pc\\share BUNT_B = -20 "}
+"https://example.org/a?token=abc123&x=1 jxt_fx_AAAAAAAAAAAAAAAA-_b/EXAMPLE-DOMAIN\\ExampleTester : BUNT_I=trace x;api_key=1/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
+"BUNT_RDNA4=tiles,,mips\n(/999.1.1.1/BUNT_MESH_COUNTS=exact;": {"keys":"BUNT_RDNA4=<redacted>\n(/999.1.1.1/BUNT_MESH_COUNTS=exact;","all":"BUNT_RDNA4=<redacted>\n(/<ip>/BUNT_MESH_COUNTS=exact;"}
+"0x887A0006 BUNT_RDNA4=DXC;BUNT_J=tiles,private1:2:3:4:5:6:7:8 \r/\";\t": {"keys":"0x887A0006 BUNT_RDNA4=DXC;BUNT_J=<redacted>\r/\";\t","all":"0x887A0006 BUNT_RDNA4=DXC;BUNT_J=<redacted>\r/\";\t"}
+"c:/users/EXAMPLETESTER/x -token=8 BUNT_RDNA4=tiles,,mips ": {"keys":"c:/users/EXAMPLETESTER/x -token=<redacted>","all":"c:/users/user/x -token=<redacted>"}
 "api_key=1": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
-"999.1.1.1 refresh_token=4 jxt_short JAXE_J=": {"keys":"999.1.1.1 refresh_token=<redacted>","all":"<ip> refresh_token=<redacted>"}
+"999.1.1.1 refresh_token=4 jxt_short BUNT_J=": {"keys":"999.1.1.1 refresh_token=<redacted>","all":"<ip> refresh_token=<redacted>"}
 "a::b::c/": {"keys":"a::b::c/","all":"<ip>/"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b;TesterKey=secret jxt_abcdefghijklmnop0123;\"JAXE_COOP_NAME=title, 192.168.0.12 ": {"keys":"<redacted>;TesterKey=<redacted>","all":"<redacted>;TesterKey=<redacted>"}
-"\t10.0.0.1:27015 JAXE_RDNA4=tiles,,mips;1.2.3.4.5, JAXE_COOP_NAME=title JXT_ABCDEFGHIJKLMNOP;": {"keys":"\t10.0.0.1:27015 JAXE_RDNA4=<redacted>","all":"\t<ip>:27015 JAXE_RDNA4=<redacted>"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b;TesterKey=secret jxt_abcdefghijklmnop0123;\"BUNT_COOP_NAME=title, 192.168.0.12 ": {"keys":"<redacted>;TesterKey=<redacted>","all":"<redacted>;TesterKey=<redacted>"}
+"\t10.0.0.1:27015 BUNT_RDNA4=tiles,,mips;1.2.3.4.5, BUNT_COOP_NAME=title JXT_ABCDEFGHIJKLMNOP;": {"keys":"\t10.0.0.1:27015 BUNT_RDNA4=<redacted>","all":"\t<ip>:27015 BUNT_RDNA4=<redacted>"}
 ".fe80::1;\n;": {"keys":".fe80::1;\n;","all":".fe80::1;\n;"}
 "exampletester@example.org\n": {"keys":"exampletester@example.org\n","all":"user@example.org\n"}
-"0x887A0006 192.168.0.12 JAXE_G=éé;192.168.0.12 \\\\example-pc\\share\n": {"keys":"0x887A0006 192.168.0.12 JAXE_G=<redacted>\n","all":"0x887A0006 <ip> JAXE_G=<redacted>\n"}
-"jaxe: panic on thread main;JAXE_G=éé ": {"keys":"jaxe: panic on thread main;JAXE_G=<redacted>","all":"jaxe: panic on thread main;JAXE_G=<redacted>"}
-"JAXE_COOP_NAME=title": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
+"0x887A0006 192.168.0.12 BUNT_G=éé;192.168.0.12 \\\\example-pc\\share\n": {"keys":"0x887A0006 192.168.0.12 BUNT_G=<redacted>\n","all":"0x887A0006 <ip> BUNT_G=<redacted>\n"}
+"bunt: panic on thread main;BUNT_G=éé ": {"keys":"bunt: panic on thread main;BUNT_G=<redacted>","all":"bunt: panic on thread main;BUNT_G=<redacted>"}
+"BUNT_COOP_NAME=title": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
 "TesterKey=secret jxt_fx_AAAAAAAAAAAAAAAA-_b \r apikey = 2 ": {"keys":"TesterKey=<redacted>\r apikey =<redacted>","all":"TesterKey=<redacted>\r apikey =<redacted>"}
 "deadbeef;a::b::cEXAMPLE-PC\nsomeone@example.org ": {"keys":"deadbeef;a::b::cEXAMPLE-PC\nsomeone@example.org ","all":"deadbeef;a::b::cpc\nsomeone@example.org "}
 ".fe80::1\n[fe80::1]:80 a::b::c;c:/users/EXAMPLETESTER/x\n192.168.0.12, ": {"keys":".fe80::1\n[fe80::1]:80 a::b::c;c:/users/EXAMPLETESTER/x\n192.168.0.12, ","all":".fe80::1\n[<ip>]:80 <ip>;c:/users/user/x\n<ip>, "}
 "JXT_ABCDEFGHIJKLMNOP;::1mytoken=5;2001:db8::ff00:42:8329;fe80::1jxt_fx_AAAAAAAAAAAAAAAA-_b": {"keys":"<redacted>;::1mytoken=5;2001:db8::ff00:42:8329;fe80::1<redacted>","all":"<redacted>;::1mytoken=5;<ip>;<ip><redacted>"}
-"[fe80::1]:80 C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;EXAMPLE-PC;JAXE_C=on;JAXE_D=C:\\private JAXE_RDNA4=tiles,,mips, 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"[fe80::1]:80 C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;EXAMPLE-PC;JAXE_C=on;JAXE_D=<redacted>","all":"[<ip>]:80 C:\\Users\\user\\AppData\\Local\\jaxe;pc;JAXE_C=on;JAXE_D=<redacted>"}
+"[fe80::1]:80 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;EXAMPLE-PC;BUNT_C=on;BUNT_D=C:\\private BUNT_RDNA4=tiles,,mips, 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"[fe80::1]:80 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;EXAMPLE-PC;BUNT_C=on;BUNT_D=<redacted>","all":"[<ip>]:80 C:\\Users\\user\\AppData\\Local\\BUNT;pc;BUNT_C=on;BUNT_D=<redacted>"}
 "\u{1b}[0mc:/users/EXAMPLETESTER/x, ": {"keys":"\u001b[0mc:/users/EXAMPLETESTER/x, ","all":"\u001b[0mc:/users/user/x, "}
-"apikey = 2 JAXE_FOG_DEFAULT=title \t\n2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/你好 https://example.org/a?token=abc123&x=1\n": {"keys":"apikey =<redacted>\n2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/你好 https://example.org/a?token=<redacted>\n","all":"apikey =<redacted>\n2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:/你好 https://example.org/a?token=<redacted>\n"}
+"apikey = 2 BUNT_FOG_DEFAULT=title \t\n2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/你好 https://example.org/a?token=abc123&x=1\n": {"keys":"apikey =<redacted>\n2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/你好 https://example.org/a?token=<redacted>\n","all":"apikey =<redacted>\n2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:/你好 https://example.org/a?token=<redacted>\n"}
 "https://example.org/a?token=abc123&x=1 ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"2001:db8::ff00:42:8329JAXE_I=trace x\nJAXE_X_TOKEN=tiles,mips/Authorization: Bearer secret shaderDirectory=C:\\x ExampleFolder, ": {"keys":"2001:db8::ff00:42:8329JAXE_I=trace x\nJAXE_X_TOKEN=<redacted>","all":"2001:db8::ff00:42:8329JAXE_I=trace x\nJAXE_X_TOKEN=<redacted>"}
-"JAXE_A=1.5; 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:)\nExampleFolder\n": {"keys":"JAXE_A=1.5; 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:)\nExampleFolder\n","all":"JAXE_A=1.5; 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:)\nuser\n"}
-"JAXE_RDNA4=tiles,,mips ::1\nJAXE_FOG_DEFAULT=title\nJAXE_RDNA4=tiles,,mips ": {"keys":"JAXE_RDNA4=<redacted>\nJAXE_FOG_DEFAULT=title\nJAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>\nJAXE_FOG_DEFAULT=title\nJAXE_RDNA4=<redacted>"}
-"JAXE_COOP_MODE=1\nfe80::1, fe80::1 JAXE_A=1.5;;JAXE_I=trace x ": {"keys":"JAXE_COOP_MODE=1\nfe80::1, fe80::1 JAXE_A=1.5;;JAXE_I=<redacted>","all":"JAXE_COOP_MODE=1\n<ip>, <ip> JAXE_A=1.5;;JAXE_I=<redacted>"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;.fe80::1 20:54:34 ": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;.fe80::1 20:54:34 ","all":"C:\\Users\\user\\AppData\\Local\\jaxe;.fe80::1 20:54:34 "}
-"EXAMPLE-PC\n😀/JAXE_COOP_NAME=title;": {"keys":"EXAMPLE-PC\n😀/JAXE_COOP_NAME=<redacted>","all":"pc\n😀/JAXE_COOP_NAME=<redacted>"}
-"JAXE_E=1.123456789 JAXE_FOG_DEFAULT=title, \r\n a::b::c, ExampleFolder/": {"keys":"JAXE_E=<redacted>\r\n a::b::c, ExampleFolder/","all":"JAXE_E=<redacted>\r\n <ip>, user/"}
-"EXAMPLE-PC/JAXE_G=éé\n你好\nJAXE_I=trace x/exampletester@example.org, ": {"keys":"EXAMPLE-PC/JAXE_G=<redacted>\n你好\nJAXE_I=<redacted>","all":"pc/JAXE_G=<redacted>\n你好\nJAXE_I=<redacted>"}
+"2001:db8::ff00:42:8329BUNT_I=trace x\nBUNT_X_TOKEN=tiles,mips/Authorization: Bearer secret shaderDirectory=C:\\x ExampleFolder, ": {"keys":"2001:db8::ff00:42:8329BUNT_I=trace x\nBUNT_X_TOKEN=<redacted>","all":"2001:db8::ff00:42:8329BUNT_I=trace x\nBUNT_X_TOKEN=<redacted>"}
+"BUNT_A=1.5; 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:)\nExampleFolder\n": {"keys":"BUNT_A=1.5; 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:)\nExampleFolder\n","all":"BUNT_A=1.5; 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:)\nuser\n"}
+"BUNT_RDNA4=tiles,,mips ::1\nBUNT_FOG_DEFAULT=title\nBUNT_RDNA4=tiles,,mips ": {"keys":"BUNT_RDNA4=<redacted>\nBUNT_FOG_DEFAULT=title\nBUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>\nBUNT_FOG_DEFAULT=title\nBUNT_RDNA4=<redacted>"}
+"BUNT_COOP_MODE=1\nfe80::1, fe80::1 BUNT_A=1.5;;BUNT_I=trace x ": {"keys":"BUNT_COOP_MODE=1\nfe80::1, fe80::1 BUNT_A=1.5;;BUNT_I=<redacted>","all":"BUNT_COOP_MODE=1\n<ip>, <ip> BUNT_A=1.5;;BUNT_I=<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;.fe80::1 20:54:34 ": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;.fe80::1 20:54:34 ","all":"C:\\Users\\user\\AppData\\Local\\BUNT;.fe80::1 20:54:34 "}
+"EXAMPLE-PC\n😀/BUNT_COOP_NAME=title;": {"keys":"EXAMPLE-PC\n😀/BUNT_COOP_NAME=<redacted>","all":"pc\n😀/BUNT_COOP_NAME=<redacted>"}
+"BUNT_E=1.123456789 BUNT_FOG_DEFAULT=title, \r\n a::b::c, ExampleFolder/": {"keys":"BUNT_E=<redacted>\r\n a::b::c, ExampleFolder/","all":"BUNT_E=<redacted>\r\n <ip>, user/"}
+"EXAMPLE-PC/BUNT_G=éé\n你好\nBUNT_I=trace x/exampletester@example.org, ": {"keys":"EXAMPLE-PC/BUNT_G=<redacted>\n你好\nBUNT_I=<redacted>","all":"pc/BUNT_G=<redacted>\n你好\nBUNT_I=<redacted>"}
 "::1 ": {"keys":"::1 ","all":"::1 "}
-"JAXE_I=trace x Authorization: Bearer secret, jxt_abcdefghijklmnop0123\n": {"keys":"JAXE_I=<redacted>\n","all":"JAXE_I=<redacted>\n"}
-"JXT_ABCDEFGHIJKLMNOP= JAXE_E=1.123456789\njaxe: panic on thread main \\\\example-pc\\shareJAXE_RDNA4=tiles, mips/": {"keys":"<redacted>= JAXE_E=<redacted>\njaxe: panic on thread main \\\\example-pc\\shareJAXE_RDNA4=tiles, mips/","all":"<redacted>= JAXE_E=<redacted>\njaxe: panic on thread main \\\\pc\\shareJAXE_RDNA4=tiles, mips/"}
-"JAXE_A=1.5; JAXE_FOG_DEFAULT=title\"password\": \"secret\" refresh_token=4, JAXE_FOG_DEFAULT=title\n": {"keys":"JAXE_A=1.5; JAXE_FOG_DEFAULT=<redacted>\n","all":"JAXE_A=1.5; JAXE_FOG_DEFAULT=<redacted>\n"}
-"JAXE_COOP_NAME=title, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe \"password\": \"secret\"\n\"password\": \"secret\"192.168.0.12;' ": {"keys":"JAXE_COOP_NAME=<redacted>\n\"password\":<redacted>","all":"JAXE_COOP_NAME=<redacted>\n\"password\":<redacted>"}
-"\\\\example-pc\\share;JAXE_RDNA4=tiles, mips JAXE_B = -20/XJAXE_H=secret;TesterKey=secret jxt_short": {"keys":"\\\\example-pc\\share;JAXE_RDNA4=<redacted>","all":"\\\\pc\\share;JAXE_RDNA4=<redacted>"}
+"BUNT_I=trace x Authorization: Bearer secret, jxt_abcdefghijklmnop0123\n": {"keys":"BUNT_I=<redacted>\n","all":"BUNT_I=<redacted>\n"}
+"JXT_ABCDEFGHIJKLMNOP= BUNT_E=1.123456789\nbunt: panic on thread main \\\\example-pc\\shareBUNT_RDNA4=tiles, mips/": {"keys":"<redacted>= BUNT_E=<redacted>\nbunt: panic on thread main \\\\example-pc\\shareBUNT_RDNA4=tiles, mips/","all":"<redacted>= BUNT_E=<redacted>\nbunt: panic on thread main \\\\pc\\shareBUNT_RDNA4=tiles, mips/"}
+"BUNT_A=1.5; BUNT_FOG_DEFAULT=title\"password\": \"secret\" refresh_token=4, BUNT_FOG_DEFAULT=title\n": {"keys":"BUNT_A=1.5; BUNT_FOG_DEFAULT=<redacted>\n","all":"BUNT_A=1.5; BUNT_FOG_DEFAULT=<redacted>\n"}
+"BUNT_COOP_NAME=title, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT \"password\": \"secret\"\n\"password\": \"secret\"192.168.0.12;' ": {"keys":"BUNT_COOP_NAME=<redacted>\n\"password\":<redacted>","all":"BUNT_COOP_NAME=<redacted>\n\"password\":<redacted>"}
+"\\\\example-pc\\share;BUNT_RDNA4=tiles, mips BUNT_B = -20/XBUNT_H=secret;TesterKey=secret jxt_short": {"keys":"\\\\example-pc\\share;BUNT_RDNA4=<redacted>","all":"\\\\pc\\share;BUNT_RDNA4=<redacted>"}
 ",, ": {"keys":",, ","all":",, "}
-"JAXE_API_KEY=12345 :;fe80::1JAXE_G=éé \"password\": \"secret\"\n": {"keys":"JAXE_API_KEY=<redacted>\n","all":"JAXE_API_KEY=<redacted>\n"}
-"c:/users/EXAMPLETESTER/x/X-Jaxe-Tester: jxt_xJAXE_A=1.5;;shaderDirectory=C:\\x, \"password\": \"secret\";": {"keys":"c:/users/EXAMPLETESTER/x/X-Jaxe-Tester:<redacted>","all":"c:/users/user/x/X-Jaxe-Tester:<redacted>"}
-"-token=8/C:\\Users\\ExampleTester\\AppData\\Local\\jaxejaxe: panic on thread main\", https://example.org/a?token=abc123&x=1/": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"BUNT_API_KEY=12345 :;fe80::1BUNT_G=éé \"password\": \"secret\"\n": {"keys":"BUNT_API_KEY=<redacted>\n","all":"BUNT_API_KEY=<redacted>\n"}
+"c:/users/EXAMPLETESTER/x/X-BUNT-Tester: jxt_xBUNT_A=1.5;;shaderDirectory=C:\\x, \"password\": \"secret\";": {"keys":"c:/users/EXAMPLETESTER/x/X-BUNT-Tester:<redacted>","all":"c:/users/user/x/X-BUNT-Tester:<redacted>"}
+"-token=8/C:\\Users\\ExampleTester\\AppData\\Local\\buntbunt: panic on thread main\", https://example.org/a?token=abc123&x=1/": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
 "; ExampleFolder, https://a:b@example.org/ );": {"keys":"; ExampleFolder, https://a:b@example.org/ );","all":"; user, https://a:b@example.org/ );"}
 "a::b::c/refresh_token=4-token=8\nmytoken=5 ": {"keys":"a::b::c/refresh_token=<redacted>\nmytoken=5 ","all":"<ip>/refresh_token=<redacted>\nmytoken=5 "}
-"jaxe: panic on thread main;": {"keys":"jaxe: panic on thread main;","all":"jaxe: panic on thread main;"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b, 20:54:34 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, \" JAXE_A=1.5;, 999.1.1.1;": {"keys":"<redacted>, 20:54:34 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, \" JAXE_A=1.5;, 999.1.1.1;","all":"<redacted>, 20:54:34 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, \" JAXE_A=1.5;, <ip>;"}
-"= 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\"": {"keys":"= 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\"","all":"= 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\""}
+"bunt: panic on thread main;": {"keys":"bunt: panic on thread main;","all":"bunt: panic on thread main;"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b, 20:54:34 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, \" BUNT_A=1.5;, 999.1.1.1;": {"keys":"<redacted>, 20:54:34 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, \" BUNT_A=1.5;, 999.1.1.1;","all":"<redacted>, 20:54:34 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, \" BUNT_A=1.5;, <ip>;"}
+"= 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\"": {"keys":"= 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\"","all":"= 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\""}
 "mytoken=5, jxt_fx_AAAAAAAAAAAAAAAA-_b, ": {"keys":"mytoken=5, <redacted>, ","all":"mytoken=5, <redacted>, "}
 "fe80::1, -token=8 \r;\u{1b}[31m": {"keys":"fe80::1, -token=<redacted>\r;\u001b[31m","all":"<ip>, -token=<redacted>\r;\u001b[31m"}
-"JAXE_API_KEY=12345 JAXE_A=1.5; ": {"keys":"JAXE_API_KEY=<redacted>","all":"JAXE_API_KEY=<redacted>"}
+"BUNT_API_KEY=12345 BUNT_A=1.5; ": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
 "\" https://a:b@example.org/\n, shaderDirectory=C:\\x apikey = 2, ": {"keys":"\" https://a:b@example.org/\n, shaderDirectory=<redacted>","all":"\" https://a:b@example.org/\n, shaderDirectory=<redacted>"}
 "999.1.1.1, ": {"keys":"999.1.1.1, ","all":"<ip>, "}
-"JAXE_C=on;JAXE_D=C:\\private ::1 ": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"1:2:3:4:5:6:7:8/X-Jaxe-Tester: jxt_x\njxt_fx_AAAAAAAAAAAAAAAA-_b;shaderDirectory=C:\\x/\u{1b}[31m XJAXE_H=secret": {"keys":"1:2:3:4:5:6:7:8/X-Jaxe-Tester:<redacted>\n<redacted>;shaderDirectory=<redacted>","all":"<ip>/X-Jaxe-Tester:<redacted>\n<redacted>;shaderDirectory=<redacted>"}
+"BUNT_C=on;BUNT_D=C:\\private ::1 ": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"1:2:3:4:5:6:7:8/X-BUNT-Tester: jxt_x\njxt_fx_AAAAAAAAAAAAAAAA-_b;shaderDirectory=C:\\x/\u{1b}[31m XBUNT_H=secret": {"keys":"1:2:3:4:5:6:7:8/X-BUNT-Tester:<redacted>\n<redacted>;shaderDirectory=<redacted>","all":"<ip>/X-BUNT-Tester:<redacted>\n<redacted>;shaderDirectory=<redacted>"}
 "10.0.0.1:27015 exampletester@example.org;": {"keys":"10.0.0.1:27015 exampletester@example.org;","all":"<ip>:27015 user@example.org;"}
-"shaderDirectory=C:\\x JAXE_RDNA4=tiles,probe,limit,mips,prebuild, https://a:b@example.org//1:2:3:4:5:6:7:8 ": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
-"jaxe_url=1;JAXE_COOP_MODE=1JAXE_I=trace x ExampleFolder, 'JAXE_F'='auto', JAXE_RDNA4=tiles, mips\n": {"keys":"jaxe_url=<redacted>\n","all":"jaxe_url=<redacted>\n"}
-"JAXE_COOP_NAME=1 192.168.0.121.2.3.4.5": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
-"JAXE_E=1.123456789 \" JAXE_B = -20;0x887A0006/EXAMPLE-DOMAIN\\ExampleTester ": {"keys":"JAXE_E=<redacted>","all":"JAXE_E=<redacted>"}
+"shaderDirectory=C:\\x BUNT_RDNA4=tiles,probe,limit,mips,prebuild, https://a:b@example.org//1:2:3:4:5:6:7:8 ": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
+"bunt_url=1;BUNT_COOP_MODE=1BUNT_I=trace x ExampleFolder, 'BUNT_F'='auto', BUNT_RDNA4=tiles, mips\n": {"keys":"bunt_url=<redacted>\n","all":"bunt_url=<redacted>\n"}
+"BUNT_COOP_NAME=1 192.168.0.121.2.3.4.5": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
+"BUNT_E=1.123456789 \" BUNT_B = -20;0x887A0006/EXAMPLE-DOMAIN\\ExampleTester ": {"keys":"BUNT_E=<redacted>","all":"BUNT_E=<redacted>"}
 "12:34:56:78 fe80::1": {"keys":"12:34:56:78 fe80::1","all":"12:34:56:78 <ip>"}
-"JAXE_RDNA4=tiles,mips, ": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"jxt_short/jaxe_url=1jxt_fx_AAAAAAAAAAAAAAAA-_b \t/https://a:b@example.org/, ": {"keys":"jxt_short/jaxe_url=<redacted>","all":"jxt_short/jaxe_url=<redacted>"}
-"JAXE_C=on;JAXE_D=C:\\private JAXE_MESH_COUNTS=exacthttps://a:b@example.org/;": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"\n \nJAXE_RDNA4=tiles,mips, JXT_ABCDEFGHIJKLMNOP jaxe_url=1, ": {"keys":"\n \nJAXE_RDNA4=<redacted>","all":"\n \nJAXE_RDNA4=<redacted>"}
-"999.1.1.1JAXE_FOG_DEFAULT=Card;JAXE_J=titles ; jxt_fx_AAAAAAAAAAAAAAAA-_b;jxt_short/": {"keys":"999.1.1.1JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"999.1.1.1JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"你好;JAXE_COOP_MODE=1, JAXE_COOP_NAME=1\nJXT_ABCDEFGHIJKLMNOP [fe80::1]:80 ": {"keys":"你好;JAXE_COOP_MODE=<redacted>\n<redacted> [fe80::1]:80 ","all":"你好;JAXE_COOP_MODE=<redacted>\n<redacted> [<ip>]:80 "}
+"BUNT_RDNA4=tiles,mips, ": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"jxt_short/bunt_url=1jxt_fx_AAAAAAAAAAAAAAAA-_b \t/https://a:b@example.org/, ": {"keys":"jxt_short/bunt_url=<redacted>","all":"jxt_short/bunt_url=<redacted>"}
+"BUNT_C=on;BUNT_D=C:\\private BUNT_MESH_COUNTS=exacthttps://a:b@example.org/;": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"\n \nBUNT_RDNA4=tiles,mips, JXT_ABCDEFGHIJKLMNOP bunt_url=1, ": {"keys":"\n \nBUNT_RDNA4=<redacted>","all":"\n \nBUNT_RDNA4=<redacted>"}
+"999.1.1.1BUNT_FOG_DEFAULT=Card;BUNT_J=titles ; jxt_fx_AAAAAAAAAAAAAAAA-_b;jxt_short/": {"keys":"999.1.1.1BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"999.1.1.1BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"你好;BUNT_COOP_MODE=1, BUNT_COOP_NAME=1\nJXT_ABCDEFGHIJKLMNOP [fe80::1]:80 ": {"keys":"你好;BUNT_COOP_MODE=<redacted>\n<redacted> [fe80::1]:80 ","all":"你好;BUNT_COOP_MODE=<redacted>\n<redacted> [<ip>]:80 "}
 "EXAMPLE-DOMAIN\\ExampleTester\rdeadbeef\n": {"keys":"EXAMPLE-DOMAIN\\ExampleTester\rdeadbeef\n","all":"domain\\user\rdeadbeef\n"}
 "😀;20:54:34, ": {"keys":"😀;20:54:34, ","all":"😀;20:54:34, "}
-"-token=8X-Jaxe-Tester: jxt_x = \u{1b}[31m, ": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
-"(/refresh_token=4 JAXE_G=éé XJAXE_H=secret ": {"keys":"(/refresh_token=<redacted>","all":"(/refresh_token=<redacted>"}
-"jaxe_url=1-token=8;": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
+"-token=8X-BUNT-Tester: jxt_x = \u{1b}[31m, ": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"(/refresh_token=4 BUNT_G=éé XBUNT_H=secret ": {"keys":"(/refresh_token=<redacted>","all":"(/refresh_token=<redacted>"}
+"bunt_url=1-token=8;": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
 "jxt_short jxt_abcdefghijklmnop0123 \"password\": \"secret\" ": {"keys":"jxt_short <redacted> \"password\":<redacted>","all":"jxt_short <redacted> \"password\":<redacted>"}
-"\t, JAXE_MESH_COUNTS=exact;.fe80::1\n": {"keys":"\t, JAXE_MESH_COUNTS=exact;.fe80::1\n","all":"\t, JAXE_MESH_COUNTS=exact;.fe80::1\n"}
+"\t, BUNT_MESH_COUNTS=exact;.fe80::1\n": {"keys":"\t, BUNT_MESH_COUNTS=exact;.fe80::1\n","all":"\t, BUNT_MESH_COUNTS=exact;.fe80::1\n"}
 ": 20:54:34\t someone@example.org/,;1.2.3.4.5\n": {"keys":": 20:54:34\t someone@example.org/,;1.2.3.4.5\n","all":": 20:54:34\t someone@example.org/,;<ip>\n"}
 "\u{1b}[31m ": {"keys":"\u001b[31m ","all":"\u001b[31m "}
-"https://a:b@example.org/refresh_token=4 JAXE_COOP_MODE=1 \"password\": \"secret\"/JAXE_FOG_DEFAULT=title \"/": {"keys":"https://a:b@example.org/refresh_token=<redacted>","all":"https://a:b@example.org/refresh_token=<redacted>"}
-"JAXE_FOG_DEFAULT=title 1.2.3.4.5JAXE_E=1.123456789 0x887A0006\n'JAXE_F'='auto';2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"JAXE_FOG_DEFAULT=<redacted>\n'JAXE_F'=<redacted>","all":"JAXE_FOG_DEFAULT=<redacted>\n'JAXE_F'=<redacted>"}
+"https://a:b@example.org/refresh_token=4 BUNT_COOP_MODE=1 \"password\": \"secret\"/BUNT_FOG_DEFAULT=title \"/": {"keys":"https://a:b@example.org/refresh_token=<redacted>","all":"https://a:b@example.org/refresh_token=<redacted>"}
+"BUNT_FOG_DEFAULT=title 1.2.3.4.5BUNT_E=1.123456789 0x887A0006\n'BUNT_F'='auto';2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"BUNT_FOG_DEFAULT=<redacted>\n'BUNT_F'=<redacted>","all":"BUNT_FOG_DEFAULT=<redacted>\n'BUNT_F'=<redacted>"}
 "apikey = 2, \"password\": \"secret\" client-secret:3 ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
 "\u{1b}[0m": {"keys":"\u001b[0m","all":"\u001b[0m"}
-"JAXE_G=éé;EXAMPLE-PC;';": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"apikey = 2 JAXE_RDNA4=tiles,mips, JAXE_API_KEY=12345 TesterKey=secret, ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
-"_token=7\n\r/\t JAXE_COOP_MODE=1\u{1b}[0m c:/users/EXAMPLETESTER/x": {"keys":"_token=7\n\r/\t JAXE_COOP_MODE=<redacted>","all":"_token=7\n\r/\t JAXE_COOP_MODE=<redacted>"}
-"a::b::c\nX-Jaxe-Tester: jxt_x ": {"keys":"a::b::c\nX-Jaxe-Tester:<redacted>","all":"<ip>\nX-Jaxe-Tester:<redacted>"}
-"Authorization: Bearer secret;JAXE_RDNA4=tiles,mips,\n192.168.0.12\na::b::c\njxt_abcdefghijklmnop012320:54:34 ": {"keys":"Authorization:<redacted>\n192.168.0.12\na::b::c\n<redacted>:54:34 ","all":"Authorization:<redacted>\n<ip>\n<ip>\n<redacted>:54:34 "}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b JAXE_COOP_NAME=1 Authorization: Bearer secret 你好, JAXE_FOG_DEFAULT=title, ": {"keys":"<redacted> JAXE_COOP_NAME=<redacted>","all":"<redacted> JAXE_COOP_NAME=<redacted>"}
-"_token=7\nJAXE_RDNA4=DXC;JAXE_J=tiles,private\n你好/JXT_ABCDEFGHIJKLMNOP;\"password\": \"secret\", ": {"keys":"_token=7\nJAXE_RDNA4=DXC;JAXE_J=<redacted>\n你好/<redacted>;\"password\":<redacted>","all":"_token=7\nJAXE_RDNA4=DXC;JAXE_J=<redacted>\n你好/<redacted>;\"password\":<redacted>"}
-"api_key=1 JAXE_E=1.1234567892026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: \u{1b}[0m": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
-"\" jaxe: panic on thread main;ExampleFolder/fe80::1_token=7 \u{1b}[31m, ": {"keys":"\" jaxe: panic on thread main;ExampleFolder/fe80::1_token=7 \u001b[31m, ","all":"\" jaxe: panic on thread main;user/fe80::1_token=7 \u001b[31m, "}
+"BUNT_G=éé;EXAMPLE-PC;';": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"apikey = 2 BUNT_RDNA4=tiles,mips, BUNT_API_KEY=12345 TesterKey=secret, ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
+"_token=7\n\r/\t BUNT_COOP_MODE=1\u{1b}[0m c:/users/EXAMPLETESTER/x": {"keys":"_token=7\n\r/\t BUNT_COOP_MODE=<redacted>","all":"_token=7\n\r/\t BUNT_COOP_MODE=<redacted>"}
+"a::b::c\nX-BUNT-Tester: jxt_x ": {"keys":"a::b::c\nX-BUNT-Tester:<redacted>","all":"<ip>\nX-BUNT-Tester:<redacted>"}
+"Authorization: Bearer secret;BUNT_RDNA4=tiles,mips,\n192.168.0.12\na::b::c\njxt_abcdefghijklmnop012320:54:34 ": {"keys":"Authorization:<redacted>\n192.168.0.12\na::b::c\n<redacted>:54:34 ","all":"Authorization:<redacted>\n<ip>\n<ip>\n<redacted>:54:34 "}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b BUNT_COOP_NAME=1 Authorization: Bearer secret 你好, BUNT_FOG_DEFAULT=title, ": {"keys":"<redacted> BUNT_COOP_NAME=<redacted>","all":"<redacted> BUNT_COOP_NAME=<redacted>"}
+"_token=7\nBUNT_RDNA4=DXC;BUNT_J=tiles,private\n你好/JXT_ABCDEFGHIJKLMNOP;\"password\": \"secret\", ": {"keys":"_token=7\nBUNT_RDNA4=DXC;BUNT_J=<redacted>\n你好/<redacted>;\"password\":<redacted>","all":"_token=7\nBUNT_RDNA4=DXC;BUNT_J=<redacted>\n你好/<redacted>;\"password\":<redacted>"}
+"api_key=1 BUNT_E=1.1234567892026-12-17T20:54:34.120Z  INFO bunt_gpu::host: \u{1b}[0m": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
+"\" bunt: panic on thread main;ExampleFolder/fe80::1_token=7 \u{1b}[31m, ": {"keys":"\" bunt: panic on thread main;ExampleFolder/fe80::1_token=7 \u001b[31m, ","all":"\" bunt: panic on thread main;user/fe80::1_token=7 \u001b[31m, "}
 "',, mytoken=5 ) -token=8https://example.org/a?token=abc123&x=1 ": {"keys":"',, mytoken=5 ) -token=<redacted>","all":"',, mytoken=5 ) -token=<redacted>"}
-"JAXE_B = -20 ": {"keys":"JAXE_B = -20 ","all":"JAXE_B = -20 "}
-";fe80::1;JAXE_FOG_DEFAULT=Card;JAXE_J=titles someone@example.org\n": {"keys":";fe80::1;JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n","all":";<ip>;JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n"}
-"JAXE_COOP_NAME=1 someone@example.org, 1.2.3.4.5, 20:54:34 ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
+"BUNT_B = -20 ": {"keys":"BUNT_B = -20 ","all":"BUNT_B = -20 "}
+";fe80::1;BUNT_FOG_DEFAULT=Card;BUNT_J=titles someone@example.org\n": {"keys":";fe80::1;BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n","all":";<ip>;BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n"}
+"BUNT_COOP_NAME=1 someone@example.org, 1.2.3.4.5, 20:54:34 ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
 "_token=7/\"password\": \"secret\" https://example.org/a?token=abc123&x=1 ": {"keys":"_token=7/\"password\":<redacted>","all":"_token=7/\"password\":<redacted>"}
-"JAXE_RDNA4=tiles,mips,\n\u{1b}[31m/192.168.0.12 c:/users/EXAMPLETESTER/x, a::b::c, 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"JAXE_RDNA4=<redacted>\n\u001b[31m/192.168.0.12 c:/users/EXAMPLETESTER/x, a::b::c, 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ","all":"JAXE_RDNA4=<redacted>\n\u001b[31m/<ip> c:/users/user/x, <ip>, 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: "}
-"999.1.1.1 jaxe: panic on thread mainmytoken=5": {"keys":"999.1.1.1 jaxe: panic on thread mainmytoken=5","all":"<ip> jaxe: panic on thread mainmytoken=5"}
-"deadbeef\nJXT_ABCDEFGHIJKLMNOP JAXE_RDNA4=DXC;JAXE_J=tiles,private\nEXAMPLE-PCjaxe: panic on thread main ": {"keys":"deadbeef\n<redacted> JAXE_RDNA4=DXC;JAXE_J=<redacted>\nEXAMPLE-PCjaxe: panic on thread main ","all":"deadbeef\n<redacted> JAXE_RDNA4=DXC;JAXE_J=<redacted>\npcjaxe: panic on thread main "}
+"BUNT_RDNA4=tiles,mips,\n\u{1b}[31m/192.168.0.12 c:/users/EXAMPLETESTER/x, a::b::c, 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"BUNT_RDNA4=<redacted>\n\u001b[31m/192.168.0.12 c:/users/EXAMPLETESTER/x, a::b::c, 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ","all":"BUNT_RDNA4=<redacted>\n\u001b[31m/<ip> c:/users/user/x, <ip>, 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: "}
+"999.1.1.1 bunt: panic on thread mainmytoken=5": {"keys":"999.1.1.1 bunt: panic on thread mainmytoken=5","all":"<ip> bunt: panic on thread mainmytoken=5"}
+"deadbeef\nJXT_ABCDEFGHIJKLMNOP BUNT_RDNA4=DXC;BUNT_J=tiles,private\nEXAMPLE-PCbunt: panic on thread main ": {"keys":"deadbeef\n<redacted> BUNT_RDNA4=DXC;BUNT_J=<redacted>\nEXAMPLE-PCbunt: panic on thread main ","all":"deadbeef\n<redacted> BUNT_RDNA4=DXC;BUNT_J=<redacted>\npcbunt: panic on thread main "}
 "exampletester@example.org ": {"keys":"exampletester@example.org ","all":"user@example.org "}
-"api_key=1 JAXE_C=on;JAXE_D=C:\\private ": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
+"api_key=1 BUNT_C=on;BUNT_D=C:\\private ": {"keys":"api_key=<redacted>","all":"api_key=<redacted>"}
 "c:/users/EXAMPLETESTER/x\n": {"keys":"c:/users/EXAMPLETESTER/x\n","all":"c:/users/user/x\n"}
-"\u{1b}[31m;Authorization: Bearer secret jaxe: panic on thread main;https://a:b@example.org/ JAXE_E=1.123456789;": {"keys":"\u001b[31m;Authorization:<redacted>","all":"\u001b[31m;Authorization:<redacted>"}
+"\u{1b}[31m;Authorization: Bearer secret bunt: panic on thread main;https://a:b@example.org/ BUNT_E=1.123456789;": {"keys":"\u001b[31m;Authorization:<redacted>","all":"\u001b[31m;Authorization:<redacted>"}
 "TesterKey=secret/\n \\\\example-pc\\share;;/": {"keys":"TesterKey=<redacted>\n \\\\example-pc\\share;;/","all":"TesterKey=<redacted>\n \\\\pc\\share;;/"}
 ";/EXAMPLE-PC\n": {"keys":";/EXAMPLE-PC\n","all":";/pc\n"}
-";;JAXE_API_KEY=12345, ' ": {"keys":";;JAXE_API_KEY=<redacted>","all":";;JAXE_API_KEY=<redacted>"}
+";;BUNT_API_KEY=12345, ' ": {"keys":";;BUNT_API_KEY=<redacted>","all":";;BUNT_API_KEY=<redacted>"}
 "1.2.3.4.5 \r\n;": {"keys":"1.2.3.4.5 \r\n;","all":"<ip> \r\n;"}
 "你好;.fe80::1;192.168.0.12\n_token=7 10.0.0.1:27015": {"keys":"你好;.fe80::1;192.168.0.12\n_token=7 10.0.0.1:27015","all":"你好;.fe80::1;<ip>\n_token=7 <ip>:27015"}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, ","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, "}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:;": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:;","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:;"}
-") JAXE_A=1.5;": {"keys":") JAXE_A=1.5;","all":") JAXE_A=1.5;"}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, ","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, "}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:;": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:;","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:;"}
+") BUNT_A=1.5;": {"keys":") BUNT_A=1.5;","all":") BUNT_A=1.5;"}
 "fe80::1 c:/users/EXAMPLETESTER/xsomeone@example.org\n": {"keys":"fe80::1 c:/users/EXAMPLETESTER/xsomeone@example.org\n","all":"<ip> c:/users/user/xsomeone@example.org\n"}
-"JAXE_COOP_NAME=title\napi_key=1 (JAXE_RDNA4=DXC;JAXE_J=tiles,private \"password\": \"secret\" mytoken=5 ": {"keys":"JAXE_COOP_NAME=<redacted>\napi_key=<redacted>","all":"JAXE_COOP_NAME=<redacted>\napi_key=<redacted>"}
+"BUNT_COOP_NAME=title\napi_key=1 (BUNT_RDNA4=DXC;BUNT_J=tiles,private \"password\": \"secret\" mytoken=5 ": {"keys":"BUNT_COOP_NAME=<redacted>\napi_key=<redacted>","all":"BUNT_COOP_NAME=<redacted>\napi_key=<redacted>"}
 "TesterKey=secret api_key=1/": {"keys":"TesterKey=<redacted>","all":"TesterKey=<redacted>"}
-"JAXE_COOP_NAME=1 ": {"keys":"JAXE_COOP_NAME=<redacted>","all":"JAXE_COOP_NAME=<redacted>"}
-"\"password\": \"secret\"-token=812:34:56:78\r X-Jaxe-Tester: jxt_x\nExampleFolder ": {"keys":"\"password\":<redacted>\r X-Jaxe-Tester:<redacted>\nExampleFolder ","all":"\"password\":<redacted>\r X-Jaxe-Tester:<redacted>\nuser "}
-"jaxe_url=1 ": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
-";, apikey = 2 : JAXE_RDNA4=tiles,,mipsdeadbeef 20:54:34 ": {"keys":";, apikey =<redacted>","all":";, apikey =<redacted>"}
-"XJAXE_H=secret;": {"keys":"XJAXE_H=secret;","all":"XJAXE_H=secret;"}
+"BUNT_COOP_NAME=1 ": {"keys":"BUNT_COOP_NAME=<redacted>","all":"BUNT_COOP_NAME=<redacted>"}
+"\"password\": \"secret\"-token=812:34:56:78\r X-BUNT-Tester: jxt_x\nExampleFolder ": {"keys":"\"password\":<redacted>\r X-BUNT-Tester:<redacted>\nExampleFolder ","all":"\"password\":<redacted>\r X-BUNT-Tester:<redacted>\nuser "}
+"bunt_url=1 ": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
+";, apikey = 2 : BUNT_RDNA4=tiles,,mipsdeadbeef 20:54:34 ": {"keys":";, apikey =<redacted>","all":";, apikey =<redacted>"}
+"XBUNT_H=secret;": {"keys":"XBUNT_H=secret;","all":"XBUNT_H=secret;"}
 "Authorization: Bearer secret, api_key=1;\"password\": \"secret\";": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
-"JAXE_COOP_NAME=title;12:34:56:78 1.2.3.4.5\nAuthorization: Bearer secret": {"keys":"JAXE_COOP_NAME=<redacted>\nAuthorization:<redacted>","all":"JAXE_COOP_NAME=<redacted>\nAuthorization:<redacted>"}
+"BUNT_COOP_NAME=title;12:34:56:78 1.2.3.4.5\nAuthorization: Bearer secret": {"keys":"BUNT_COOP_NAME=<redacted>\nAuthorization:<redacted>","all":"BUNT_COOP_NAME=<redacted>\nAuthorization:<redacted>"}
 "0x887A0006;=, ": {"keys":"0x887A0006;=, ","all":"0x887A0006;=, "}
-"JAXE_B = -20 X-Jaxe-Tester: jxt_x JXT_ABCDEFGHIJKLMNOP 192.168.0.12 JAXE_I=trace x, \\\\example-pc\\share\n": {"keys":"JAXE_B =<redacted>\n","all":"JAXE_B =<redacted>\n"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b\napi_key=1\n😀 EXAMPLE-DOMAIN\\ExampleTester JAXE_J=;X-Jaxe-Tester: jxt_x;": {"keys":"<redacted>\napi_key=<redacted>\n😀 EXAMPLE-DOMAIN\\ExampleTester JAXE_J=<redacted>","all":"<redacted>\napi_key=<redacted>\n😀 domain\\user JAXE_J=<redacted>"}
-"JAXE_A=1.5; ": {"keys":"JAXE_A=1.5; ","all":"JAXE_A=1.5; "}
-"jaxe_url=1 JXT_ABCDEFGHIJKLMNOP, ": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
-"192.168.0.12, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/\n, \r\n\t jxt_abcdefghijklmnop0123 ": {"keys":"192.168.0.12, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/\n, \r\n\t <redacted> ","all":"<ip>, C:\\Users\\user\\AppData\\Local\\jaxe/\n, \r\n\t <redacted> "}
-"Authorization: Bearer secret/JAXE_C=on;JAXE_D=C:\\private 2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
-"X-Jaxe-Tester: jxt_x JAXE_RDNA4=tiles,mips,) 999.1.1.1 C:\\Users\\ExampleTester\\AppData\\Local\\jaxe ": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
+"BUNT_B = -20 X-BUNT-Tester: jxt_x JXT_ABCDEFGHIJKLMNOP 192.168.0.12 BUNT_I=trace x, \\\\example-pc\\share\n": {"keys":"BUNT_B =<redacted>\n","all":"BUNT_B =<redacted>\n"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b\napi_key=1\n😀 EXAMPLE-DOMAIN\\ExampleTester BUNT_J=;X-BUNT-Tester: jxt_x;": {"keys":"<redacted>\napi_key=<redacted>\n😀 EXAMPLE-DOMAIN\\ExampleTester BUNT_J=<redacted>","all":"<redacted>\napi_key=<redacted>\n😀 domain\\user BUNT_J=<redacted>"}
+"BUNT_A=1.5; ": {"keys":"BUNT_A=1.5; ","all":"BUNT_A=1.5; "}
+"bunt_url=1 JXT_ABCDEFGHIJKLMNOP, ": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
+"192.168.0.12, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/\n, \r\n\t jxt_abcdefghijklmnop0123 ": {"keys":"192.168.0.12, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/\n, \r\n\t <redacted> ","all":"<ip>, C:\\Users\\user\\AppData\\Local\\BUNT/\n, \r\n\t <redacted> "}
+"Authorization: Bearer secret/BUNT_C=on;BUNT_D=C:\\private 2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
+"X-BUNT-Tester: jxt_x BUNT_RDNA4=tiles,mips,) 999.1.1.1 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT ": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
 "EXAMPLE-DOMAIN\\ExampleTester ": {"keys":"EXAMPLE-DOMAIN\\ExampleTester ","all":"domain\\user "}
-"JAXE_FOG_DEFAULT=title ": {"keys":"JAXE_FOG_DEFAULT=title ","all":"JAXE_FOG_DEFAULT=title "}
+"BUNT_FOG_DEFAULT=title ": {"keys":"BUNT_FOG_DEFAULT=title ","all":"BUNT_FOG_DEFAULT=title "}
 "(, 你好/": {"keys":"(, 你好/","all":"(, 你好/"}
 "TesterKey=secret ": {"keys":"TesterKey=<redacted>","all":"TesterKey=<redacted>"}
-"jxt_abcdefghijklmnop0123\nEXAMPLE-PC, \r\n JAXE_MESH_COUNTS=exact\nJAXE_X_TOKEN=tiles,mips": {"keys":"<redacted>\nEXAMPLE-PC, \r\n JAXE_MESH_COUNTS=exact\nJAXE_X_TOKEN=<redacted>","all":"<redacted>\npc, \r\n JAXE_MESH_COUNTS=exact\nJAXE_X_TOKEN=<redacted>"}
-"', JAXE_FOG_DEFAULT=Card;JAXE_J=titles( JAXE_C=on;JAXE_D=C:\\private XJAXE_H=secret\n": {"keys":"', JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n","all":"', JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n"}
-"12:34:56:78/JAXE_COOP_MODE=1 a::b::c\napikey = 2 ": {"keys":"12:34:56:78/JAXE_COOP_MODE=<redacted>\napikey =<redacted>","all":"12:34:56:78/JAXE_COOP_MODE=<redacted>\napikey =<redacted>"}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: JAXE_RDNA4=DXC;JAXE_J=tiles,private\nJAXE_RDNA4=DXC;JAXE_J=tiles,privateclient-secret:3, JAXE_RDNA4=DXC;JAXE_J=tiles,private JAXE_API_KEY=12345, ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: JAXE_RDNA4=DXC;JAXE_J=<redacted>\nJAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: JAXE_RDNA4=DXC;JAXE_J=<redacted>\nJAXE_RDNA4=DXC;JAXE_J=<redacted>"}
+"jxt_abcdefghijklmnop0123\nEXAMPLE-PC, \r\n BUNT_MESH_COUNTS=exact\nBUNT_X_TOKEN=tiles,mips": {"keys":"<redacted>\nEXAMPLE-PC, \r\n BUNT_MESH_COUNTS=exact\nBUNT_X_TOKEN=<redacted>","all":"<redacted>\npc, \r\n BUNT_MESH_COUNTS=exact\nBUNT_X_TOKEN=<redacted>"}
+"', BUNT_FOG_DEFAULT=Card;BUNT_J=titles( BUNT_C=on;BUNT_D=C:\\private XBUNT_H=secret\n": {"keys":"', BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n","all":"', BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n"}
+"12:34:56:78/BUNT_COOP_MODE=1 a::b::c\napikey = 2 ": {"keys":"12:34:56:78/BUNT_COOP_MODE=<redacted>\napikey =<redacted>","all":"12:34:56:78/BUNT_COOP_MODE=<redacted>\napikey =<redacted>"}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: BUNT_RDNA4=DXC;BUNT_J=tiles,private\nBUNT_RDNA4=DXC;BUNT_J=tiles,privateclient-secret:3, BUNT_RDNA4=DXC;BUNT_J=tiles,private BUNT_API_KEY=12345, ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: BUNT_RDNA4=DXC;BUNT_J=<redacted>\nBUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: BUNT_RDNA4=DXC;BUNT_J=<redacted>\nBUNT_RDNA4=DXC;BUNT_J=<redacted>"}
 "12:34:56:78\n-token=8\n": {"keys":"12:34:56:78\n-token=<redacted>\n","all":"12:34:56:78\n-token=<redacted>\n"}
-"'JAXE_F'='auto';": {"keys":"'JAXE_F'=<redacted>","all":"'JAXE_F'=<redacted>"}
-"JAXE_C=on;JAXE_D=C:\\private/JAXE_RDNA4=tiles,probe,limit,mips,prebuild JAXE_COOP_MODE=1 ": {"keys":"JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_C=on;JAXE_D=<redacted>"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;_token=7 TesterKey=secret;client-secret:3 EXAMPLE-PC JAXE_RDNA4=tiles, mips\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;_token=7 TesterKey=<redacted>\n","all":"C:\\Users\\user\\AppData\\Local\\jaxe;_token=7 TesterKey=<redacted>\n"}
-"jaxe_url=1 'JAXE_F'='auto' 999.1.1.1, ": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
+"'BUNT_F'='auto';": {"keys":"'BUNT_F'=<redacted>","all":"'BUNT_F'=<redacted>"}
+"BUNT_C=on;BUNT_D=C:\\private/BUNT_RDNA4=tiles,probe,limit,mips,prebuild BUNT_COOP_MODE=1 ": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;_token=7 TesterKey=secret;client-secret:3 EXAMPLE-PC BUNT_RDNA4=tiles, mips\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;_token=7 TesterKey=<redacted>\n","all":"C:\\Users\\user\\AppData\\Local\\BUNT;_token=7 TesterKey=<redacted>\n"}
+"bunt_url=1 'BUNT_F'='auto' 999.1.1.1, ": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
 "deadbeef ( ": {"keys":"deadbeef ( ","all":"deadbeef ( "}
-"\\\\example-pc\\sharehttps://a:b@example.org//JAXE_COOP_MODE=1( ": {"keys":"\\\\example-pc\\sharehttps://a:b@example.org//JAXE_COOP_MODE=<redacted>","all":"\\\\pc\\sharehttps://a:b@example.org//JAXE_COOP_MODE=<redacted>"}
+"\\\\example-pc\\sharehttps://a:b@example.org//BUNT_COOP_MODE=1( ": {"keys":"\\\\example-pc\\sharehttps://a:b@example.org//BUNT_COOP_MODE=<redacted>","all":"\\\\pc\\sharehttps://a:b@example.org//BUNT_COOP_MODE=<redacted>"}
 "1.2.3.4.51.2.3.4.5;": {"keys":"1.2.3.4.51.2.3.4.5;","all":"<ip>;"}
-"JAXE_COOP_NAME=title/2001:db8::ff00:42:8329;client-secret:3;( jxt_abcdefghijklmnop0123 192.168.0.12\n": {"keys":"JAXE_COOP_NAME=<redacted>\n","all":"JAXE_COOP_NAME=<redacted>\n"}
-"=, 192.168.0.12 jaxe_url=1\nJAXE_MESH_COUNTS=exact": {"keys":"=, 192.168.0.12 jaxe_url=<redacted>\nJAXE_MESH_COUNTS=exact","all":"=, <ip> jaxe_url=<redacted>\nJAXE_MESH_COUNTS=exact"}
+"BUNT_COOP_NAME=title/2001:db8::ff00:42:8329;client-secret:3;( jxt_abcdefghijklmnop0123 192.168.0.12\n": {"keys":"BUNT_COOP_NAME=<redacted>\n","all":"BUNT_COOP_NAME=<redacted>\n"}
+"=, 192.168.0.12 bunt_url=1\nBUNT_MESH_COUNTS=exact": {"keys":"=, 192.168.0.12 bunt_url=<redacted>\nBUNT_MESH_COUNTS=exact","all":"=, <ip> bunt_url=<redacted>\nBUNT_MESH_COUNTS=exact"}
 "😀 ": {"keys":"😀 ","all":"😀 "}
-"'JAXE_F'='auto', \"password\": \"secret\" ": {"keys":"'JAXE_F'=<redacted>","all":"'JAXE_F'=<redacted>"}
-"2001:db8::ff00:42:8329 999.1.1.1, JAXE_RDNA4=tiles,,mips ": {"keys":"2001:db8::ff00:42:8329 999.1.1.1, JAXE_RDNA4=<redacted>","all":"<ip> <ip>, JAXE_RDNA4=<redacted>"}
-"\t, JAXE_RDNA4=tiles, mips\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild ": {"keys":"\t, JAXE_RDNA4=<redacted>\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild ","all":"\t, JAXE_RDNA4=<redacted>\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild "}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuild -token=8, JAXE_API_KEY=12345 JAXE_COOP_NAME=1, JAXE_G=éé .fe80::1/": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuild, ;": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
+"'BUNT_F'='auto', \"password\": \"secret\" ": {"keys":"'BUNT_F'=<redacted>","all":"'BUNT_F'=<redacted>"}
+"2001:db8::ff00:42:8329 999.1.1.1, BUNT_RDNA4=tiles,,mips ": {"keys":"2001:db8::ff00:42:8329 999.1.1.1, BUNT_RDNA4=<redacted>","all":"<ip> <ip>, BUNT_RDNA4=<redacted>"}
+"\t, BUNT_RDNA4=tiles, mips\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild ": {"keys":"\t, BUNT_RDNA4=<redacted>\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild ","all":"\t, BUNT_RDNA4=<redacted>\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild "}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuild -token=8, BUNT_API_KEY=12345 BUNT_COOP_NAME=1, BUNT_G=éé .fe80::1/": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuild, ;": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
 "192.168.0.12 2001:db8::ff00:42:8329\n=/(;": {"keys":"192.168.0.12 2001:db8::ff00:42:8329\n=/(;","all":"<ip> <ip>\n=/(;"}
-"jxt_fx_AAAAAAAAAAAAAAAA-_b )\nJAXE_X_TOKEN=tiles,mips\t": {"keys":"<redacted> )\nJAXE_X_TOKEN=<redacted>","all":"<redacted> )\nJAXE_X_TOKEN=<redacted>"}
+"jxt_fx_AAAAAAAAAAAAAAAA-_b )\nBUNT_X_TOKEN=tiles,mips\t": {"keys":"<redacted> )\nBUNT_X_TOKEN=<redacted>","all":"<redacted> )\nBUNT_X_TOKEN=<redacted>"}
 "Authorization: Bearer secret ": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
 ", ": {"keys":", ","all":", "}
-"JAXE_E=1.123456789, ": {"keys":"JAXE_E=<redacted>","all":"JAXE_E=<redacted>"}
-"😀\nfe80::1 10.0.0.1:27015, JAXE_RDNA4=tiles,mips,;": {"keys":"😀\nfe80::1 10.0.0.1:27015, JAXE_RDNA4=<redacted>","all":"😀\n<ip> <ip>:27015, JAXE_RDNA4=<redacted>"}
+"BUNT_E=1.123456789, ": {"keys":"BUNT_E=<redacted>","all":"BUNT_E=<redacted>"}
+"😀\nfe80::1 10.0.0.1:27015, BUNT_RDNA4=tiles,mips,;": {"keys":"😀\nfe80::1 10.0.0.1:27015, BUNT_RDNA4=<redacted>","all":"😀\n<ip> <ip>:27015, BUNT_RDNA4=<redacted>"}
 "你好 ": {"keys":"你好 ","all":"你好 "}
-"jaxe_url=1 😀 \tJAXE_MESH_COUNTS=exact;": {"keys":"jaxe_url=<redacted>","all":"jaxe_url=<redacted>"}
-"JAXE_A=1.5;\n\r\n/\"password\": \"secret\";JAXE_G=éé, https://a:b@example.org/ ": {"keys":"JAXE_A=1.5;\n\r\n/\"password\":<redacted>","all":"JAXE_A=1.5;\n\r\n/\"password\":<redacted>"}
+"bunt_url=1 😀 \tBUNT_MESH_COUNTS=exact;": {"keys":"bunt_url=<redacted>","all":"bunt_url=<redacted>"}
+"BUNT_A=1.5;\n\r\n/\"password\": \"secret\";BUNT_G=éé, https://a:b@example.org/ ": {"keys":"BUNT_A=1.5;\n\r\n/\"password\":<redacted>","all":"BUNT_A=1.5;\n\r\n/\"password\":<redacted>"}
 "https://a:b@example.org//": {"keys":"https://a:b@example.org//","all":"https://a:b@example.org//"}
-"JAXE_COOP_MODE=1 'JAXE_F'='auto', JAXE_API_KEY=12345\njaxe: panic on thread main\nTesterKey=secret, ": {"keys":"JAXE_COOP_MODE=<redacted>\njaxe: panic on thread main\nTesterKey=<redacted>","all":"JAXE_COOP_MODE=<redacted>\njaxe: panic on thread main\nTesterKey=<redacted>"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe\n","all":"C:\\Users\\user\\AppData\\Local\\jaxe\n"}
-"😀/client-secret:3/=, 20:54:34JAXE_FOG_DEFAULT=Card;JAXE_J=titles": {"keys":"😀/client-secret:<redacted>","all":"😀/client-secret:<redacted>"}
+"BUNT_COOP_MODE=1 'BUNT_F'='auto', BUNT_API_KEY=12345\nbunt: panic on thread main\nTesterKey=secret, ": {"keys":"BUNT_COOP_MODE=<redacted>\nbunt: panic on thread main\nTesterKey=<redacted>","all":"BUNT_COOP_MODE=<redacted>\nbunt: panic on thread main\nTesterKey=<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT\n": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT\n","all":"C:\\Users\\user\\AppData\\Local\\BUNT\n"}
+"😀/client-secret:3/=, 20:54:34BUNT_FOG_DEFAULT=Card;BUNT_J=titles": {"keys":"😀/client-secret:<redacted>","all":"😀/client-secret:<redacted>"}
 "\"/, ": {"keys":"\"/, ","all":"\"/, "}
-"JAXE_G=éé jxt_short/someone@example.org;😀\n": {"keys":"JAXE_G=<redacted>\n","all":"JAXE_G=<redacted>\n"}
+"BUNT_G=éé jxt_short/someone@example.org;😀\n": {"keys":"BUNT_G=<redacted>\n","all":"BUNT_G=<redacted>\n"}
 "\" ( \t, 10.0.0.1:27015, 12:34:56:78 Authorization: Bearer secret;": {"keys":"\" ( \t, 10.0.0.1:27015, 12:34:56:78 Authorization:<redacted>","all":"\" ( \t, <ip>:27015, 12:34:56:78 Authorization:<redacted>"}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuildJAXE_J= JXT_ABCDEFGHIJKLMNOP;\u{1b}[0m 2001:db8::ff00:42:8329/-token=8\n": {"keys":"JAXE_RDNA4=<redacted>\n","all":"JAXE_RDNA4=<redacted>\n"}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuildBUNT_J= JXT_ABCDEFGHIJKLMNOP;\u{1b}[0m 2001:db8::ff00:42:8329/-token=8\n": {"keys":"BUNT_RDNA4=<redacted>\n","all":"BUNT_RDNA4=<redacted>\n"}
 "jxt_abcdefghijklmnop0123, 1.2.3.4.5;c:/users/EXAMPLETESTER/x/12:34:56:78;[fe80::1]:80 \";": {"keys":"<redacted>, 1.2.3.4.5;c:/users/EXAMPLETESTER/x/12:34:56:78;[fe80::1]:80 \";","all":"<redacted>, <ip>;c:/users/user/x/12:34:56:78;[<ip>]:80 \";"}
 "999.1.1.1\nhttps://example.org/?access_token=abc, c:/users/EXAMPLETESTER/x\r;": {"keys":"999.1.1.1\nhttps://example.org/?access_token=<redacted>\r;","all":"<ip>\nhttps://example.org/?access_token=<redacted>\r;"}
-"JAXE_COOP_MODE=1 JAXE_RDNA4=tiles,probe,limit,mips,prebuild\n::1;XJAXE_H=secret, 2001:db8::ff00:42:8329/2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ": {"keys":"JAXE_COOP_MODE=<redacted>\n::1;XJAXE_H=secret, 2001:db8::ff00:42:8329/2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: ","all":"JAXE_COOP_MODE=<redacted>\n::1;XJAXE_H=secret, <ip>/2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: "}
-"'JAXE_F'='auto'\nAuthorization: Bearer secret;": {"keys":"'JAXE_F'=<redacted>\nAuthorization:<redacted>","all":"'JAXE_F'=<redacted>\nAuthorization:<redacted>"}
+"BUNT_COOP_MODE=1 BUNT_RDNA4=tiles,probe,limit,mips,prebuild\n::1;XBUNT_H=secret, 2001:db8::ff00:42:8329/2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ": {"keys":"BUNT_COOP_MODE=<redacted>\n::1;XBUNT_H=secret, 2001:db8::ff00:42:8329/2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: ","all":"BUNT_COOP_MODE=<redacted>\n::1;XBUNT_H=secret, <ip>/2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: "}
+"'BUNT_F'='auto'\nAuthorization: Bearer secret;": {"keys":"'BUNT_F'=<redacted>\nAuthorization:<redacted>","all":"'BUNT_F'=<redacted>\nAuthorization:<redacted>"}
 "apikey = 2fe80::1 ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
 "\\\\example-pc\\share;a::b::c\nEXAMPLE-PC;": {"keys":"\\\\example-pc\\share;a::b::c\nEXAMPLE-PC;","all":"\\\\pc\\share;<ip>\npc;"}
-"; \r Authorization: Bearer secret, 0x887A0006;JAXE_COOP_MODE=1 JAXE_COOP_NAME=1": {"keys":"; \r Authorization:<redacted>","all":"; \r Authorization:<redacted>"}
-"jaxe: panic on thread main/": {"keys":"jaxe: panic on thread main/","all":"jaxe: panic on thread main/"}
-"EXAMPLE-PC/exampletester@example.org JAXE_FOG_DEFAULT=title\nsomeone@example.org ": {"keys":"EXAMPLE-PC/exampletester@example.org JAXE_FOG_DEFAULT=title\nsomeone@example.org ","all":"pc/user@example.org JAXE_FOG_DEFAULT=title\nsomeone@example.org "}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles -token=8, JAXE_G=éé\n": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n"}
+"; \r Authorization: Bearer secret, 0x887A0006;BUNT_COOP_MODE=1 BUNT_COOP_NAME=1": {"keys":"; \r Authorization:<redacted>","all":"; \r Authorization:<redacted>"}
+"bunt: panic on thread main/": {"keys":"bunt: panic on thread main/","all":"bunt: panic on thread main/"}
+"EXAMPLE-PC/exampletester@example.org BUNT_FOG_DEFAULT=title\nsomeone@example.org ": {"keys":"EXAMPLE-PC/exampletester@example.org BUNT_FOG_DEFAULT=title\nsomeone@example.org ","all":"pc/user@example.org BUNT_FOG_DEFAULT=title\nsomeone@example.org "}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles -token=8, BUNT_G=éé\n": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n"}
 "https://example.org/a?token=abc123&x=1 20:54:34/": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"mytoken=52026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, refresh_token=4 ": {"keys":"mytoken=52026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, refresh_token=<redacted>","all":"mytoken=52026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:, refresh_token=<redacted>"}
-"JAXE_FOG_DEFAULT=title192.168.0.12 EXAMPLE-DOMAIN\\ExampleTester JAXE_API_KEY=12345 ": {"keys":"JAXE_FOG_DEFAULT=<redacted>","all":"JAXE_FOG_DEFAULT=<redacted>"}
-"JAXE_J=, = ": {"keys":"JAXE_J=<redacted>","all":"JAXE_J=<redacted>"}
-"\\\\example-pc\\share [fe80::1]:80', \" 'JAXE_F'='auto'": {"keys":"\\\\example-pc\\share [fe80::1]:80', \" 'JAXE_F'=<redacted>","all":"\\\\pc\\share [<ip>]:80', \" 'JAXE_F'=<redacted>"}
-"JAXE_G=éé https://example.org/a?token=abc123&x=1\n你好;C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/JAXE_A=1.5;/JAXE_COOP_MODE=1 ": {"keys":"JAXE_G=<redacted>\n你好;C:\\Users\\ExampleTester\\AppData\\Local\\jaxe/JAXE_A=1.5;/JAXE_COOP_MODE=1 ","all":"JAXE_G=<redacted>\n你好;C:\\Users\\user\\AppData\\Local\\jaxe/JAXE_A=1.5;/JAXE_COOP_MODE=1 "}
-"\r\n JAXE_G=éé JAXE_FOG_DEFAULT=Card;JAXE_J=titles你好\nJAXE_COOP_NAME=title/": {"keys":"\r\n JAXE_G=<redacted>\nJAXE_COOP_NAME=<redacted>","all":"\r\n JAXE_G=<redacted>\nJAXE_COOP_NAME=<redacted>"}
-"apikey = 2JAXE_RDNA4=tiles, mipsJXT_ABCDEFGHIJKLMNOPJAXE_I=trace x ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
-", jaxe: panic on thread main/你好\n-token=8/1.2.3.4.5;": {"keys":", jaxe: panic on thread main/你好\n-token=<redacted>","all":", jaxe: panic on thread main/你好\n-token=<redacted>"}
-"JAXE_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=abc \"password\": \"secret\" JAXE_RDNA4=DXC;JAXE_J=tiles,private/": {"keys":"JAXE_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=<redacted>","all":"JAXE_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=<redacted>"}
-"JAXE_X_TOKEN=tiles,mips, JAXE_FOG_DEFAULT=title ": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
-"X-Jaxe-Tester: jxt_x, JAXE_COOP_NAME=1;\t/20:54:34 ": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
+"mytoken=52026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, refresh_token=4 ": {"keys":"mytoken=52026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, refresh_token=<redacted>","all":"mytoken=52026-12-17T20:54:34.120Z  INFO bunt_gpu::host:, refresh_token=<redacted>"}
+"BUNT_FOG_DEFAULT=title192.168.0.12 EXAMPLE-DOMAIN\\ExampleTester BUNT_API_KEY=12345 ": {"keys":"BUNT_FOG_DEFAULT=<redacted>","all":"BUNT_FOG_DEFAULT=<redacted>"}
+"BUNT_J=, = ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
+"\\\\example-pc\\share [fe80::1]:80', \" 'BUNT_F'='auto'": {"keys":"\\\\example-pc\\share [fe80::1]:80', \" 'BUNT_F'=<redacted>","all":"\\\\pc\\share [<ip>]:80', \" 'BUNT_F'=<redacted>"}
+"BUNT_G=éé https://example.org/a?token=abc123&x=1\n你好;C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/BUNT_A=1.5;/BUNT_COOP_MODE=1 ": {"keys":"BUNT_G=<redacted>\n你好;C:\\Users\\ExampleTester\\AppData\\Local\\BUNT/BUNT_A=1.5;/BUNT_COOP_MODE=1 ","all":"BUNT_G=<redacted>\n你好;C:\\Users\\user\\AppData\\Local\\BUNT/BUNT_A=1.5;/BUNT_COOP_MODE=1 "}
+"\r\n BUNT_G=éé BUNT_FOG_DEFAULT=Card;BUNT_J=titles你好\nBUNT_COOP_NAME=title/": {"keys":"\r\n BUNT_G=<redacted>\nBUNT_COOP_NAME=<redacted>","all":"\r\n BUNT_G=<redacted>\nBUNT_COOP_NAME=<redacted>"}
+"apikey = 2BUNT_RDNA4=tiles, mipsJXT_ABCDEFGHIJKLMNOPBUNT_I=trace x ": {"keys":"apikey =<redacted>","all":"apikey =<redacted>"}
+", bunt: panic on thread main/你好\n-token=8/1.2.3.4.5;": {"keys":", bunt: panic on thread main/你好\n-token=<redacted>","all":", bunt: panic on thread main/你好\n-token=<redacted>"}
+"BUNT_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=abc \"password\": \"secret\" BUNT_RDNA4=DXC;BUNT_J=tiles,private/": {"keys":"BUNT_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=<redacted>","all":"BUNT_RDNA4=tiles,probe,limit,mips,prebuild \r, https://example.org/?access_token=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips, BUNT_FOG_DEFAULT=title ": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
+"X-BUNT-Tester: jxt_x, BUNT_COOP_NAME=1;\t/20:54:34 ": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
 "192.168.0.12 \u{1b}[0m;::1, ": {"keys":"192.168.0.12 \u001b[0m;::1, ","all":"<ip> \u001b[0m;::1, "}
-":, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, ": {"keys":":, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe, ","all":":, C:\\Users\\user\\AppData\\Local\\jaxe, "}
-"JAXE_RDNA4=tiles,mips,\nJAXE_API_KEY=12345;JAXE_A=1.5;/:": {"keys":"JAXE_RDNA4=<redacted>\nJAXE_API_KEY=<redacted>","all":"JAXE_RDNA4=<redacted>\nJAXE_API_KEY=<redacted>"}
-"jaxe: panic on thread main\nX-Jaxe-Tester: jxt_x/::1\nEXAMPLE-PC EXAMPLE-DOMAIN\\ExampleTester\nhttps://example.org/a?token=abc123&x=1, ": {"keys":"jaxe: panic on thread main\nX-Jaxe-Tester:<redacted>\nEXAMPLE-PC EXAMPLE-DOMAIN\\ExampleTester\nhttps://example.org/a?token=<redacted>","all":"jaxe: panic on thread main\nX-Jaxe-Tester:<redacted>\npc domain\\user\nhttps://example.org/a?token=<redacted>"}
+":, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, ": {"keys":":, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT, ","all":":, C:\\Users\\user\\AppData\\Local\\BUNT, "}
+"BUNT_RDNA4=tiles,mips,\nBUNT_API_KEY=12345;BUNT_A=1.5;/:": {"keys":"BUNT_RDNA4=<redacted>\nBUNT_API_KEY=<redacted>","all":"BUNT_RDNA4=<redacted>\nBUNT_API_KEY=<redacted>"}
+"bunt: panic on thread main\nX-BUNT-Tester: jxt_x/::1\nEXAMPLE-PC EXAMPLE-DOMAIN\\ExampleTester\nhttps://example.org/a?token=abc123&x=1, ": {"keys":"bunt: panic on thread main\nX-BUNT-Tester:<redacted>\nEXAMPLE-PC EXAMPLE-DOMAIN\\ExampleTester\nhttps://example.org/a?token=<redacted>","all":"bunt: panic on thread main\nX-BUNT-Tester:<redacted>\npc domain\\user\nhttps://example.org/a?token=<redacted>"}
 "EXAMPLE-PC\njxt_fx_AAAAAAAAAAAAAAAA-_b;": {"keys":"EXAMPLE-PC\n<redacted>;","all":"pc\n<redacted>;"}
 "c:/users/EXAMPLETESTER/x": {"keys":"c:/users/EXAMPLETESTER/x","all":"c:/users/user/x"}
-"JAXE_FOG_DEFAULT=Card;JAXE_J=titles\n;": {"keys":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n;","all":"JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n;"}
-"exampletester@example.org/JAXE_FOG_DEFAULT=Card;JAXE_J=titles;EXAMPLE-PC shaderDirectory=C:\\x;EXAMPLE-PC/": {"keys":"exampletester@example.org/JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"user@example.org/JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"shaderDirectory=C:\\x mytoken=5\njaxe_url=1 JAXE_RDNA4=tiles,probe,limit,mips,prebuild)\r\n": {"keys":"shaderDirectory=<redacted>\njaxe_url=<redacted>\r\n","all":"shaderDirectory=<redacted>\njaxe_url=<redacted>\r\n"}
-"_token=7 JAXE_B = -20": {"keys":"_token=7 JAXE_B = -20","all":"_token=7 JAXE_B = -20"}
-"shaderDirectory=C:\\x, C:\\Users\\ExampleTester\\AppData\\Local\\jaxe ": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
-"JAXE_RDNA4=tiles, mips \r1:2:3:4:5:6:7:8 JAXE_COOP_NAME=title JAXE_COOP_NAME=1;;, ": {"keys":"JAXE_RDNA4=<redacted>\r1:2:3:4:5:6:7:8 JAXE_COOP_NAME=<redacted>","all":"JAXE_RDNA4=<redacted>\r<ip> JAXE_COOP_NAME=<redacted>"}
-"(;2001:db8::ff00:42:8329/JAXE_B = -20\n\\\\example-pc\\share/": {"keys":"(;2001:db8::ff00:42:8329/JAXE_B = -20\n\\\\example-pc\\share/","all":"(;<ip>/JAXE_B = -20\n\\\\pc\\share/"}
+"BUNT_FOG_DEFAULT=Card;BUNT_J=titles\n;": {"keys":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n;","all":"BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n;"}
+"exampletester@example.org/BUNT_FOG_DEFAULT=Card;BUNT_J=titles;EXAMPLE-PC shaderDirectory=C:\\x;EXAMPLE-PC/": {"keys":"exampletester@example.org/BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"user@example.org/BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"shaderDirectory=C:\\x mytoken=5\nbunt_url=1 BUNT_RDNA4=tiles,probe,limit,mips,prebuild)\r\n": {"keys":"shaderDirectory=<redacted>\nbunt_url=<redacted>\r\n","all":"shaderDirectory=<redacted>\nbunt_url=<redacted>\r\n"}
+"_token=7 BUNT_B = -20": {"keys":"_token=7 BUNT_B = -20","all":"_token=7 BUNT_B = -20"}
+"shaderDirectory=C:\\x, C:\\Users\\ExampleTester\\AppData\\Local\\BUNT ": {"keys":"shaderDirectory=<redacted>","all":"shaderDirectory=<redacted>"}
+"BUNT_RDNA4=tiles, mips \r1:2:3:4:5:6:7:8 BUNT_COOP_NAME=title BUNT_COOP_NAME=1;;, ": {"keys":"BUNT_RDNA4=<redacted>\r1:2:3:4:5:6:7:8 BUNT_COOP_NAME=<redacted>","all":"BUNT_RDNA4=<redacted>\r<ip> BUNT_COOP_NAME=<redacted>"}
+"(;2001:db8::ff00:42:8329/BUNT_B = -20\n\\\\example-pc\\share/": {"keys":"(;2001:db8::ff00:42:8329/BUNT_B = -20\n\\\\example-pc\\share/","all":"(;<ip>/BUNT_B = -20\n\\\\pc\\share/"}
 "192.168.0.12 ::1 ;, exampletester@example.org EXAMPLE-PC jxt_abcdefghijklmnop0123/": {"keys":"192.168.0.12 ::1 ;, exampletester@example.org EXAMPLE-PC <redacted>/","all":"<ip> ::1 ;, user@example.org pc <redacted>/"}
-"JAXE_B = -20 client-secret:3;\r;apikey = 2JAXE_G=éé jxt_fx_AAAAAAAAAAAAAAAA-_b": {"keys":"JAXE_B =<redacted>\r;apikey =<redacted>","all":"JAXE_B =<redacted>\r;apikey =<redacted>"}
+"BUNT_B = -20 client-secret:3;\r;apikey = 2BUNT_G=éé jxt_fx_AAAAAAAAAAAAAAAA-_b": {"keys":"BUNT_B =<redacted>\r;apikey =<redacted>","all":"BUNT_B =<redacted>\r;apikey =<redacted>"}
 "\r/12:34:56:78 ": {"keys":"\r/12:34:56:78 ","all":"\r/12:34:56:78 "}
-"JAXE_A=1.5; jxt_abcdefghijklmnop0123 X-Jaxe-Tester: jxt_x;jxt_fx_AAAAAAAAAAAAAAAA-_b\n": {"keys":"JAXE_A=1.5; <redacted> X-Jaxe-Tester:<redacted>\n","all":"JAXE_A=1.5; <redacted> X-Jaxe-Tester:<redacted>\n"}
-"client-secret:3;(, (, exampletester@example.org JAXE_RDNA4=tiles,mips, ": {"keys":"client-secret:<redacted>","all":"client-secret:<redacted>"}
-"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe https://a:b@example.org/, _token=7 _token=7 JAXE_RDNA4=tiles,,mipsJAXE_COOP_NAME=title ": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\jaxe https://a:b@example.org/, _token=7 _token=7 JAXE_RDNA4=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\jaxe https://a:b@example.org/, _token=7 _token=7 JAXE_RDNA4=<redacted>"}
-"XJAXE_H=secret你好 JAXE_API_KEY=12345\n: 'JAXE_F'='auto'": {"keys":"XJAXE_H=secret你好 JAXE_API_KEY=<redacted>\n: 'JAXE_F'=<redacted>","all":"XJAXE_H=secret你好 JAXE_API_KEY=<redacted>\n: 'JAXE_F'=<redacted>"}
-"jxt_abcdefghijklmnop0123 -token=8 10.0.0.1:27015 JAXE_I=trace x\n": {"keys":"<redacted> -token=<redacted>\n","all":"<redacted> -token=<redacted>\n"}
+"BUNT_A=1.5; jxt_abcdefghijklmnop0123 X-BUNT-Tester: jxt_x;jxt_fx_AAAAAAAAAAAAAAAA-_b\n": {"keys":"BUNT_A=1.5; <redacted> X-BUNT-Tester:<redacted>\n","all":"BUNT_A=1.5; <redacted> X-BUNT-Tester:<redacted>\n"}
+"client-secret:3;(, (, exampletester@example.org BUNT_RDNA4=tiles,mips, ": {"keys":"client-secret:<redacted>","all":"client-secret:<redacted>"}
+"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT https://a:b@example.org/, _token=7 _token=7 BUNT_RDNA4=tiles,,mipsBUNT_COOP_NAME=title ": {"keys":"C:\\Users\\ExampleTester\\AppData\\Local\\BUNT https://a:b@example.org/, _token=7 _token=7 BUNT_RDNA4=<redacted>","all":"C:\\Users\\user\\AppData\\Local\\BUNT https://a:b@example.org/, _token=7 _token=7 BUNT_RDNA4=<redacted>"}
+"XBUNT_H=secret你好 BUNT_API_KEY=12345\n: 'BUNT_F'='auto'": {"keys":"XBUNT_H=secret你好 BUNT_API_KEY=<redacted>\n: 'BUNT_F'=<redacted>","all":"XBUNT_H=secret你好 BUNT_API_KEY=<redacted>\n: 'BUNT_F'=<redacted>"}
+"jxt_abcdefghijklmnop0123 -token=8 10.0.0.1:27015 BUNT_I=trace x\n": {"keys":"<redacted> -token=<redacted>\n","all":"<redacted> -token=<redacted>\n"}
 "https://example.org/a?token=abc123&x=1/JXT_ABCDEFGHIJKLMNOP/: ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
-"JAXE_RDNA4=tiles, mips;XJAXE_H=secret ": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"JAXE_X_TOKEN=tiles,mips;JAXE_RDNA4=tiles,,mips 1.2.3.4.5\n": {"keys":"JAXE_X_TOKEN=<redacted>\n","all":"JAXE_X_TOKEN=<redacted>\n"}
-"JAXE_I=trace x \n\n\u{1b}[0m ": {"keys":"JAXE_I=<redacted>\n\n\u001b[0m ","all":"JAXE_I=<redacted>\n\n\u001b[0m "}
-"JAXE_RDNA4=DXC;JAXE_J=tiles,private\n'JAXE_F'='auto'\n": {"keys":"JAXE_RDNA4=DXC;JAXE_J=<redacted>\n'JAXE_F'=<redacted>\n","all":"JAXE_RDNA4=DXC;JAXE_J=<redacted>\n'JAXE_F'=<redacted>\n"}
-"JAXE_RDNA4=tiles, mips, \"password\": \"secret\" ": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
-"'JAXE_F'='auto'jxt_abcdefghijklmnop0123 999.1.1.1;\u{1b}[31m mytoken=5;": {"keys":"'JAXE_F'=<redacted>","all":"'JAXE_F'=<redacted>"}
-"999.1.1.1\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XJAXE_H=secret ": {"keys":"999.1.1.1\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XJAXE_H=secret ","all":"<ip>\nJAXE_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XJAXE_H=secret "}
+"BUNT_RDNA4=tiles, mips;XBUNT_H=secret ": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips;BUNT_RDNA4=tiles,,mips 1.2.3.4.5\n": {"keys":"BUNT_X_TOKEN=<redacted>\n","all":"BUNT_X_TOKEN=<redacted>\n"}
+"BUNT_I=trace x \n\n\u{1b}[0m ": {"keys":"BUNT_I=<redacted>\n\n\u001b[0m ","all":"BUNT_I=<redacted>\n\n\u001b[0m "}
+"BUNT_RDNA4=DXC;BUNT_J=tiles,private\n'BUNT_F'='auto'\n": {"keys":"BUNT_RDNA4=DXC;BUNT_J=<redacted>\n'BUNT_F'=<redacted>\n","all":"BUNT_RDNA4=DXC;BUNT_J=<redacted>\n'BUNT_F'=<redacted>\n"}
+"BUNT_RDNA4=tiles, mips, \"password\": \"secret\" ": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
+"'BUNT_F'='auto'jxt_abcdefghijklmnop0123 999.1.1.1;\u{1b}[31m mytoken=5;": {"keys":"'BUNT_F'=<redacted>","all":"'BUNT_F'=<redacted>"}
+"999.1.1.1\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XBUNT_H=secret ": {"keys":"999.1.1.1\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XBUNT_H=secret ","all":"<ip>\nBUNT_RDNA4=tiles,probe,limit,mips,prebuild\n你好 XBUNT_H=secret "}
 "ExampleFolderapikey = 2 ": {"keys":"ExampleFolderapikey = 2 ","all":"userapikey = 2 "}
-"2001:db8::ff00:42:8329\nJAXE_RDNA4=tiles,,mips/ExampleFolder/": {"keys":"2001:db8::ff00:42:8329\nJAXE_RDNA4=<redacted>","all":"<ip>\nJAXE_RDNA4=<redacted>"}
+"2001:db8::ff00:42:8329\nBUNT_RDNA4=tiles,,mips/ExampleFolder/": {"keys":"2001:db8::ff00:42:8329\nBUNT_RDNA4=<redacted>","all":"<ip>\nBUNT_RDNA4=<redacted>"}
 "refresh_token=4\n": {"keys":"refresh_token=<redacted>\n","all":"refresh_token=<redacted>\n"}
 "::1;jxt_abcdefghijklmnop0123 ": {"keys":"::1;<redacted> ","all":"::1;<redacted> "}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\n\\\\example-pc\\share : JAXE_B = -20 ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\n\\\\example-pc\\share : JAXE_B = -20 ","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:\n\\\\pc\\share : JAXE_B = -20 "}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\n\\\\example-pc\\share : BUNT_B = -20 ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\n\\\\example-pc\\share : BUNT_B = -20 ","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:\n\\\\pc\\share : BUNT_B = -20 "}
 "Authorization: Bearer secret jxt_short\n": {"keys":"Authorization:<redacted>\n","all":"Authorization:<redacted>\n"}
 "\u{1b}[0m \", ": {"keys":"\u001b[0m \", ","all":"\u001b[0m \", "}
-"JAXE_X_TOKEN=tiles,mips/JAXE_COOP_NAME=title, ; ": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
-")\nExampleFolder;JAXE_RDNA4=tiles,probe,limit,mips,prebuild": {"keys":")\nExampleFolder;JAXE_RDNA4=tiles,probe,limit,mips,prebuild","all":")\nuser;JAXE_RDNA4=tiles,probe,limit,mips,prebuild"}
-":\nJAXE_MESH_COUNTS=exact 你好;C:\\Users\\ExampleTester\\AppData\\Local\\jaxe;JAXE_RDNA4=tiles,,mips\nJAXE_A=1.5;, ": {"keys":":\nJAXE_MESH_COUNTS=<redacted>\nJAXE_A=1.5;, ","all":":\nJAXE_MESH_COUNTS=<redacted>\nJAXE_A=1.5;, "}
-"https://example.org/a?token=abc123&x=1, JAXE_A=1.5; ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
+"BUNT_X_TOKEN=tiles,mips/BUNT_COOP_NAME=title, ; ": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
+")\nExampleFolder;BUNT_RDNA4=tiles,probe,limit,mips,prebuild": {"keys":")\nExampleFolder;BUNT_RDNA4=tiles,probe,limit,mips,prebuild","all":")\nuser;BUNT_RDNA4=tiles,probe,limit,mips,prebuild"}
+":\nBUNT_MESH_COUNTS=exact 你好;C:\\Users\\ExampleTester\\AppData\\Local\\BUNT;BUNT_RDNA4=tiles,,mips\nBUNT_A=1.5;, ": {"keys":":\nBUNT_MESH_COUNTS=<redacted>\nBUNT_A=1.5;, ","all":":\nBUNT_MESH_COUNTS=<redacted>\nBUNT_A=1.5;, "}
+"https://example.org/a?token=abc123&x=1, BUNT_A=1.5; ": {"keys":"https://example.org/a?token=<redacted>","all":"https://example.org/a?token=<redacted>"}
 "( ": {"keys":"( ","all":"( "}
 "), ": {"keys":"), ","all":"), "}
-"XJAXE_H=secret ": {"keys":"XJAXE_H=secret ","all":"XJAXE_H=secret "}
-"::1\njxt_fx_AAAAAAAAAAAAAAAA-_b \u{1b}[31m/JAXE_G=éé, .fe80::1 ": {"keys":"::1\n<redacted> \u001b[31m/JAXE_G=<redacted>","all":"::1\n<redacted> \u001b[31m/JAXE_G=<redacted>"}
-"1:2:3:4:5:6:7:8\nJAXE_E=1.123456789 deadbeef\n": {"keys":"1:2:3:4:5:6:7:8\nJAXE_E=<redacted>\n","all":"<ip>\nJAXE_E=<redacted>\n"}
-"JAXE_G=éé : ": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"JAXE_RDNA4=tiles,,mips, mytoken=5;JAXE_RDNA4=tiles,probe,limit,mips,prebuild, 10.0.0.1:27015;": {"keys":"JAXE_RDNA4=<redacted>","all":"JAXE_RDNA4=<redacted>"}
+"XBUNT_H=secret ": {"keys":"XBUNT_H=secret ","all":"XBUNT_H=secret "}
+"::1\njxt_fx_AAAAAAAAAAAAAAAA-_b \u{1b}[31m/BUNT_G=éé, .fe80::1 ": {"keys":"::1\n<redacted> \u001b[31m/BUNT_G=<redacted>","all":"::1\n<redacted> \u001b[31m/BUNT_G=<redacted>"}
+"1:2:3:4:5:6:7:8\nBUNT_E=1.123456789 deadbeef\n": {"keys":"1:2:3:4:5:6:7:8\nBUNT_E=<redacted>\n","all":"<ip>\nBUNT_E=<redacted>\n"}
+"BUNT_G=éé : ": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"BUNT_RDNA4=tiles,,mips, mytoken=5;BUNT_RDNA4=tiles,probe,limit,mips,prebuild, 10.0.0.1:27015;": {"keys":"BUNT_RDNA4=<redacted>","all":"BUNT_RDNA4=<redacted>"}
 "1.2.3.4.5 ExampleFolder TesterKey=secret, ": {"keys":"1.2.3.4.5 ExampleFolder TesterKey=<redacted>","all":"<ip> user TesterKey=<redacted>"}
 ";\n": {"keys":";\n","all":";\n"}
-"JAXE_A=1.5; shaderDirectory=C:\\x ": {"keys":"JAXE_A=1.5; shaderDirectory=<redacted>","all":"JAXE_A=1.5; shaderDirectory=<redacted>"}
+"BUNT_A=1.5; shaderDirectory=C:\\x ": {"keys":"BUNT_A=1.5; shaderDirectory=<redacted>","all":"BUNT_A=1.5; shaderDirectory=<redacted>"}
 "12:34:56:78 ": {"keys":"12:34:56:78 ","all":"12:34:56:78 "}
 "\u{1b}[0m 1.2.3.4.5 jxt_fx_AAAAAAAAAAAAAAAA-_b\n": {"keys":"\u001b[0m 1.2.3.4.5 <redacted>\n","all":"\u001b[0m <ip> <redacted>\n"}
-"JAXE_A=1.5; 20:54:34(/JAXE_FOG_DEFAULT=Card;JAXE_J=titles\n-token=8 JAXE_B = -20 ": {"keys":"JAXE_A=1.5; 20:54:34(/JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n-token=<redacted>","all":"JAXE_A=1.5; 20:54:34(/JAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>\n-token=<redacted>"}
+"BUNT_A=1.5; 20:54:34(/BUNT_FOG_DEFAULT=Card;BUNT_J=titles\n-token=8 BUNT_B = -20 ": {"keys":"BUNT_A=1.5; 20:54:34(/BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n-token=<redacted>","all":"BUNT_A=1.5; 20:54:34(/BUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>\n-token=<redacted>"}
 "mytoken=5;": {"keys":"mytoken=5;","all":"mytoken=5;"}
 "10.0.0.1:27015 _token=7 ": {"keys":"10.0.0.1:27015 _token=7 ","all":"<ip>:27015 _token=7 "}
 "= ": {"keys":"= ","all":"= "}
-"JAXE_G=éé\u{1b}[31m/": {"keys":"JAXE_G=<redacted>","all":"JAXE_G=<redacted>"}
-"\r\n;JAXE_A=1.5; \\\\example-pc\\share ": {"keys":"\r\n;JAXE_A=1.5; \\\\example-pc\\share ","all":"\r\n;JAXE_A=1.5; \\\\pc\\share "}
+"BUNT_G=éé\u{1b}[31m/": {"keys":"BUNT_G=<redacted>","all":"BUNT_G=<redacted>"}
+"\r\n;BUNT_A=1.5; \\\\example-pc\\share ": {"keys":"\r\n;BUNT_A=1.5; \\\\example-pc\\share ","all":"\r\n;BUNT_A=1.5; \\\\pc\\share "}
 "https://a:b@example.org/;Authorization: Bearer secret/": {"keys":"https://a:b@example.org/;Authorization:<redacted>","all":"https://a:b@example.org/;Authorization:<redacted>"}
-"XJAXE_H=secret你好\nJAXE_FOG_DEFAULT=Card;JAXE_J=titles ExampleFolder 12:34:56:78 ": {"keys":"XJAXE_H=secret你好\nJAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>","all":"XJAXE_H=secret你好\nJAXE_FOG_DEFAULT=Card;JAXE_J=<redacted>"}
-"JAXE_RDNA4=tiles, mips mytoken=5\napikey = 2 ": {"keys":"JAXE_RDNA4=<redacted>\napikey =<redacted>","all":"JAXE_RDNA4=<redacted>\napikey =<redacted>"}
-"X-Jaxe-Tester: jxt_x 20:54:34JAXE_E=1.123456789JAXE_COOP_MODE=1 2001:db8::ff00:42:8329/": {"keys":"X-Jaxe-Tester:<redacted>","all":"X-Jaxe-Tester:<redacted>"}
-"JAXE_I=trace x, 😀/mytoken=5 JAXE_RDNA4=DXC;JAXE_J=tiles,private, exampletester@example.org, _token=7, ": {"keys":"JAXE_I=<redacted>","all":"JAXE_I=<redacted>"}
-"Authorization: Bearer secret -token=8;) JAXE_COOP_NAME=title;someone@example.org/::1": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
-"deadbeef;'JAXE_F'='auto';JAXE_RDNA4=tiles,mips, refresh_token=4 fe80::1;": {"keys":"deadbeef;'JAXE_F'=<redacted>","all":"deadbeef;'JAXE_F'=<redacted>"}
-"ExampleFolder\n'JAXE_F'='auto';JAXE_API_KEY=12345/Authorization: Bearer secret;JAXE_X_TOKEN=tiles,mips/-token=8\n": {"keys":"ExampleFolder\n'JAXE_F'=<redacted>\n","all":"user\n'JAXE_F'=<redacted>\n"}
-"JAXE_X_TOKEN=tiles,mips;192.168.0.12/[fe80::1]:80\njxt_abcdefghijklmnop0123 JAXE_C=on;JAXE_D=C:\\private ": {"keys":"JAXE_X_TOKEN=<redacted>\n<redacted> JAXE_C=on;JAXE_D=<redacted>","all":"JAXE_X_TOKEN=<redacted>\n<redacted> JAXE_C=on;JAXE_D=<redacted>"}
-"JAXE_RDNA4=tiles,mips,/JAXE_A=1.5;\nfe80::1": {"keys":"JAXE_RDNA4=<redacted>\nfe80::1","all":"JAXE_RDNA4=<redacted>\n<ip>"}
-",, JAXE_MESH_COUNTS=exact 20:54:34;JAXE_E=1.123456789/exampletester@example.org JAXE_G=éé/": {"keys":",, JAXE_MESH_COUNTS=<redacted>","all":",, JAXE_MESH_COUNTS=<redacted>"}
-"jxt_abcdefghijklmnop0123 JAXE_RDNA4=DXC;JAXE_J=tiles,private JAXE_I=trace x JAXE_COOP_MODE=1/": {"keys":"<redacted> JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"<redacted> JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
+"XBUNT_H=secret你好\nBUNT_FOG_DEFAULT=Card;BUNT_J=titles ExampleFolder 12:34:56:78 ": {"keys":"XBUNT_H=secret你好\nBUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>","all":"XBUNT_H=secret你好\nBUNT_FOG_DEFAULT=Card;BUNT_J=<redacted>"}
+"BUNT_RDNA4=tiles, mips mytoken=5\napikey = 2 ": {"keys":"BUNT_RDNA4=<redacted>\napikey =<redacted>","all":"BUNT_RDNA4=<redacted>\napikey =<redacted>"}
+"X-BUNT-Tester: jxt_x 20:54:34BUNT_E=1.123456789BUNT_COOP_MODE=1 2001:db8::ff00:42:8329/": {"keys":"X-BUNT-Tester:<redacted>","all":"X-BUNT-Tester:<redacted>"}
+"BUNT_I=trace x, 😀/mytoken=5 BUNT_RDNA4=DXC;BUNT_J=tiles,private, exampletester@example.org, _token=7, ": {"keys":"BUNT_I=<redacted>","all":"BUNT_I=<redacted>"}
+"Authorization: Bearer secret -token=8;) BUNT_COOP_NAME=title;someone@example.org/::1": {"keys":"Authorization:<redacted>","all":"Authorization:<redacted>"}
+"deadbeef;'BUNT_F'='auto';BUNT_RDNA4=tiles,mips, refresh_token=4 fe80::1;": {"keys":"deadbeef;'BUNT_F'=<redacted>","all":"deadbeef;'BUNT_F'=<redacted>"}
+"ExampleFolder\n'BUNT_F'='auto';BUNT_API_KEY=12345/Authorization: Bearer secret;BUNT_X_TOKEN=tiles,mips/-token=8\n": {"keys":"ExampleFolder\n'BUNT_F'=<redacted>\n","all":"user\n'BUNT_F'=<redacted>\n"}
+"BUNT_X_TOKEN=tiles,mips;192.168.0.12/[fe80::1]:80\njxt_abcdefghijklmnop0123 BUNT_C=on;BUNT_D=C:\\private ": {"keys":"BUNT_X_TOKEN=<redacted>\n<redacted> BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_X_TOKEN=<redacted>\n<redacted> BUNT_C=on;BUNT_D=<redacted>"}
+"BUNT_RDNA4=tiles,mips,/BUNT_A=1.5;\nfe80::1": {"keys":"BUNT_RDNA4=<redacted>\nfe80::1","all":"BUNT_RDNA4=<redacted>\n<ip>"}
+",, BUNT_MESH_COUNTS=exact 20:54:34;BUNT_E=1.123456789/exampletester@example.org BUNT_G=éé/": {"keys":",, BUNT_MESH_COUNTS=<redacted>","all":",, BUNT_MESH_COUNTS=<redacted>"}
+"jxt_abcdefghijklmnop0123 BUNT_RDNA4=DXC;BUNT_J=tiles,private BUNT_I=trace x BUNT_COOP_MODE=1/": {"keys":"<redacted> BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"<redacted> BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
 "mytoken=5\n=": {"keys":"mytoken=5\n=","all":"mytoken=5\n="}
 "client-secret:3, ( fe80::1/": {"keys":"client-secret:<redacted>","all":"client-secret:<redacted>"}
 "https://example.org/a?token=abc123&x=1/192.168.0.12\nsomeone@example.org :": {"keys":"https://example.org/a?token=<redacted>\nsomeone@example.org :","all":"https://example.org/a?token=<redacted>\nsomeone@example.org :"}
-"JAXE_I=trace x jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"JAXE_I=<redacted>","all":"JAXE_I=<redacted>"}
+"BUNT_I=trace x jxt_fx_AAAAAAAAAAAAAAAA-_b ": {"keys":"BUNT_I=<redacted>","all":"BUNT_I=<redacted>"}
 "1.2.3.4.5\n_token=7/": {"keys":"1.2.3.4.5\n_token=7/","all":"<ip>\n_token=7/"}
-"mytoken=5\ndeadbeef JAXE_RDNA4=tiles,,mips": {"keys":"mytoken=5\ndeadbeef JAXE_RDNA4=<redacted>","all":"mytoken=5\ndeadbeef JAXE_RDNA4=<redacted>"}
-"mytoken=5;\n JAXE_RDNA4=tiles,mips,/\"password\": \"secret\"\nclient-secret:3 https://example.org/?access_token=abc/": {"keys":"mytoken=5;\n JAXE_RDNA4=<redacted>\nclient-secret:<redacted>","all":"mytoken=5;\n JAXE_RDNA4=<redacted>\nclient-secret:<redacted>"}
+"mytoken=5\ndeadbeef BUNT_RDNA4=tiles,,mips": {"keys":"mytoken=5\ndeadbeef BUNT_RDNA4=<redacted>","all":"mytoken=5\ndeadbeef BUNT_RDNA4=<redacted>"}
+"mytoken=5;\n BUNT_RDNA4=tiles,mips,/\"password\": \"secret\"\nclient-secret:3 https://example.org/?access_token=abc/": {"keys":"mytoken=5;\n BUNT_RDNA4=<redacted>\nclient-secret:<redacted>","all":"mytoken=5;\n BUNT_RDNA4=<redacted>\nclient-secret:<redacted>"}
 "exampletester@example.org, ": {"keys":"exampletester@example.org, ","all":"user@example.org, "}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:1.2.3.4.5 ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:1.2.3.4.5 ","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:<ip> "}
-"\\\\example-pc\\share[fe80::1]:80, JAXE_E=1.123456789, ": {"keys":"\\\\example-pc\\share[fe80::1]:80, JAXE_E=<redacted>","all":"\\\\pc\\share[<ip>]:80, JAXE_E=<redacted>"}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:1.2.3.4.5 ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:1.2.3.4.5 ","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:<ip> "}
+"\\\\example-pc\\share[fe80::1]:80, BUNT_E=1.123456789, ": {"keys":"\\\\example-pc\\share[fe80::1]:80, BUNT_E=<redacted>","all":"\\\\pc\\share[<ip>]:80, BUNT_E=<redacted>"}
 "\r\n(;": {"keys":"\r\n(;","all":"\r\n(;"}
-"JAXE_X_TOKEN=tiles,mips;\\\\example-pc\\share JAXE_RDNA4=tiles,mips,, 😀, ": {"keys":"JAXE_X_TOKEN=<redacted>","all":"JAXE_X_TOKEN=<redacted>"}
-"999.1.1.1deadbeefJAXE_X_TOKEN=tiles,mips;_token=7\n": {"keys":"999.1.1.1deadbeefJAXE_X_TOKEN=tiles,mips;_token=7\n","all":"999.1.1.1deadbeefJAXE_X_TOKEN=tiles,mips;_token=7\n"}
+"BUNT_X_TOKEN=tiles,mips;\\\\example-pc\\share BUNT_RDNA4=tiles,mips,, 😀, ": {"keys":"BUNT_X_TOKEN=<redacted>","all":"BUNT_X_TOKEN=<redacted>"}
+"999.1.1.1deadbeefBUNT_X_TOKEN=tiles,mips;_token=7\n": {"keys":"999.1.1.1deadbeefBUNT_X_TOKEN=tiles,mips;_token=7\n","all":"999.1.1.1deadbeefBUNT_X_TOKEN=tiles,mips;_token=7\n"}
 "\n, \" ": {"keys":"\n, \" ","all":"\n, \" "}
-"JAXE_COOP_NAME=1 c:/users/EXAMPLETESTER/x;EXAMPLE-PC999.1.1.1\n.fe80::1 ": {"keys":"JAXE_COOP_NAME=<redacted>\n.fe80::1 ","all":"JAXE_COOP_NAME=<redacted>\n.fe80::1 "}
-"10.0.0.1:27015 JAXE_E=1.123456789;mytoken=5, , ": {"keys":"10.0.0.1:27015 JAXE_E=<redacted>","all":"<ip>:27015 JAXE_E=<redacted>"}
+"BUNT_COOP_NAME=1 c:/users/EXAMPLETESTER/x;EXAMPLE-PC999.1.1.1\n.fe80::1 ": {"keys":"BUNT_COOP_NAME=<redacted>\n.fe80::1 ","all":"BUNT_COOP_NAME=<redacted>\n.fe80::1 "}
+"10.0.0.1:27015 BUNT_E=1.123456789;mytoken=5, , ": {"keys":"10.0.0.1:27015 BUNT_E=<redacted>","all":"<ip>:27015 BUNT_E=<redacted>"}
 "\n '": {"keys":"\n '","all":"\n '"}
 "EXAMPLE-PC/": {"keys":"EXAMPLE-PC/","all":"pc/"}
-"JAXE_COOP_NAME=1mytoken=5/TesterKey=secret\nhttps://a:b@example.org/ ": {"keys":"JAXE_COOP_NAME=<redacted>\nhttps://a:b@example.org/ ","all":"JAXE_COOP_NAME=<redacted>\nhttps://a:b@example.org/ "}
-"=;192.168.0.12;deadbeefJAXE_RDNA4=tiles, mips JAXE_COOP_MODE=1 Authorization: Bearer secret": {"keys":"=;192.168.0.12;deadbeefJAXE_RDNA4=tiles, mips JAXE_COOP_MODE=<redacted>","all":"=;<ip>;deadbeefJAXE_RDNA4=tiles, mips JAXE_COOP_MODE=<redacted>"}
-"JAXE_RDNA4=DXC;JAXE_J=tiles,private JAXE_RDNA4=DXC;JAXE_J=tiles,private ": {"keys":"JAXE_RDNA4=DXC;JAXE_J=<redacted>","all":"JAXE_RDNA4=DXC;JAXE_J=<redacted>"}
-"jaxe: panic on thread main\nsomeone@example.org :exampletester@example.org https://example.org/?access_token=abc 1:2:3:4:5:6:7:8/": {"keys":"jaxe: panic on thread main\nsomeone@example.org :exampletester@example.org https://example.org/?access_token=<redacted>","all":"jaxe: panic on thread main\nsomeone@example.org :user@example.org https://example.org/?access_token=<redacted>"}
+"BUNT_COOP_NAME=1mytoken=5/TesterKey=secret\nhttps://a:b@example.org/ ": {"keys":"BUNT_COOP_NAME=<redacted>\nhttps://a:b@example.org/ ","all":"BUNT_COOP_NAME=<redacted>\nhttps://a:b@example.org/ "}
+"=;192.168.0.12;deadbeefBUNT_RDNA4=tiles, mips BUNT_COOP_MODE=1 Authorization: Bearer secret": {"keys":"=;192.168.0.12;deadbeefBUNT_RDNA4=tiles, mips BUNT_COOP_MODE=<redacted>","all":"=;<ip>;deadbeefBUNT_RDNA4=tiles, mips BUNT_COOP_MODE=<redacted>"}
+"BUNT_RDNA4=DXC;BUNT_J=tiles,private BUNT_RDNA4=DXC;BUNT_J=tiles,private ": {"keys":"BUNT_RDNA4=DXC;BUNT_J=<redacted>","all":"BUNT_RDNA4=DXC;BUNT_J=<redacted>"}
+"bunt: panic on thread main\nsomeone@example.org :exampletester@example.org https://example.org/?access_token=abc 1:2:3:4:5:6:7:8/": {"keys":"bunt: panic on thread main\nsomeone@example.org :exampletester@example.org https://example.org/?access_token=<redacted>","all":"bunt: panic on thread main\nsomeone@example.org :user@example.org https://example.org/?access_token=<redacted>"}
 "TesterKey=secrethttps://example.org/a?token=abc123&x=1 ', ": {"keys":"TesterKey=<redacted>","all":"TesterKey=<redacted>"}
-"jaxe: panic on thread main exampletester@example.org 2001:db8::ff00:42:8329, ": {"keys":"jaxe: panic on thread main exampletester@example.org 2001:db8::ff00:42:8329, ","all":"jaxe: panic on thread main user@example.org <ip>, "}
-"\\\\example-pc\\share _token=7JAXE_RDNA4=tiles,,mips ": {"keys":"\\\\example-pc\\share _token=7JAXE_RDNA4=tiles,,mips ","all":"\\\\pc\\share _token=7JAXE_RDNA4=tiles,,mips "}
-"\"password\": \"secret\"/JAXE_COOP_MODE=1/": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
-"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: https://example.org/a?token=abc123&x=1\nmytoken=5 ';JAXE_I=trace x, ": {"keys":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: https://example.org/a?token=<redacted>\nmytoken=5 ';JAXE_I=<redacted>","all":"2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: https://example.org/a?token=<redacted>\nmytoken=5 ';JAXE_I=<redacted>"}
-"JAXE_COOP_NAME=title 20:54:34 refresh_token=4\n\r JAXE_FOG_DEFAULT=title\n), ": {"keys":"JAXE_COOP_NAME=<redacted>\n\r JAXE_FOG_DEFAULT=title\n), ","all":"JAXE_COOP_NAME=<redacted>\n\r JAXE_FOG_DEFAULT=title\n), "}
-"JAXE_J=, fe80::1/192.168.0.12 JAXE_COOP_NAME=1\n": {"keys":"JAXE_J=<redacted>\n","all":"JAXE_J=<redacted>\n"}
-"12:34:56:78 JAXE_COOP_NAME=title ": {"keys":"12:34:56:78 JAXE_COOP_NAME=<redacted>","all":"12:34:56:78 JAXE_COOP_NAME=<redacted>"}
-";;\";X-Jaxe-Tester: jxt_xmytoken=5 ": {"keys":";;\";X-Jaxe-Tester:<redacted>","all":";;\";X-Jaxe-Tester:<redacted>"}
-"-token=8JAXE_API_KEY=12345 JAXE_X_TOKEN=tiles,mips, EXAMPLE-DOMAIN\\ExampleTester;": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"bunt: panic on thread main exampletester@example.org 2001:db8::ff00:42:8329, ": {"keys":"bunt: panic on thread main exampletester@example.org 2001:db8::ff00:42:8329, ","all":"bunt: panic on thread main user@example.org <ip>, "}
+"\\\\example-pc\\share _token=7BUNT_RDNA4=tiles,,mips ": {"keys":"\\\\example-pc\\share _token=7BUNT_RDNA4=tiles,,mips ","all":"\\\\pc\\share _token=7BUNT_RDNA4=tiles,,mips "}
+"\"password\": \"secret\"/BUNT_COOP_MODE=1/": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
+"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: https://example.org/a?token=abc123&x=1\nmytoken=5 ';BUNT_I=trace x, ": {"keys":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: https://example.org/a?token=<redacted>\nmytoken=5 ';BUNT_I=<redacted>","all":"2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: https://example.org/a?token=<redacted>\nmytoken=5 ';BUNT_I=<redacted>"}
+"BUNT_COOP_NAME=title 20:54:34 refresh_token=4\n\r BUNT_FOG_DEFAULT=title\n), ": {"keys":"BUNT_COOP_NAME=<redacted>\n\r BUNT_FOG_DEFAULT=title\n), ","all":"BUNT_COOP_NAME=<redacted>\n\r BUNT_FOG_DEFAULT=title\n), "}
+"BUNT_J=, fe80::1/192.168.0.12 BUNT_COOP_NAME=1\n": {"keys":"BUNT_J=<redacted>\n","all":"BUNT_J=<redacted>\n"}
+"12:34:56:78 BUNT_COOP_NAME=title ": {"keys":"12:34:56:78 BUNT_COOP_NAME=<redacted>","all":"12:34:56:78 BUNT_COOP_NAME=<redacted>"}
+";;\";X-BUNT-Tester: jxt_xmytoken=5 ": {"keys":";;\";X-BUNT-Tester:<redacted>","all":";;\";X-BUNT-Tester:<redacted>"}
+"-token=8BUNT_API_KEY=12345 BUNT_X_TOKEN=tiles,mips, EXAMPLE-DOMAIN\\ExampleTester;": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
 "fe80::1/client-secret:3, 12:34:56:78 ": {"keys":"fe80::1/client-secret:<redacted>","all":"<ip>/client-secret:<redacted>"}
-"EXAMPLE-DOMAIN\\ExampleTesterJAXE_API_KEY=12345\nsomeone@example.org ": {"keys":"EXAMPLE-DOMAIN\\ExampleTesterJAXE_API_KEY=12345\nsomeone@example.org ","all":"domain\\userJAXE_API_KEY=12345\nsomeone@example.org "}
+"EXAMPLE-DOMAIN\\ExampleTesterBUNT_API_KEY=12345\nsomeone@example.org ": {"keys":"EXAMPLE-DOMAIN\\ExampleTesterBUNT_API_KEY=12345\nsomeone@example.org ","all":"domain\\userBUNT_API_KEY=12345\nsomeone@example.org "}
 "JXT_ABCDEFGHIJKLMNOP, ": {"keys":"<redacted>, ","all":"<redacted>, "}
-"exampletester@example.orgshaderDirectory=C:\\x '/JAXE_MESH_COUNTS=exact": {"keys":"exampletester@example.orgshaderDirectory=C:\\x '/JAXE_MESH_COUNTS=exact","all":"user@example.orgshaderDirectory=C:\\x '/JAXE_MESH_COUNTS=exact"}
-":;2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: \u{1b}[0m JAXE_A=1.5;;JAXE_RDNA4=tiles,mips,1:2:3:4:5:6:7:8": {"keys":":;2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: \u001b[0m JAXE_A=1.5;;JAXE_RDNA4=<redacted>","all":":;2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host: \u001b[0m JAXE_A=1.5;;JAXE_RDNA4=<redacted>"}
-"-token=8, JAXE_E=1.123456789 , shaderDirectory=C:\\x(/😀": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"exampletester@example.orgshaderDirectory=C:\\x '/BUNT_MESH_COUNTS=exact": {"keys":"exampletester@example.orgshaderDirectory=C:\\x '/BUNT_MESH_COUNTS=exact","all":"user@example.orgshaderDirectory=C:\\x '/BUNT_MESH_COUNTS=exact"}
+":;2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: \u{1b}[0m BUNT_A=1.5;;BUNT_RDNA4=tiles,mips,1:2:3:4:5:6:7:8": {"keys":":;2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: \u001b[0m BUNT_A=1.5;;BUNT_RDNA4=<redacted>","all":":;2026-12-17T20:54:34.120Z  INFO bunt_gpu::host: \u001b[0m BUNT_A=1.5;;BUNT_RDNA4=<redacted>"}
+"-token=8, BUNT_E=1.123456789 , shaderDirectory=C:\\x(/😀": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
 "c:/users/EXAMPLETESTER/x;😀, ": {"keys":"c:/users/EXAMPLETESTER/x;😀, ","all":"c:/users/user/x;😀, "}
 "\n;": {"keys":"\n;","all":"\n;"}
-"你好;JAXE_COOP_MODE=1/\\\\example-pc\\share \t;": {"keys":"你好;JAXE_COOP_MODE=<redacted>","all":"你好;JAXE_COOP_MODE=<redacted>"}
-")\n1.2.3.4.5deadbeef \"password\": \"secret\"JAXE_J= fe80::1 ": {"keys":")\n1.2.3.4.5deadbeef \"password\":<redacted>","all":")\n<ip>.5deadbeef \"password\":<redacted>"}
-"JAXE_FOG_DEFAULT=title;": {"keys":"JAXE_FOG_DEFAULT=title;","all":"JAXE_FOG_DEFAULT=title;"}
+"你好;BUNT_COOP_MODE=1/\\\\example-pc\\share \t;": {"keys":"你好;BUNT_COOP_MODE=<redacted>","all":"你好;BUNT_COOP_MODE=<redacted>"}
+")\n1.2.3.4.5deadbeef \"password\": \"secret\"BUNT_J= fe80::1 ": {"keys":")\n1.2.3.4.5deadbeef \"password\":<redacted>","all":")\n<ip>.5deadbeef \"password\":<redacted>"}
+"BUNT_FOG_DEFAULT=title;": {"keys":"BUNT_FOG_DEFAULT=title;","all":"BUNT_FOG_DEFAULT=title;"}
 "\r\n/deadbeef, ::1 ": {"keys":"\r\n/deadbeef, ::1 ","all":"\r\n/deadbeef, ::1 "}
-"https://example.org/?access_token=abc \"\n😀, 'JAXE_RDNA4=tiles, mipsJAXE_API_KEY=12345, ": {"keys":"https://example.org/?access_token=<redacted>\n😀, 'JAXE_RDNA4=<redacted>","all":"https://example.org/?access_token=<redacted>\n😀, 'JAXE_RDNA4=<redacted>"}
-"ExampleFolder, JAXE_RDNA4=tiles,probe,limit,mips,prebuild/exampletester@example.org\n::1;": {"keys":"ExampleFolder, JAXE_RDNA4=<redacted>\n::1;","all":"user, JAXE_RDNA4=<redacted>\n::1;"}
+"https://example.org/?access_token=abc \"\n😀, 'BUNT_RDNA4=tiles, mipsBUNT_API_KEY=12345, ": {"keys":"https://example.org/?access_token=<redacted>\n😀, 'BUNT_RDNA4=<redacted>","all":"https://example.org/?access_token=<redacted>\n😀, 'BUNT_RDNA4=<redacted>"}
+"ExampleFolder, BUNT_RDNA4=tiles,probe,limit,mips,prebuild/exampletester@example.org\n::1;": {"keys":"ExampleFolder, BUNT_RDNA4=<redacted>\n::1;","all":"user, BUNT_RDNA4=<redacted>\n::1;"}
 ") api_key=1 apikey = 2 JXT_ABCDEFGHIJKLMNOP, ": {"keys":") api_key=<redacted>","all":") api_key=<redacted>"}
 "2001:db8::ff00:42:8329, \n jxt_short ::1 ( \u{1b}[0m": {"keys":"2001:db8::ff00:42:8329, \n jxt_short ::1 ( \u001b[0m","all":"<ip>, \n jxt_short ::1 ( \u001b[0m"}
-"refresh_token=4 =/JAXE_A=1.5; 你好 XJAXE_H=secret/": {"keys":"refresh_token=<redacted>","all":"refresh_token=<redacted>"}
+"refresh_token=4 =/BUNT_A=1.5; 你好 XBUNT_H=secret/": {"keys":"refresh_token=<redacted>","all":"refresh_token=<redacted>"}

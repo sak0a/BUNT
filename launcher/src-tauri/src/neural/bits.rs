@@ -87,7 +87,7 @@ mod service {
     }
 
     fn name(id: Id) -> String {
-        format!("Jaxe {}", id.name())
+        format!("BUNT {}", id.name())
     }
 
     /// `Get-NeuralTransfer`: this user's transfer with this name, of exactly this file. Another install has its own.

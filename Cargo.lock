@@ -102,8 +102,201 @@ dependencies = [
 ]
 
 [[package]]
+name = "bunt-abi"
+version = "0.1.0"
+
+[[package]]
+name = "bunt-coop"
+version = "0.1.0"
+dependencies = [
+ "bunt-abi",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "bunt-coop-shell"
+version = "0.1.0"
+dependencies = [
+ "bunt-abi",
+ "bunt-coop",
+ "bunt-hle",
+ "bunt-loader",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
+name = "bunt-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bunt-names",
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "bunt-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "bunt-coop",
+ "bunt-coop-shell",
+ "bunt-core",
+ "bunt-game",
+ "bunt-gpu",
+ "bunt-hle",
+ "bunt-loader",
+ "bunt-names",
+ "bunt-pe",
+ "bunt-shader",
+ "bunt-tracy",
+ "bunt-ultrawide",
+ "clap",
+ "memchr",
+ "mimalloc",
+ "tracing",
+ "walkdir",
+ "windows-sys",
+]
+
+[[package]]
+name = "bunt-formats"
+version = "0.1.0"
+dependencies = [
+ "bunt-names",
+ "fast-bcpack",
+]
+
+[[package]]
+name = "bunt-game"
+version = "0.1.0"
+dependencies = [
+ "bunt-core",
+ "bunt-formats",
+ "bunt-loader",
+ "memchr",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "bunt-gpu"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ash",
+ "blake3",
+ "bunt-core",
+ "bunt-formats",
+ "bunt-names",
+ "bunt-pipeline",
+ "bunt-shader",
+ "bunt-tracy",
+ "cc",
+ "tracing",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "bunt-hle"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "bunt-abi",
+ "bunt-core",
+ "bunt-formats",
+ "bunt-game",
+ "bunt-gpu",
+ "bunt-loader",
+ "bunt-names",
+ "bunt-pe",
+ "bunt-tracy",
+ "opus-pure",
+ "serde_json",
+ "steamworks",
+ "tracing",
+ "windows",
+ "windows-core",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "bunt-loader"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "bunt-abi",
+ "bunt-core",
+ "bunt-pe",
+ "bunt-tracy",
+ "iced-x86",
+ "thiserror",
+ "tracing",
+ "windows-sys",
+]
+
+[[package]]
 name = "bunt-names"
 version = "0.1.0"
+
+[[package]]
+name = "bunt-pe"
+version = "0.1.0"
+dependencies = [
+ "object",
+ "thiserror",
+]
+
+[[package]]
+name = "bunt-pipeline"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "bunt-core",
+ "bunt-tracy",
+ "tracing",
+]
+
+[[package]]
+name = "bunt-shader"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "bunt-names",
+ "bunt-tracy",
+ "thiserror",
+ "windows",
+ "windows-sys",
+ "zlib-rs",
+]
+
+[[package]]
+name = "bunt-tracy"
+version = "0.1.0"
+dependencies = [
+ "tracy-client",
+ "tracy-client-sys",
+ "windows-sys",
+]
+
+[[package]]
+name = "bunt-ultrawide"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "zlib-rs",
+]
 
 [[package]]
 name = "cc"
@@ -235,199 +428,6 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-
-[[package]]
-name = "jaxe"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "bunt-names",
- "clap",
- "jaxe-coop",
- "jaxe-coop-shell",
- "jaxe-core",
- "jaxe-game",
- "jaxe-gpu",
- "jaxe-hle",
- "jaxe-loader",
- "jaxe-pe",
- "jaxe-shader",
- "jaxe-tracy",
- "jaxe-ultrawide",
- "memchr",
- "mimalloc",
- "tracing",
- "walkdir",
- "windows-sys",
-]
-
-[[package]]
-name = "jaxe-abi"
-version = "0.1.0"
-
-[[package]]
-name = "jaxe-coop"
-version = "0.1.0"
-dependencies = [
- "jaxe-abi",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "jaxe-coop-shell"
-version = "0.1.0"
-dependencies = [
- "jaxe-abi",
- "jaxe-coop",
- "jaxe-hle",
- "jaxe-loader",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "jaxe-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bunt-names",
- "thiserror",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "jaxe-formats"
-version = "0.1.0"
-dependencies = [
- "bunt-names",
- "fast-bcpack",
-]
-
-[[package]]
-name = "jaxe-game"
-version = "0.1.0"
-dependencies = [
- "jaxe-core",
- "jaxe-formats",
- "jaxe-loader",
- "memchr",
- "thiserror",
- "tracing",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "jaxe-gpu"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ash",
- "blake3",
- "bunt-names",
- "cc",
- "jaxe-core",
- "jaxe-formats",
- "jaxe-pipeline",
- "jaxe-shader",
- "jaxe-tracy",
- "tracing",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "jaxe-hle"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "bunt-names",
- "jaxe-abi",
- "jaxe-core",
- "jaxe-formats",
- "jaxe-game",
- "jaxe-gpu",
- "jaxe-loader",
- "jaxe-pe",
- "jaxe-tracy",
- "opus-pure",
- "serde_json",
- "steamworks",
- "tracing",
- "windows",
- "windows-core",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "jaxe-loader"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "iced-x86",
- "jaxe-abi",
- "jaxe-core",
- "jaxe-pe",
- "jaxe-tracy",
- "thiserror",
- "tracing",
- "windows-sys",
-]
-
-[[package]]
-name = "jaxe-pe"
-version = "0.1.0"
-dependencies = [
- "object",
- "thiserror",
-]
-
-[[package]]
-name = "jaxe-pipeline"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "jaxe-core",
- "jaxe-tracy",
- "tracing",
-]
-
-[[package]]
-name = "jaxe-shader"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "bunt-names",
- "jaxe-tracy",
- "thiserror",
- "windows",
- "windows-sys",
- "zlib-rs",
-]
-
-[[package]]
-name = "jaxe-tracy"
-version = "0.1.0"
-dependencies = [
- "tracy-client",
- "tracy-client-sys",
- "windows-sys",
-]
-
-[[package]]
-name = "jaxe-ultrawide"
-version = "0.1.0"
-dependencies = [
- "tracing",
- "zlib-rs",
-]
 
 [[package]]
 name = "lazy_static"

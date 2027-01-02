@@ -5,1048 +5,1048 @@ References include launcher settings, tools and tests. Check the linked consumer
 
 | Name | Referenced by |
 | --- | --- |
-| `JAXE_ADAPTIVE_DECODE` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_ADAPTIVE_FSR` | [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_ADAPTIVE_PACING` | [adaptive.rs](../crates/jaxe-gpu/src/frame/adaptive.rs) |
-| `JAXE_AFTERMATH` | [aftermath.rs](../crates/jaxe-gpu/src/aftermath.rs) |
-| `JAXE_AFTERMATH_PATH` | [aftermath.rs](../crates/jaxe-gpu/src/aftermath.rs) |
-| `JAXE_AGE_GUARD` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_AIM_RANGE` | [aim_range.rs](../apps/jaxe/src/aim_range.rs) |
-| `JAXE_AIM_STREAMING` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_AL2_FG` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
-| `JAXE_AL2_GUARD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
-| `JAXE_ALIAS_BUFFER_GUARD` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
-| `JAXE_ALIAS_HEAP_MAX_MB` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
-| `JAXE_ALIAS_INIT` | [first_use.rs](../crates/jaxe-gpu/src/barriers/first_use.rs), [tests.rs](../crates/jaxe-gpu/src/barriers/first_use/tests.rs) |
-| `JAXE_ALIAS_OWN` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
-| `JAXE_ALIAS_PACK_SEARCH` | [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs) |
-| `JAXE_ALIAS_POOL_DUMP` | [regions.rs](../crates/jaxe-gpu/src/regions.rs) |
-| `JAXE_ALIAS_SHARE` | [main.rs](../apps/jaxe/src/main.rs), [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [poolheap.rs](../crates/jaxe-gpu/src/poolheap.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ALIAS_ZERO_DISCARD` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_AMBIENT` | [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_AMBIENT_ENTRY_GUARD` | [ambient_entry.rs](../crates/jaxe-loader/src/guards/ambient_entry.rs) |
-| `JAXE_AMD_GLASS_PREPASS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_AMD_LEAVE_OUT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs) |
-| `JAXE_AMD_LOD_FIX` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs) |
-| `JAXE_AMD_PLAIN_BRANCHES` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_AMD_SKIP_LENS_PREPASS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_ANISOTROPY` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ANISOTROPY_ALL` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ANTILAG2` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ANTILAG2_ALLOW` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
-| `JAXE_APU_WORKERS` | [apu.rs](../crates/jaxe-hle/src/modules/apu.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_ASK_WHY` | [askwhy.rs](../crates/jaxe-gpu/src/askwhy.rs) |
-| `JAXE_ASTRA_RETICLE_RELAY` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs) |
-| `JAXE_ASYNC_COMPUTE` | [subrender.rs](../apps/jaxe/src/subrender.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [queues.rs](../crates/jaxe-gpu/src/queues.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ASYNC_PASSES` | [async_passes.rs](../apps/jaxe/src/async_passes.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs) |
-| `JAXE_ASYNC_RESIDENT` | [paging.rs](../crates/jaxe-gpu/src/paging.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_ASYNC_SAVES` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
-| `JAXE_AUDIO_CAPTURE` | [capture_audio.rs](../crates/jaxe-hle/src/capture_audio.rs) |
-| `JAXE_AUDIO_LOCK_GUARD` | [audio_lock.rs](../crates/jaxe-loader/src/guards/audio_lock.rs) |
-| `JAXE_AUDIT_DIR` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_AUDIT_MAX_WAVE` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_AUDIT_OUT` | [opt.rs](../crates/jaxe-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_AUTO_WAVE` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_BACKGROUND_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_BARRIERS_TITLE_SYNC_NONE` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_BARRIER_BATCHES` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_BARRIER_CHAIN_COLLAPSE` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_BARRIER_CROSS_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_BARRIER_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_BARRIER_FENCE` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_BARRIER_GROUPS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_BARRIER_NARROW_SYNC` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_BARRIER_ORDER_FIX` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_BARRIER_RANGE_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_BARRIER_TEX_DEDUP` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_BATCH_ALIASES` | [watch.rs](../crates/jaxe-gpu/src/watch.rs) |
-| `JAXE_BATCH_CONTEXT_WAIT` | [batch_contexts.rs](../crates/jaxe-loader/src/guards/batch_contexts.rs) |
-| `JAXE_BATCH_REMAP` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
-| `JAXE_BATCH_SIGNALS` | [main.rs](../apps/jaxe/src/main.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_BATCH_STATIC_BLAS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs) |
-| `JAXE_BC7_DISK` | [main.rs](../apps/jaxe/src/main.rs), [texevents.rs](../crates/jaxe-gpu/src/texevents.rs), [disk_rows.rs](../crates/jaxe-gpu/src/texevents/disk_rows.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_BC7_PACKED` | [avx2.rs](../crates/jaxe-formats/src/bcpack/avx2.rs) |
-| `JAXE_BC7_PROTECT` | [texevents.rs](../crates/jaxe-gpu/src/texevents.rs) |
-| `JAXE_BC7_ROWS` | [texevents.rs](../crates/jaxe-gpu/src/texevents.rs) |
-| `JAXE_BCPACK_AVX2` | [bcpack.rs](../crates/jaxe-formats/src/bcpack.rs), [avx2.rs](../crates/jaxe-formats/src/bcpack/avx2.rs) |
-| `JAXE_BCPACK_AVX512` | [avx2.rs](../crates/jaxe-formats/src/bcpack/avx2.rs) |
-| `JAXE_BCPACK_FAST` | [bcpack.rs](../crates/jaxe-formats/src/bcpack.rs) |
-| `JAXE_BCPACK_OLD_BC7` | [bcpack.rs](../crates/jaxe-formats/src/bcpack.rs) |
-| `JAXE_BCPACK_SCALAR` | [bcpack.rs](../crates/jaxe-formats/src/bcpack.rs), [avx2.rs](../crates/jaxe-formats/src/bcpack/avx2.rs), [gpu_decode.rs](../crates/jaxe-gpu/src/gpu_decode.rs) |
-| `JAXE_BENCH_DISPLAY_HZ` | [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
-| `JAXE_BENCH_ON_DEMAND` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_BENCH_SET` | [bench.rs](../launcher/src-tauri/src/tune/bench.rs) |
-| `JAXE_BENCH_VRAM_31_32` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs) |
-| `JAXE_BLOOM_PRECISION` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_BORDERLESS` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_BORDERLESS_SHORT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_BVH_FENCES` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_BY_HAND_SHADERS` | [by_hand.rs](../crates/jaxe-gpu/src/shader_replace/by_hand.rs), [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs) |
-| `JAXE_CABLE_BARRIER` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_CACHE_DIR` | [subrender.rs](../apps/jaxe/src/subrender.rs), [config.rs](../crates/jaxe-core/src/config.rs), [minmax_watch.rs](../crates/jaxe-gpu/src/minmax_watch.rs), [disk_rows.rs](../crates/jaxe-gpu/src/texevents/disk_rows.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [repair.rs](../launcher/src-tauri/src/shaders/repair.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_CAPTURE` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_CAPTURE_BC1` | [replay.rs](../crates/jaxe-gpu/src/gpu_decode/replay.rs) |
-| `JAXE_CAPTURE_FRAMES` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_CAPTURE_LIGHT` | [replay.rs](../crates/jaxe-gpu/src/host/screen_light/replay.rs) |
-| `JAXE_CAPTURE_LIGHT_AT` | [replay.rs](../crates/jaxe-gpu/src/host/screen_light/replay.rs) |
-| `JAXE_CAPTURE_PLANES` | [replay.rs](../crates/jaxe-gpu/src/planes/replay.rs) |
-| `JAXE_CAPTURE_PLANES_AT` | [replay.rs](../crates/jaxe-gpu/src/planes/replay.rs) |
-| `JAXE_CAPTURE_WORLD` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_CAPTURE_WORLD_EVERY` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_CARD_BUDGET_MB` | [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_CARD_CLOCK` | [host.rs](../crates/jaxe-gpu/src/host.rs), [beyond.rs](../crates/jaxe-gpu/src/host/beyond.rs), [clock_tests.rs](../crates/jaxe-gpu/src/host/clock_tests.rs) |
-| `JAXE_CARD_HEAP_MB` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
-| `JAXE_CARD_TIMES` | [tests.rs](../crates/jaxe-gpu/src/barriers/first_use/tests.rs), [rules.rs](../crates/jaxe-gpu/src/barriers/rules.rs), [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [tests.rs](../crates/jaxe-gpu/src/cardzones/places/tests.rs), [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs), [counted.rs](../crates/jaxe-gpu/src/draw/counted.rs), [framewaits.rs](../crates/jaxe-gpu/src/framewaits.rs), [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [beyond.rs](../crates/jaxe-gpu/src/host/beyond.rs), [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [told_tests.rs](../crates/jaxe-gpu/src/list/told_tests.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs), [late.rs](../crates/jaxe-gpu/src/rt/late.rs), [map_tests.rs](../crates/jaxe-gpu/src/rt/map_tests.rs), [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs), [tablefill.rs](../crates/jaxe-gpu/src/tablefill.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_CARD_TIMES_ALL` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
-| `JAXE_CCD_SINGLE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_CHECKPOINTS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_CITY69` | [city_screen.rs](../crates/jaxe-gpu/src/city_screen.rs) |
-| `JAXE_COALESCE_LAYER` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_COALESCE_SENDS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_COHERENT_VIEWS` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_COLD_SKIP` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [cold_skip.rs](../crates/jaxe-gpu/src/shadow/cold_skip.rs) |
-| `JAXE_COMPACT_HEAPS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [heaps.rs](../crates/jaxe-gpu/src/heaps.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_COMPACT_INDEXED` | [noted.rs](../crates/jaxe-gpu/src/list/noted.rs) |
-| `JAXE_COMPILER_GUARD` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
-| `JAXE_COMPUTE_ALL` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_COMPUTE_PAGES` | [heap_events.rs](../apps/jaxe/src/heap_events.rs), [pages_tests.rs](../apps/jaxe/src/heap_events/pages_tests.rs) |
-| `JAXE_CONSOLE_PATCH` | [console_insn.rs](../crates/jaxe-loader/src/console_insn.rs) |
-| `JAXE_CONSOLE_SHOWN` | [main.rs](../apps/jaxe/src/main.rs), [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_CONTACT_TIER` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_CONTEXT_NUMBERS` | [subrender.rs](../apps/jaxe/src/subrender.rs) |
-| `JAXE_CONTROLS` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_CONTROLS_INI` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs) |
-| `JAXE_COOP` | [live_cycles.rs](../crates/jaxe-coop-shell/examples/live_cycles.rs), [lib.rs](../crates/jaxe-coop/src/lib.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/mcp/tools/switches.rs) |
-| `JAXE_COOP_ADOPT` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_BIND` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_BLIPS` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_BUILD_LABEL` | [build.rs](../crates/jaxe-coop/build.rs), [panels.rs](../crates/jaxe-coop/src/screen/panels.rs) |
-| `JAXE_COOP_CROWD` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_DEBUG` | [game.rs](../crates/jaxe-coop/src/game.rs) |
-| `JAXE_COOP_DIR` | [lib.rs](../crates/jaxe-coop/src/lib.rs) |
-| `JAXE_COOP_DLL` | [live_cycles.rs](../crates/jaxe-coop-shell/examples/live_cycles.rs), [live.rs](../crates/jaxe-coop-shell/src/live.rs) |
-| `JAXE_COOP_FOLLOW` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_GHOST` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_LABEL` | [build.rs](../crates/jaxe-coop/build.rs) |
-| `JAXE_COOP_LIVE` | [live_cycles.rs](../crates/jaxe-coop-shell/examples/live_cycles.rs), [lib.rs](../crates/jaxe-coop-shell/src/lib.rs), [game.rs](../crates/jaxe-coop/src/game.rs) |
-| `JAXE_COOP_NAME` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_OWN` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_PEER` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_POOL` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_PORT` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_PUPPET` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_RECKON` | [coop_peer.rs](../crates/jaxe-coop/src/bin/coop_peer.rs), [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_ROLE` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs), [lib.rs](../crates/jaxe-coop/src/lib.rs) |
-| `JAXE_COOP_SPEECH` | [config.rs](../crates/jaxe-coop/src/config.rs) |
-| `JAXE_COOP_STATS` | [stats.rs](../crates/jaxe-coop/src/stats.rs) |
-| `JAXE_COOP_TIME` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COOP_TRACE` | [game.rs](../crates/jaxe-coop/src/game.rs), [trace.rs](../crates/jaxe-coop/src/trace.rs) |
-| `JAXE_COOP_UI` | [panels.rs](../crates/jaxe-coop/src/screen/panels.rs) |
-| `JAXE_COOP_WEATHER` | [config.rs](../crates/jaxe-coop/src/config.rs), [control.rs](../crates/jaxe-coop/src/control.rs) |
-| `JAXE_COPIED_VIEW_REMAKE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
-| `JAXE_COPY_ECL_BATCH` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_COPY_FIRST_USE` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_COPY_ON_GRAPHICS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [geometry_tests.rs](../crates/jaxe-gpu/src/host/geometry_tests.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_COPY_QUEUE_TILES` | [host.rs](../crates/jaxe-gpu/src/host.rs), [queue_tests.rs](../crates/jaxe-gpu/src/sparse/queue_tests.rs) |
-| `JAXE_COPY_SHARED_BUDGET` | [main.rs](../apps/jaxe/src/main.rs), [stream_copy.rs](../crates/jaxe-gpu/src/host/stream_copy.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_COPY_SLAB_REUSE` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
-| `JAXE_COPY_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
-| `JAXE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_COPY_WRITER_DEDUP` | [host.rs](../crates/jaxe-gpu/src/host.rs), [queue_tests.rs](../crates/jaxe-gpu/src/sparse/queue_tests.rs) |
-| `JAXE_CORES` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_CORPUS_COVERAGE` | [translate.rs](../apps/jaxe/src/translate.rs) |
-| `JAXE_COVERAGE` | [translate.rs](../apps/jaxe/src/translate.rs) |
-| `JAXE_CPU_BALANCED` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_CPU_PROFILE` | [prof.rs](../crates/jaxe-gpu/src/prof.rs) |
-| `JAXE_CPU_SAMPLES` | [samples.rs](../crates/jaxe-gpu/src/freeze/samples.rs) |
-| `JAXE_CROWD_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
-| `JAXE_CUBE_ARRAYS` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_CUBE_BYPASS` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_CULL_FIRST` | [cullfirst.rs](../crates/jaxe-gpu/src/cullfirst.rs) |
-| `JAXE_CULL_TRACE` | [cull_trace.rs](../crates/jaxe-gpu/src/draw/cull_trace.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_CUT_USED_WRITES` | [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [cuts.rs](../crates/jaxe-gpu/src/queue/cuts.rs) |
-| `JAXE_D16_BIAS` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [depth_tests.rs](../crates/jaxe-gpu/src/pipeline/host/depth_tests.rs) |
-| `JAXE_D3D12_BACKGROUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_D3D12_DEBUG` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [geometry_tests.rs](../crates/jaxe-gpu/src/host/geometry_tests.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [heap_tests.rs](../crates/jaxe-gpu/src/resource/heap_tests.rs), [short_tests.rs](../crates/jaxe-gpu/src/texevents/short_tests.rs), [texslab_device_tests.rs](../crates/jaxe-gpu/src/texslab_device_tests.rs), [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_D3D12_DRED` | [city_screen.rs](../crates/jaxe-gpu/src/city_screen.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [minmax_watch.rs](../crates/jaxe-gpu/src/minmax_watch.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_D3D12_GBV` | [host.rs](../crates/jaxe-gpu/src/host.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_D3D_BG_IDLE` | [bgidle.rs](../crates/jaxe-gpu/src/bgidle.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DARK_TITLE` | [theme.rs](../crates/jaxe-hle/src/modules/theme.rs) |
-| `JAXE_DATA_DIR` | [subrender.rs](../apps/jaxe/src/subrender.rs), [config.rs](../crates/jaxe-core/src/config.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [passrec.rs](../crates/jaxe-gpu/src/passrec.rs), [stall.rs](../crates/jaxe-gpu/src/stall.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_DEFER_PRESENT` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
-| `JAXE_DENORMALS` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_DESCRIPTOR_RANGES` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_DETAIL_POINTS_GUARD` | [detail_points.rs](../crates/jaxe-loader/src/guards/detail_points.rs) |
-| `JAXE_DIRECT_UPLOADS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_DISPLAY_MODE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DLSS_JITTER` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |
-| `JAXE_DLSS_LOG` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |
-| `JAXE_DLSS_PATH` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs), [dlssfg.rs](../crates/jaxe-gpu/src/dlssfg.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_DLSS_PRESET` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DOF` | [nodof.rs](../crates/jaxe-gpu/src/nodof.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DOF_COMPOSITE` | [nodof.rs](../crates/jaxe-gpu/src/nodof.rs) |
-| `JAXE_DOF_DUMP` | [nodof.rs](../crates/jaxe-gpu/src/nodof.rs) |
-| `JAXE_DOF_TEST` | [nodof.rs](../crates/jaxe-gpu/src/nodof.rs) |
-| `JAXE_DRAW_FAST` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_DRIVER_CACHE_FILL` | [refill.rs](../crates/jaxe-gpu/src/pipeline/make/refill.rs) |
-| `JAXE_DRIVE_AUTO_EXIT` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_BENCH` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [nodof.rs](../crates/jaxe-gpu/src/nodof.rs), [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs), [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [titlecalls.rs](../crates/jaxe-hle/src/benchfly/titlecalls.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [activity.rs](../crates/jaxe-hle/src/settings/activity.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DRIVE_BOOT` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_CAMERA` | [nodof.rs](../crates/jaxe-gpu/src/nodof.rs), [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_DRIVE_DIR` | [perflog.rs](../crates/jaxe-gpu/src/perflog.rs), [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_DRIVE_DONE` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_DRIVE_GOD` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_LAPS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_DRIVE_SETTLE` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_SETTLED` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_SPEED` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_STEP` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_DRIVE_TAPS` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DRIVE_UP` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_DROPS_AHEAD` | [mips.rs](../crates/jaxe-gpu/src/mips.rs), [ahead.rs](../crates/jaxe-gpu/src/mips/ahead.rs) |
-| `JAXE_DROP_UNBUILT_RT` | [rt.rs](../crates/jaxe-gpu/src/rt.rs), [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs) |
-| `JAXE_DSP_FMA` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |
-| `JAXE_DSP_PREP` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |
-| `JAXE_DSP_THREAD` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DSP_WORKERS` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DSTORAGE_AUTO_WORKERS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DSTORAGE_BYPASS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_DSTORAGE_CACHE_CHECK` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_DSTORAGE_CACHE_GB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_DSTORAGE_LEVEL` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_DSTORAGE_PARALLEL_READS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_DSTORAGE_PRIORITY` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_DSTORAGE_STAGING_MB` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_DSTORAGE_STORE_ZLIB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_DSTORAGE_WORKERS` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DSTORAGE_ZLIB_CAP_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_DS_BT_AUDIO` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_GYRO` | [gyro.rs](../crates/jaxe-hle/src/modules/gameinput/gyro.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_HAPTICS` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_LIGHTBAR` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_SWIPE_DOWN` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_SWIPE_LEFT` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_SWIPE_RIGHT` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_SWIPE_UP` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_TOUCHPAD` | [touchpad.rs](../crates/jaxe-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DS_TRIGGERS` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DS_TRIGGER_RUMBLE` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_DS_TRIGGER_STRENGTH` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DUALSENSE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DUALSENSE_SPEAKER` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [transport.rs](../crates/jaxe-hle/src/modules/gameinput/haptics/transport.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_DUMP_DRAW_BYTES` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_DUMP_TARGETS` | [capture.rs](../crates/jaxe-gpu/src/capture.rs) |
-| `JAXE_DXGI` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
-| `JAXE_DXIL` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_gpu_tests.rs), [validator.rs](../crates/jaxe-shader/src/emit/validator.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_DYNAMIC_ASYNC` | [main.rs](../apps/jaxe/src/main.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_EMIT_DUMP` | [translate.rs](../apps/jaxe/src/translate.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_EMPTY_GATHER` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_EMPTY_GRIDS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_EVEN_PACING` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_EVEN_STEP` | [evenstep.rs](../crates/jaxe-gpu/src/evenstep.rs) |
-| `JAXE_EXPOSURE` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_EXPOSURE_WAIT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_EXP_NO_GLOBAL` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_FAST_COMPUTE_SHADERS` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FAST_DETILE` | [texture.rs](../crates/jaxe-formats/src/texture.rs) |
-| `JAXE_FAST_FP` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_FAST_HEAP_TABLES` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_FAST_SIM` | [fast_sim.rs](../apps/jaxe/src/fast_sim.rs), [main.rs](../apps/jaxe/src/main.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_FAST_SIM_TRACE` | [profile.rs](../apps/jaxe/src/fast_sim/profile.rs) |
-| `JAXE_FED_HEAP_BYTES` | [ranges.rs](../crates/jaxe-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
-| `JAXE_FED_HEAP_HIGH` | [main.rs](../apps/jaxe/src/main.rs), [residency.rs](../crates/jaxe-gpu/src/residency.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_FED_HEAP_PIECES` | [ranges.rs](../crates/jaxe-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
-| `JAXE_FED_SAME_CARDS` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [ranges.rs](../crates/jaxe-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
-| `JAXE_FEED_CHANGED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
-| `JAXE_FEED_CHECK` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_FEED_DIRECT` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FG_HUDLESS` | [hudless.rs](../crates/jaxe-gpu/src/hudless.rs) |
-| `JAXE_FG_HUDLESS_TRACKED` | [hudless.rs](../crates/jaxe-gpu/src/hudless.rs) |
-| `JAXE_FG_LABEL` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
-| `JAXE_FG_MODULE` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
-| `JAXE_FG_ROUTE` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
-| `JAXE_FILM_GRAIN` | [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs) |
-| `JAXE_FILTER_STATS` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FINAL_GATHER_0` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FINAL_GATHER_1` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FINAL_GATHER_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FINER_AT_SPEED` | [finer_at_speed.rs](../apps/jaxe/src/hooks/finer_at_speed.rs) |
-| `JAXE_FIRST_LEVEL_GUARD` | [first_level.rs](../crates/jaxe-loader/src/guards/first_level.rs) |
-| `JAXE_FIRST_PERSON` | [settings.rs](../crates/jaxe-game/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FIXED_PARITY` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_FLICKER_DIR` | [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
-| `JAXE_FOG_DEFAULT` | [hooks.rs](../apps/jaxe/src/hooks.rs), [main.rs](../apps/jaxe/src/main.rs), [fog.rs](../crates/jaxe-gpu/src/fog.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_FOG_FILTER` | [fog.rs](../crates/jaxe-gpu/src/fog.rs) |
-| `JAXE_FOG_FIX` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [fog_fix.rs](../crates/jaxe-shader/src/emit/by_hash/fog_fix.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs) |
-| `JAXE_FOG_TILE_BOUNDS` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_FOLD_BARRIER_LISTS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs) |
-| `JAXE_FOLD_SENDS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FOV_SCALE` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_FRAMES_IN_FLIGHT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
-| `JAXE_FRAME_FENCES` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs) |
-| `JAXE_FRAME_GATE` | [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_FRAME_GENERATION` | [settings.rs](../crates/jaxe-game/src/settings.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_FRAME_GENERATOR` | [settings.rs](../crates/jaxe-game/src/settings.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_FRAME_INTERVAL_MS` | [frame_rate.rs](../crates/jaxe-loader/src/frame_rate.rs) |
-| `JAXE_FRAME_POOL_WAIT` | [frame_pools.rs](../crates/jaxe-loader/src/guards/frame_pools.rs) |
-| `JAXE_FRAME_RATE` | [settings.rs](../crates/jaxe-game/src/settings.rs), [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_FRAME_SKIP_ZERO_SLEEP` | [frame.rs](../crates/jaxe-gpu/src/frame.rs) |
-| `JAXE_FRAME_STUCK` | [stuck.rs](../crates/jaxe-gpu/src/freeze/stuck.rs), [tests.rs](../crates/jaxe-gpu/src/freeze/stuck/tests.rs) |
-| `JAXE_FRAME_TRACE` | [hooks.rs](../apps/jaxe/src/hooks.rs), [fence.rs](../crates/jaxe-gpu/src/fence.rs), [frame_trace.rs](../crates/jaxe-gpu/src/frame_trace.rs), [tests.rs](../crates/jaxe-gpu/src/frame_trace/tail/tests.rs), [stuck.rs](../crates/jaxe-gpu/src/freeze/stuck.rs), [tests.rs](../crates/jaxe-gpu/src/freeze/stuck/tests.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [tests.rs](../crates/jaxe-gpu/src/memcalls/tests.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [titlewaits.rs](../crates/jaxe-gpu/src/titlewaits.rs), [tests.rs](../crates/jaxe-gpu/src/titlewaits/runs/tests.rs), [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs), [watch.rs](../crates/jaxe-gpu/src/watch.rs), [tests.rs](../crates/jaxe-hle/src/joinwake/tests.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs) |
-| `JAXE_FRAME_WARP` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_EDGE` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_FILTER` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs) |
-| `JAXE_FRAME_WARP_FOV` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_MAX_DEG` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_NO_EDGES` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs) |
-| `JAXE_FRAME_WARP_OVERSCAN` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_PAD_DPS` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_SMOOTH` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_STRENGTH` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WARP_WITH_FG` | [framewarp.rs](../crates/jaxe-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FRAME_WORK` | [recorded_lists.rs](../crates/jaxe-gpu/src/descriptor/recorded_lists.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs) |
-| `JAXE_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_FREEZE_MS` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_FREEZE_STACKS` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_FSR_BATCH_BARRIERS` | [fsr.rs](../crates/jaxe-gpu/src/fsr.rs) |
-| `JAXE_FSR_FG_PROXY_HUDLESS` | [hudless.rs](../crates/jaxe-gpu/src/fsrfg/hudless.rs) |
-| `JAXE_FSR_FG_SWAPCHAIN` | [fsrfg.rs](../crates/jaxe-gpu/src/fsrfg.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_FSR_FG_SWAPCHAIN_VERSION` | [fsrfg.rs](../crates/jaxe-gpu/src/fsrfg.rs) |
-| `JAXE_FSR_FG_VERSION` | [fsrfg.rs](../crates/jaxe-gpu/src/fsrfg.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
-| `JAXE_FSR_HIGHLIGHTS` | [highlights.rs](../crates/jaxe-gpu/src/fsr/highlights.rs) |
-| `JAXE_FSR_LEARN_PROFILE` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_FSR_PATH` | [ffx.rs](../crates/jaxe-gpu/src/ffx.rs), [fsr.rs](../crates/jaxe-gpu/src/fsr.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_FSR_TARGET_FPS` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_FSR_VERSION` | [fsr.rs](../crates/jaxe-gpu/src/fsr.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs) |
-| `JAXE_FULL_SIZE_REFLECTIONS` | [main.rs](../apps/jaxe/src/main.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_GAME_DIR` | [tests.rs](../apps/jaxe/src/fast_sim/tests.rs), [hooks.rs](../apps/jaxe/src/hooks.rs), [loading_stream.rs](../apps/jaxe/src/hooks/loading_stream.rs), [main.rs](../apps/jaxe/src/main.rs), [config.rs](../crates/jaxe-core/src/config.rs), [tests.rs](../crates/jaxe-hle/src/taskcounts/tests.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [stand_in.rs](../launcher/src-tauri/src/process/stand_in.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_GAME_HZ` | [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs) |
-| `JAXE_GATHER_BORDER` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_GEOMETRY_CHUNK_MB` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
-| `JAXE_GI_CLEAR` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_GI_HALF_CLEAR` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_GI_HISTORY` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_GI_NORMALS` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_GI_REFLECT_FIX` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/jaxe-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_GLARE_PRECISION` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_GONE_CHILD_GUARD` | [gone_children.rs](../crates/jaxe-loader/src/guards/gone_children.rs) |
-| `JAXE_GONE_EFFECT_GUARD` | [gone_effects.rs](../crates/jaxe-loader/src/guards/gone_effects.rs) |
-| `JAXE_GPU` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
-| `JAXE_GPU_BCPACK` | [gpu_decode.rs](../crates/jaxe-gpu/src/gpu_decode.rs) |
-| `JAXE_GPU_ERROR` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
-| `JAXE_GPU_PROFILE_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_GPU_RECOVERY` | [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_GPU_TIMING` | [city_screen.rs](../crates/jaxe-gpu/src/city_screen.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_GPU_UPLOAD` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_GPU_WORK_REDUCTION` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_GPU_WORK_TRACE` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs) |
-| `JAXE_GROUP_BARRIER_LISTS` | [main.rs](../apps/jaxe/src/main.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_GROUP_COUNTS` | [asked.rs](../crates/jaxe-gpu/src/indirect/asked.rs) |
-| `JAXE_GROUP_TRANSITIONS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs) |
-| `JAXE_GUARD_MESH_INDIRECT` | [draw.rs](../crates/jaxe-gpu/src/draw.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_GUIDE_LEGACY` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_HAPTICS_GAIN_DB` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HAPTICS_LOG` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs) |
-| `JAXE_HARDWARE_LOG` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_HDR` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HDR_MAX_NITS` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs) |
-| `JAXE_HDR_PAPER_WHITE` | [hdr.rs](../crates/jaxe-gpu/src/hdr.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HEAPFEED_BATCH` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs) |
-| `JAXE_HEAPS_APART` | [apart.rs](../crates/jaxe-gpu/src/heaps/apart.rs), [tests.rs](../crates/jaxe-gpu/src/heaps/apart/tests.rs) |
-| `JAXE_HEAP_CHECK` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs) |
-| `JAXE_HEAP_FIRST_LANE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HEAP_NONUNIFORM` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HEAP_RELEASE_THREAD` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
-| `JAXE_HEAP_RETIRE` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
-| `JAXE_HEAT_HAZE` | [lib.rs](../crates/jaxe-shader/src/lib.rs), [native.rs](../crates/jaxe-shader/src/native.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HELPER_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_HISTORY_DIR` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [activity.rs](../crates/jaxe-hle/src/settings/activity.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_HOIST_LOOPS` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
-| `JAXE_HOLD_MAX_S` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_HOST_BATCH` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_HOST_MAX_WAVE` | [translate.rs](../apps/jaxe/src/translate.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_HOST_RAM_FLOOR_MB` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_HOT_RAM_MB` | [hot_pages.rs](../crates/jaxe-gpu/src/texevents/hot_pages.rs) |
-| `JAXE_IDLE_PREWARM` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_IMPORT_LEDGER` | [run.rs](../apps/jaxe/src/run.rs), [thunks.rs](../crates/jaxe-loader/src/thunks.rs) |
-| `JAXE_INPUT_BACKEND` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_INPUT_LIVE` | [script.rs](../crates/jaxe-hle/src/modules/gameinput/script.rs) |
-| `JAXE_INPUT_SCRIPT` | [script.rs](../crates/jaxe-hle/src/modules/gameinput/script.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [schema.rs](../launcher/src-tauri/src/schema.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_INSPECT_WIRE` | [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_IRRADIANCE_GUARD` | [build.rs](../apps/jaxe/build.rs), [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [guard.rs](../crates/jaxe-gpu/src/lighting_probe/guard.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_IRRADIANCE_LIMIT_TRACE` | [budget.rs](../crates/jaxe-gpu/src/lighting_probe/budget.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_JOB_POOLS` | [job_pools.rs](../apps/jaxe/src/job_pools.rs) |
-| `JAXE_JOB_WAKE_FIX` | [job_wakes.rs](../apps/jaxe/src/job_wakes.rs) |
-| `JAXE_JOIN_EDGES` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_JOIN_PARTS` | [tests.rs](../crates/jaxe-gpu/src/host/joins/tests.rs), [tally.rs](../crates/jaxe-gpu/src/host/tally.rs), [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [join.rs](../crates/jaxe-gpu/src/queue/join.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
-| `JAXE_JOIN_WAKE` | [joinwake.rs](../crates/jaxe-hle/src/joinwake.rs), [tests.rs](../crates/jaxe-hle/src/joinwake/tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_KEEP_MEMORY` | [keepmem.rs](../crates/jaxe-gpu/src/keepmem.rs), [tests.rs](../crates/jaxe-gpu/src/keepmem/tests.rs), [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
-| `JAXE_KEEP_MIN_FREE_MB` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_KEEP_READBACK` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_KEPT_ANSWERS` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [steady.rs](../crates/jaxe-gpu/src/shadow/steady.rs), [tests.rs](../crates/jaxe-gpu/src/shadow/steady/tests.rs) |
-| `JAXE_KEPT_CHECK` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
-| `JAXE_KEPT_MIPS_MB` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
-| `JAXE_KEY_SOURCES_DUMP` | [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_KEY_STICK_MENU` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_KILLS_GO_ON` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
-| `JAXE_KNOWN_DRAWN_FIRST` | [drawn.rs](../crates/jaxe-gpu/src/pipeline/known/drawn.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_KNOWN_VARIANTS` | [known.rs](../crates/jaxe-gpu/src/pipeline/known.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
-| `JAXE_L3_BURST` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_L3_RENDER_CORE` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_L3_SPREAD` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_LAMP_SHADOW_FENCE` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_LAMP_TRACE_DIR` | [lamp_trace.rs](../crates/jaxe-gpu/src/lamp_trace.rs), [gpu_test.rs](../crates/jaxe-gpu/src/lamp_trace/gpu_test.rs) |
-| `JAXE_LANGUAGE` | [i18n.rs](../crates/jaxe-core/src/i18n.rs), [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_LAUNCHER_DIR` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_LAUNCHER_READY` | [ready.rs](../launcher/src-tauri/src/updates/ready.rs) |
-| `JAXE_LAUNCHER_ROOT` | [install.rs](../launcher/src-tauri/src/install.rs) |
-| `JAXE_LAZY_COMPUTE` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [opening.rs](../crates/jaxe-gpu/src/pipeline/opening.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_LEAVE_OUT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs), [crash.rs](../launcher/src-tauri/src/reports/crash.rs) |
-| `JAXE_LEGACY_AVX` | [checks.rs](../crates/jaxe-loader/src/console_insn/legacy/checks.rs), [mod.rs](../crates/jaxe-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/jaxe-loader/src/console_insn/legacy/tests.rs) |
-| `JAXE_LEGACY_BMI` | [mod.rs](../crates/jaxe-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/jaxe-loader/src/console_insn/legacy/tests.rs) |
-| `JAXE_LEGACY_GPU` | [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_LEG_IK_GUARD` | [leg_ik.rs](../crates/jaxe-loader/src/guards/leg_ik.rs) |
-| `JAXE_LENS_GHOSTS` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_COLOR` | [color.rs](../crates/jaxe-gpu/src/flash/color.rs) |
-| `JAXE_LIGHTING_DEEP` | [lighting_probe.rs](../crates/jaxe-gpu/src/lighting_probe.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_DXC` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_LIGHTING_EDGES` | [edge.rs](../crates/jaxe-gpu/src/lighting_probe/edge.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_FALL` | [fall.rs](../crates/jaxe-gpu/src/lighting_probe/fall.rs) |
-| `JAXE_LIGHTING_MONITOR` | [follows.rs](../crates/jaxe-gpu/src/barriers/follows.rs), [flash.rs](../crates/jaxe-gpu/src/flash.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_PROBES` | [lighting_probe.rs](../crates/jaxe-gpu/src/lighting_probe.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_SCHEDULE` | [subrender.rs](../apps/jaxe/src/subrender.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_LIGHTING_STATS` | [build.rs](../apps/jaxe/build.rs), [stats.rs](../crates/jaxe-gpu/src/lighting_probe/stats.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LIGHTING_TAA` | [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
-| `JAXE_LINK` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
-| `JAXE_LIST_BENCH_DIR` | [tests.rs](../crates/jaxe-gpu/src/pipeline/blobs/pack/tests.rs), [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/created/handover/tests.rs), [road_tests.rs](../crates/jaxe-gpu/src/pipeline/host/road_tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
-| `JAXE_LIST_TIGHT` | [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
-| `JAXE_LOADING_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_LOAD_POLLS` | [loading.rs](../crates/jaxe-hle/src/modules/waits/loading.rs) |
-| `JAXE_LOAD_RESET` | [hooks.rs](../apps/jaxe/src/hooks.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_LOAD_TICKS` | [loading.rs](../crates/jaxe-hle/src/modules/waits/loading.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/mains/tests.rs) |
-| `JAXE_LOAD_WAITS` | [mains.rs](../crates/jaxe-hle/src/modules/waits/loading/mains.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/mains/tests.rs) |
-| `JAXE_LOAD_WORKERS` | [load_workers.rs](../apps/jaxe/src/load_workers.rs) |
-| `JAXE_LOCAL_SHADOW_ISOLATION` | [local_shadow.rs](../crates/jaxe-gpu/src/local_shadow.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_LOG` | [hooks.rs](../apps/jaxe/src/hooks.rs), [logging.rs](../crates/jaxe-core/src/logging.rs), [draw.rs](../crates/jaxe-gpu/src/draw.rs), [fence.rs](../crates/jaxe-gpu/src/fence.rs), [tests.rs](../crates/jaxe-gpu/src/frame_trace/tail/tests.rs), [freeze.rs](../crates/jaxe-gpu/src/freeze.rs), [tests.rs](../crates/jaxe-gpu/src/freeze/stuck/tests.rs), [ahead.rs](../crates/jaxe-gpu/src/heaps/ahead.rs), [tests.rs](../crates/jaxe-gpu/src/heaps/upload/tests.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [tests.rs](../crates/jaxe-gpu/src/memcalls/tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [offline.rs](../crates/jaxe-gpu/src/pipeline/offline.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [tests.rs](../crates/jaxe-gpu/src/titlewaits/runs/tests.rs), [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs), [watch.rs](../crates/jaxe-gpu/src/watch.rs), [tests.rs](../crates/jaxe-hle/src/joinwake/tests.rs), [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/mains/tests.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/tests.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [crash.rs](../crates/jaxe-loader/src/crash.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
-| `JAXE_LOOP_FOLD` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
-| `JAXE_LOOP_REPORT` | [loopreport.rs](../crates/jaxe-gpu/src/loopreport.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_LOW_BANK` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
-| `JAXE_MAP_DRAG_INVERT` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_MAP_DRAG_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_MASKED_GLARE` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_MATCH_MONITOR` | [settings.rs](../crates/jaxe-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MEMORY_AUTO` | [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_MEMORY_NAMED_LATE` | [memory.rs](../crates/jaxe-gpu/src/memory.rs), [idle_tests.rs](../crates/jaxe-gpu/src/memory/idle_tests.rs) |
-| `JAXE_MEMORY_ORPHANS` | [memory.rs](../crates/jaxe-gpu/src/memory.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MEMORY_SAVER` | [tests.rs](../crates/jaxe-gpu/src/heaps/upload/tests.rs), [memory_saver.rs](../crates/jaxe-gpu/src/memory_saver.rs) |
-| `JAXE_MENU_MOUSE` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
-| `JAXE_MERGE_CUT_FIRST` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
-| `JAXE_MERGE_SUBMISSIONS` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
-| `JAXE_MERGE_WINDOW_US` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
-| `JAXE_MESH_BARRIER` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_MESH_COMPUTE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs) |
-| `JAXE_MESH_COUNTS` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [teleport.rs](../crates/jaxe-shader/tests/teleport.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MESH_EDGE_FLAGS` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_MESH_GUARD_LITE` | [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_MESH_ONCE` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mesh_once.rs](../crates/jaxe-shader/src/emit/bitcode/mesh_once.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_MESH_TEST_CACHE` | [teleport.rs](../crates/jaxe-shader/tests/teleport.rs) |
-| `JAXE_MESH_WAVE32` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MFG_UNLOCKER` | [mods.rs](../apps/jaxe/src/mods.rs) |
-| `JAXE_MFG_UNLOCKER_DLL` | [mods.rs](../apps/jaxe/src/mods.rs) |
-| `JAXE_MINIDUMPS` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
-| `JAXE_MIP_DEMAND_ZERO` | [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_MIP_READ_POOL` | [read_buffers.rs](../crates/jaxe-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_MIP_SAMPLE_SHADER` | [main.rs](../apps/jaxe/src/main.rs), [mip_samples.rs](../crates/jaxe-gpu/src/mip_samples.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_MIP_TILES` | [main.rs](../apps/jaxe/src/main.rs), [mip_tiles.rs](../crates/jaxe-gpu/src/host/mip_tiles.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [mips.rs](../crates/jaxe-gpu/src/mips.rs), [texevents.rs](../crates/jaxe-gpu/src/texevents.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_MIP_TRACE` | [mip_trace.rs](../crates/jaxe-gpu/src/mip_trace.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
-| `JAXE_MIRROR_REFRESH` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
-| `JAXE_MISSING_PART_GUARD` | [missing_parts.rs](../crates/jaxe-loader/src/guards/missing_parts.rs) |
-| `JAXE_MNK` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MNK_BINDINGS` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs), [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs), [mod.rs](../launcher/src-tauri/src/controls/mod.rs) |
-| `JAXE_MODEL_ROOM` | [models.rs](../crates/jaxe-loader/src/guards/pools/models.rs) |
-| `JAXE_MOTION_DENOISE` | [build.rs](../apps/jaxe/build.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_MOUSE_INVERT_Y` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs) |
-| `JAXE_MOUSE_SENS` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs) |
-| `JAXE_NAME_OBJECTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_NATIVE_BARRIERS` | [tests.rs](../apps/jaxe/src/native_render/commands/tests.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_BINDINGS` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_COMMANDS` | [tests.rs](../apps/jaxe/src/native_render/commands/tests.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_COMMAND_GROUP` | [commands.rs](../apps/jaxe/src/native_render/commands.rs), [tests.rs](../apps/jaxe/src/native_render/commands/tests.rs) |
-| `JAXE_NATIVE_DRAWS` | [coverage_tests.rs](../apps/jaxe/src/native_render/coverage_tests.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_DYNAMIC` | [main.rs](../apps/jaxe/src/main.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_FIXED` | [main.rs](../apps/jaxe/src/main.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_GEOMETRY` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_GPU_PROFILE` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_MOUSE` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
-| `JAXE_NATIVE_NR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs) |
-| `JAXE_NATIVE_OUTPUT` | [settings.rs](../crates/jaxe-hle/src/settings.rs) |
-| `JAXE_NATIVE_RECOVER` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_RENDER` | [main.rs](../apps/jaxe/src/main.rs), [native_render.rs](../apps/jaxe/src/native_render.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_NATIVE_RETIRE` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_ROOTS` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_SAVE_LABELS` | [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs) |
-| `JAXE_NATIVE_SIZE` | [settings.rs](../crates/jaxe-hle/src/settings.rs) |
-| `JAXE_NATIVE_SLOTS` | [main.rs](../apps/jaxe/src/main.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs), [slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs) |
-| `JAXE_NATIVE_STATE` | [noted.rs](../crates/jaxe-gpu/src/list/noted.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_SUBMIT` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_SYNC` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_TEXTURES` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_TILES` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_TRANSFERS` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_TRIALS` | [main.rs](../apps/jaxe/src/main.rs), [coverage_tests.rs](../apps/jaxe/src/native_render/coverage_tests.rs), [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NATIVE_UPLOADS` | [native_trials.rs](../crates/jaxe-gpu/src/native_trials.rs) |
-| `JAXE_NOOP_TEX_DROP` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_NOTED_LISTS` | [tests.rs](../apps/jaxe/src/native_render/commands/tests.rs), [noted.rs](../crates/jaxe-gpu/src/list/noted.rs), [demand.rs](../crates/jaxe-gpu/src/list/noted/demand.rs) |
-| `JAXE_NOTED_PROFILE` | [noted.rs](../crates/jaxe-gpu/src/list/noted.rs), [profile.rs](../crates/jaxe-gpu/src/list/noted/profile.rs) |
-| `JAXE_NOTED_THREADS` | [noted.rs](../crates/jaxe-gpu/src/list/noted.rs) |
-| `JAXE_NOTE_BUFFERS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_NO_ADVISOR` | [advisor.rs](../apps/jaxe/src/advisor.rs) |
-| `JAXE_NO_LIVE_QUADS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
-| `JAXE_NO_MODS` | [mods.rs](../apps/jaxe/src/mods.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_NO_PIXELS` | [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [no_pixel_tests.rs](../crates/jaxe-gpu/src/list/no_pixel_tests.rs) |
-| `JAXE_NO_RT_LIGHTING` | [subrender.rs](../apps/jaxe/src/subrender.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
-| `JAXE_NO_RT_PRUNE` | [no_rt.rs](../apps/jaxe/src/no_rt.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_NO_TEARING` | [host.rs](../crates/jaxe-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_NR_PROXY` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
-| `JAXE_NR_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
-| `JAXE_NVIDIA_4GB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_NVIDIA_MESH_GUARD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_NVIDIA_SHADERS` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
-| `JAXE_OBJECT_DIRECT` | [bufobj.rs](../crates/jaxe-gpu/src/bufobj.rs), [copyheaps.rs](../crates/jaxe-gpu/src/copyheaps.rs), [objdirect.rs](../crates/jaxe-gpu/src/shadow/objdirect.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_OBJECT_LIST_GUARD` | [object_list.rs](../crates/jaxe-loader/src/guards/object_list.rs) |
-| `JAXE_OBJECT_LIST_ROOM` | [object_list.rs](../crates/jaxe-loader/src/guards/object_list.rs) |
-| `JAXE_OBJECT_RECORD_GUARD` | [objects.rs](../crates/jaxe-loader/src/guards/pools/objects.rs) |
-| `JAXE_ONE_QUEUE` | [subrender.rs](../apps/jaxe/src/subrender.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [queues.rs](../crates/jaxe-gpu/src/queues.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_OOM_RETRY` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs), [oom.rs](../crates/jaxe-gpu/src/oom.rs) |
-| `JAXE_OPTICS_TRACE` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_OPT_FENCE_WAIT` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_OPT_VIEW_MIRROR` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_OVERBUDGET_RECLAIM` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_OVERLAP_OVERLAY` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_OVERLAY_GLASS` | [glass.rs](../crates/jaxe-gpu/src/overlay/glass.rs) |
-| `JAXE_OWNED_ADDONS` | [xstore.rs](../crates/jaxe-hle/src/modules/xstore.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_OWNED_SLAB` | [ownedslab.rs](../crates/jaxe-gpu/src/ownedslab.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs) |
-| `JAXE_OWNERLESS_VIEWS` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
-| `JAXE_PACKED_SHADERS` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PACK_COPIES` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [copyheaps.rs](../crates/jaxe-gpu/src/copyheaps.rs), [reserve.rs](../crates/jaxe-gpu/src/copyheaps/reserve.rs), [copies.rs](../crates/jaxe-gpu/src/heaps/copies.rs) |
-| `JAXE_PAD_EFFECTS_LOG` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_PAD_ROUTE` | [haptics.rs](../crates/jaxe-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PAD_SECONDS` | [playstation.rs](../crates/jaxe-hle/src/modules/gameinput/playstation.rs) |
-| `JAXE_PAGES_64K` | [titlepages.rs](../crates/jaxe-gpu/src/titlepages.rs), [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
-| `JAXE_PAGES_ONCE` | [heap_events.rs](../apps/jaxe/src/heap_events.rs), [pages_tests.rs](../apps/jaxe/src/heap_events/pages_tests.rs) |
-| `JAXE_PAGE_SHARDS` | [xmem.rs](../crates/jaxe-hle/src/modules/xmem.rs) |
-| `JAXE_PARALLEL_SUBMIT` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [queue.rs](../crates/jaxe-gpu/src/queue.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs) |
-| `JAXE_PAUSE_FPS` | [frame.rs](../crates/jaxe-gpu/src/frame.rs), [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PAUSE_SPECULATION` | [demand.rs](../crates/jaxe-gpu/src/list/noted/demand.rs) |
-| `JAXE_PC_HEAPS_QUICK` | [heaps.rs](../crates/jaxe-gpu/src/heaps.rs) |
-| `JAXE_PED_SKINNING_FIX` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
-| `JAXE_PERF_CORNER` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PERF_KEY` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_PERF_LOG` | [clock_tests.rs](../crates/jaxe-gpu/src/host/clock_tests.rs), [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [perflog.rs](../crates/jaxe-gpu/src/perflog.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PERF_OVERLAY` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs), [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PERSISTENT_TABLES` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_PHASE_RING_WAIT` | [phase_ring.rs](../crates/jaxe-loader/src/guards/phase_ring.rs) |
-| `JAXE_PHONE_LIGHT` | [phone.rs](../crates/jaxe-gpu/src/phone.rs) |
-| `JAXE_PICKS_KEPT` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
-| `JAXE_PICTURE_FIXES` | [picture.rs](../crates/jaxe-loader/src/picture.rs) |
-| `JAXE_PIECES_COPY_CPU_WAIT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_PIECES_COPY_UNORDERED` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_PIECES_DIRECT` | [main.rs](../apps/jaxe/src/main.rs), [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_PIECES_IN_PLACE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
-| `JAXE_PIECES_QUEUE` | [main.rs](../apps/jaxe/src/main.rs), [pieces.rs](../crates/jaxe-gpu/src/pieces.rs), [ready.rs](../crates/jaxe-gpu/src/pieces/ready.rs) |
-| `JAXE_PIECE_MERGE` | [pieces.rs](../crates/jaxe-gpu/src/pieces.rs) |
-| `JAXE_PIPELINE_ASK_AHEAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PIPELINE_CLAIM_DIRECT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PIPELINE_DROP_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PIPELINE_GATE_DEMAND` | [compile.rs](../crates/jaxe-gpu/src/pipeline/compile.rs) |
-| `JAXE_PIPELINE_INHERIT` | [inherit.rs](../crates/jaxe-gpu/src/pipeline/inherit.rs) |
-| `JAXE_PIPELINE_PACK` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_PIPELINE_SMOOTH` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PIPELINE_WAIT_MS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PIX` | [pix.rs](../crates/jaxe-gpu/src/pix.rs) |
-| `JAXE_PLACED_ROWS` | [placed_rows.rs](../crates/jaxe-gpu/src/mips/placed_rows.rs) |
-| `JAXE_PLACE_AT_RESET` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs) |
-| `JAXE_PLAY_ENTRY` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_POINT_SAMPLERS` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs) |
-| `JAXE_POLARIS_AUTO` | [host.rs](../crates/jaxe-gpu/src/host.rs), [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_POLARIS_MESH_CHUNKS` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
-| `JAXE_POLARIS_NO_RT` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_POLARIS_PAIRS` | [pairs.rs](../crates/jaxe-gpu/src/mesh_emu/pairs.rs) |
-| `JAXE_POLARIS_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
-| `JAXE_POLARIS_WHOLE_GEOMETRY` | [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
-| `JAXE_POOL_COUNTS` | [counts.rs](../crates/jaxe-loader/src/guards/pools/counts.rs) |
-| `JAXE_POOL_REFILL` | [refill.rs](../crates/jaxe-gpu/src/host/refill.rs) |
-| `JAXE_POOL_ROOM` | [room.rs](../crates/jaxe-loader/src/guards/pools/room.rs) |
-| `JAXE_PRECOMPILE_ALL` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs) |
-| `JAXE_PRELOAD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/promised/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_PRELOAD_COLD` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/promised/tests.rs) |
-| `JAXE_PRELOAD_CPU` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_PRELOAD_HOT_MAX` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PRELOAD_RESIDENT` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_PRELOAD_THREADS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs), [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/promised/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
-| `JAXE_PRELOAD_THREADS_HELD` | [held.rs](../crates/jaxe-gpu/src/pipeline/make/held.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs) |
-| `JAXE_PREPARE_AHEAD` | [main.rs](../apps/jaxe/src/main.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_PREPARE_CONFLICTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_PREPARE_NEW` | [ahead.rs](../apps/jaxe/src/ahead.rs), [ahead.rs](../crates/jaxe-gpu/src/pipeline/ahead.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs), [history.rs](../launcher/src-tauri/src/shaders/history.rs) |
-| `JAXE_PRESENT_CAP` | [host.rs](../crates/jaxe-gpu/src/host.rs), [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [shown_tests.rs](../crates/jaxe-gpu/src/host/shown_tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PRESENT_CSV` | [present_csv.rs](../crates/jaxe-gpu/src/host/present_csv.rs) |
-| `JAXE_PRESENT_MIDDLE` | [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [shown_tests.rs](../crates/jaxe-gpu/src/host/shown_tests.rs) |
-| `JAXE_PRESENT_WAIT_MS` | [queue.rs](../crates/jaxe-gpu/src/queue.rs), [entry_tests.rs](../crates/jaxe-gpu/src/queue/entry_tests.rs), [shortcuts.rs](../crates/jaxe-gpu/src/shortcuts.rs) |
-| `JAXE_PREWARM_WAITS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [wait_rank.rs](../crates/jaxe-gpu/src/pipeline/wait_rank.rs) |
-| `JAXE_PRIORITY_BOOST` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs) |
-| `JAXE_PROBE_CHAIN` | [chain.rs](../crates/jaxe-gpu/src/lighting_probe/chain.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_PROBE_CHAIN_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_PROBE_OPT` | [probe.rs](../crates/jaxe-shader/src/emit/probe.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [rules.rs](../launcher/src-tauri/src/mcp/tools/rules.rs) |
-| `JAXE_PROBE_WRITERS` | [trace.rs](../crates/jaxe-gpu/src/lighting_probe/trace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_PROMPTS` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_PRO_DETAIL` | [hooks.rs](../apps/jaxe/src/hooks.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_PRUNE_EMPTY_RESOLVES` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_PRUNE_LIGHTING` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_PT_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs) |
-| `JAXE_QUAD_GRADIENTS` | [quad_gradients.rs](../crates/jaxe-shader/src/emit/bitcode/opt/quad_gradients.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_QUAD_PREWARM` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_QUEUE_TURNS` | [queue_turns.rs](../crates/jaxe-loader/src/guards/queue_turns.rs) |
-| `JAXE_QUICKSAVE` | [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs) |
-| `JAXE_QUICK_CHORD` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_QUIT_LABEL` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
-| `JAXE_RADEON_LIGHTING` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [flicker.rs](../launcher/src-tauri/src/fixes/flicker.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_RADIO_SCROLL` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_RAIN_FIX` | [rain.rs](../apps/jaxe/src/rain.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_RARE_FAULT_GUARD` | [guards.rs](../crates/jaxe-loader/src/guards.rs) |
-| `JAXE_RAYMISS_KEEP` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
-| `JAXE_RAY_BINNING_GUARD` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_RAY_SOUND` | [host.rs](../crates/jaxe-gpu/src/host.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_RDNA1_AUTO` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_RDNA1_BARY` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs) |
-| `JAXE_RDNA1_BATCH` | [mesh_pair.rs](../crates/jaxe-gpu/src/list/noted/mesh_pair.rs) |
-| `JAXE_RDNA1_FAST_MESH` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs) |
-| `JAXE_RDNA1_MESH_COMMANDS` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs), [rdna1_tests.rs](../crates/jaxe-gpu/src/pipeline/host/rdna1_tests.rs) |
-| `JAXE_RDNA1_PAIRS` | [pairs.rs](../crates/jaxe-gpu/src/mesh_emu/pairs.rs) |
-| `JAXE_RDNA1_PIXEL_GUARD` | [rdna1.rs](../crates/jaxe-gpu/src/host/rdna1.rs) |
-| `JAXE_RDNA1_TIMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs), [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
-| `JAXE_RDNA1_WIDE_MESH` | [mesh_emu.rs](../crates/jaxe-gpu/src/mesh_emu.rs) |
-| `JAXE_RDNA2_RT_GUARD` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RDNA3_SHOP_BARRIER` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_RDNA3_WAXMAN` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [waxman.rs](../crates/jaxe-gpu/src/pipeline/host/waxman.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs) |
-| `JAXE_RDNA4` | [main.rs](../apps/jaxe/src/main.rs), [host.rs](../crates/jaxe-gpu/src/host.rs), [prebuild_cache.rs](../crates/jaxe-gpu/src/rt/prebuild_cache.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [rdna4.rs](../crates/jaxe-shader/src/emit/rdna4.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_RDNA_FLOAT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_RDNA_REFLECTIONS` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_READ_AHEAD` | [ahead.rs](../crates/jaxe-hle/src/modules/dstorage/ahead.rs) |
-| `JAXE_READ_RECORD_SPINS` | [descriptor.rs](../crates/jaxe-gpu/src/descriptor.rs) |
-| `JAXE_RECENT_PIPELINES` | [main.rs](../apps/jaxe/src/main.rs), [warm.rs](../crates/jaxe-gpu/src/pipeline/warm.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_RECLAIM_TEXTURES` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_RECORD` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_BACKLOG_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_CHUNK_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_CONSTANTS` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_COPIES` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_CROP` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_DELAY` | [recording.rs](../apps/jaxe/src/recording.rs), [tests.rs](../apps/jaxe/src/recording/tests.rs) |
-| `JAXE_RECORD_DEPTH` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_FIRST` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_FLASH` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_POOL` | [records.rs](../apps/jaxe/src/heap_events/records.rs) |
-| `JAXE_RECORD_POOL_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_PRIORITY` | [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RECORD_RING_MB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECORD_SET_GUARD` | [record_set.rs](../crates/jaxe-loader/src/guards/record_set.rs) |
-| `JAXE_RECORD_TIMES` | [hooks.rs](../apps/jaxe/src/hooks.rs), [phase_order.rs](../apps/jaxe/src/phase_order.rs), [recording.rs](../apps/jaxe/src/recording.rs), [contexts_tests.rs](../apps/jaxe/src/recording/contexts_tests.rs), [queue_tests.rs](../apps/jaxe/src/recording/queue_tests.rs), [tests.rs](../apps/jaxe/src/recording/tests.rs) |
-| `JAXE_RECORD_TOGGLE_GB` | [passrec.rs](../crates/jaxe-gpu/src/passrec.rs) |
-| `JAXE_RECOVERY_SESSION` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_RECYCLE_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_REFLECTION_PROBES` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_REFLECTION_RULES` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/jaxe-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_REFLECTION_SYNC` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_REFLECTION_TRACK` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_REFLEX` | [settings.rs](../crates/jaxe-game/src/settings.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
-| `JAXE_REFLEX_SLEEP` | [reflex.rs](../crates/jaxe-gpu/src/reflex.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_REFRESH_PAGES` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_RELAUNCHED_FROM` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
-| `JAXE_RELAY_COPY_QUEUE` | [main.rs](../apps/jaxe/src/main.rs), [relay_copy.rs](../crates/jaxe-gpu/src/host/relay_copy.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_RELAY_EACH` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_RELEASE` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_REPEATED_TESTS` | [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
-| `JAXE_REPLAY_SCENE` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_REPORT_URL` | [relay.rs](../launcher/src-tauri/src/reports/relay.rs) |
-| `JAXE_RESET_AT_S` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_RESET_HANDOVER` | [dlss.rs](../crates/jaxe-gpu/src/dlss.rs) |
-| `JAXE_RESET_PASS_GUARD` | [reset_pass.rs](../crates/jaxe-loader/src/guards/reset_pass.rs) |
-| `JAXE_RESIDENCY_PRIORITY` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
-| `JAXE_RESIDENCY_TUNE` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
-| `JAXE_RESOLUTION` | [settings.rs](../crates/jaxe-game/src/settings.rs), [dxgi.rs](../crates/jaxe-gpu/src/dxgi.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RESOLVE_UPLOADS` | [heapfeed.rs](../crates/jaxe-gpu/src/heapfeed.rs) |
-| `JAXE_RETAIN_GEOMETRY` | [main.rs](../apps/jaxe/src/main.rs), [reconstruction.rs](../crates/jaxe-gpu/src/rt/reconstruction.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_RETIRE_RT7` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
-| `JAXE_REVERB_BYPASS` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |
-| `JAXE_ROAD_GRADIENTS` | [main.rs](../apps/jaxe/src/main.rs), [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_ROTATE` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs), [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_RT` | [subrender.rs](../apps/jaxe/src/subrender.rs), [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_RTX50_CORNERS` | [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs), [held_corners.rs](../crates/jaxe-shader/src/emit/by_hash/held_corners.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_RT_BUILD_BARRIERS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_BUILD_ORDER` | [fresh.rs](../crates/jaxe-gpu/src/rt/fresh.rs) |
-| `JAXE_RT_COMPACT` | [shrink.rs](../crates/jaxe-gpu/src/rt/shrink.rs) |
-| `JAXE_RT_CURRENT_FRAME` | [current.rs](../crates/jaxe-gpu/src/rt/current.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_RT_EXACT_PACKED_REUSE` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RT_FAST_BUILD` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_FAST_TRACE` | [static_reuse.rs](../crates/jaxe-gpu/src/rt/static_reuse.rs), [rtfast.rs](../crates/jaxe-gpu/src/rtfast.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_RT_FULL_TLAS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_LATE_BOTTOMS` | [late.rs](../crates/jaxe-gpu/src/rt/late.rs), [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs) |
-| `JAXE_RT_LIVE_PAGES` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_MIN_T` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs), [rayquery.rs](../crates/jaxe-shader/src/emit/rayquery.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_RT_MISSING` | [late.rs](../crates/jaxe-gpu/src/rt/late.rs) |
-| `JAXE_RT_NO_UPDATE` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_OFF_INDIRECT` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [replacement_math.rs](../crates/jaxe-shader/tests/replacement_math.rs) |
-| `JAXE_RT_OWN_INSTANCES` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
-| `JAXE_RT_PACKED_INDICES` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RT_POSITIONS_MB` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_QUEUES_WAIT` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
-| `JAXE_RT_STANDBY` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_STANDBY_MIXED` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_START_PAUSED` | [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_RT_TILE_AHEAD` | [ahead.rs](../crates/jaxe-gpu/src/heaps/ahead.rs) |
-| `JAXE_RT_TOPS_BY_TURNS` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
-| `JAXE_RT_WHOLE` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [sparse.rs](../crates/jaxe-gpu/src/sparse.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
-| `JAXE_RX6000_AUTO` | [rx6000.rs](../crates/jaxe-gpu/src/cardmem/rx6000.rs) |
-| `JAXE_RX6000_COMPACT_RT` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs) |
-| `JAXE_RX6000_GATHER_OPT` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RX6000_GLASS_OPT` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs), [glass_opt.rs](../crates/jaxe-shader/src/emit/by_hash/glass_opt.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_live.rs](../crates/jaxe-shader/tests/rx6000_live.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_RX6000_LIVE_LANES` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_RX6000_QUAD_EDGES` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs), [quad_edges.rs](../crates/jaxe-shader/src/emit/by_hash/quad_edges.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [rx6000_live.rs](../crates/jaxe-shader/tests/rx6000_live.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_RX6000_RENDER_AUTO` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RX6000_TUNING` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RX6000_UPLOAD_RANGES` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_RX6000_WHOLE_RT` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs) |
-| `JAXE_RX7000_AUTO` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_SAMPLER_FEEDBACK` | [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs) |
-| `JAXE_SAVE_IDENTITIES` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_SCREENSHOTS` | [screenshot.rs](../crates/jaxe-gpu/src/screenshot.rs) |
-| `JAXE_SCREEN_LIGHT` | [ambient.rs](../crates/jaxe-gpu/src/ambient.rs), [frame_work.rs](../crates/jaxe-gpu/src/frame_work.rs), [screen_light.rs](../crates/jaxe-gpu/src/host/screen_light.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_SCRIPT_LIST_GUARD` | [script_list.rs](../crates/jaxe-loader/src/guards/script_list.rs) |
-| `JAXE_SCRIPT_READ_GUARD` | [script_reads.rs](../crates/jaxe-loader/src/guards/script_reads.rs) |
-| `JAXE_SDL_PATH` | [sdl.rs](../crates/jaxe-hle/src/modules/gameinput/sdl.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_SEND_AS_PREPARED` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/jaxe-gpu/src/host/sendprep.rs) |
-| `JAXE_SEND_FIRST` | [upkeep.rs](../crates/jaxe-gpu/src/host/upkeep.rs) |
-| `JAXE_SHADER_AUDIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_SHADER_COUNTS` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs) |
-| `JAXE_SHADER_LOOP_LIMIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [lower.rs](../crates/jaxe-shader/src/emit/lower.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_SHADER_MIGRATE` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_SHADER_NAMES` | [cardzones.rs](../crates/jaxe-gpu/src/cardzones.rs) |
-| `JAXE_SHADER_NONUNIFORM_HELPER` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_SHADER_OPT` | [host.rs](../crates/jaxe-gpu/src/host.rs), [minmax_watch.rs](../crates/jaxe-gpu/src/minmax_watch.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs), [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs), [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [play.rs](../launcher/src-tauri/src/start/play.rs) |
-| `JAXE_SHADER_REPLACE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_gpu_tests.rs), [by_hand_room_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_room_tests.rs), [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs) |
-| `JAXE_SHADER_SAVE` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs) |
-| `JAXE_SHADER_WORK` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs) |
-| `JAXE_SHADE_DENOISE` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_SHADOW_AVX512` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs) |
-| `JAXE_SHADOW_CASCADES` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_SHADOW_DISTANCE` | [shadows.rs](../apps/jaxe/src/run/shadows.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_SHADOW_GROUP_GUARD` | [shadow_group.rs](../crates/jaxe-loader/src/guards/shadow_group.rs) |
-| `JAXE_SHARPENING` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_SIGNED_GUIDE` | [reflection.rs](../crates/jaxe-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_SIM_STEP` | [run.rs](../apps/jaxe/src/run.rs) |
-| `JAXE_SITES` | [patches.rs](../crates/jaxe-ultrawide/src/patches.rs) |
-| `JAXE_SKIP_EMPTY_LISTS` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_SKIP_PIPELINES` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs) |
-| `JAXE_SKIP_TITLE_CLWB` | [heap_events.rs](../apps/jaxe/src/heap_events.rs) |
-| `JAXE_SLEEP_CAP` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
-| `JAXE_SLOT_FENCE` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
-| `JAXE_SLOT_SPREAD` | [slotfree.rs](../crates/jaxe-gpu/src/slotfree.rs) |
-| `JAXE_SLOW_DRIVE` | [slow_drive.rs](../crates/jaxe-hle/src/modules/slow_drive.rs) |
-| `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_SMEM_VEC` | [main.rs](../apps/jaxe/src/main.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_SOFT_BLOOM` | [build.rs](../apps/jaxe/build.rs), [corona.rs](../crates/jaxe-gpu/src/corona.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_SOLID_CABLES` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_SOUND_PACERS` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
-| `JAXE_SOUND_THREADS` | [audio.rs](../crates/jaxe-hle/src/modules/audio.rs) |
-| `JAXE_SPARSE_IDLE_MS` | [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
-| `JAXE_SPARSE_UNMAP_BATCH` | [main.rs](../apps/jaxe/src/main.rs), [sparse.rs](../crates/jaxe-gpu/src/sparse.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_SPLIT_BINNED_RAYS` | [indirect.rs](../crates/jaxe-gpu/src/indirect.rs) |
-| `JAXE_SPLIT_JOINS` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
-| `JAXE_SPLIT_PRESENT` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_SPLIT_UNREAD` | [indirect.rs](../crates/jaxe-gpu/src/indirect.rs) |
-| `JAXE_SPLIT_WHOLE` | [whole.rs](../crates/jaxe-gpu/src/indirect/whole.rs) |
-| `JAXE_STACKS` | [stacks.rs](../crates/jaxe-loader/src/stacks.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_STAGED_UPLOAD_BATCH` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/jaxe-gpu/src/host/diagnostic_tests.rs), [legacy_gpu.rs](../crates/jaxe-gpu/src/legacy_gpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_STAGE_BARRIERS` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_STALE_JOB_GUARD` | [stale_job.rs](../crates/jaxe-loader/src/guards/stale_job.rs) |
-| `JAXE_STALE_MARKS` | [watch.rs](../crates/jaxe-gpu/src/rt/watch.rs) |
-| `JAXE_STALL_S` | [stall.rs](../crates/jaxe-gpu/src/stall.rs) |
-| `JAXE_STANDBY_CHAINS` | [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
-| `JAXE_STARBURST` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [engine.rs](../launcher/src-tauri/src/hardware/engine.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_STARTUP_PROFILE` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_STATIC_BLAS_PAIR` | [static_reuse.rs](../crates/jaxe-gpu/src/rt/static_reuse.rs) |
-| `JAXE_STATIC_BLAS_RECOVER` | [static_reuse.rs](../crates/jaxe-gpu/src/rt/static_reuse.rs) |
-| `JAXE_STATIC_BLAS_REUSE` | [static_reuse.rs](../crates/jaxe-gpu/src/rt/static_reuse.rs) |
-| `JAXE_STEADY_GLOW` | [steady_glow.rs](../crates/jaxe-gpu/src/steady_glow.rs) |
-| `JAXE_STEAM_ACTION_MANIFEST` | [steam_input.rs](../crates/jaxe-hle/src/modules/gameinput/steam_input.rs) |
-| `JAXE_STEAM_APP_ID` | [steam_input.rs](../crates/jaxe-hle/src/modules/gameinput/steam_input.rs) |
-| `JAXE_STORAGE_LANES` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_STORE_ENTRY` | [store.rs](../crates/jaxe-hle/src/mousehook/store.rs) |
-| `JAXE_STORE_QUIT` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs), [store.rs](../crates/jaxe-hle/src/mousehook/store.rs) |
-| `JAXE_STREAMED_FINAL_CHECK` | [finals.rs](../crates/jaxe-gpu/src/finals.rs), [streamed.rs](../crates/jaxe-gpu/src/streamed.rs) |
-| `JAXE_STREAM_AUTO` | [pager.rs](../crates/jaxe-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_STREAM_COOPERATE` | [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_STREAM_FIFO` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs) |
-| `JAXE_STREAM_FLOOR_MB` | [pager.rs](../crates/jaxe-gpu/src/pager.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_STREAM_GUARD` | [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_STREAM_KEEP_TOTAL` | [pager.rs](../crates/jaxe-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_STREAM_LOAN` | [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
-| `JAXE_STREAM_PRESSURE_MB` | [pager.rs](../crates/jaxe-gpu/src/pager.rs) |
-| `JAXE_STREAM_WORK` | [config.rs](../crates/jaxe-core/src/config.rs), [avx2.rs](../crates/jaxe-formats/src/bcpack/avx2.rs), [tests.rs](../crates/jaxe-gpu/src/host/mip_tiles/tests.rs), [resource.rs](../crates/jaxe-gpu/src/resource.rs), [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_STREET_ROUTE` | [benchfly.rs](../crates/jaxe-hle/src/benchfly.rs) |
-| `JAXE_STRETCH` | [middle.rs](../crates/jaxe-gpu/src/host/middle.rs), [planes.rs](../crates/jaxe-gpu/src/planes.rs) |
-| `JAXE_STRICT_SHADERS` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_SUBMITTED_FIRST` | [admission.rs](../crates/jaxe-gpu/src/list/noted/admission.rs) |
-| `JAXE_SUBMIT_AHEAD` | [cut_tests.rs](../crates/jaxe-gpu/src/list/cut_tests.rs), [submitahead.rs](../crates/jaxe-gpu/src/submitahead.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_SUBMIT_AHEAD_PRIORITY` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
-| `JAXE_SUBMIT_STATS` | [queue.rs](../crates/jaxe-gpu/src/queue.rs) |
-| `JAXE_SUBRENDER_ORDER` | [phase_order.rs](../apps/jaxe/src/phase_order.rs), [queue_tests.rs](../apps/jaxe/src/recording/queue_tests.rs) |
-| `JAXE_SUBRENDER_WORKERS` | [async_passes.rs](../apps/jaxe/src/async_passes.rs), [subrender.rs](../apps/jaxe/src/subrender.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_SUN_TILE_PACK` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_SUN_UAV_ORDER` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_SUPPORT_PACK` | [support.rs](../crates/jaxe-core/src/support.rs), [streaming.rs](../crates/jaxe-hle/src/modules/dstorage/streaming.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_TABLE_CHANGED` | [sent_table.rs](../apps/jaxe/src/sent_table.rs), [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs) |
-| `JAXE_TABLE_COPIES` | [copies.rs](../crates/jaxe-gpu/src/descriptor/copies.rs) |
-| `JAXE_TAKE_LISTS` | [history.rs](../launcher/src-tauri/src/shaders/history.rs) |
-| `JAXE_TARGET` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
-| `JAXE_TASK_COUNTS` | [taskcounts.rs](../crates/jaxe-hle/src/taskcounts.rs) |
-| `JAXE_TEST` | [switch.rs](../crates/jaxe-hle/src/switch.rs) |
-| `JAXE_TEST_ACTIVITY_CHILD` | [activity.rs](../crates/jaxe-hle/src/settings/activity.rs) |
-| `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
-| `JAXE_TEST_APART` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_TEST_ASYNC_PASSES` | [tests.rs](../apps/jaxe/src/async_passes/tests.rs) |
-| `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
-| `JAXE_TEST_BY_HAND_CASE` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
-| `JAXE_TEST_BY_HAND_FITS` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
-| `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_CARD` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_TEST_CATALOG_CHANGED` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
-| `JAXE_TEST_CONTAINERS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs), [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs), [probe.rs](../crates/jaxe-shader/tests/probe.rs), [road.rs](../crates/jaxe-shader/tests/road.rs), [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
-| `JAXE_TEST_CRASH_HEAP_CHILD` | [crash_without_heap.rs](../crates/jaxe-loader/tests/crash_without_heap.rs) |
-| `JAXE_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs) |
-| `JAXE_TEST_DEPTH_CHILD` | [depth_tests.rs](../crates/jaxe-gpu/src/pipeline/host/depth_tests.rs) |
-| `JAXE_TEST_DISPLAY_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_DRAWN_HERE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_TEST_DROPPED_CHILD` | [draw.rs](../crates/jaxe-gpu/src/draw.rs) |
-| `JAXE_TEST_DSTORAGE_LEVEL` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_TEST_EXPECT_INDIRECT` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_TEST_EXPECT_WORLD` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_TEST_EXTRA_LANE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
-| `JAXE_TEST_FEEDBACK_COUNT` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_TEST_FOG_CACHE` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs) |
-| `JAXE_TEST_FOG_HITS` | [fog_tests.rs](../crates/jaxe-gpu/src/pipeline/host/fog_tests.rs) |
-| `JAXE_TEST_FOG_TITLE` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_TEST_FSR_ADVICE_CHILD` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs) |
-| `JAXE_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/jaxe-shader/tests/rx6000_gather.rs) |
-| `JAXE_TEST_GRAPHS` | [tree.rs](../crates/jaxe-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_TEST_HANDOVER_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_HARDWARE_CHILD` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_TEST_HELD` | [main.rs](../apps/jaxe/src/main.rs) |
-| `JAXE_TEST_HELD_OFFLINE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs) |
-| `JAXE_TEST_HELD_WORKERS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/held/tests.rs) |
-| `JAXE_TEST_HOLD_LOOKUP` | [lookup_tests.rs](../crates/jaxe-gpu/src/texevents/lookup_tests.rs) |
-| `JAXE_TEST_INTERVALS` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
-| `JAXE_TEST_JOIN_WORKERS` | [tests.rs](../crates/jaxe-hle/src/joinwake/tests.rs) |
-| `JAXE_TEST_KERNEL_CALL` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_TEST_KEYS` | [tests.rs](../crates/jaxe-gpu/src/pipeline/known/tests.rs) |
-| `JAXE_TEST_KNOWN_ARM` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
-| `JAXE_TEST_KNOWN_START` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs) |
-| `JAXE_TEST_LAST_LINE` | [offline.rs](../crates/jaxe-gpu/src/pipeline/offline.rs) |
-| `JAXE_TEST_LAST_WARNING` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
-| `JAXE_TEST_LATE_PRESENT` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
-| `JAXE_TEST_LIMIT_PANEL` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_TEST_LOAD_MAIN` | [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/mains/tests.rs) |
-| `JAXE_TEST_LOAD_PARTS` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
-| `JAXE_TEST_LOAD_WAITS` | [tests.rs](../crates/jaxe-hle/src/modules/waits/loading/tests.rs) |
-| `JAXE_TEST_LOD_CHILD` | [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs) |
-| `JAXE_TEST_LOG_HANGS` | [logging.rs](../crates/jaxe-core/src/logging.rs) |
-| `JAXE_TEST_LOST_CARD` | [xgamesave.rs](../crates/jaxe-hle/src/modules/xgamesave.rs) |
-| `JAXE_TEST_MARK_CHILD` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_TEST_MESH_LIST` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_TEST_MESH_ONCE_OUT` | [mesh_once_tests.rs](../crates/jaxe-shader/src/emit/bitcode/mesh_once_tests.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_TEST_MIDDLE_CHILD` | [middle.rs](../crates/jaxe-gpu/src/host/middle.rs) |
-| `JAXE_TEST_MIP_TRACE` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs) |
-| `JAXE_TEST_NATIVE_SLOT` | [native_labels.rs](../crates/jaxe-hle/src/settings/menu/native_labels.rs) |
-| `JAXE_TEST_NOTED` | [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs) |
-| `JAXE_TEST_NR_DIR` | [nr.rs](../crates/jaxe-gpu/src/nr.rs) |
-| `JAXE_TEST_PACK_DIR` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
-| `JAXE_TEST_PACK_RUN` | [blobs.rs](../crates/jaxe-gpu/src/pipeline/blobs.rs) |
-| `JAXE_TEST_PAGES_ONCE_CHILD` | [pages_tests.rs](../apps/jaxe/src/heap_events/pages_tests.rs) |
-| `JAXE_TEST_PAUSE_LIMIT` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
-| `JAXE_TEST_PAUSE_STORE` | [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
-| `JAXE_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs) |
-| `JAXE_TEST_PHASE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
-| `JAXE_TEST_PHASE_ORDER_CHILD` | [phase_order.rs](../apps/jaxe/src/phase_order.rs) |
-| `JAXE_TEST_POINT_CHILD` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs) |
-| `JAXE_TEST_PRIO_FLOOR` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs) |
-| `JAXE_TEST_PROBE_CHILD` | [probe.rs](../crates/jaxe-shader/tests/probe.rs) |
-| `JAXE_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_TEST_QUAD_START` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_TEST_QUICK_FX` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_RAM_PANEL` | [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs) |
-| `JAXE_TEST_RANKED_QUEUE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_TEST_RAYMARCH_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |
-| `JAXE_TEST_RECORDED_LISTS` | [recorded_lists.rs](../crates/jaxe-gpu/src/descriptor/recorded_lists.rs) |
-| `JAXE_TEST_RECORDING_CHILD` | [tests.rs](../apps/jaxe/src/recording/tests.rs) |
-| `JAXE_TEST_RECORDING_CONTEXTS_CHILD` | [contexts_tests.rs](../apps/jaxe/src/recording/contexts_tests.rs) |
-| `JAXE_TEST_RECORDING_QUEUE_CHILD` | [queue_tests.rs](../apps/jaxe/src/recording/queue_tests.rs) |
-| `JAXE_TEST_RECOVERY` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs) |
-| `JAXE_TEST_REFUSED_STDERR` | [crash.rs](../crates/jaxe-loader/src/crash.rs) |
-| `JAXE_TEST_RETICLE_CACHE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_TEST_ROAD_CACHE` | [road_tests.rs](../crates/jaxe-gpu/src/pipeline/host/road_tests.rs) |
-| `JAXE_TEST_ROAD_CHILD` | [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [road.rs](../crates/jaxe-shader/tests/road.rs) |
-| `JAXE_TEST_ROTATION_CHILD` | [frame_lab.rs](../crates/jaxe-gpu/src/frame_lab.rs) |
-| `JAXE_TEST_RTX50` | [rtx50.rs](../crates/jaxe-gpu/src/rtx50.rs) |
-| `JAXE_TEST_RX6000_CACHE` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_TEST_RX6000_CARD` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_TEST_RX6000_HIT` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_TEST_RX6000_PIXEL` | [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs) |
-| `JAXE_TEST_RX6700XT` | [rx6000.rs](../crates/jaxe-gpu/src/cardmem/rx6000.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_TEST_RX9000_CASE` | [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs) |
-| `JAXE_TEST_RX9000_DIR` | [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs) |
-| `JAXE_TEST_SCREENSHOT_KEYS` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_TEST_SCREEN_TIER` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_TEST_SETTINGS_FIXTURE_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
-| `JAXE_TEST_SHADER_CACHE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs), [rdna1_tests.rs](../crates/jaxe-gpu/src/pipeline/host/rdna1_tests.rs), [waxman.rs](../crates/jaxe-gpu/src/pipeline/host/waxman.rs), [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [dxc.rs](../crates/jaxe-gpu/src/shader_cache/dxc.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_gpu_tests.rs), [by_hand_room_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_room_tests.rs), [work_tests.rs](../crates/jaxe-gpu/src/shader_replace/work_tests.rs), [mesh_once_tests.rs](../crates/jaxe-shader/src/emit/bitcode/mesh_once_tests.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [amd_lod.rs](../crates/jaxe-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/jaxe-shader/tests/mesh_compute.rs), [mesh_outputs.rs](../crates/jaxe-shader/tests/mesh_outputs.rs), [ped_skinning.rs](../crates/jaxe-shader/tests/ped_skinning.rs), [polaris_mesh.rs](../crates/jaxe-shader/tests/polaris_mesh.rs), [rdna2_heap.rs](../crates/jaxe-shader/tests/rdna2_heap.rs), [rx6000_live.rs](../crates/jaxe-shader/tests/rx6000_live.rs), [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
-| `JAXE_TEST_SHADER_COUNTS` | [pipeline.rs](../crates/jaxe-gpu/src/pipeline.rs) |
-| `JAXE_TEST_SHADER_LIST` | [tests.rs](../crates/jaxe-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_TEST_SHADER_PACK` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_TEST_SHADER_WORK_CHILD` | [shader_work.rs](../crates/jaxe-shader/tests/shader_work.rs) |
-| `JAXE_TEST_SHOP_CACHE` | [host.rs](../crates/jaxe-gpu/src/pipeline/host.rs) |
-| `JAXE_TEST_SHORT_FREEZE` | [freeze.rs](../crates/jaxe-gpu/src/freeze.rs) |
-| `JAXE_TEST_SHORT_MIP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
-| `JAXE_TEST_SHORT_UPLOAD` | [short_tests.rs](../crates/jaxe-gpu/src/texevents/short_tests.rs) |
-| `JAXE_TEST_SHOWN` | [shown_tests.rs](../crates/jaxe-gpu/src/host/shown_tests.rs) |
-| `JAXE_TEST_SOFTWARE_CARD` | [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs) |
-| `JAXE_TEST_SPIKE_ATTRIBUTION` | [hitches.rs](../crates/jaxe-gpu/src/host/hitches.rs) |
-| `JAXE_TEST_SPLIT_DEFAULT` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_TEST_STARTUP_CASE` | [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
-| `JAXE_TEST_STORE_FAILED_OPEN` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_TEST_STORE_WRITES` | [store.rs](../crates/jaxe-hle/src/modules/dstorage/store.rs) |
-| `JAXE_TEST_STORY_LABELS` | [labels.rs](../crates/jaxe-hle/src/settings/menu/labels.rs) |
-| `JAXE_TEST_STREAM_BURSTS` | [stage.rs](../crates/jaxe-gpu/src/descriptor/stage.rs) |
-| `JAXE_TEST_STREAM_PAIR` | [dsp.rs](../crates/jaxe-hle/src/modules/dsp.rs) |
-| `JAXE_TEST_TAIL` | [tests.rs](../crates/jaxe-gpu/src/frame_trace/tail/tests.rs) |
-| `JAXE_TEST_THREAD_BEFORE_MAIN` | [first_thread.rs](../apps/jaxe/src/allocator/first_thread.rs) |
-| `JAXE_TEST_TICKS_OURS` | [loading_tests.rs](../crates/jaxe-gpu/src/frame/loading_tests.rs) |
-| `JAXE_TEST_TIGHT_CASE` | [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_TEST_TINTED_GLASS_PROFILE` | [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
-| `JAXE_TEST_TITLE` | [patches.rs](../crates/jaxe-ultrawide/src/patches.rs) |
-| `JAXE_TEST_TITLE_HERE` | [tests.rs](../crates/jaxe-gpu/src/pipeline/ahead/tests.rs) |
-| `JAXE_TEST_TOP_MB` | [texheap.rs](../crates/jaxe-gpu/src/texheap.rs) |
-| `JAXE_TEST_TURNS_CHILD` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
-| `JAXE_TEST_UNWIND_APART` | [unwind_tests.rs](../crates/jaxe-loader/src/crash/unwind_tests.rs) |
-| `JAXE_TEST_USAGE_RETRY` | [created.rs](../crates/jaxe-gpu/src/pipeline/created.rs) |
-| `JAXE_TEST_VENDOR` | [fog_reconstruction.rs](../crates/jaxe-shader/tests/fog_reconstruction.rs) |
-| `JAXE_TEST_VIGNETTE` | [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs) |
-| `JAXE_TEST_VRAM_GB` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [paging.rs](../crates/jaxe-gpu/src/paging.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_TEST_WAITS` | [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs) |
-| `JAXE_TEST_WAIT_PREDICT` | [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs) |
-| `JAXE_TEST_WC_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
-| `JAXE_TEST_WITHOUT` | [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs) |
-| `JAXE_TEST_WRITERS_CHILD` | [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
-| `JAXE_TEXTURE_ALLOC_INFO_CACHE` | [texheap.rs](../crates/jaxe-gpu/src/texheap.rs) |
-| `JAXE_TEXTURE_DETAIL` | [settings.rs](../crates/jaxe-game/src/settings.rs) |
-| `JAXE_TEXTURE_QUEUE` | [stream_copy.rs](../crates/jaxe-gpu/src/host/stream_copy.rs) |
-| `JAXE_TEXTURE_READS` | [build.rs](../apps/jaxe/build.rs) |
-| `JAXE_TEXTURE_RECORDS` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
-| `JAXE_TEXTURE_SLAB` | [heap_tests.rs](../crates/jaxe-gpu/src/resource/heap_tests.rs), [texslab.rs](../crates/jaxe-gpu/src/texslab.rs), [texslab_device_tests.rs](../crates/jaxe-gpu/src/texslab_device_tests.rs) |
-| `JAXE_TEX_BLOCK_MB` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_THEME` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_THEME_ACCENT` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_THEME_BG` | [overlay.rs](../crates/jaxe-gpu/src/overlay.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_TIGHT_COMPUTE_SHADERS` | [on_rx9000_tests.rs](../crates/jaxe-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/jaxe-gpu/src/shader_replace/tight.rs) |
-| `JAXE_TILES_AFTER_COPIES` | [sparse.rs](../crates/jaxe-gpu/src/sparse.rs) |
-| `JAXE_TILE_BALANCE_CLAMP` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_TIMER_LOG` | [run.rs](../apps/jaxe/src/run.rs) |
-| `JAXE_TIMER_RES_US` | [runtime.rs](../crates/jaxe-hle/src/runtime.rs) |
-| `JAXE_TINTED_GLASS_FIX` | [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [tinted_glass.rs](../crates/jaxe-shader/tests/tinted_glass.rs) |
-| `JAXE_TITLE_COPY_WAITS` | [barriers.rs](../crates/jaxe-gpu/src/barriers.rs) |
-| `JAXE_TITLE_DATE` | [titledate.rs](../crates/jaxe-hle/src/titledate.rs) |
-| `JAXE_TITLE_PRIO_CLAMP` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs), [placement.rs](../crates/jaxe-hle/src/modules/placement.rs), [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_TITLE_PRIO_FLOOR` | [floor.rs](../crates/jaxe-hle/src/modules/placement/floor.rs), [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs) |
-| `JAXE_TRACY_FINE` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
-| `JAXE_TRACY_WAIT` | [lib.rs](../crates/jaxe-tracy/src/lib.rs) |
-| `JAXE_TRAFFIC_DENSITY` | [hooks.rs](../apps/jaxe/src/hooks.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
-| `JAXE_TRAINER` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs), [mod.rs](../crates/jaxe-hle/src/modules/mod.rs) |
-| `JAXE_TRANSFER_LANES` | [main.rs](../apps/jaxe/src/main.rs), [transfer_lanes.rs](../crates/jaxe-gpu/src/host/transfer_lanes.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_TRANSLATE_DEMAND` | [main.rs](../apps/jaxe/src/main.rs), [noted.rs](../crates/jaxe-gpu/src/list/noted.rs), [demand.rs](../crates/jaxe-gpu/src/list/noted/demand.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_TRIGGER_RUMBLE` | [gameinput.rs](../crates/jaxe-hle/src/modules/gameinput.rs) |
-| `JAXE_TURNS` | [tests.rs](../apps/jaxe/src/async_passes/tests.rs), [tests.rs](../crates/jaxe-gpu/src/queue/join/tests.rs), [turns.rs](../crates/jaxe-gpu/src/turns.rs), [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_TURN_LIMIT` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
-| `JAXE_UAV_OS_PRIORITY` | [residency.rs](../crates/jaxe-gpu/src/residency.rs) |
-| `JAXE_ULTRAWIDE` | [settings.rs](../crates/jaxe-hle/src/settings.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
-| `JAXE_ULTRAWIDE_DLL` | [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-hle/src/settings.rs) |
-| `JAXE_ULTRAWIDE_OPTIONS` | [run.rs](../apps/jaxe/src/run.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
-| `JAXE_UNIFORM_LOADS` | [radeon.rs](../crates/jaxe-gpu/src/cardmem/radeon.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_UNMASKED_GLARE` | [optics.rs](../crates/jaxe-shader/src/emit/optics.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_UPLOAD_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_UPLOAD_ARENA_AHEAD` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_UPLOAD_ARENA_SHARED` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_UPLOAD_BUDGET` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_UPLOAD_HEAP_MB` | [upload.rs](../crates/jaxe-gpu/src/heaps/upload.rs), [tests.rs](../crates/jaxe-gpu/src/heaps/upload/tests.rs) |
-| `JAXE_UPLOAD_JOURNAL` | [uploadjournal.rs](../crates/jaxe-gpu/src/uploadjournal.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_UPLOAD_LIST_GUARD` | [uploads.rs](../crates/jaxe-loader/src/guards/uploads.rs) |
-| `JAXE_UPLOAD_RANGES` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
-| `JAXE_UPLOAD_RESERVE_MB` | [host.rs](../crates/jaxe-gpu/src/host.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_UPLOAD_SPARE_S` | [upload.rs](../crates/jaxe-gpu/src/heaps/upload.rs), [tests.rs](../crates/jaxe-gpu/src/heaps/upload/tests.rs) |
-| `JAXE_UPLOAD_USED` | [lasting.rs](../crates/jaxe-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/jaxe-gpu/src/shadow/ranges.rs), [used.rs](../crates/jaxe-gpu/src/shadow/used.rs) |
-| `JAXE_UPSCALER` | [hooks.rs](../apps/jaxe/src/hooks.rs), [run.rs](../apps/jaxe/src/run.rs), [settings.rs](../crates/jaxe-game/src/settings.rs), [dlss.rs](../crates/jaxe-gpu/src/dlss.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [f10.rs](../launcher/src-tauri/src/start/f10.rs), [history.rs](../launcher/src-tauri/src/start/history.rs) |
-| `JAXE_UPSCALER_AUTO_EXPOSURE` | [ffx.rs](../crates/jaxe-gpu/src/ffx.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_UPSCALER_BIAS` | [main.rs](../apps/jaxe/src/main.rs), [sampler.rs](../crates/jaxe-gpu/src/sampler.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_UPSCALER_MODULE` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs) |
-| `JAXE_UPSCALER_SCALE` | [settings.rs](../crates/jaxe-game/src/settings.rs), [indirect.rs](../crates/jaxe-gpu/src/indirect.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
-| `JAXE_UPSCALER_VARIANT` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
-| `JAXE_VEHICLE_AUTO_CENTER` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [lifecycle.rs](../crates/jaxe-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/jaxe-hle/src/mousehook.rs) |
-| `JAXE_VERIFY_GATHER` | [build.rs](../apps/jaxe/build.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs) |
-| `JAXE_VIEW_HEAP` | [host.rs](../crates/jaxe-gpu/src/descriptor/host.rs) |
-| `JAXE_VIEW_KEEP_LEVELS` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
-| `JAXE_VIEW_LIMIT` | [main.rs](../apps/jaxe/src/main.rs) |
-| `JAXE_VIEW_MODE_TEST` | [firstperson.rs](../crates/jaxe-hle/src/firstperson.rs) |
-| `JAXE_VIEW_RESIDENCY` | [mips.rs](../crates/jaxe-gpu/src/mips.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_VIEW_UNSEEN_FRAMES` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
-| `JAXE_VIGNETTE` | [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs), [menu.rs](../crates/jaxe-hle/src/settings/menu.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_VK` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
-| `JAXE_VK_ERROR` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
-| `JAXE_VOICE_LOG` | [apu.rs](../crates/jaxe-hle/src/modules/apu.rs) |
-| `JAXE_VOLUME_WORK` | [build.rs](../apps/jaxe/build.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [volume_tests.rs](../crates/jaxe-gpu/src/gpu_cost/volume_tests.rs) |
-| `JAXE_VRAM_HEAP_ROOM` | [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs) |
-| `JAXE_VRAM_RECLAIM` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_VRAM_TARGET_PCT` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
-| `JAXE_VRAM_TRACE` | [hostmem.rs](../crates/jaxe-gpu/src/hostmem.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
-| `JAXE_VRR_HZ` | [main.rs](../apps/jaxe/src/main.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_VRS` | [vrs.rs](../crates/jaxe-gpu/src/draw/vrs.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_VSYNC` | [host.rs](../crates/jaxe-gpu/src/host.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [f10.rs](../launcher/src-tauri/src/start/f10.rs) |
-| `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
-| `JAXE_WAIT_AROUND` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
-| `JAXE_WAIT_BOOST` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_WAIT_PREDICT` | [predict.rs](../crates/jaxe-hle/src/modules/waits/predict.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs) |
-| `JAXE_WAIT_SPIN_US` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_WARM_COMPUTE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs) |
-| `JAXE_WARM_MANIFEST` | [warm.rs](../crates/jaxe-gpu/src/pipeline/warm.rs) |
-| `JAXE_WARP` | [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
-| `JAXE_WATCH_PICKS` | [pickwatch.rs](../crates/jaxe-gpu/src/pickwatch.rs) |
-| `JAXE_WCHEAP_FINAL_CHECK` | [finals.rs](../crates/jaxe-gpu/src/finals.rs), [wcheap.rs](../crates/jaxe-gpu/src/wcheap.rs) |
-| `JAXE_WC_AVX2` | [stream_work.rs](../crates/jaxe-gpu/src/stream_work.rs) |
-| `JAXE_WEATHER_FIX` | [weather.rs](../apps/jaxe/src/weather.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
-| `JAXE_WHEEL_HOLD` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_WHEEL_SCROLL_INVERT` | [mouse.rs](../crates/jaxe-hle/src/modules/gameinput/mouse.rs), [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_WHEEL_SENS` | [native_mouse.rs](../crates/jaxe-hle/src/modules/gameinput/native_mouse.rs) |
-| `JAXE_WINDOW_BARRIER` | [window_order.rs](../crates/jaxe-gpu/src/draw/window_order.rs) |
-| `JAXE_WORLD_LIGHTING` | [build.rs](../apps/jaxe/build.rs), [main.rs](../apps/jaxe/src/main.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
-| `JAXE_WRITERS` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
-| `JAXE_WRITERS_CACHE_CAP` | [writers.rs](../crates/jaxe-gpu/src/writers.rs) |
-| `JAXE_WRITE_TURN_ROWS` | [tests.rs](../crates/jaxe-gpu/src/turns/tests.rs) |
-| `JAXE_XESS_FG` | [xefg.rs](../crates/jaxe-gpu/src/xefg.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
-| `JAXE_XESS_FG_UNCAPPED` | [xefg.rs](../crates/jaxe-gpu/src/xefg.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
-| `JAXE_XESS_JITTER` | [xess.rs](../crates/jaxe-gpu/src/xess.rs) |
-| `JAXE_XESS_PATH` | [xefg.rs](../crates/jaxe-gpu/src/xefg.rs), [xess.rs](../crates/jaxe-gpu/src/xess.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
-| `JAXE_XMA_PRIORITY` | [audio.rs](../crates/jaxe-hle/src/modules/audio.rs) |
-| `JAXE_XMA_REFERENCE` | [xma.rs](../crates/jaxe-formats/src/xma.rs) |
-| `JAXE_XMA_STREAMS` | [xma.rs](../crates/jaxe-formats/src/xma.rs) |
-| `JAXE_XMA_THREADS` | [audio.rs](../crates/jaxe-hle/src/modules/audio.rs) |
+| `BUNT_ADAPTIVE_DECODE` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_ADAPTIVE_FSR` | [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_ADAPTIVE_PACING` | [adaptive.rs](../crates/bunt-gpu/src/frame/adaptive.rs) |
+| `BUNT_AFTERMATH` | [aftermath.rs](../crates/bunt-gpu/src/aftermath.rs) |
+| `BUNT_AFTERMATH_PATH` | [aftermath.rs](../crates/bunt-gpu/src/aftermath.rs) |
+| `BUNT_AGE_GUARD` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_AIM_RANGE` | [aim_range.rs](../apps/bunt-engine/src/aim_range.rs) |
+| `BUNT_AIM_STREAMING` | [stage.rs](../crates/bunt-gpu/src/descriptor/stage.rs), [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_AL2_FG` | [antilag.rs](../crates/bunt-gpu/src/antilag.rs) |
+| `BUNT_AL2_GUARD` | [antilag.rs](../crates/bunt-gpu/src/antilag.rs) |
+| `BUNT_ALIAS_BUFFER_GUARD` | [poolheap.rs](../crates/bunt-gpu/src/poolheap.rs) |
+| `BUNT_ALIAS_HEAP_MAX_MB` | [poolheap.rs](../crates/bunt-gpu/src/poolheap.rs) |
+| `BUNT_ALIAS_INIT` | [first_use.rs](../crates/bunt-gpu/src/barriers/first_use.rs), [tests.rs](../crates/bunt-gpu/src/barriers/first_use/tests.rs) |
+| `BUNT_ALIAS_OWN` | [poolheap.rs](../crates/bunt-gpu/src/poolheap.rs) |
+| `BUNT_ALIAS_PACK_SEARCH` | [poolheap.rs](../crates/bunt-gpu/src/poolheap.rs) |
+| `BUNT_ALIAS_POOL_DUMP` | [regions.rs](../crates/bunt-gpu/src/regions.rs) |
+| `BUNT_ALIAS_SHARE` | [main.rs](../apps/bunt-engine/src/main.rs), [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs), [poolheap.rs](../crates/bunt-gpu/src/poolheap.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ALIAS_ZERO_DISCARD` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_AMBIENT` | [ambient.rs](../crates/bunt-gpu/src/ambient.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_AMBIENT_ENTRY_GUARD` | [ambient_entry.rs](../crates/bunt-loader/src/guards/ambient_entry.rs) |
+| `BUNT_AMD_GLASS_PREPASS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_AMD_LEAVE_OUT` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs) |
+| `BUNT_AMD_LOD_FIX` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs), [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [amd_lod.rs](../crates/bunt-shader/tests/amd_lod.rs) |
+| `BUNT_AMD_PLAIN_BRANCHES` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_AMD_SKIP_LENS_PREPASS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_ANISOTROPY` | [sampler.rs](../crates/bunt-gpu/src/sampler.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ANISOTROPY_ALL` | [sampler.rs](../crates/bunt-gpu/src/sampler.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ANTILAG2` | [antilag.rs](../crates/bunt-gpu/src/antilag.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ANTILAG2_ALLOW` | [antilag.rs](../crates/bunt-gpu/src/antilag.rs) |
+| `BUNT_APU_WORKERS` | [apu.rs](../crates/bunt-hle/src/modules/apu.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_ASK_WHY` | [askwhy.rs](../crates/bunt-gpu/src/askwhy.rs) |
+| `BUNT_ASTRA_RETICLE_RELAY` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs) |
+| `BUNT_ASYNC_COMPUTE` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [guard.rs](../crates/bunt-gpu/src/lighting_probe/guard.rs), [queues.rs](../crates/bunt-gpu/src/queues.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ASYNC_PASSES` | [async_passes.rs](../apps/bunt-engine/src/async_passes.rs), [tally.rs](../crates/bunt-gpu/src/host/tally.rs) |
+| `BUNT_ASYNC_RESIDENT` | [paging.rs](../crates/bunt-gpu/src/paging.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_ASYNC_SAVES` | [xgamesave.rs](../crates/bunt-hle/src/modules/xgamesave.rs) |
+| `BUNT_AUDIO_CAPTURE` | [capture_audio.rs](../crates/bunt-hle/src/capture_audio.rs) |
+| `BUNT_AUDIO_LOCK_GUARD` | [audio_lock.rs](../crates/bunt-loader/src/guards/audio_lock.rs) |
+| `BUNT_AUDIT_DIR` | [opt.rs](../crates/bunt-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_AUDIT_MAX_WAVE` | [opt.rs](../crates/bunt-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_AUDIT_OUT` | [opt.rs](../crates/bunt-shader/src/emit/bitcode/opt.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_AUTO_WAVE` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_BACKGROUND_FPS` | [frame.rs](../crates/bunt-gpu/src/frame.rs), [loading_tests.rs](../crates/bunt-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_BARRIERS_TITLE_SYNC_NONE` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_BARRIER_BATCHES` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_BARRIER_CHAIN_COLLAPSE` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_BARRIER_CROSS_DEDUP` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_BARRIER_DEDUP` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_BARRIER_FENCE` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_BARRIER_GROUPS` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_BARRIER_NARROW_SYNC` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_BARRIER_ORDER_FIX` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_BARRIER_RANGE_DEDUP` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_BARRIER_TEX_DEDUP` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_BATCH_ALIASES` | [watch.rs](../crates/bunt-gpu/src/watch.rs) |
+| `BUNT_BATCH_CONTEXT_WAIT` | [batch_contexts.rs](../crates/bunt-loader/src/guards/batch_contexts.rs) |
+| `BUNT_BATCH_REMAP` | [xmem.rs](../crates/bunt-hle/src/modules/xmem.rs) |
+| `BUNT_BATCH_SIGNALS` | [main.rs](../apps/bunt-engine/src/main.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_BATCH_STATIC_BLAS` | [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs) |
+| `BUNT_BC7_DISK` | [main.rs](../apps/bunt-engine/src/main.rs), [texevents.rs](../crates/bunt-gpu/src/texevents.rs), [disk_rows.rs](../crates/bunt-gpu/src/texevents/disk_rows.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_BC7_PACKED` | [avx2.rs](../crates/bunt-formats/src/bcpack/avx2.rs) |
+| `BUNT_BC7_PROTECT` | [texevents.rs](../crates/bunt-gpu/src/texevents.rs) |
+| `BUNT_BC7_ROWS` | [texevents.rs](../crates/bunt-gpu/src/texevents.rs) |
+| `BUNT_BCPACK_AVX2` | [bcpack.rs](../crates/bunt-formats/src/bcpack.rs), [avx2.rs](../crates/bunt-formats/src/bcpack/avx2.rs) |
+| `BUNT_BCPACK_AVX512` | [avx2.rs](../crates/bunt-formats/src/bcpack/avx2.rs) |
+| `BUNT_BCPACK_FAST` | [bcpack.rs](../crates/bunt-formats/src/bcpack.rs) |
+| `BUNT_BCPACK_OLD_BC7` | [bcpack.rs](../crates/bunt-formats/src/bcpack.rs) |
+| `BUNT_BCPACK_SCALAR` | [bcpack.rs](../crates/bunt-formats/src/bcpack.rs), [avx2.rs](../crates/bunt-formats/src/bcpack/avx2.rs), [gpu_decode.rs](../crates/bunt-gpu/src/gpu_decode.rs) |
+| `BUNT_BENCH_DISPLAY_HZ` | [dxgi.rs](../crates/bunt-gpu/src/dxgi.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs) |
+| `BUNT_BENCH_ON_DEMAND` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_BENCH_SET` | [bench.rs](../launcher/src-tauri/src/tune/bench.rs) |
+| `BUNT_BENCH_VRAM_31_32` | [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs) |
+| `BUNT_BLOOM_PRECISION` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_BORDERLESS` | [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_BORDERLESS_SHORT` | [host.rs](../crates/bunt-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_BVH_FENCES` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_BY_HAND_SHADERS` | [by_hand.rs](../crates/bunt-gpu/src/shader_replace/by_hand.rs), [by_hand_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs) |
+| `BUNT_CABLE_BARRIER` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs), [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_CACHE_DIR` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [config.rs](../crates/bunt-core/src/config.rs), [minmax_watch.rs](../crates/bunt-gpu/src/minmax_watch.rs), [disk_rows.rs](../crates/bunt-gpu/src/texevents/disk_rows.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [repair.rs](../launcher/src-tauri/src/shaders/repair.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_CAPTURE` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_CAPTURE_BC1` | [replay.rs](../crates/bunt-gpu/src/gpu_decode/replay.rs) |
+| `BUNT_CAPTURE_FRAMES` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_CAPTURE_LIGHT` | [replay.rs](../crates/bunt-gpu/src/host/screen_light/replay.rs) |
+| `BUNT_CAPTURE_LIGHT_AT` | [replay.rs](../crates/bunt-gpu/src/host/screen_light/replay.rs) |
+| `BUNT_CAPTURE_PLANES` | [replay.rs](../crates/bunt-gpu/src/planes/replay.rs) |
+| `BUNT_CAPTURE_PLANES_AT` | [replay.rs](../crates/bunt-gpu/src/planes/replay.rs) |
+| `BUNT_CAPTURE_WORLD` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_CAPTURE_WORLD_EVERY` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_CARD_BUDGET_MB` | [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_CARD_CLOCK` | [host.rs](../crates/bunt-gpu/src/host.rs), [beyond.rs](../crates/bunt-gpu/src/host/beyond.rs), [clock_tests.rs](../crates/bunt-gpu/src/host/clock_tests.rs) |
+| `BUNT_CARD_HEAP_MB` | [heaps.rs](../crates/bunt-gpu/src/heaps.rs) |
+| `BUNT_CARD_TIMES` | [tests.rs](../crates/bunt-gpu/src/barriers/first_use/tests.rs), [rules.rs](../crates/bunt-gpu/src/barriers/rules.rs), [cardzones.rs](../crates/bunt-gpu/src/cardzones.rs), [tests.rs](../crates/bunt-gpu/src/cardzones/places/tests.rs), [stage.rs](../crates/bunt-gpu/src/descriptor/stage.rs), [counted.rs](../crates/bunt-gpu/src/draw/counted.rs), [framewaits.rs](../crates/bunt-gpu/src/framewaits.rs), [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [beyond.rs](../crates/bunt-gpu/src/host/beyond.rs), [tests.rs](../crates/bunt-gpu/src/host/joins/tests.rs), [tally.rs](../crates/bunt-gpu/src/host/tally.rs), [upkeep.rs](../crates/bunt-gpu/src/host/upkeep.rs), [indirect.rs](../crates/bunt-gpu/src/indirect.rs), [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [cut_tests.rs](../crates/bunt-gpu/src/list/cut_tests.rs), [told_tests.rs](../crates/bunt-gpu/src/list/told_tests.rs), [idle_tests.rs](../crates/bunt-gpu/src/memory/idle_tests.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs), [fresh.rs](../crates/bunt-gpu/src/rt/fresh.rs), [late.rs](../crates/bunt-gpu/src/rt/late.rs), [map_tests.rs](../crates/bunt-gpu/src/rt/map_tests.rs), [order_tests.rs](../crates/bunt-gpu/src/rt/shrink/order_tests.rs), [tablefill.rs](../crates/bunt-gpu/src/tablefill.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_CARD_TIMES_ALL` | [cardzones.rs](../crates/bunt-gpu/src/cardzones.rs) |
+| `BUNT_CCD_SINGLE` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_CHECKPOINTS` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_CITY69` | [city_screen.rs](../crates/bunt-gpu/src/city_screen.rs) |
+| `BUNT_COALESCE_LAYER` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_COALESCE_SENDS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_COHERENT_VIEWS` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_COLD_SKIP` | [shadow.rs](../crates/bunt-gpu/src/shadow.rs), [cold_skip.rs](../crates/bunt-gpu/src/shadow/cold_skip.rs) |
+| `BUNT_COMPACT_HEAPS` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [heaps.rs](../crates/bunt-gpu/src/heaps.rs), [texheap.rs](../crates/bunt-gpu/src/texheap.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_COMPACT_INDEXED` | [noted.rs](../crates/bunt-gpu/src/list/noted.rs) |
+| `BUNT_COMPILER_GUARD` | [blobs.rs](../crates/bunt-gpu/src/pipeline/blobs.rs) |
+| `BUNT_COMPUTE_ALL` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_COMPUTE_PAGES` | [heap_events.rs](../apps/bunt-engine/src/heap_events.rs), [pages_tests.rs](../apps/bunt-engine/src/heap_events/pages_tests.rs) |
+| `BUNT_CONSOLE_PATCH` | [console_insn.rs](../crates/bunt-loader/src/console_insn.rs) |
+| `BUNT_CONSOLE_SHOWN` | [main.rs](../apps/bunt-engine/src/main.rs), [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs) |
+| `BUNT_CONTACT_TIER` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_CONTEXT_NUMBERS` | [subrender.rs](../apps/bunt-engine/src/subrender.rs) |
+| `BUNT_CONTROLS` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_CONTROLS_INI` | [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs) |
+| `BUNT_COOP` | [live_cycles.rs](../crates/bunt-coop-shell/examples/live_cycles.rs), [lib.rs](../crates/bunt-coop/src/lib.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/mcp/tools/switches.rs) |
+| `BUNT_COOP_ADOPT` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_BIND` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_BLIPS` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_BUILD_LABEL` | [build.rs](../crates/bunt-coop/build.rs), [panels.rs](../crates/bunt-coop/src/screen/panels.rs) |
+| `BUNT_COOP_CROWD` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_DEBUG` | [game.rs](../crates/bunt-coop/src/game.rs) |
+| `BUNT_COOP_DIR` | [lib.rs](../crates/bunt-coop/src/lib.rs) |
+| `BUNT_COOP_DLL` | [live_cycles.rs](../crates/bunt-coop-shell/examples/live_cycles.rs), [live.rs](../crates/bunt-coop-shell/src/live.rs) |
+| `BUNT_COOP_FOLLOW` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_GHOST` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_LABEL` | [build.rs](../crates/bunt-coop/build.rs) |
+| `BUNT_COOP_LIVE` | [live_cycles.rs](../crates/bunt-coop-shell/examples/live_cycles.rs), [lib.rs](../crates/bunt-coop-shell/src/lib.rs), [game.rs](../crates/bunt-coop/src/game.rs) |
+| `BUNT_COOP_NAME` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_OWN` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_PEER` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_POOL` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_PORT` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_PUPPET` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_RECKON` | [coop_peer.rs](../crates/bunt-coop/src/bin/coop_peer.rs), [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_ROLE` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs), [lib.rs](../crates/bunt-coop/src/lib.rs) |
+| `BUNT_COOP_SPEECH` | [config.rs](../crates/bunt-coop/src/config.rs) |
+| `BUNT_COOP_STATS` | [stats.rs](../crates/bunt-coop/src/stats.rs) |
+| `BUNT_COOP_TIME` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COOP_TRACE` | [game.rs](../crates/bunt-coop/src/game.rs), [trace.rs](../crates/bunt-coop/src/trace.rs) |
+| `BUNT_COOP_UI` | [panels.rs](../crates/bunt-coop/src/screen/panels.rs) |
+| `BUNT_COOP_WEATHER` | [config.rs](../crates/bunt-coop/src/config.rs), [control.rs](../crates/bunt-coop/src/control.rs) |
+| `BUNT_COPIED_VIEW_REMAKE` | [descriptor.rs](../crates/bunt-gpu/src/descriptor.rs) |
+| `BUNT_COPY_ECL_BATCH` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_COPY_FIRST_USE` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_COPY_ON_GRAPHICS` | [host.rs](../crates/bunt-gpu/src/host.rs), [geometry_tests.rs](../crates/bunt-gpu/src/host/geometry_tests.rs), [tests.rs](../crates/bunt-gpu/src/host/mip_tiles/tests.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_COPY_QUEUE_TILES` | [host.rs](../crates/bunt-gpu/src/host.rs), [queue_tests.rs](../crates/bunt-gpu/src/sparse/queue_tests.rs) |
+| `BUNT_COPY_SHARED_BUDGET` | [main.rs](../apps/bunt-engine/src/main.rs), [stream_copy.rs](../crates/bunt-gpu/src/host/stream_copy.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_COPY_SLAB_REUSE` | [copies.rs](../crates/bunt-gpu/src/heaps/copies.rs) |
+| `BUNT_COPY_TIGHT` | [copies.rs](../crates/bunt-gpu/src/heaps/copies.rs) |
+| `BUNT_COPY_WAITS` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_COPY_WRITER_DEDUP` | [host.rs](../crates/bunt-gpu/src/host.rs), [queue_tests.rs](../crates/bunt-gpu/src/sparse/queue_tests.rs) |
+| `BUNT_CORES` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_CORPUS_COVERAGE` | [translate.rs](../apps/bunt-engine/src/translate.rs) |
+| `BUNT_COVERAGE` | [translate.rs](../apps/bunt-engine/src/translate.rs) |
+| `BUNT_CPU_BALANCED` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_CPU_PROFILE` | [prof.rs](../crates/bunt-gpu/src/prof.rs) |
+| `BUNT_CPU_SAMPLES` | [samples.rs](../crates/bunt-gpu/src/freeze/samples.rs) |
+| `BUNT_CROWD_DENSITY` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
+| `BUNT_CUBE_ARRAYS` | [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_CUBE_BYPASS` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_CULL_FIRST` | [cullfirst.rs](../crates/bunt-gpu/src/cullfirst.rs) |
+| `BUNT_CULL_TRACE` | [cull_trace.rs](../crates/bunt-gpu/src/draw/cull_trace.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_CUT_USED_WRITES` | [tally.rs](../crates/bunt-gpu/src/host/tally.rs), [cut_tests.rs](../crates/bunt-gpu/src/list/cut_tests.rs), [cuts.rs](../crates/bunt-gpu/src/queue/cuts.rs) |
+| `BUNT_D16_BIAS` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [depth_tests.rs](../crates/bunt-gpu/src/pipeline/host/depth_tests.rs) |
+| `BUNT_D3D12_BACKGROUND` | [host.rs](../crates/bunt-gpu/src/host.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_D3D12_DEBUG` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs), [copies.rs](../crates/bunt-gpu/src/heaps/copies.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [geometry_tests.rs](../crates/bunt-gpu/src/host/geometry_tests.rs), [guard.rs](../crates/bunt-gpu/src/lighting_probe/guard.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [alias_tests.rs](../crates/bunt-gpu/src/resource/alias_tests.rs), [heap_tests.rs](../crates/bunt-gpu/src/resource/heap_tests.rs), [short_tests.rs](../crates/bunt-gpu/src/texevents/short_tests.rs), [texslab_device_tests.rs](../crates/bunt-gpu/src/texslab_device_tests.rs), [host.rs](../crates/bunt-shader/src/emit/host.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_D3D12_DRED` | [city_screen.rs](../crates/bunt-gpu/src/city_screen.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [minmax_watch.rs](../crates/bunt-gpu/src/minmax_watch.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_D3D12_GBV` | [host.rs](../crates/bunt-gpu/src/host.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_D3D_BG_IDLE` | [bgidle.rs](../crates/bunt-gpu/src/bgidle.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DARK_TITLE` | [theme.rs](../crates/bunt-hle/src/modules/theme.rs) |
+| `BUNT_DATA_DIR` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [config.rs](../crates/bunt-core/src/config.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [passrec.rs](../crates/bunt-gpu/src/passrec.rs), [stall.rs](../crates/bunt-gpu/src/stall.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_DEFER_PRESENT` | [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs) |
+| `BUNT_DENORMALS` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_DESCRIPTOR_RANGES` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_DETAIL_POINTS_GUARD` | [detail_points.rs](../crates/bunt-loader/src/guards/detail_points.rs) |
+| `BUNT_DIRECT_UPLOADS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_DISPLAY_MODE` | [host.rs](../crates/bunt-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DLSS_JITTER` | [dlss.rs](../crates/bunt-gpu/src/dlss.rs) |
+| `BUNT_DLSS_LOG` | [dlss.rs](../crates/bunt-gpu/src/dlss.rs) |
+| `BUNT_DLSS_PATH` | [dlss.rs](../crates/bunt-gpu/src/dlss.rs), [dlssfg.rs](../crates/bunt-gpu/src/dlssfg.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_DLSS_PRESET` | [dlss.rs](../crates/bunt-gpu/src/dlss.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DOF` | [nodof.rs](../crates/bunt-gpu/src/nodof.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DOF_COMPOSITE` | [nodof.rs](../crates/bunt-gpu/src/nodof.rs) |
+| `BUNT_DOF_DUMP` | [nodof.rs](../crates/bunt-gpu/src/nodof.rs) |
+| `BUNT_DOF_TEST` | [nodof.rs](../crates/bunt-gpu/src/nodof.rs) |
+| `BUNT_DRAW_FAST` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_DRIVER_CACHE_FILL` | [refill.rs](../crates/bunt-gpu/src/pipeline/make/refill.rs) |
+| `BUNT_DRIVE_AUTO_EXIT` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_BENCH` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs), [nodof.rs](../crates/bunt-gpu/src/nodof.rs), [created.rs](../crates/bunt-gpu/src/pipeline/created.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [alias_tests.rs](../crates/bunt-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/bunt-gpu/src/rt.rs), [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [titlecalls.rs](../crates/bunt-hle/src/benchfly/titlecalls.rs), [waits.rs](../crates/bunt-hle/src/modules/waits.rs), [activity.rs](../crates/bunt-hle/src/settings/activity.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DRIVE_BOOT` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_CAMERA` | [nodof.rs](../crates/bunt-gpu/src/nodof.rs), [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_DRIVE_DIR` | [perflog.rs](../crates/bunt-gpu/src/perflog.rs), [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_DRIVE_DONE` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_DRIVE_GOD` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_LAPS` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_DRIVE_SETTLE` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_SETTLED` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_SPEED` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_STEP` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_DRIVE_TAPS` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DRIVE_UP` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_DROPS_AHEAD` | [mips.rs](../crates/bunt-gpu/src/mips.rs), [ahead.rs](../crates/bunt-gpu/src/mips/ahead.rs) |
+| `BUNT_DROP_UNBUILT_RT` | [rt.rs](../crates/bunt-gpu/src/rt.rs), [fresh.rs](../crates/bunt-gpu/src/rt/fresh.rs) |
+| `BUNT_DSP_FMA` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs) |
+| `BUNT_DSP_PREP` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs) |
+| `BUNT_DSP_THREAD` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DSP_WORKERS` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DSTORAGE_AUTO_WORKERS` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DSTORAGE_BYPASS` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_DSTORAGE_CACHE_CHECK` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_DSTORAGE_CACHE_GB` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_DSTORAGE_LEVEL` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_DSTORAGE_PARALLEL_READS` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_DSTORAGE_PRIORITY` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_DSTORAGE_STAGING_MB` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_DSTORAGE_STORE_ZLIB` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_DSTORAGE_WORKERS` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DSTORAGE_ZLIB_CAP_MB` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_DS_BT_AUDIO` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_GYRO` | [gyro.rs](../crates/bunt-hle/src/modules/gameinput/gyro.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_HAPTICS` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_LIGHTBAR` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_SWIPE_DOWN` | [touchpad.rs](../crates/bunt-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_SWIPE_LEFT` | [touchpad.rs](../crates/bunt-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_SWIPE_RIGHT` | [touchpad.rs](../crates/bunt-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_SWIPE_UP` | [touchpad.rs](../crates/bunt-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_TOUCHPAD` | [touchpad.rs](../crates/bunt-hle/src/modules/gameinput/touchpad.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DS_TRIGGERS` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs) |
+| `BUNT_DS_TRIGGER_RUMBLE` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs) |
+| `BUNT_DS_TRIGGER_STRENGTH` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DUALSENSE` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DUALSENSE_SPEAKER` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [transport.rs](../crates/bunt-hle/src/modules/gameinput/haptics/transport.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_DUMP_DRAW_BYTES` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_DUMP_TARGETS` | [capture.rs](../crates/bunt-gpu/src/capture.rs) |
+| `BUNT_DXGI` | [rebar.rs](../crates/bunt-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
+| `BUNT_DXIL` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_gpu_tests.rs), [validator.rs](../crates/bunt-shader/src/emit/validator.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_DYNAMIC_ASYNC` | [main.rs](../apps/bunt-engine/src/main.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_EMIT_DUMP` | [translate.rs](../apps/bunt-engine/src/translate.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_EMPTY_GATHER` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_EMPTY_GRIDS` | [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_EVEN_PACING` | [frame.rs](../crates/bunt-gpu/src/frame.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_EVEN_STEP` | [evenstep.rs](../crates/bunt-gpu/src/evenstep.rs) |
+| `BUNT_EXPOSURE` | [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_EXPOSURE_WAIT` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_EXP_NO_GLOBAL` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_FAST_COMPUTE_SHADERS` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [by_hand_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FAST_DETILE` | [texture.rs](../crates/bunt-formats/src/texture.rs) |
+| `BUNT_FAST_FP` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_FAST_HEAP_TABLES` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_FAST_SIM` | [fast_sim.rs](../apps/bunt-engine/src/fast_sim.rs), [main.rs](../apps/bunt-engine/src/main.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_FAST_SIM_TRACE` | [profile.rs](../apps/bunt-engine/src/fast_sim/profile.rs) |
+| `BUNT_FED_HEAP_BYTES` | [ranges.rs](../crates/bunt-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/bunt-gpu/src/heapfeed/ranges/writers.rs) |
+| `BUNT_FED_HEAP_HIGH` | [main.rs](../apps/bunt-engine/src/main.rs), [residency.rs](../crates/bunt-gpu/src/residency.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_FED_HEAP_PIECES` | [ranges.rs](../crates/bunt-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/bunt-gpu/src/heapfeed/ranges/writers.rs) |
+| `BUNT_FED_SAME_CARDS` | [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs), [ranges.rs](../crates/bunt-gpu/src/heapfeed/ranges.rs), [writers.rs](../crates/bunt-gpu/src/heapfeed/ranges/writers.rs) |
+| `BUNT_FEED_CHANGED` | [lasting.rs](../crates/bunt-gpu/src/heapfeed/lasting.rs) |
+| `BUNT_FEED_CHECK` | [lasting.rs](../crates/bunt-gpu/src/heapfeed/lasting.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_FEED_DIRECT` | [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FG_HUDLESS` | [hudless.rs](../crates/bunt-gpu/src/hudless.rs) |
+| `BUNT_FG_HUDLESS_TRACKED` | [hudless.rs](../crates/bunt-gpu/src/hudless.rs) |
+| `BUNT_FG_LABEL` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
+| `BUNT_FG_MODULE` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
+| `BUNT_FG_ROUTE` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
+| `BUNT_FILM_GRAIN` | [screenfx.rs](../crates/bunt-hle/src/screenfx.rs) |
+| `BUNT_FILTER_STATS` | [reflection.rs](../crates/bunt-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FINAL_GATHER_0` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FINAL_GATHER_1` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FINAL_GATHER_SYNC` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FINER_AT_SPEED` | [finer_at_speed.rs](../apps/bunt-engine/src/hooks/finer_at_speed.rs) |
+| `BUNT_FIRST_LEVEL_GUARD` | [first_level.rs](../crates/bunt-loader/src/guards/first_level.rs) |
+| `BUNT_FIRST_PERSON` | [settings.rs](../crates/bunt-game/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FIXED_PARITY` | [build.rs](../apps/bunt-engine/build.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_FLICKER_DIR` | [diagnostic_tests.rs](../crates/bunt-gpu/src/host/diagnostic_tests.rs), [screenshot.rs](../crates/bunt-gpu/src/screenshot.rs) |
+| `BUNT_FOG_DEFAULT` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [main.rs](../apps/bunt-engine/src/main.rs), [fog.rs](../crates/bunt-gpu/src/fog.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_FOG_FILTER` | [fog.rs](../crates/bunt-gpu/src/fog.rs) |
+| `BUNT_FOG_FIX` | [fog_tests.rs](../crates/bunt-gpu/src/pipeline/host/fog_tests.rs), [fog_fix.rs](../crates/bunt-shader/src/emit/by_hash/fog_fix.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [fog_reconstruction.rs](../crates/bunt-shader/tests/fog_reconstruction.rs) |
+| `BUNT_FOG_TILE_BOUNDS` | [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_FOLD_BARRIER_LISTS` | [host.rs](../crates/bunt-gpu/src/host.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs) |
+| `BUNT_FOLD_SENDS` | [host.rs](../crates/bunt-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FOV_SCALE` | [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_FRAMES_IN_FLIGHT` | [host.rs](../crates/bunt-gpu/src/host.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs) |
+| `BUNT_FRAME_FENCES` | [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs) |
+| `BUNT_FRAME_GATE` | [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs), [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_FRAME_GENERATION` | [settings.rs](../crates/bunt-game/src/settings.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_FRAME_GENERATOR` | [settings.rs](../crates/bunt-game/src/settings.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_FRAME_INTERVAL_MS` | [frame_rate.rs](../crates/bunt-loader/src/frame_rate.rs) |
+| `BUNT_FRAME_POOL_WAIT` | [frame_pools.rs](../crates/bunt-loader/src/guards/frame_pools.rs) |
+| `BUNT_FRAME_RATE` | [settings.rs](../crates/bunt-game/src/settings.rs), [frame.rs](../crates/bunt-gpu/src/frame.rs), [loading_tests.rs](../crates/bunt-gpu/src/frame/loading_tests.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_FRAME_SKIP_ZERO_SLEEP` | [frame.rs](../crates/bunt-gpu/src/frame.rs) |
+| `BUNT_FRAME_STUCK` | [stuck.rs](../crates/bunt-gpu/src/freeze/stuck.rs), [tests.rs](../crates/bunt-gpu/src/freeze/stuck/tests.rs) |
+| `BUNT_FRAME_TRACE` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [fence.rs](../crates/bunt-gpu/src/fence.rs), [frame_trace.rs](../crates/bunt-gpu/src/frame_trace.rs), [tests.rs](../crates/bunt-gpu/src/frame_trace/tail/tests.rs), [stuck.rs](../crates/bunt-gpu/src/freeze/stuck.rs), [tests.rs](../crates/bunt-gpu/src/freeze/stuck/tests.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs), [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs), [tests.rs](../crates/bunt-gpu/src/memcalls/tests.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs), [titlewaits.rs](../crates/bunt-gpu/src/titlewaits.rs), [tests.rs](../crates/bunt-gpu/src/titlewaits/runs/tests.rs), [tests.rs](../crates/bunt-gpu/src/titlewaits/tests.rs), [watch.rs](../crates/bunt-gpu/src/watch.rs), [tests.rs](../crates/bunt-hle/src/joinwake/tests.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/noted/tests.rs) |
+| `BUNT_FRAME_WARP` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_EDGE` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_FILTER` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs) |
+| `BUNT_FRAME_WARP_FOV` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_MAX_DEG` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_NO_EDGES` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs) |
+| `BUNT_FRAME_WARP_OVERSCAN` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_PAD_DPS` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_SMOOTH` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_STRENGTH` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WARP_WITH_FG` | [framewarp.rs](../crates/bunt-gpu/src/framewarp.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FRAME_WORK` | [recorded_lists.rs](../crates/bunt-gpu/src/descriptor/recorded_lists.rs), [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs) |
+| `BUNT_FREEZE` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_FREEZE_MS` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_FREEZE_STACKS` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_FSR_BATCH_BARRIERS` | [fsr.rs](../crates/bunt-gpu/src/fsr.rs) |
+| `BUNT_FSR_FG_PROXY_HUDLESS` | [hudless.rs](../crates/bunt-gpu/src/fsrfg/hudless.rs) |
+| `BUNT_FSR_FG_SWAPCHAIN` | [fsrfg.rs](../crates/bunt-gpu/src/fsrfg.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_FSR_FG_SWAPCHAIN_VERSION` | [fsrfg.rs](../crates/bunt-gpu/src/fsrfg.rs) |
+| `BUNT_FSR_FG_VERSION` | [fsrfg.rs](../crates/bunt-gpu/src/fsrfg.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
+| `BUNT_FSR_HIGHLIGHTS` | [highlights.rs](../crates/bunt-gpu/src/fsr/highlights.rs) |
+| `BUNT_FSR_LEARN_PROFILE` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_FSR_PATH` | [ffx.rs](../crates/bunt-gpu/src/ffx.rs), [fsr.rs](../crates/bunt-gpu/src/fsr.rs), [rt.rs](../crates/bunt-gpu/src/rt.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_FSR_TARGET_FPS` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_FSR_VERSION` | [fsr.rs](../crates/bunt-gpu/src/fsr.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs) |
+| `BUNT_FULL_SIZE_REFLECTIONS` | [main.rs](../apps/bunt-engine/src/main.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_GAME_DIR` | [tests.rs](../apps/bunt-engine/src/fast_sim/tests.rs), [hooks.rs](../apps/bunt-engine/src/hooks.rs), [loading_stream.rs](../apps/bunt-engine/src/hooks/loading_stream.rs), [main.rs](../apps/bunt-engine/src/main.rs), [config.rs](../crates/bunt-core/src/config.rs), [tests.rs](../crates/bunt-hle/src/taskcounts/tests.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [stand_in.rs](../launcher/src-tauri/src/process/stand_in.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_GAME_HZ` | [dxgi.rs](../crates/bunt-gpu/src/dxgi.rs) |
+| `BUNT_GATHER_BORDER` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_GEOMETRY_CHUNK_MB` | [pieces.rs](../crates/bunt-gpu/src/pieces.rs) |
+| `BUNT_GI_CLEAR` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_GI_HALF_CLEAR` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_GI_HISTORY` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_GI_NORMALS` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_GI_REFLECT_FIX` | [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/bunt-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_GLARE_PRECISION` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_GONE_CHILD_GUARD` | [gone_children.rs](../crates/bunt-loader/src/guards/gone_children.rs) |
+| `BUNT_GONE_EFFECT_GUARD` | [gone_effects.rs](../crates/bunt-loader/src/guards/gone_effects.rs) |
+| `BUNT_GPU` | [rebar.rs](../crates/bunt-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
+| `BUNT_GPU_BCPACK` | [gpu_decode.rs](../crates/bunt-gpu/src/gpu_decode.rs) |
+| `BUNT_GPU_ERROR` | [rebar.rs](../crates/bunt-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
+| `BUNT_GPU_PROFILE_SHOWN` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_GPU_RECOVERY` | [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_GPU_TIMING` | [city_screen.rs](../crates/bunt-gpu/src/city_screen.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_GPU_UPLOAD` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [legacy_gpu.rs](../crates/bunt-gpu/src/legacy_gpu.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_GPU_WORK_REDUCTION` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_GPU_WORK_TRACE` | [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs) |
+| `BUNT_GROUP_BARRIER_LISTS` | [main.rs](../apps/bunt-engine/src/main.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_GROUP_COUNTS` | [asked.rs](../crates/bunt-gpu/src/indirect/asked.rs) |
+| `BUNT_GROUP_TRANSITIONS` | [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs) |
+| `BUNT_GUARD_MESH_INDIRECT` | [draw.rs](../crates/bunt-gpu/src/draw.rs), [indirect.rs](../crates/bunt-gpu/src/indirect.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_GUIDE_LEGACY` | [reflection.rs](../crates/bunt-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_HAPTICS_GAIN_DB` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HAPTICS_LOG` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs) |
+| `BUNT_HARDWARE_LOG` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs) |
+| `BUNT_HDR` | [hdr.rs](../crates/bunt-gpu/src/hdr.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HDR_MAX_NITS` | [hdr.rs](../crates/bunt-gpu/src/hdr.rs) |
+| `BUNT_HDR_PAPER_WHITE` | [hdr.rs](../crates/bunt-gpu/src/hdr.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HEAPFEED_BATCH` | [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs) |
+| `BUNT_HEAPS_APART` | [apart.rs](../crates/bunt-gpu/src/heaps/apart.rs), [tests.rs](../crates/bunt-gpu/src/heaps/apart/tests.rs) |
+| `BUNT_HEAP_CHECK` | [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs) |
+| `BUNT_HEAP_FIRST_LANE` | [host.rs](../crates/bunt-gpu/src/host.rs), [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HEAP_NONUNIFORM` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HEAP_RELEASE_THREAD` | [heaps.rs](../crates/bunt-gpu/src/heaps.rs) |
+| `BUNT_HEAP_RETIRE` | [descriptor.rs](../crates/bunt-gpu/src/descriptor.rs) |
+| `BUNT_HEAT_HAZE` | [lib.rs](../crates/bunt-shader/src/lib.rs), [native.rs](../crates/bunt-shader/src/native.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HELPER_PRIORITY` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_HISTORY_DIR` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [activity.rs](../crates/bunt-hle/src/settings/activity.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_HOIST_LOOPS` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs) |
+| `BUNT_HOLD_MAX_S` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_HOST_BATCH` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_HOST_MAX_WAVE` | [translate.rs](../apps/bunt-engine/src/translate.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_HOST_RAM_FLOOR_MB` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_HOT_RAM_MB` | [hot_pages.rs](../crates/bunt-gpu/src/texevents/hot_pages.rs) |
+| `BUNT_IDLE_PREWARM` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_IMPORT_LEDGER` | [run.rs](../apps/bunt-engine/src/run.rs), [thunks.rs](../crates/bunt-loader/src/thunks.rs) |
+| `BUNT_INPUT_BACKEND` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_INPUT_LIVE` | [script.rs](../crates/bunt-hle/src/modules/gameinput/script.rs) |
+| `BUNT_INPUT_SCRIPT` | [script.rs](../crates/bunt-hle/src/modules/gameinput/script.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [schema.rs](../launcher/src-tauri/src/schema.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_INSPECT_WIRE` | [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_IRRADIANCE_GUARD` | [build.rs](../apps/bunt-engine/build.rs), [subrender.rs](../apps/bunt-engine/src/subrender.rs), [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [guard.rs](../crates/bunt-gpu/src/lighting_probe/guard.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_IRRADIANCE_LIMIT_TRACE` | [budget.rs](../crates/bunt-gpu/src/lighting_probe/budget.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_JOB_POOLS` | [job_pools.rs](../apps/bunt-engine/src/job_pools.rs) |
+| `BUNT_JOB_WAKE_FIX` | [job_wakes.rs](../apps/bunt-engine/src/job_wakes.rs) |
+| `BUNT_JOIN_EDGES` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_JOIN_PARTS` | [tests.rs](../crates/bunt-gpu/src/host/joins/tests.rs), [tally.rs](../crates/bunt-gpu/src/host/tally.rs), [cut_tests.rs](../crates/bunt-gpu/src/list/cut_tests.rs), [join.rs](../crates/bunt-gpu/src/queue/join.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs), [tests.rs](../crates/bunt-gpu/src/turns/tests.rs) |
+| `BUNT_JOIN_WAKE` | [joinwake.rs](../crates/bunt-hle/src/joinwake.rs), [tests.rs](../crates/bunt-hle/src/joinwake/tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_KEEP_DRAWN_PIPELINES` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_KEEP_MEMORY` | [keepmem.rs](../crates/bunt-gpu/src/keepmem.rs), [tests.rs](../crates/bunt-gpu/src/keepmem/tests.rs), [read_buffers.rs](../crates/bunt-gpu/src/mips/read_buffers.rs), [pager.rs](../crates/bunt-gpu/src/pager.rs) |
+| `BUNT_KEEP_MIN_FREE_MB` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_KEEP_READBACK` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_KEPT_ANSWERS` | [shadow.rs](../crates/bunt-gpu/src/shadow.rs), [steady.rs](../crates/bunt-gpu/src/shadow/steady.rs), [tests.rs](../crates/bunt-gpu/src/shadow/steady/tests.rs) |
+| `BUNT_KEPT_CHECK` | [mips.rs](../crates/bunt-gpu/src/mips.rs) |
+| `BUNT_KEPT_MIPS_MB` | [mips.rs](../crates/bunt-gpu/src/mips.rs) |
+| `BUNT_KEY_SOURCES_DUMP` | [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_KEY_STICK_MENU` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_KILLS_GO_ON` | [host.rs](../crates/bunt-gpu/src/host.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs) |
+| `BUNT_KNOWN_DRAWN_FIRST` | [drawn.rs](../crates/bunt-gpu/src/pipeline/known/drawn.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_KNOWN_VARIANTS` | [known.rs](../crates/bunt-gpu/src/pipeline/known.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs) |
+| `BUNT_L3_BURST` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_L3_RENDER_CORE` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_L3_SPREAD` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_LAMP_SHADOW_FENCE` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_LAMP_TRACE_DIR` | [lamp_trace.rs](../crates/bunt-gpu/src/lamp_trace.rs), [gpu_test.rs](../crates/bunt-gpu/src/lamp_trace/gpu_test.rs) |
+| `BUNT_LANGUAGE` | [i18n.rs](../crates/bunt-core/src/i18n.rs), [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_LAUNCHER_DIR` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs), [screenshot.rs](../crates/bunt-gpu/src/screenshot.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_LAUNCHER_READY` | [ready.rs](../launcher/src-tauri/src/updates/ready.rs) |
+| `BUNT_LAUNCHER_ROOT` | [install.rs](../launcher/src-tauri/src/install.rs) |
+| `BUNT_LAZY_COMPUTE` | [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [opening.rs](../crates/bunt-gpu/src/pipeline/opening.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_LEAVE_OUT` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [rtx50.rs](../crates/bunt-gpu/src/rtx50.rs), [crash.rs](../launcher/src-tauri/src/reports/crash.rs) |
+| `BUNT_LEGACY_AVX` | [checks.rs](../crates/bunt-loader/src/console_insn/legacy/checks.rs), [mod.rs](../crates/bunt-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/bunt-loader/src/console_insn/legacy/tests.rs) |
+| `BUNT_LEGACY_BMI` | [mod.rs](../crates/bunt-loader/src/console_insn/legacy/mod.rs), [tests.rs](../crates/bunt-loader/src/console_insn/legacy/tests.rs) |
+| `BUNT_LEGACY_GPU` | [legacy_gpu.rs](../crates/bunt-gpu/src/legacy_gpu.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_LEG_IK_GUARD` | [leg_ik.rs](../crates/bunt-loader/src/guards/leg_ik.rs) |
+| `BUNT_LENS_GHOSTS` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_COLOR` | [color.rs](../crates/bunt-gpu/src/flash/color.rs) |
+| `BUNT_LIGHTING_DEEP` | [lighting_probe.rs](../crates/bunt-gpu/src/lighting_probe.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_DXC` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_LIGHTING_EDGES` | [edge.rs](../crates/bunt-gpu/src/lighting_probe/edge.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_FALL` | [fall.rs](../crates/bunt-gpu/src/lighting_probe/fall.rs) |
+| `BUNT_LIGHTING_MONITOR` | [follows.rs](../crates/bunt-gpu/src/barriers/follows.rs), [flash.rs](../crates/bunt-gpu/src/flash.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_PROBES` | [lighting_probe.rs](../crates/bunt-gpu/src/lighting_probe.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_SCHEDULE` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_LIGHTING_STATS` | [build.rs](../apps/bunt-engine/build.rs), [stats.rs](../crates/bunt-gpu/src/lighting_probe/stats.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_SYNC` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LIGHTING_TAA` | [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
+| `BUNT_LINK` | [xgamesave.rs](../crates/bunt-hle/src/modules/xgamesave.rs) |
+| `BUNT_LIST_BENCH_DIR` | [tests.rs](../crates/bunt-gpu/src/pipeline/blobs/pack/tests.rs), [created.rs](../crates/bunt-gpu/src/pipeline/created.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/created/handover/tests.rs), [road_tests.rs](../crates/bunt-gpu/src/pipeline/host/road_tests.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/known/tests.rs) |
+| `BUNT_LIST_TIGHT` | [copies.rs](../crates/bunt-gpu/src/heaps/copies.rs) |
+| `BUNT_LOADING_FPS` | [frame.rs](../crates/bunt-gpu/src/frame.rs), [loading_tests.rs](../crates/bunt-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_LOAD_POLLS` | [loading.rs](../crates/bunt-hle/src/modules/waits/loading.rs) |
+| `BUNT_LOAD_RESET` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_LOAD_TICKS` | [loading.rs](../crates/bunt-hle/src/modules/waits/loading.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/loading/mains/tests.rs) |
+| `BUNT_LOAD_WAITS` | [mains.rs](../crates/bunt-hle/src/modules/waits/loading/mains.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/loading/mains/tests.rs) |
+| `BUNT_LOAD_WORKERS` | [load_workers.rs](../apps/bunt-engine/src/load_workers.rs) |
+| `BUNT_LOCAL_SHADOW_ISOLATION` | [local_shadow.rs](../crates/bunt-gpu/src/local_shadow.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_LOG` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [logging.rs](../crates/bunt-core/src/logging.rs), [draw.rs](../crates/bunt-gpu/src/draw.rs), [fence.rs](../crates/bunt-gpu/src/fence.rs), [tests.rs](../crates/bunt-gpu/src/frame_trace/tail/tests.rs), [freeze.rs](../crates/bunt-gpu/src/freeze.rs), [tests.rs](../crates/bunt-gpu/src/freeze/stuck/tests.rs), [ahead.rs](../crates/bunt-gpu/src/heaps/ahead.rs), [tests.rs](../crates/bunt-gpu/src/heaps/upload/tests.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs), [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs), [tests.rs](../crates/bunt-gpu/src/memcalls/tests.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [offline.rs](../crates/bunt-gpu/src/pipeline/offline.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs), [tests.rs](../crates/bunt-gpu/src/titlewaits/runs/tests.rs), [tests.rs](../crates/bunt-gpu/src/titlewaits/tests.rs), [watch.rs](../crates/bunt-gpu/src/watch.rs), [tests.rs](../crates/bunt-hle/src/joinwake/tests.rs), [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs), [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/loading/mains/tests.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/loading/tests.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/noted/tests.rs), [crash.rs](../crates/bunt-loader/src/crash.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
+| `BUNT_LOOP_FOLD` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs) |
+| `BUNT_LOOP_REPORT` | [loopreport.rs](../crates/bunt-gpu/src/loopreport.rs), [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_LOW_BANK` | [xmem.rs](../crates/bunt-hle/src/modules/xmem.rs) |
+| `BUNT_MAP_DRAG_INVERT` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_MAP_DRAG_SENS` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_MASKED_GLARE` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_MATCH_MONITOR` | [settings.rs](../crates/bunt-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MEMORY_AUTO` | [auto.rs](../crates/bunt-gpu/src/cardmem/auto.rs), [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [pager.rs](../crates/bunt-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_MEMORY_NAMED_LATE` | [memory.rs](../crates/bunt-gpu/src/memory.rs), [idle_tests.rs](../crates/bunt-gpu/src/memory/idle_tests.rs) |
+| `BUNT_MEMORY_ORPHANS` | [memory.rs](../crates/bunt-gpu/src/memory.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MEMORY_SAVER` | [tests.rs](../crates/bunt-gpu/src/heaps/upload/tests.rs), [memory_saver.rs](../crates/bunt-gpu/src/memory_saver.rs) |
+| `BUNT_MENU_MOUSE` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs) |
+| `BUNT_MERGE_CUT_FIRST` | [queue.rs](../crates/bunt-gpu/src/queue.rs) |
+| `BUNT_MERGE_SUBMISSIONS` | [cut_tests.rs](../crates/bunt-gpu/src/list/cut_tests.rs), [queue.rs](../crates/bunt-gpu/src/queue.rs) |
+| `BUNT_MERGE_WINDOW_US` | [queue.rs](../crates/bunt-gpu/src/queue.rs) |
+| `BUNT_MESH_BARRIER` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs), [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_MESH_COMPUTE` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [mesh_compute.rs](../crates/bunt-shader/tests/mesh_compute.rs) |
+| `BUNT_MESH_COUNTS` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [teleport.rs](../crates/bunt-shader/tests/teleport.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MESH_EDGE_FLAGS` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_MESH_GUARD_LITE` | [indirect.rs](../crates/bunt-gpu/src/indirect.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_MESH_ONCE` | [host.rs](../crates/bunt-gpu/src/host.rs), [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [mesh_once.rs](../crates/bunt-shader/src/emit/bitcode/mesh_once.rs), [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_MESH_TEST_CACHE` | [teleport.rs](../crates/bunt-shader/tests/teleport.rs) |
+| `BUNT_MESH_WAVE32` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MFG_UNLOCKER` | [mods.rs](../apps/bunt-engine/src/mods.rs) |
+| `BUNT_MFG_UNLOCKER_DLL` | [mods.rs](../apps/bunt-engine/src/mods.rs) |
+| `BUNT_MINIDUMPS` | [crash.rs](../crates/bunt-loader/src/crash.rs) |
+| `BUNT_MIP_DEMAND_ZERO` | [read_buffers.rs](../crates/bunt-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_MIP_READ_POOL` | [read_buffers.rs](../crates/bunt-gpu/src/mips/read_buffers.rs), [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_MIP_SAMPLE_SHADER` | [main.rs](../apps/bunt-engine/src/main.rs), [mip_samples.rs](../crates/bunt-gpu/src/mip_samples.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_MIP_TILES` | [main.rs](../apps/bunt-engine/src/main.rs), [mip_tiles.rs](../crates/bunt-gpu/src/host/mip_tiles.rs), [tests.rs](../crates/bunt-gpu/src/host/mip_tiles/tests.rs), [mips.rs](../crates/bunt-gpu/src/mips.rs), [texevents.rs](../crates/bunt-gpu/src/texevents.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_MIP_TRACE` | [mip_trace.rs](../crates/bunt-gpu/src/mip_trace.rs), [waits.rs](../crates/bunt-hle/src/modules/waits.rs) |
+| `BUNT_MIRROR_REFRESH` | [shadow.rs](../crates/bunt-gpu/src/shadow.rs) |
+| `BUNT_MISSING_PART_GUARD` | [missing_parts.rs](../crates/bunt-loader/src/guards/missing_parts.rs) |
+| `BUNT_MNK` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/bunt-hle/src/mousehook.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MNK_BINDINGS` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/bunt-hle/src/mousehook.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [labels.rs](../crates/bunt-hle/src/settings/menu/labels.rs), [native_labels.rs](../crates/bunt-hle/src/settings/menu/native_labels.rs), [mod.rs](../launcher/src-tauri/src/controls/mod.rs) |
+| `BUNT_MODEL_ROOM` | [models.rs](../crates/bunt-loader/src/guards/pools/models.rs) |
+| `BUNT_MOTION_DENOISE` | [build.rs](../apps/bunt-engine/build.rs), [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_MOUSE_INVERT_Y` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs) |
+| `BUNT_MOUSE_SENS` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs) |
+| `BUNT_NAME_OBJECTS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_NATIVE_BARRIERS` | [tests.rs](../apps/bunt-engine/src/native_render/commands/tests.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_BINDINGS` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_COMMANDS` | [tests.rs](../apps/bunt-engine/src/native_render/commands/tests.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_COMMAND_GROUP` | [commands.rs](../apps/bunt-engine/src/native_render/commands.rs), [tests.rs](../apps/bunt-engine/src/native_render/commands/tests.rs) |
+| `BUNT_NATIVE_DRAWS` | [coverage_tests.rs](../apps/bunt-engine/src/native_render/coverage_tests.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_DYNAMIC` | [main.rs](../apps/bunt-engine/src/main.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_FIXED` | [main.rs](../apps/bunt-engine/src/main.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_GEOMETRY` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_GPU_PROFILE` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_MOUSE` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/bunt-hle/src/mousehook.rs) |
+| `BUNT_NATIVE_NR` | [nr.rs](../crates/bunt-gpu/src/nr.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs) |
+| `BUNT_NATIVE_OUTPUT` | [settings.rs](../crates/bunt-hle/src/settings.rs) |
+| `BUNT_NATIVE_RECOVER` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_RENDER` | [main.rs](../apps/bunt-engine/src/main.rs), [native_render.rs](../apps/bunt-engine/src/native_render.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_NATIVE_RETIRE` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_ROOTS` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_SAVE_LABELS` | [native_labels.rs](../crates/bunt-hle/src/settings/menu/native_labels.rs) |
+| `BUNT_NATIVE_SIZE` | [settings.rs](../crates/bunt-hle/src/settings.rs) |
+| `BUNT_NATIVE_SLOTS` | [main.rs](../apps/bunt-engine/src/main.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs), [slotfree.rs](../crates/bunt-gpu/src/slotfree.rs) |
+| `BUNT_NATIVE_STATE` | [noted.rs](../crates/bunt-gpu/src/list/noted.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_SUBMIT` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_SYNC` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_TEXTURES` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_TILES` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_TRANSFERS` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_TRIALS` | [main.rs](../apps/bunt-engine/src/main.rs), [coverage_tests.rs](../apps/bunt-engine/src/native_render/coverage_tests.rs), [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NATIVE_UPLOADS` | [native_trials.rs](../crates/bunt-gpu/src/native_trials.rs) |
+| `BUNT_NOOP_TEX_DROP` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_NOTED_LISTS` | [tests.rs](../apps/bunt-engine/src/native_render/commands/tests.rs), [noted.rs](../crates/bunt-gpu/src/list/noted.rs), [demand.rs](../crates/bunt-gpu/src/list/noted/demand.rs) |
+| `BUNT_NOTED_PROFILE` | [noted.rs](../crates/bunt-gpu/src/list/noted.rs), [profile.rs](../crates/bunt-gpu/src/list/noted/profile.rs) |
+| `BUNT_NOTED_THREADS` | [noted.rs](../crates/bunt-gpu/src/list/noted.rs) |
+| `BUNT_NOTE_BUFFERS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_NO_ADVISOR` | [advisor.rs](../apps/bunt-engine/src/advisor.rs) |
+| `BUNT_NO_LIVE_QUADS` | [host.rs](../crates/bunt-gpu/src/host.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs) |
+| `BUNT_NO_MODS` | [mods.rs](../apps/bunt-engine/src/mods.rs), [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_NO_PIXELS` | [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [no_pixel_tests.rs](../crates/bunt-gpu/src/list/no_pixel_tests.rs) |
+| `BUNT_NO_RT_LIGHTING` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs) |
+| `BUNT_NO_RT_PRUNE` | [no_rt.rs](../apps/bunt-engine/src/no_rt.rs), [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_NO_TEARING` | [host.rs](../crates/bunt-gpu/src/host.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_NR_PROXY` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
+| `BUNT_NR_SHOWN` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs) |
+| `BUNT_NVIDIA_4GB` | [host.rs](../crates/bunt-gpu/src/host.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_NVIDIA_MESH_GUARD` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_NVIDIA_SHADERS` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs) |
+| `BUNT_OBJECT_DIRECT` | [bufobj.rs](../crates/bunt-gpu/src/bufobj.rs), [copyheaps.rs](../crates/bunt-gpu/src/copyheaps.rs), [objdirect.rs](../crates/bunt-gpu/src/shadow/objdirect.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_OBJECT_LIST_GUARD` | [object_list.rs](../crates/bunt-loader/src/guards/object_list.rs) |
+| `BUNT_OBJECT_LIST_ROOM` | [object_list.rs](../crates/bunt-loader/src/guards/object_list.rs) |
+| `BUNT_OBJECT_RECORD_GUARD` | [objects.rs](../crates/bunt-loader/src/guards/pools/objects.rs) |
+| `BUNT_ONE_QUEUE` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [queues.rs](../crates/bunt-gpu/src/queues.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_OOM_RETRY` | [descriptor.rs](../crates/bunt-gpu/src/descriptor.rs), [oom.rs](../crates/bunt-gpu/src/oom.rs) |
+| `BUNT_OPTICS_TRACE` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_OPT_FENCE_WAIT` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_OPT_VIEW_MIRROR` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_OVERBUDGET_RECLAIM` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_OVERLAP_OVERLAY` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_OVERLAY_GLASS` | [glass.rs](../crates/bunt-gpu/src/overlay/glass.rs) |
+| `BUNT_OWNED_ADDONS` | [xstore.rs](../crates/bunt-hle/src/modules/xstore.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_OWNED_SLAB` | [ownedslab.rs](../crates/bunt-gpu/src/ownedslab.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs) |
+| `BUNT_OWNERLESS_VIEWS` | [descriptor.rs](../crates/bunt-gpu/src/descriptor.rs) |
+| `BUNT_PACKED_SHADERS` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PACK_COPIES` | [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs), [copyheaps.rs](../crates/bunt-gpu/src/copyheaps.rs), [reserve.rs](../crates/bunt-gpu/src/copyheaps/reserve.rs), [copies.rs](../crates/bunt-gpu/src/heaps/copies.rs) |
+| `BUNT_PAD_EFFECTS_LOG` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs) |
+| `BUNT_PAD_ROUTE` | [haptics.rs](../crates/bunt-hle/src/modules/gameinput/haptics.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PAD_SECONDS` | [playstation.rs](../crates/bunt-hle/src/modules/gameinput/playstation.rs) |
+| `BUNT_PAGES_64K` | [titlepages.rs](../crates/bunt-gpu/src/titlepages.rs), [xmem.rs](../crates/bunt-hle/src/modules/xmem.rs) |
+| `BUNT_PAGES_ONCE` | [heap_events.rs](../apps/bunt-engine/src/heap_events.rs), [pages_tests.rs](../apps/bunt-engine/src/heap_events/pages_tests.rs) |
+| `BUNT_PAGE_SHARDS` | [xmem.rs](../crates/bunt-hle/src/modules/xmem.rs) |
+| `BUNT_PARALLEL_SUBMIT` | [sendprep.rs](../crates/bunt-gpu/src/host/sendprep.rs), [queue.rs](../crates/bunt-gpu/src/queue.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs) |
+| `BUNT_PAUSE_FPS` | [frame.rs](../crates/bunt-gpu/src/frame.rs), [loading_tests.rs](../crates/bunt-gpu/src/frame/loading_tests.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PAUSE_SPECULATION` | [demand.rs](../crates/bunt-gpu/src/list/noted/demand.rs) |
+| `BUNT_PC_HEAPS_QUICK` | [heaps.rs](../crates/bunt-gpu/src/heaps.rs) |
+| `BUNT_PED_SKINNING_FIX` | [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [ped_skinning.rs](../crates/bunt-shader/tests/ped_skinning.rs) |
+| `BUNT_PERF_CORNER` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PERF_KEY` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs) |
+| `BUNT_PERF_LOG` | [clock_tests.rs](../crates/bunt-gpu/src/host/clock_tests.rs), [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs), [perflog.rs](../crates/bunt-gpu/src/perflog.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs), [turns.rs](../crates/bunt-gpu/src/turns.rs), [tests.rs](../crates/bunt-gpu/src/turns/tests.rs), [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PERF_OVERLAY` | [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs), [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PERSISTENT_TABLES` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_PHASE_RING_WAIT` | [phase_ring.rs](../crates/bunt-loader/src/guards/phase_ring.rs) |
+| `BUNT_PHONE_LIGHT` | [phone.rs](../crates/bunt-gpu/src/phone.rs) |
+| `BUNT_PICKS_KEPT` | [draw.rs](../crates/bunt-gpu/src/draw.rs) |
+| `BUNT_PICTURE_FIXES` | [picture.rs](../crates/bunt-loader/src/picture.rs) |
+| `BUNT_PIECES_COPY_CPU_WAIT` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_PIECES_COPY_UNORDERED` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_PIECES_DIRECT` | [main.rs](../apps/bunt-engine/src/main.rs), [pieces.rs](../crates/bunt-gpu/src/pieces.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_PIECES_IN_PLACE` | [pieces.rs](../crates/bunt-gpu/src/pieces.rs) |
+| `BUNT_PIECES_QUEUE` | [main.rs](../apps/bunt-engine/src/main.rs), [pieces.rs](../crates/bunt-gpu/src/pieces.rs), [ready.rs](../crates/bunt-gpu/src/pieces/ready.rs) |
+| `BUNT_PIECE_MERGE` | [pieces.rs](../crates/bunt-gpu/src/pieces.rs) |
+| `BUNT_PIPELINE_ASK_AHEAD` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PIPELINE_CLAIM_DIRECT` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PIPELINE_DROP_MS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PIPELINE_GATE_DEMAND` | [compile.rs](../crates/bunt-gpu/src/pipeline/compile.rs) |
+| `BUNT_PIPELINE_INHERIT` | [inherit.rs](../crates/bunt-gpu/src/pipeline/inherit.rs) |
+| `BUNT_PIPELINE_PACK` | [blobs.rs](../crates/bunt-gpu/src/pipeline/blobs.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_PIPELINE_SMOOTH` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PIPELINE_WAIT_MS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PIX` | [pix.rs](../crates/bunt-gpu/src/pix.rs) |
+| `BUNT_PLACED_ROWS` | [placed_rows.rs](../crates/bunt-gpu/src/mips/placed_rows.rs) |
+| `BUNT_PLACE_AT_RESET` | [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs) |
+| `BUNT_PLAY_ENTRY` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_POINT_SAMPLERS` | [sampler.rs](../crates/bunt-gpu/src/sampler.rs) |
+| `BUNT_POLARIS_AUTO` | [host.rs](../crates/bunt-gpu/src/host.rs), [rdna1.rs](../crates/bunt-gpu/src/host/rdna1.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_POLARIS_MESH_CHUNKS` | [mesh_emu.rs](../crates/bunt-gpu/src/mesh_emu.rs) |
+| `BUNT_POLARIS_NO_RT` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_POLARIS_PAIRS` | [pairs.rs](../crates/bunt-gpu/src/mesh_emu/pairs.rs) |
+| `BUNT_POLARIS_TIMES` | [cardzones.rs](../crates/bunt-gpu/src/cardzones.rs) |
+| `BUNT_POLARIS_WHOLE_GEOMETRY` | [sparse.rs](../crates/bunt-gpu/src/sparse.rs) |
+| `BUNT_POOL_COUNTS` | [counts.rs](../crates/bunt-loader/src/guards/pools/counts.rs) |
+| `BUNT_POOL_REFILL` | [refill.rs](../crates/bunt-gpu/src/host/refill.rs) |
+| `BUNT_POOL_ROOM` | [room.rs](../crates/bunt-loader/src/guards/pools/room.rs) |
+| `BUNT_PRECOMPILE_ALL` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs) |
+| `BUNT_PRELOAD` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/held/tests.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/promised/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_PRELOAD_COLD` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/promised/tests.rs) |
+| `BUNT_PRELOAD_CPU` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_PRELOAD_HOT_MAX` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PRELOAD_RESIDENT` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_PRELOAD_THREADS` | [tests.rs](../crates/bunt-gpu/src/pipeline/ahead/tests.rs), [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/known/drawn/tests.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/held/tests.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/promised/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs) |
+| `BUNT_PRELOAD_THREADS_HELD` | [held.rs](../crates/bunt-gpu/src/pipeline/make/held.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/held/tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [compile.rs](../launcher/src-tauri/src/shaders/compile.rs) |
+| `BUNT_PREPARE_AHEAD` | [main.rs](../apps/bunt-engine/src/main.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_PREPARE_CONFLICTS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_PREPARE_NEW` | [ahead.rs](../apps/bunt-engine/src/ahead.rs), [ahead.rs](../crates/bunt-gpu/src/pipeline/ahead.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/ahead/tests.rs), [history.rs](../launcher/src-tauri/src/shaders/history.rs) |
+| `BUNT_PRESENT_CAP` | [host.rs](../crates/bunt-gpu/src/host.rs), [middle.rs](../crates/bunt-gpu/src/host/middle.rs), [shown_tests.rs](../crates/bunt-gpu/src/host/shown_tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PRESENT_CSV` | [present_csv.rs](../crates/bunt-gpu/src/host/present_csv.rs) |
+| `BUNT_PRESENT_MIDDLE` | [middle.rs](../crates/bunt-gpu/src/host/middle.rs), [shown_tests.rs](../crates/bunt-gpu/src/host/shown_tests.rs) |
+| `BUNT_PRESENT_WAIT_MS` | [queue.rs](../crates/bunt-gpu/src/queue.rs), [entry_tests.rs](../crates/bunt-gpu/src/queue/entry_tests.rs), [shortcuts.rs](../crates/bunt-gpu/src/shortcuts.rs) |
+| `BUNT_PREWARM_WAITS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [wait_rank.rs](../crates/bunt-gpu/src/pipeline/wait_rank.rs) |
+| `BUNT_PRIORITY_BOOST` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs) |
+| `BUNT_PROBE_CHAIN` | [chain.rs](../crates/bunt-gpu/src/lighting_probe/chain.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_PROBE_CHAIN_SYNC` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_PROBE_OPT` | [probe.rs](../crates/bunt-shader/src/emit/probe.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [rules.rs](../launcher/src-tauri/src/mcp/tools/rules.rs) |
+| `BUNT_PROBE_WRITERS` | [trace.rs](../crates/bunt-gpu/src/lighting_probe/trace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_PROMPTS` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_PRO_DETAIL` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_PRUNE_EMPTY_RESOLVES` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_PRUNE_LIGHTING` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_PT_SHOWN` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs) |
+| `BUNT_QUAD_GRADIENTS` | [quad_gradients.rs](../crates/bunt-shader/src/emit/bitcode/opt/quad_gradients.rs), [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_QUAD_PREWARM` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_QUEUE_TURNS` | [queue_turns.rs](../crates/bunt-loader/src/guards/queue_turns.rs) |
+| `BUNT_QUICKSAVE` | [vise_menu.rs](../launcher/src-tauri/src/addons/vise_menu.rs) |
+| `BUNT_QUICK_CHORD` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs) |
+| `BUNT_QUIT_LABEL` | [mousehook.rs](../crates/bunt-hle/src/mousehook.rs) |
+| `BUNT_RADEON_LIGHTING` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [flicker.rs](../launcher/src-tauri/src/fixes/flicker.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_RADIO_SCROLL` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_RAIN_FIX` | [rain.rs](../apps/bunt-engine/src/rain.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_RARE_FAULT_GUARD` | [guards.rs](../crates/bunt-loader/src/guards.rs) |
+| `BUNT_RAYMISS_KEEP` | [draw.rs](../crates/bunt-gpu/src/draw.rs) |
+| `BUNT_RAY_BINNING_GUARD` | [build.rs](../apps/bunt-engine/build.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs) |
+| `BUNT_RAY_SOUND` | [host.rs](../crates/bunt-gpu/src/host.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs) |
+| `BUNT_RDNA1_AUTO` | [rdna1.rs](../crates/bunt-gpu/src/host/rdna1.rs), [list.rs](../launcher/src-tauri/src/fixes/list.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_RDNA1_BARY` | [rdna1.rs](../crates/bunt-gpu/src/host/rdna1.rs) |
+| `BUNT_RDNA1_BATCH` | [mesh_pair.rs](../crates/bunt-gpu/src/list/noted/mesh_pair.rs) |
+| `BUNT_RDNA1_FAST_MESH` | [rdna1.rs](../crates/bunt-gpu/src/host/rdna1.rs) |
+| `BUNT_RDNA1_MESH_COMMANDS` | [mesh_emu.rs](../crates/bunt-gpu/src/mesh_emu.rs), [rdna1_tests.rs](../crates/bunt-gpu/src/pipeline/host/rdna1_tests.rs) |
+| `BUNT_RDNA1_PAIRS` | [pairs.rs](../crates/bunt-gpu/src/mesh_emu/pairs.rs) |
+| `BUNT_RDNA1_PIXEL_GUARD` | [rdna1.rs](../crates/bunt-gpu/src/host/rdna1.rs) |
+| `BUNT_RDNA1_TIMES` | [cardzones.rs](../crates/bunt-gpu/src/cardzones.rs), [mesh_emu.rs](../crates/bunt-gpu/src/mesh_emu.rs) |
+| `BUNT_RDNA1_WIDE_MESH` | [mesh_emu.rs](../crates/bunt-gpu/src/mesh_emu.rs) |
+| `BUNT_RDNA2_RT_GUARD` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RDNA3_SHOP_BARRIER` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_RDNA3_WAXMAN` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [waxman.rs](../crates/bunt-gpu/src/pipeline/host/waxman.rs), [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [amd_lod.rs](../crates/bunt-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/bunt-shader/tests/mesh_compute.rs) |
+| `BUNT_RDNA4` | [main.rs](../apps/bunt-engine/src/main.rs), [host.rs](../crates/bunt-gpu/src/host.rs), [prebuild_cache.rs](../crates/bunt-gpu/src/rt/prebuild_cache.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs), [rdna4.rs](../crates/bunt-shader/src/emit/rdna4.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_RDNA_FLOAT` | [host.rs](../crates/bunt-gpu/src/host.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_RDNA_REFLECTIONS` | [reflection.rs](../crates/bunt-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_READ_AHEAD` | [ahead.rs](../crates/bunt-hle/src/modules/dstorage/ahead.rs) |
+| `BUNT_READ_RECORD_SPINS` | [descriptor.rs](../crates/bunt-gpu/src/descriptor.rs) |
+| `BUNT_RECENT_PIPELINES` | [main.rs](../apps/bunt-engine/src/main.rs), [warm.rs](../crates/bunt-gpu/src/pipeline/warm.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_RECLAIM_TEXTURES` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_RECORD` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_BACKLOG_MB` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_CHUNK_MB` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_CONSTANTS` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_COPIES` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_CROP` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_DELAY` | [recording.rs](../apps/bunt-engine/src/recording.rs), [tests.rs](../apps/bunt-engine/src/recording/tests.rs) |
+| `BUNT_RECORD_DEPTH` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_FIRST` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_FLASH` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_POOL` | [records.rs](../apps/bunt-engine/src/heap_events/records.rs) |
+| `BUNT_RECORD_POOL_MB` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_PRIORITY` | [placement.rs](../crates/bunt-hle/src/modules/placement.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RECORD_RING_MB` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECORD_SET_GUARD` | [record_set.rs](../crates/bunt-loader/src/guards/record_set.rs) |
+| `BUNT_RECORD_TIMES` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [phase_order.rs](../apps/bunt-engine/src/phase_order.rs), [recording.rs](../apps/bunt-engine/src/recording.rs), [contexts_tests.rs](../apps/bunt-engine/src/recording/contexts_tests.rs), [queue_tests.rs](../apps/bunt-engine/src/recording/queue_tests.rs), [tests.rs](../apps/bunt-engine/src/recording/tests.rs) |
+| `BUNT_RECORD_TOGGLE_GB` | [passrec.rs](../crates/bunt-gpu/src/passrec.rs) |
+| `BUNT_RECOVERY_SESSION` | [runtime.rs](../crates/bunt-hle/src/runtime.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_RECYCLE_PRIORITY` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_REFLECTION_PROBES` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_REFLECTION_RULES` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [reflection_tests.rs](../crates/bunt-shader/src/emit/by_hash/reflection_tests.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_REFLECTION_SYNC` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_REFLECTION_TRACK` | [reflection.rs](../crates/bunt-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_REFLEX` | [settings.rs](../crates/bunt-game/src/settings.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
+| `BUNT_REFLEX_SLEEP` | [reflex.rs](../crates/bunt-gpu/src/reflex.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_REFRESH_PAGES` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_RELAUNCHED_FROM` | [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs) |
+| `BUNT_RELAY_COPY_QUEUE` | [main.rs](../apps/bunt-engine/src/main.rs), [relay_copy.rs](../crates/bunt-gpu/src/host/relay_copy.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_RELAY_EACH` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_RELEASE` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_REPEATED_TESTS` | [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [ped_skinning.rs](../crates/bunt-shader/tests/ped_skinning.rs) |
+| `BUNT_REPLAY_SCENE` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_REPORT_URL` | [relay.rs](../launcher/src-tauri/src/reports/relay.rs) |
+| `BUNT_RESET_AT_S` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_RESET_HANDOVER` | [dlss.rs](../crates/bunt-gpu/src/dlss.rs) |
+| `BUNT_RESET_PASS_GUARD` | [reset_pass.rs](../crates/bunt-loader/src/guards/reset_pass.rs) |
+| `BUNT_RESIDENCY_PRIORITY` | [residency.rs](../crates/bunt-gpu/src/residency.rs) |
+| `BUNT_RESIDENCY_TUNE` | [residency.rs](../crates/bunt-gpu/src/residency.rs) |
+| `BUNT_RESOLUTION` | [settings.rs](../crates/bunt-game/src/settings.rs), [dxgi.rs](../crates/bunt-gpu/src/dxgi.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RESOLVE_UPLOADS` | [heapfeed.rs](../crates/bunt-gpu/src/heapfeed.rs) |
+| `BUNT_RETAIN_GEOMETRY` | [main.rs](../apps/bunt-engine/src/main.rs), [reconstruction.rs](../crates/bunt-gpu/src/rt/reconstruction.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_RETIRE_RT7` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs) |
+| `BUNT_REVERB_BYPASS` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs) |
+| `BUNT_ROAD_GRADIENTS` | [main.rs](../apps/bunt-engine/src/main.rs), [sampler.rs](../crates/bunt-gpu/src/sampler.rs), [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [road.rs](../crates/bunt-shader/tests/road.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_ROTATE` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs), [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs), [turns.rs](../crates/bunt-gpu/src/turns.rs), [tests.rs](../crates/bunt-gpu/src/turns/tests.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_RT` | [subrender.rs](../apps/bunt-engine/src/subrender.rs), [ambient.rs](../crates/bunt-gpu/src/ambient.rs), [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs), [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [rt.rs](../crates/bunt-gpu/src/rt.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_RTX50_CORNERS` | [rtx50.rs](../crates/bunt-gpu/src/rtx50.rs), [held_corners.rs](../crates/bunt-shader/src/emit/by_hash/held_corners.rs), [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_RT_BUILD_BARRIERS` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_BUILD_ORDER` | [fresh.rs](../crates/bunt-gpu/src/rt/fresh.rs) |
+| `BUNT_RT_COMPACT` | [shrink.rs](../crates/bunt-gpu/src/rt/shrink.rs) |
+| `BUNT_RT_CURRENT_FRAME` | [current.rs](../crates/bunt-gpu/src/rt/current.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_RT_EXACT_PACKED_REUSE` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RT_FAST_BUILD` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_FAST_TRACE` | [static_reuse.rs](../crates/bunt-gpu/src/rt/static_reuse.rs), [rtfast.rs](../crates/bunt-gpu/src/rtfast.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_RT_FULL_TLAS` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_LATE_BOTTOMS` | [late.rs](../crates/bunt-gpu/src/rt/late.rs), [order_tests.rs](../crates/bunt-gpu/src/rt/shrink/order_tests.rs) |
+| `BUNT_RT_LIVE_PAGES` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_MIN_T` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs), [rayquery.rs](../crates/bunt-shader/src/emit/rayquery.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_RT_MISSING` | [late.rs](../crates/bunt-gpu/src/rt/late.rs) |
+| `BUNT_RT_NO_UPDATE` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_OFF_INDIRECT` | [build.rs](../apps/bunt-engine/build.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [replacement_math.rs](../crates/bunt-shader/tests/replacement_math.rs) |
+| `BUNT_RT_OWN_INSTANCES` | [watch.rs](../crates/bunt-gpu/src/rt/watch.rs) |
+| `BUNT_RT_PACKED_INDICES` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RT_POSITIONS_MB` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_QUEUES_WAIT` | [watch.rs](../crates/bunt-gpu/src/rt/watch.rs) |
+| `BUNT_RT_STANDBY` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_STANDBY_MIXED` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_START_PAUSED` | [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs), [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_RT_TILE_AHEAD` | [ahead.rs](../crates/bunt-gpu/src/heaps/ahead.rs) |
+| `BUNT_RT_TOPS_BY_TURNS` | [watch.rs](../crates/bunt-gpu/src/rt/watch.rs) |
+| `BUNT_RT_WHOLE` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [sparse.rs](../crates/bunt-gpu/src/sparse.rs), [tests.rs](../crates/bunt-gpu/src/turns/tests.rs) |
+| `BUNT_RX6000_AUTO` | [rx6000.rs](../crates/bunt-gpu/src/cardmem/rx6000.rs) |
+| `BUNT_RX6000_COMPACT_RT` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs) |
+| `BUNT_RX6000_GATHER_OPT` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs), [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RX6000_GLASS_OPT` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs), [glass_opt.rs](../crates/bunt-shader/src/emit/by_hash/glass_opt.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [rx6000_live.rs](../crates/bunt-shader/tests/rx6000_live.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_RX6000_LIVE_LANES` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_RX6000_QUAD_EDGES` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs), [quad_edges.rs](../crates/bunt-shader/src/emit/by_hash/quad_edges.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [rx6000_live.rs](../crates/bunt-shader/tests/rx6000_live.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_RX6000_RENDER_AUTO` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/bunt-gpu/src/host/diagnostic_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RX6000_TUNING` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RX6000_UPLOAD_RANGES` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_RX6000_WHOLE_RT` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs) |
+| `BUNT_RX7000_AUTO` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/bunt-gpu/src/host/diagnostic_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_SAMPLER_FEEDBACK` | [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs) |
+| `BUNT_SAVE_IDENTITIES` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_SCREENSHOTS` | [screenshot.rs](../crates/bunt-gpu/src/screenshot.rs) |
+| `BUNT_SCREEN_LIGHT` | [ambient.rs](../crates/bunt-gpu/src/ambient.rs), [frame_work.rs](../crates/bunt-gpu/src/frame_work.rs), [screen_light.rs](../crates/bunt-gpu/src/host/screen_light.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_SCRIPT_LIST_GUARD` | [script_list.rs](../crates/bunt-loader/src/guards/script_list.rs) |
+| `BUNT_SCRIPT_READ_GUARD` | [script_reads.rs](../crates/bunt-loader/src/guards/script_reads.rs) |
+| `BUNT_SDL_PATH` | [sdl.rs](../crates/bunt-hle/src/modules/gameinput/sdl.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_SEND_AS_PREPARED` | [sendprep.rs](../crates/bunt-gpu/src/host/sendprep.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_SEND_AS_PREPARED_PARTS` | [sendprep.rs](../crates/bunt-gpu/src/host/sendprep.rs) |
+| `BUNT_SEND_FIRST` | [upkeep.rs](../crates/bunt-gpu/src/host/upkeep.rs) |
+| `BUNT_SHADER_AUDIT` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_SHADER_COUNTS` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs) |
+| `BUNT_SHADER_LOOP_LIMIT` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [lower.rs](../crates/bunt-shader/src/emit/lower.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_SHADER_MIGRATE` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_SHADER_NAMES` | [cardzones.rs](../crates/bunt-gpu/src/cardzones.rs) |
+| `BUNT_SHADER_NONUNIFORM_HELPER` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_SHADER_OPT` | [host.rs](../crates/bunt-gpu/src/host.rs), [minmax_watch.rs](../crates/bunt-gpu/src/minmax_watch.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [amd_lod.rs](../crates/bunt-shader/tests/amd_lod.rs), [ped_skinning.rs](../crates/bunt-shader/tests/ped_skinning.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs), [road.rs](../crates/bunt-shader/tests/road.rs), [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs), [shader_work.rs](../crates/bunt-shader/tests/shader_work.rs), [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [play.rs](../launcher/src-tauri/src/start/play.rs) |
+| `BUNT_SHADER_REPLACE` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_gpu_tests.rs), [by_hand_room_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_room_tests.rs), [by_hand_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_tests.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [irradiance.rs](../launcher/src-tauri/src/start/irradiance.rs), [notes.rs](../launcher/src-tauri/src/start/notes.rs) |
+| `BUNT_SHADER_SAVE` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs) |
+| `BUNT_SHADER_WORK` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [shader_work.rs](../crates/bunt-shader/tests/shader_work.rs) |
+| `BUNT_SHADE_DENOISE` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_SHADOW_AVX512` | [shadow.rs](../crates/bunt-gpu/src/shadow.rs) |
+| `BUNT_SHADOW_CASCADES` | [shadows.rs](../apps/bunt-engine/src/run/shadows.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_SHADOW_DISTANCE` | [shadows.rs](../apps/bunt-engine/src/run/shadows.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_SHADOW_GROUP_GUARD` | [shadow_group.rs](../crates/bunt-loader/src/guards/shadow_group.rs) |
+| `BUNT_SHARPENING` | [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_SIGNED_GUIDE` | [reflection.rs](../crates/bunt-gpu/src/reflection.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_SIM_STEP` | [run.rs](../apps/bunt-engine/src/run.rs) |
+| `BUNT_SITES` | [patches.rs](../crates/bunt-ultrawide/src/patches.rs) |
+| `BUNT_SKIP_EMPTY_LISTS` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_SKIP_PIPELINES` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs) |
+| `BUNT_SKIP_TITLE_CLWB` | [heap_events.rs](../apps/bunt-engine/src/heap_events.rs) |
+| `BUNT_SLEEP_CAP` | [waits.rs](../crates/bunt-hle/src/modules/waits.rs) |
+| `BUNT_SLOT_FENCE` | [host.rs](../crates/bunt-gpu/src/descriptor/host.rs) |
+| `BUNT_SLOT_SPREAD` | [slotfree.rs](../crates/bunt-gpu/src/slotfree.rs) |
+| `BUNT_SLOW_DRIVE` | [slow_drive.rs](../crates/bunt-hle/src/modules/slow_drive.rs) |
+| `BUNT_SMART_TRIM` | [mips.rs](../crates/bunt-gpu/src/mips.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_SMEM_VEC` | [main.rs](../apps/bunt-engine/src/main.rs), [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_SMOKE_POLARIS` | [host.rs](../crates/bunt-gpu/src/host.rs), [alias_tests.rs](../crates/bunt-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_SOFT_BLOOM` | [build.rs](../apps/bunt-engine/build.rs), [corona.rs](../crates/bunt-gpu/src/corona.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_SOLID_CABLES` | [by_hash.rs](../crates/bunt-shader/src/emit/by_hash.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_SOUND_PACERS` | [waits.rs](../crates/bunt-hle/src/modules/waits.rs) |
+| `BUNT_SOUND_THREADS` | [audio.rs](../crates/bunt-hle/src/modules/audio.rs) |
+| `BUNT_SPARSE_IDLE_MS` | [sparse.rs](../crates/bunt-gpu/src/sparse.rs) |
+| `BUNT_SPARSE_UNMAP_BATCH` | [main.rs](../apps/bunt-engine/src/main.rs), [sparse.rs](../crates/bunt-gpu/src/sparse.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_SPLIT_BINNED_RAYS` | [indirect.rs](../crates/bunt-gpu/src/indirect.rs) |
+| `BUNT_SPLIT_JOINS` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs) |
+| `BUNT_SPLIT_PRESENT` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_SPLIT_UNREAD` | [indirect.rs](../crates/bunt-gpu/src/indirect.rs) |
+| `BUNT_SPLIT_WHOLE` | [whole.rs](../crates/bunt-gpu/src/indirect/whole.rs) |
+| `BUNT_STACKS` | [stacks.rs](../crates/bunt-loader/src/stacks.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_STAGED_UPLOAD_BATCH` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [diagnostic_tests.rs](../crates/bunt-gpu/src/host/diagnostic_tests.rs), [legacy_gpu.rs](../crates/bunt-gpu/src/legacy_gpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_STAGE_BARRIERS` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_STALE_JOB_GUARD` | [stale_job.rs](../crates/bunt-loader/src/guards/stale_job.rs) |
+| `BUNT_STALE_MARKS` | [watch.rs](../crates/bunt-gpu/src/rt/watch.rs) |
+| `BUNT_STALL_S` | [stall.rs](../crates/bunt-gpu/src/stall.rs) |
+| `BUNT_STANDBY_CHAINS` | [rt.rs](../crates/bunt-gpu/src/rt.rs) |
+| `BUNT_STARBURST` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [engine.rs](../launcher/src-tauri/src/hardware/engine.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_STARTUP_PROFILE` | [xgamesave.rs](../crates/bunt-hle/src/modules/xgamesave.rs), [preview.rs](../launcher/src-tauri/src/launch/preview.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_STATIC_BLAS_PAIR` | [static_reuse.rs](../crates/bunt-gpu/src/rt/static_reuse.rs) |
+| `BUNT_STATIC_BLAS_RECOVER` | [static_reuse.rs](../crates/bunt-gpu/src/rt/static_reuse.rs) |
+| `BUNT_STATIC_BLAS_REUSE` | [static_reuse.rs](../crates/bunt-gpu/src/rt/static_reuse.rs) |
+| `BUNT_STEADY_GLOW` | [steady_glow.rs](../crates/bunt-gpu/src/steady_glow.rs) |
+| `BUNT_STEAM_ACTION_MANIFEST` | [steam_input.rs](../crates/bunt-hle/src/modules/gameinput/steam_input.rs) |
+| `BUNT_STEAM_APP_ID` | [steam_input.rs](../crates/bunt-hle/src/modules/gameinput/steam_input.rs) |
+| `BUNT_STORAGE_LANES` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_STORE_ENTRY` | [store.rs](../crates/bunt-hle/src/mousehook/store.rs) |
+| `BUNT_STORE_QUIT` | [mousehook.rs](../crates/bunt-hle/src/mousehook.rs), [store.rs](../crates/bunt-hle/src/mousehook/store.rs) |
+| `BUNT_STREAMED_FINAL_CHECK` | [finals.rs](../crates/bunt-gpu/src/finals.rs), [streamed.rs](../crates/bunt-gpu/src/streamed.rs) |
+| `BUNT_STREAM_AUTO` | [pager.rs](../crates/bunt-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_STREAM_COOPERATE` | [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_STREAM_FIFO` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs) |
+| `BUNT_STREAM_FLOOR_MB` | [pager.rs](../crates/bunt-gpu/src/pager.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_STREAM_GUARD` | [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_STREAM_KEEP_TOTAL` | [pager.rs](../crates/bunt-gpu/src/pager.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_STREAM_LOAN` | [pager.rs](../crates/bunt-gpu/src/pager.rs) |
+| `BUNT_STREAM_PRESSURE_MB` | [pager.rs](../crates/bunt-gpu/src/pager.rs) |
+| `BUNT_STREAM_WORK` | [config.rs](../crates/bunt-core/src/config.rs), [avx2.rs](../crates/bunt-formats/src/bcpack/avx2.rs), [tests.rs](../crates/bunt-gpu/src/host/mip_tiles/tests.rs), [resource.rs](../crates/bunt-gpu/src/resource.rs), [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_STREET_ROUTE` | [benchfly.rs](../crates/bunt-hle/src/benchfly.rs) |
+| `BUNT_STRETCH` | [middle.rs](../crates/bunt-gpu/src/host/middle.rs), [planes.rs](../crates/bunt-gpu/src/planes.rs) |
+| `BUNT_STRICT_SHADERS` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_SUBMITTED_FIRST` | [admission.rs](../crates/bunt-gpu/src/list/noted/admission.rs) |
+| `BUNT_SUBMIT_AHEAD` | [cut_tests.rs](../crates/bunt-gpu/src/list/cut_tests.rs), [submitahead.rs](../crates/bunt-gpu/src/submitahead.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_SUBMIT_AHEAD_PRIORITY` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs) |
+| `BUNT_SUBMIT_STATS` | [queue.rs](../crates/bunt-gpu/src/queue.rs) |
+| `BUNT_SUBRENDER_ORDER` | [phase_order.rs](../apps/bunt-engine/src/phase_order.rs), [queue_tests.rs](../apps/bunt-engine/src/recording/queue_tests.rs) |
+| `BUNT_SUBRENDER_WORKERS` | [async_passes.rs](../apps/bunt-engine/src/async_passes.rs), [subrender.rs](../apps/bunt-engine/src/subrender.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_SUN_TILE_PACK` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_SUN_UAV_ORDER` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_SUPPORT_PACK` | [support.rs](../crates/bunt-core/src/support.rs), [streaming.rs](../crates/bunt-hle/src/modules/dstorage/streaming.rs), [facts.rs](../launcher/src-tauri/src/launch/facts.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_TABLE_CHANGED` | [sent_table.rs](../apps/bunt-engine/src/sent_table.rs), [lasting.rs](../crates/bunt-gpu/src/heapfeed/lasting.rs) |
+| `BUNT_TABLE_COPIES` | [copies.rs](../crates/bunt-gpu/src/descriptor/copies.rs) |
+| `BUNT_TAKE_LISTS` | [history.rs](../launcher/src-tauri/src/shaders/history.rs) |
+| `BUNT_TARGET` | [xgamesave.rs](../crates/bunt-hle/src/modules/xgamesave.rs) |
+| `BUNT_TASK_COUNTS` | [taskcounts.rs](../crates/bunt-hle/src/taskcounts.rs) |
+| `BUNT_TEST` | [switch.rs](../crates/bunt-hle/src/switch.rs) |
+| `BUNT_TEST_ACTIVITY_CHILD` | [activity.rs](../crates/bunt-hle/src/settings/activity.rs) |
+| `BUNT_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/bunt-gpu/src/antilag.rs) |
+| `BUNT_TEST_APART` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_TEST_ASYNC_PASSES` | [tests.rs](../apps/bunt-engine/src/async_passes/tests.rs) |
+| `BUNT_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs) |
+| `BUNT_TEST_BY_HAND_CASE` | [by_hand_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_tests.rs) |
+| `BUNT_TEST_BY_HAND_FITS` | [by_hand_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_tests.rs) |
+| `BUNT_TEST_CAMERA_CHILD` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_CARD` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_TEST_CATALOG_CHANGED` | [created.rs](../crates/bunt-gpu/src/pipeline/created.rs) |
+| `BUNT_TEST_CONTAINERS` | [fog_tests.rs](../crates/bunt-gpu/src/pipeline/host/fog_tests.rs), [tree.rs](../crates/bunt-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [fog_reconstruction.rs](../crates/bunt-shader/tests/fog_reconstruction.rs), [probe.rs](../crates/bunt-shader/tests/probe.rs), [road.rs](../crates/bunt-shader/tests/road.rs), [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs) |
+| `BUNT_TEST_CRASH_HEAP_CHILD` | [crash_without_heap.rs](../crates/bunt-loader/tests/crash_without_heap.rs) |
+| `BUNT_TEST_CURSOR_CHILD` | [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs) |
+| `BUNT_TEST_DEPTH_CHILD` | [depth_tests.rs](../crates/bunt-gpu/src/pipeline/host/depth_tests.rs) |
+| `BUNT_TEST_DISPLAY_CHILD` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_DRAWN_HERE` | [tests.rs](../crates/bunt-gpu/src/pipeline/known/drawn/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_TEST_DROPPED_CHILD` | [draw.rs](../crates/bunt-gpu/src/draw.rs) |
+| `BUNT_TEST_DSTORAGE_LEVEL` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_TEST_EXPECT_INDIRECT` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_TEST_EXPECT_WORLD` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_TEST_EXTRA_LANE` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs) |
+| `BUNT_TEST_FEEDBACK_COUNT` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_TEST_FOG_CACHE` | [fog_tests.rs](../crates/bunt-gpu/src/pipeline/host/fog_tests.rs) |
+| `BUNT_TEST_FOG_HITS` | [fog_tests.rs](../crates/bunt-gpu/src/pipeline/host/fog_tests.rs) |
+| `BUNT_TEST_FOG_TITLE` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_FREEZE` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_TEST_FSR_ADVICE_CHILD` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs) |
+| `BUNT_TEST_GATHER_CHILD` | [rx6000_gather.rs](../crates/bunt-shader/tests/rx6000_gather.rs) |
+| `BUNT_TEST_GRAPHS` | [tree.rs](../crates/bunt-shader/src/emit/bitcode/tree.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_TEST_HANDOVER_CHILD` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_HARDWARE_CHILD` | [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs) |
+| `BUNT_TEST_HELD` | [main.rs](../apps/bunt-engine/src/main.rs) |
+| `BUNT_TEST_HELD_OFFLINE` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/held/tests.rs) |
+| `BUNT_TEST_HELD_WORKERS` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/held/tests.rs) |
+| `BUNT_TEST_HOLD_LOOKUP` | [lookup_tests.rs](../crates/bunt-gpu/src/texevents/lookup_tests.rs) |
+| `BUNT_TEST_INTERVALS` | [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs) |
+| `BUNT_TEST_JOIN_WORKERS` | [tests.rs](../crates/bunt-hle/src/joinwake/tests.rs) |
+| `BUNT_TEST_KERNEL_CALL` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_TEST_KEYS` | [tests.rs](../crates/bunt-gpu/src/pipeline/known/tests.rs) |
+| `BUNT_TEST_KNOWN_ARM` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs) |
+| `BUNT_TEST_KNOWN_START` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs) |
+| `BUNT_TEST_LAST_LINE` | [offline.rs](../crates/bunt-gpu/src/pipeline/offline.rs) |
+| `BUNT_TEST_LAST_WARNING` | [crash.rs](../crates/bunt-loader/src/crash.rs) |
+| `BUNT_TEST_LATE_PRESENT` | [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs) |
+| `BUNT_TEST_LIMIT_PANEL` | [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs) |
+| `BUNT_TEST_LOAD_MAIN` | [tests.rs](../crates/bunt-hle/src/modules/waits/loading/mains/tests.rs) |
+| `BUNT_TEST_LOAD_PARTS` | [blobs.rs](../crates/bunt-gpu/src/pipeline/blobs.rs) |
+| `BUNT_TEST_LOAD_WAITS` | [tests.rs](../crates/bunt-hle/src/modules/waits/loading/tests.rs) |
+| `BUNT_TEST_LOD_CHILD` | [amd_lod.rs](../crates/bunt-shader/tests/amd_lod.rs) |
+| `BUNT_TEST_LOG_HANGS` | [logging.rs](../crates/bunt-core/src/logging.rs) |
+| `BUNT_TEST_LOST_CARD` | [xgamesave.rs](../crates/bunt-hle/src/modules/xgamesave.rs) |
+| `BUNT_TEST_MARK_CHILD` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs) |
+| `BUNT_TEST_MESH_LIST` | [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_TEST_MESH_ONCE_OUT` | [mesh_once_tests.rs](../crates/bunt-shader/src/emit/bitcode/mesh_once_tests.rs), [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_TEST_MIDDLE_CHILD` | [middle.rs](../crates/bunt-gpu/src/host/middle.rs) |
+| `BUNT_TEST_MIP_TRACE` | [waits.rs](../crates/bunt-hle/src/modules/waits.rs) |
+| `BUNT_TEST_NATIVE_SLOT` | [native_labels.rs](../crates/bunt-hle/src/settings/menu/native_labels.rs) |
+| `BUNT_TEST_NOTED` | [tests.rs](../crates/bunt-hle/src/modules/waits/noted/tests.rs) |
+| `BUNT_TEST_NR_DIR` | [nr.rs](../crates/bunt-gpu/src/nr.rs) |
+| `BUNT_TEST_PACK_DIR` | [blobs.rs](../crates/bunt-gpu/src/pipeline/blobs.rs) |
+| `BUNT_TEST_PACK_RUN` | [blobs.rs](../crates/bunt-gpu/src/pipeline/blobs.rs) |
+| `BUNT_TEST_PAGES_ONCE_CHILD` | [pages_tests.rs](../apps/bunt-engine/src/heap_events/pages_tests.rs) |
+| `BUNT_TEST_PAUSE_LIMIT` | [mousehook.rs](../crates/bunt-hle/src/mousehook.rs) |
+| `BUNT_TEST_PAUSE_STORE` | [mousehook.rs](../crates/bunt-hle/src/mousehook.rs) |
+| `BUNT_TEST_PED_SKINNING_PROFILE` | [ped_skinning.rs](../crates/bunt-shader/tests/ped_skinning.rs) |
+| `BUNT_TEST_PHASE_CHILD` | [hooks.rs](../apps/bunt-engine/src/hooks.rs) |
+| `BUNT_TEST_PHASE_ORDER_CHILD` | [phase_order.rs](../apps/bunt-engine/src/phase_order.rs) |
+| `BUNT_TEST_POINT_CHILD` | [sampler.rs](../crates/bunt-gpu/src/sampler.rs) |
+| `BUNT_TEST_PRIO_FLOOR` | [tests.rs](../crates/bunt-hle/src/modules/placement/floor/tests.rs) |
+| `BUNT_TEST_PROBE_CHILD` | [probe.rs](../crates/bunt-shader/tests/probe.rs) |
+| `BUNT_TEST_PRUNE_DEFAULT` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_TEST_QUAD_START` | [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_TEST_QUICK_FX` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_RAM_PANEL` | [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs) |
+| `BUNT_TEST_RANKED_QUEUE` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_TEST_RAYMARCH_CHILD` | [menu.rs](../crates/bunt-hle/src/settings/menu.rs) |
+| `BUNT_TEST_RECORDED_LISTS` | [recorded_lists.rs](../crates/bunt-gpu/src/descriptor/recorded_lists.rs) |
+| `BUNT_TEST_RECORDING_CHILD` | [tests.rs](../apps/bunt-engine/src/recording/tests.rs) |
+| `BUNT_TEST_RECORDING_CONTEXTS_CHILD` | [contexts_tests.rs](../apps/bunt-engine/src/recording/contexts_tests.rs) |
+| `BUNT_TEST_RECORDING_QUEUE_CHILD` | [queue_tests.rs](../apps/bunt-engine/src/recording/queue_tests.rs) |
+| `BUNT_TEST_RECOVERY` | [runtime.rs](../crates/bunt-hle/src/runtime.rs) |
+| `BUNT_TEST_REFUSED_STDERR` | [crash.rs](../crates/bunt-loader/src/crash.rs) |
+| `BUNT_TEST_RETICLE_CACHE` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_TEST_ROAD_CACHE` | [road_tests.rs](../crates/bunt-gpu/src/pipeline/host/road_tests.rs) |
+| `BUNT_TEST_ROAD_CHILD` | [sampler.rs](../crates/bunt-gpu/src/sampler.rs), [road.rs](../crates/bunt-shader/tests/road.rs) |
+| `BUNT_TEST_ROTATION_CHILD` | [frame_lab.rs](../crates/bunt-gpu/src/frame_lab.rs) |
+| `BUNT_TEST_RTX50` | [rtx50.rs](../crates/bunt-gpu/src/rtx50.rs) |
+| `BUNT_TEST_RX6000_CACHE` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_TEST_RX6000_CARD` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_TEST_RX6000_HIT` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_TEST_RX6000_PIXEL` | [shader_cache.rs](../crates/bunt-gpu/src/shader_cache.rs) |
+| `BUNT_TEST_RX6700XT` | [rx6000.rs](../crates/bunt-gpu/src/cardmem/rx6000.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_TEST_RX9000_CASE` | [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs) |
+| `BUNT_TEST_RX9000_DIR` | [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs) |
+| `BUNT_TEST_SCREENSHOT_KEYS` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs) |
+| `BUNT_TEST_SCREEN_TIER` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_TEST_SETTINGS_FIXTURE_CHILD` | [hooks.rs](../apps/bunt-engine/src/hooks.rs) |
+| `BUNT_TEST_SHADER_CACHE` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs), [rdna1_tests.rs](../crates/bunt-gpu/src/pipeline/host/rdna1_tests.rs), [waxman.rs](../crates/bunt-gpu/src/pipeline/host/waxman.rs), [make.rs](../crates/bunt-gpu/src/pipeline/make.rs), [dxc.rs](../crates/bunt-gpu/src/shader_cache/dxc.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [by_hand_gpu_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_gpu_tests.rs), [by_hand_room_tests.rs](../crates/bunt-gpu/src/shader_replace/by_hand_room_tests.rs), [work_tests.rs](../crates/bunt-gpu/src/shader_replace/work_tests.rs), [mesh_once_tests.rs](../crates/bunt-shader/src/emit/bitcode/mesh_once_tests.rs), [key_sources.rs](../crates/bunt-shader/src/key_sources.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [amd_lod.rs](../crates/bunt-shader/tests/amd_lod.rs), [mesh_compute.rs](../crates/bunt-shader/tests/mesh_compute.rs), [mesh_outputs.rs](../crates/bunt-shader/tests/mesh_outputs.rs), [ped_skinning.rs](../crates/bunt-shader/tests/ped_skinning.rs), [polaris_mesh.rs](../crates/bunt-shader/tests/polaris_mesh.rs), [rdna2_heap.rs](../crates/bunt-shader/tests/rdna2_heap.rs), [rx6000_live.rs](../crates/bunt-shader/tests/rx6000_live.rs), [shader_work.rs](../crates/bunt-shader/tests/shader_work.rs), [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs) |
+| `BUNT_TEST_SHADER_COUNTS` | [pipeline.rs](../crates/bunt-gpu/src/pipeline.rs) |
+| `BUNT_TEST_SHADER_LIST` | [tests.rs](../crates/bunt-gpu/src/pipeline/make/extra/tests.rs), [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_TEST_SHADER_PACK` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs) |
+| `BUNT_TEST_SHADER_WORK_CHILD` | [shader_work.rs](../crates/bunt-shader/tests/shader_work.rs) |
+| `BUNT_TEST_SHOP_CACHE` | [host.rs](../crates/bunt-gpu/src/pipeline/host.rs) |
+| `BUNT_TEST_SHORT_FREEZE` | [freeze.rs](../crates/bunt-gpu/src/freeze.rs) |
+| `BUNT_TEST_SHORT_MIP` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs) |
+| `BUNT_TEST_SHORT_UPLOAD` | [short_tests.rs](../crates/bunt-gpu/src/texevents/short_tests.rs) |
+| `BUNT_TEST_SHOWN` | [shown_tests.rs](../crates/bunt-gpu/src/host/shown_tests.rs) |
+| `BUNT_TEST_SOFTWARE_CARD` | [order_tests.rs](../crates/bunt-gpu/src/rt/shrink/order_tests.rs) |
+| `BUNT_TEST_SPIKE_ATTRIBUTION` | [hitches.rs](../crates/bunt-gpu/src/host/hitches.rs) |
+| `BUNT_TEST_SPLIT_DEFAULT` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_TEST_STARTUP_CASE` | [startup_tests.rs](../crates/bunt-gpu/src/pipeline/make/startup_tests.rs) |
+| `BUNT_TEST_STORE_FAILED_OPEN` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_TEST_STORE_WRITES` | [store.rs](../crates/bunt-hle/src/modules/dstorage/store.rs) |
+| `BUNT_TEST_STORY_LABELS` | [labels.rs](../crates/bunt-hle/src/settings/menu/labels.rs) |
+| `BUNT_TEST_STREAM_BURSTS` | [stage.rs](../crates/bunt-gpu/src/descriptor/stage.rs) |
+| `BUNT_TEST_STREAM_PAIR` | [dsp.rs](../crates/bunt-hle/src/modules/dsp.rs) |
+| `BUNT_TEST_TAIL` | [tests.rs](../crates/bunt-gpu/src/frame_trace/tail/tests.rs) |
+| `BUNT_TEST_THREAD_BEFORE_MAIN` | [first_thread.rs](../apps/bunt-engine/src/allocator/first_thread.rs) |
+| `BUNT_TEST_TICKS_OURS` | [loading_tests.rs](../crates/bunt-gpu/src/frame/loading_tests.rs) |
+| `BUNT_TEST_TIGHT_CASE` | [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs) |
+| `BUNT_TEST_TINTED_GLASS_PROFILE` | [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs) |
+| `BUNT_TEST_TITLE` | [patches.rs](../crates/bunt-ultrawide/src/patches.rs) |
+| `BUNT_TEST_TITLE_HERE` | [tests.rs](../crates/bunt-gpu/src/pipeline/ahead/tests.rs) |
+| `BUNT_TEST_TOP_MB` | [texheap.rs](../crates/bunt-gpu/src/texheap.rs) |
+| `BUNT_TEST_TURNS_CHILD` | [tests.rs](../crates/bunt-gpu/src/turns/tests.rs) |
+| `BUNT_TEST_UNWIND_APART` | [unwind_tests.rs](../crates/bunt-loader/src/crash/unwind_tests.rs) |
+| `BUNT_TEST_USAGE_RETRY` | [created.rs](../crates/bunt-gpu/src/pipeline/created.rs) |
+| `BUNT_TEST_VENDOR` | [fog_reconstruction.rs](../crates/bunt-shader/tests/fog_reconstruction.rs) |
+| `BUNT_TEST_VIGNETTE` | [screenfx.rs](../crates/bunt-hle/src/screenfx.rs) |
+| `BUNT_TEST_VRAM_GB` | [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs), [auto.rs](../crates/bunt-gpu/src/cardmem/auto.rs), [pager.rs](../crates/bunt-gpu/src/pager.rs), [paging.rs](../crates/bunt-gpu/src/paging.rs), [texheap.rs](../crates/bunt-gpu/src/texheap.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_TEST_WAITS` | [tests.rs](../crates/bunt-gpu/src/titlewaits/tests.rs) |
+| `BUNT_TEST_WAIT_PREDICT` | [tests.rs](../crates/bunt-hle/src/modules/waits/predict/tests.rs) |
+| `BUNT_TEST_WC_CHILD` | [hooks.rs](../apps/bunt-engine/src/hooks.rs) |
+| `BUNT_TEST_WITHOUT` | [order_tests.rs](../crates/bunt-gpu/src/rt/shrink/order_tests.rs) |
+| `BUNT_TEST_WRITERS_CHILD` | [writers.rs](../crates/bunt-gpu/src/heapfeed/ranges/writers.rs) |
+| `BUNT_TEXTURE_ALLOC_INFO_CACHE` | [texheap.rs](../crates/bunt-gpu/src/texheap.rs) |
+| `BUNT_TEXTURE_DETAIL` | [settings.rs](../crates/bunt-game/src/settings.rs) |
+| `BUNT_TEXTURE_QUEUE` | [stream_copy.rs](../crates/bunt-gpu/src/host/stream_copy.rs) |
+| `BUNT_TEXTURE_READS` | [build.rs](../apps/bunt-engine/build.rs) |
+| `BUNT_TEXTURE_RECORDS` | [hooks.rs](../apps/bunt-engine/src/hooks.rs) |
+| `BUNT_TEXTURE_SLAB` | [heap_tests.rs](../crates/bunt-gpu/src/resource/heap_tests.rs), [texslab.rs](../crates/bunt-gpu/src/texslab.rs), [texslab_device_tests.rs](../crates/bunt-gpu/src/texslab_device_tests.rs) |
+| `BUNT_TEX_BLOCK_MB` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [texheap.rs](../crates/bunt-gpu/src/texheap.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_THEME` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_THEME_ACCENT` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_THEME_BG` | [overlay.rs](../crates/bunt-gpu/src/overlay.rs), [settings.rs](../crates/bunt-hle/src/settings.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_TIGHT_COMPUTE_SHADERS` | [on_rx9000_tests.rs](../crates/bunt-gpu/src/shader_replace/on_rx9000_tests.rs), [tight.rs](../crates/bunt-gpu/src/shader_replace/tight.rs) |
+| `BUNT_TILES_AFTER_COPIES` | [sparse.rs](../crates/bunt-gpu/src/sparse.rs) |
+| `BUNT_TILE_BALANCE_CLAMP` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_TIMER_LOG` | [run.rs](../apps/bunt-engine/src/run.rs) |
+| `BUNT_TIMER_RES_US` | [runtime.rs](../crates/bunt-hle/src/runtime.rs) |
+| `BUNT_TINTED_GLASS_FIX` | [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs), [tinted_glass.rs](../crates/bunt-shader/tests/tinted_glass.rs) |
+| `BUNT_TITLE_COPY_WAITS` | [barriers.rs](../crates/bunt-gpu/src/barriers.rs) |
+| `BUNT_TITLE_DATE` | [titledate.rs](../crates/bunt-hle/src/titledate.rs) |
+| `BUNT_TITLE_PRIO_CLAMP` | [dstorage.rs](../crates/bunt-hle/src/modules/dstorage.rs), [placement.rs](../crates/bunt-hle/src/modules/placement.rs), [tests.rs](../crates/bunt-hle/src/modules/placement/floor/tests.rs), [cpu.rs](../launcher/src-tauri/src/launch/cpu.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_TITLE_PRIO_FLOOR` | [floor.rs](../crates/bunt-hle/src/modules/placement/floor.rs), [tests.rs](../crates/bunt-hle/src/modules/placement/floor/tests.rs) |
+| `BUNT_TRACY_FINE` | [lib.rs](../crates/bunt-tracy/src/lib.rs) |
+| `BUNT_TRACY_WAIT` | [lib.rs](../crates/bunt-tracy/src/lib.rs) |
+| `BUNT_TRAFFIC_DENSITY` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
+| `BUNT_TRAINER` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs), [mod.rs](../crates/bunt-hle/src/modules/mod.rs) |
+| `BUNT_TRANSFER_LANES` | [main.rs](../apps/bunt-engine/src/main.rs), [transfer_lanes.rs](../crates/bunt-gpu/src/host/transfer_lanes.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_TRANSLATE_DEMAND` | [main.rs](../apps/bunt-engine/src/main.rs), [noted.rs](../crates/bunt-gpu/src/list/noted.rs), [demand.rs](../crates/bunt-gpu/src/list/noted/demand.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_TRIGGER_RUMBLE` | [gameinput.rs](../crates/bunt-hle/src/modules/gameinput.rs) |
+| `BUNT_TURNS` | [tests.rs](../apps/bunt-engine/src/async_passes/tests.rs), [tests.rs](../crates/bunt-gpu/src/queue/join/tests.rs), [turns.rs](../crates/bunt-gpu/src/turns.rs), [tests.rs](../crates/bunt-gpu/src/turns/tests.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_TURN_LIMIT` | [hooks.rs](../apps/bunt-engine/src/hooks.rs) |
+| `BUNT_UAV_OS_PRIORITY` | [residency.rs](../crates/bunt-gpu/src/residency.rs) |
+| `BUNT_ULTRAWIDE` | [settings.rs](../crates/bunt-hle/src/settings.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [run.rs](../launcher/src-tauri/src/start/run.rs) |
+| `BUNT_ULTRAWIDE_DLL` | [run.rs](../apps/bunt-engine/src/run.rs), [settings.rs](../crates/bunt-hle/src/settings.rs) |
+| `BUNT_ULTRAWIDE_OPTIONS` | [run.rs](../apps/bunt-engine/src/run.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs) |
+| `BUNT_UNIFORM_LOADS` | [radeon.rs](../crates/bunt-gpu/src/cardmem/radeon.rs), [mod.rs](../crates/bunt-shader/src/emit/mod.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_UNMASKED_GLARE` | [optics.rs](../crates/bunt-shader/src/emit/optics.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_UPLOAD_AHEAD` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_UPLOAD_ARENA_AHEAD` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_UPLOAD_ARENA_SHARED` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_UPLOAD_BUDGET` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_UPLOAD_HEAP_MB` | [upload.rs](../crates/bunt-gpu/src/heaps/upload.rs), [tests.rs](../crates/bunt-gpu/src/heaps/upload/tests.rs) |
+| `BUNT_UPLOAD_JOURNAL` | [uploadjournal.rs](../crates/bunt-gpu/src/uploadjournal.rs), [command.rs](../launcher/src-tauri/src/start/command.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_UPLOAD_LIST_GUARD` | [uploads.rs](../crates/bunt-loader/src/guards/uploads.rs) |
+| `BUNT_UPLOAD_RANGES` | [lasting.rs](../crates/bunt-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/bunt-gpu/src/shadow/ranges.rs), [used.rs](../crates/bunt-gpu/src/shadow/used.rs) |
+| `BUNT_UPLOAD_RESERVE_MB` | [host.rs](../crates/bunt-gpu/src/host.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_UPLOAD_SPARE_S` | [upload.rs](../crates/bunt-gpu/src/heaps/upload.rs), [tests.rs](../crates/bunt-gpu/src/heaps/upload/tests.rs) |
+| `BUNT_UPLOAD_USED` | [lasting.rs](../crates/bunt-gpu/src/heapfeed/lasting.rs), [ranges.rs](../crates/bunt-gpu/src/shadow/ranges.rs), [used.rs](../crates/bunt-gpu/src/shadow/used.rs) |
+| `BUNT_UPSCALER` | [hooks.rs](../apps/bunt-engine/src/hooks.rs), [run.rs](../apps/bunt-engine/src/run.rs), [settings.rs](../crates/bunt-game/src/settings.rs), [dlss.rs](../crates/bunt-gpu/src/dlss.rs), [indirect.rs](../crates/bunt-gpu/src/indirect.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [plan.rs](../launcher/src-tauri/src/launch/plan.rs), [summary.rs](../launcher/src-tauri/src/launch/summary.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [f10.rs](../launcher/src-tauri/src/start/f10.rs), [history.rs](../launcher/src-tauri/src/start/history.rs) |
+| `BUNT_UPSCALER_AUTO_EXPOSURE` | [ffx.rs](../crates/bunt-gpu/src/ffx.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_UPSCALER_BIAS` | [main.rs](../apps/bunt-engine/src/main.rs), [sampler.rs](../crates/bunt-gpu/src/sampler.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_UPSCALER_MODULE` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs) |
+| `BUNT_UPSCALER_SCALE` | [settings.rs](../crates/bunt-game/src/settings.rs), [indirect.rs](../crates/bunt-gpu/src/indirect.rs), [support.rs](../launcher/src-tauri/src/launch/support.rs) |
+| `BUNT_UPSCALER_VARIANT` | [perf.rs](../crates/bunt-gpu/src/overlay/perf.rs), [amdnr.rs](../launcher/src-tauri/src/neural/amdnr.rs), [exact.rs](../launcher/src-tauri/src/neural/exact.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
+| `BUNT_VEHICLE_AUTO_CENTER` | [mnk.rs](../crates/bunt-hle/src/modules/gameinput/mnk.rs), [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs), [lifecycle.rs](../crates/bunt-hle/src/modules/lifecycle.rs), [mousehook.rs](../crates/bunt-hle/src/mousehook.rs) |
+| `BUNT_VERIFY_GATHER` | [build.rs](../apps/bunt-engine/build.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs) |
+| `BUNT_VIEW_HEAP` | [host.rs](../crates/bunt-gpu/src/descriptor/host.rs) |
+| `BUNT_VIEW_KEEP_LEVELS` | [mips.rs](../crates/bunt-gpu/src/mips.rs) |
+| `BUNT_VIEW_LIMIT` | [main.rs](../apps/bunt-engine/src/main.rs) |
+| `BUNT_VIEW_MODE_TEST` | [firstperson.rs](../crates/bunt-hle/src/firstperson.rs) |
+| `BUNT_VIEW_RESIDENCY` | [mips.rs](../crates/bunt-gpu/src/mips.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_VIEW_UNSEEN_FRAMES` | [mips.rs](../crates/bunt-gpu/src/mips.rs) |
+| `BUNT_VIGNETTE` | [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [screenfx.rs](../crates/bunt-hle/src/screenfx.rs), [menu.rs](../crates/bunt-hle/src/settings/menu.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_VK` | [rebar.rs](../crates/bunt-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
+| `BUNT_VK_ERROR` | [rebar.rs](../crates/bunt-gpu/src/rebar.rs), [rebar.rs](../launcher/src-tauri/src/hardware/rebar.rs) |
+| `BUNT_VOICE_LOG` | [apu.rs](../crates/bunt-hle/src/modules/apu.rs) |
+| `BUNT_VOLUME_WORK` | [build.rs](../apps/bunt-engine/build.rs), [gpu_cost.rs](../crates/bunt-gpu/src/gpu_cost.rs), [volume_tests.rs](../crates/bunt-gpu/src/gpu_cost/volume_tests.rs) |
+| `BUNT_VRAM_HEAP_ROOM` | [auto.rs](../crates/bunt-gpu/src/cardmem/auto.rs) |
+| `BUNT_VRAM_RECLAIM` | [shadow.rs](../crates/bunt-gpu/src/shadow.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_VRAM_TARGET_PCT` | [cardmem.rs](../crates/bunt-gpu/src/cardmem.rs), [policy.rs](../launcher/src-tauri/src/launch/policy.rs) |
+| `BUNT_VRAM_TRACE` | [hostmem.rs](../crates/bunt-gpu/src/hostmem.rs), [report.rs](../launcher/src-tauri/src/tune/report.rs) |
+| `BUNT_VRR_HZ` | [main.rs](../apps/bunt-engine/src/main.rs), [frame_schedule.rs](../crates/bunt-gpu/src/host/frame_schedule.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_VRS` | [vrs.rs](../crates/bunt-gpu/src/draw/vrs.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_VSYNC` | [host.rs](../crates/bunt-gpu/src/host.rs), [threads.rs](../crates/bunt-gpu/src/overlay/threads.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs), [f10.rs](../launcher/src-tauri/src/start/f10.rs) |
+| `BUNT_WAITABLE_PRESENT` | [host.rs](../crates/bunt-gpu/src/host.rs) |
+| `BUNT_WAIT_AROUND` | [lighting.rs](../crates/bunt-gpu/src/lighting.rs) |
+| `BUNT_WAIT_BOOST` | [perf_flags.rs](../crates/bunt-gpu/src/perf_flags.rs) |
+| `BUNT_WAIT_PREDICT` | [predict.rs](../crates/bunt-hle/src/modules/waits/predict.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/predict/tests.rs) |
+| `BUNT_WAIT_SPIN_US` | [tests.rs](../crates/bunt-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/bunt-hle/src/modules/waits.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/noted/tests.rs), [tests.rs](../crates/bunt-hle/src/modules/waits/predict/tests.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_WARM_COMPUTE` | [make.rs](../crates/bunt-gpu/src/pipeline/make.rs) |
+| `BUNT_WARM_MANIFEST` | [warm.rs](../crates/bunt-gpu/src/pipeline/warm.rs) |
+| `BUNT_WARP` | [host.rs](../crates/bunt-shader/src/emit/host.rs), [lib.rs](../crates/bunt-shader/src/lib.rs) |
+| `BUNT_WATCH_PICKS` | [pickwatch.rs](../crates/bunt-gpu/src/pickwatch.rs) |
+| `BUNT_WCHEAP_FINAL_CHECK` | [finals.rs](../crates/bunt-gpu/src/finals.rs), [wcheap.rs](../crates/bunt-gpu/src/wcheap.rs) |
+| `BUNT_WC_AVX2` | [stream_work.rs](../crates/bunt-gpu/src/stream_work.rs) |
+| `BUNT_WEATHER_FIX` | [weather.rs](../apps/bunt-engine/src/weather.rs), [switches.rs](../launcher/src-tauri/src/launch/switches.rs) |
+| `BUNT_WHEEL_HOLD` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_WHEEL_SCROLL_INVERT` | [mouse.rs](../crates/bunt-hle/src/modules/gameinput/mouse.rs), [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_WHEEL_SENS` | [native_mouse.rs](../crates/bunt-hle/src/modules/gameinput/native_mouse.rs) |
+| `BUNT_WINDOW_BARRIER` | [window_order.rs](../crates/bunt-gpu/src/draw/window_order.rs) |
+| `BUNT_WORLD_LIGHTING` | [build.rs](../apps/bunt-engine/build.rs), [main.rs](../apps/bunt-engine/src/main.rs), [shader_replace.rs](../crates/bunt-gpu/src/shader_replace.rs), [holds.rs](../launcher/src-tauri/src/launch/holds.rs) |
+| `BUNT_WRITERS` | [writers.rs](../crates/bunt-gpu/src/writers.rs) |
+| `BUNT_WRITERS_CACHE_CAP` | [writers.rs](../crates/bunt-gpu/src/writers.rs) |
+| `BUNT_WRITE_TURN_ROWS` | [tests.rs](../crates/bunt-gpu/src/turns/tests.rs) |
+| `BUNT_XESS_FG` | [xefg.rs](../crates/bunt-gpu/src/xefg.rs), [links.rs](../launcher/src-tauri/src/launch/links.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs), [history.rs](../launcher/src-tauri/src/start/history.rs), [recovery.rs](../launcher/src-tauri/src/start/recovery.rs) |
+| `BUNT_XESS_FG_UNCAPPED` | [xefg.rs](../crates/bunt-gpu/src/xefg.rs), [picture.rs](../launcher/src-tauri/src/launch/picture.rs), [prepare.rs](../launcher/src-tauri/src/neural/prepare.rs) |
+| `BUNT_XESS_JITTER` | [xess.rs](../crates/bunt-gpu/src/xess.rs) |
+| `BUNT_XESS_PATH` | [xefg.rs](../crates/bunt-gpu/src/xefg.rs), [xess.rs](../crates/bunt-gpu/src/xess.rs), [command.rs](../launcher/src-tauri/src/start/command.rs) |
+| `BUNT_XMA_PRIORITY` | [audio.rs](../crates/bunt-hle/src/modules/audio.rs) |
+| `BUNT_XMA_REFERENCE` | [xma.rs](../crates/bunt-formats/src/xma.rs) |
+| `BUNT_XMA_STREAMS` | [xma.rs](../crates/bunt-formats/src/xma.rs) |
+| `BUNT_XMA_THREADS` | [audio.rs](../crates/bunt-hle/src/modules/audio.rs) |

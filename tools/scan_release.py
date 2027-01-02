@@ -1,4 +1,4 @@
-"""Check a Jaxe release package and prepare VirusTotal notes. Only --scan can upload."""
+"""Check a BUNT release package and prepare VirusTotal notes. Only --scan can upload."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -23,11 +23,11 @@ DIRECT_LIMIT = 32_000_000
 def package_name(tag):
     match = re.fullmatch(r"(linux-|nvidia-)?(v[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+)", tag)
     if not match:
-        raise ValueError("Check the Jaxe release tag")
+        raise ValueError("Check the BUNT release tag")
     if match[1] == "linux-":
-        return f"jaxe-{tag}.tar.xz"
+        return f"bunt-{tag}.tar.xz"
     if match[1] == "nvidia-":
-        return f"jaxe-nvidia-4gb-{match[2]}.zip"
+        return f"bunt-nvidia-4gb-{match[2]}.zip"
     return f"BUNT-Setup-{tag}.exe"
 
 
@@ -57,7 +57,7 @@ def github(tag):
 
 def local_key():
     # Keep secrets out of the checkout and child process environments. Never source a shell file.
-    path = Path.home() / ".config" / "jaxe" / "virustotal.env"
+    path = Path.home() / ".config" / "bunt" / "virustotal.env"
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except FileNotFoundError:
@@ -76,7 +76,7 @@ class VirusTotal:
     def __init__(self):
         self.key = os.environ.get("VT_API_KEY") or os.environ.get("VIRUSTOTAL_API_KEY") or local_key()
         if not self.key:
-            raise ValueError("No VT_API_KEY. Set it in ~/.config/jaxe/virustotal.env or use the reviewed website procedure.")
+            raise ValueError("No VT_API_KEY. Set it in ~/.config/bunt/virustotal.env or use the reviewed website procedure.")
         if not re.fullmatch(r"[!-~]+", self.key):
             raise ValueError("Invalid VirusTotal key format")
         self.next_request = 0
@@ -296,7 +296,7 @@ def run(args):
         raise ValueError("Wrong GitHub tag")
     check_asset(release, name, data)
     link = f"{SITE}/gui/file/{digest}/detection"
-    png = f"BUNT-scan-{tag}.png" if tag.startswith("v") else f"jaxe-scan-{tag}.png"
+    png = f"BUNT-scan-{tag}.png" if tag.startswith("v") else f"bunt-scan-{tag}.png"
     print(f"{name}  {len(data)} bytes  SHA-256 {digest}", flush=True)
     if args.verify:
         return verify(release, args.verify, name, digest, link, png, manifest)

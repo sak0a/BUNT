@@ -1,7 +1,7 @@
 ﻿{
   "Slot1": {
     "Profile": "Series X",
-    "Extra": "JAXE_ANISO=8",
+    "Extra": "BUNT_ANISO=8",
     "Settings": {
       "AddAutoUpdate": "Off",
       "AddContractor": "Off",
@@ -118,7 +118,7 @@
       "HeatHaze": "Off",
       "Intro": "Skip",
       "Kerosene": "Off",
-      "KeroseneChannel": "Jaxe managed",
+      "KeroseneChannel": "BUNT managed",
       "LensBloom": "Native",
       "LensEffects": "Native",
       "LensExposure": "Default",
@@ -163,7 +163,7 @@
   },
   "SlotBefore": {
     "Profile": "Series X",
-    "Extra": "JAXE_ANISO=8",
+    "Extra": "BUNT_ANISO=8",
     "Settings": {
       "AddAutoUpdate": "Off",
       "AddContractor": "Off",
@@ -280,7 +280,7 @@
       "HeatHaze": "Off",
       "Intro": "Skip",
       "Kerosene": "Off",
-      "KeroseneChannel": "Jaxe managed",
+      "KeroseneChannel": "BUNT managed",
       "LensBloom": "Native",
       "LensEffects": "Native",
       "LensExposure": "Default",

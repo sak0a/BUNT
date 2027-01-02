@@ -38,7 +38,7 @@ if (!$failure -and ($PSBoundParameters.ContainsKey('GameId') -or $GameStartTicks
     $game = $null
     try {
         if ($GameId -le 0 -or $GameStartTicks -le 0 -or
-            $GamePath -notin @((Join-Path $Root 'bin\jaxe.exe'), (Join-Path $Root 'bin\jaxe-rx6000.exe'))) {
+            $GamePath -notin @((Join-Path $Root 'bin\bunt-engine.exe'), (Join-Path $Root 'bin\bunt-rx6000.exe'))) {
             throw 'Invalid benchmark child identity.'
         }
         $game = Get-Process -Id $GameId -ErrorAction Stop
@@ -130,5 +130,5 @@ if (!$timedOut -and $csv) { $out += "perf log: $($csv.FullName)" }
 $out | Set-Content -LiteralPath (Join-Path $Dir 'result.txt') -Encoding UTF8
 if (-not $Quiet) {
     Add-Type -AssemblyName PresentationFramework
-    [void][Windows.MessageBox]::Show(($out -join "`n`n"), 'jaxe benchmark result')
+    [void][Windows.MessageBox]::Show(($out -join "`n`n"), 'BUNT benchmark result')
 }

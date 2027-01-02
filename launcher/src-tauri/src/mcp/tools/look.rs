@@ -19,7 +19,7 @@ pub fn status(at: &At) -> Reply {
     let state = if ctx.store.exists() {
         "ready"
     } else {
-        "There is no jaxe.ini yet. The player has to open the launcher once, which makes it."
+        "There is no bunt.ini yet. The player has to open the launcher once, which makes it."
     };
     let settings = ctx.settings();
     let game = title::current(&ctx.install, &settings)
@@ -30,7 +30,7 @@ pub fn status(at: &At) -> Reply {
         .map(|text| reading.text(&text.english()))
         .collect();
     Ok(json!({
-        "jaxe": ctx.install.version(),
+        "bunt": ctx.install.version(),
         "launcher": env!("CARGO_PKG_VERSION"),
         "folder": reading.text(&ctx.install.root.to_string_lossy()),
         "level": at.level.name(),

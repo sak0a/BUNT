@@ -64,7 +64,7 @@ export const preview: PreviewArea = {
     openGame: () => message("info", text("app.previewOnly")),
     openSaves: (_, world) =>
       world.job("play.openSaves", async (stage) => {
-        await stage.ask(message("info", text("play.noData", "C:\\Users\\Player\\AppData\\Local\\jaxe\\data\\4A3B2C1D")));
+        await stage.ask(message("info", text("play.noData", "C:\\Users\\Player\\AppData\\Local\\BUNT\\data\\4A3B2C1D")));
       }),
     profile: (_, world) => world.change({ GenericProfile: "Off" }),
     saveSlot: ({ slot }: { slot: number }, world) => {

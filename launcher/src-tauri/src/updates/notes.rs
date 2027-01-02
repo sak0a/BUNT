@@ -99,15 +99,15 @@ mod tests {
         let test = testing::ctx("notes");
         let root = &test.ctx.install.root;
         assert_eq!(local(root), None);
-        test.file("jaxe/RELEASE.md", " \r\n");
-        test.file("jaxe/changelog.txt", "later");
-        test.file("jaxe/RELEASE.txt", b"\xEF\xBB\xBF# One\r\n\xFFtwo");
+        test.file("bunt/RELEASE.md", " \r\n");
+        test.file("bunt/changelog.txt", "later");
+        test.file("bunt/RELEASE.txt", b"\xEF\xBB\xBF# One\r\n\xFFtwo");
         let notes = local(root).unwrap();
         assert_eq!(
             (&*notes.title, &*notes.text),
             ("RELEASE.txt", "# One\n\u{fffd}two")
         );
-        test.file("jaxe/RELEASE.txt", "x".repeat(5 * LONGEST));
+        test.file("bunt/RELEASE.txt", "x".repeat(5 * LONGEST));
         assert_eq!(local(root).unwrap().text.len(), LONGEST);
     }
 }

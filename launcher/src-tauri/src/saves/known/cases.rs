@@ -92,7 +92,7 @@ fn broken(account: &Path, name: &str, version: u32) {
 }
 
 fn benchmark(dir: &Path, version: u32) -> PathBuf {
-    let account = account_in(&dir.join("jaxe/bench/save"));
+    let account = account_in(&dir.join("bunt/bench/save"));
     slot(&account, "SARC0015", version, "bench");
     slot(&account, "Player", 1, "bench settings");
     account
@@ -154,18 +154,18 @@ pub fn cases() -> Vec<Case> {
             "import-program",
             |d| {
                 both(d);
-                put(d.join("other/jaxe.exe"), "");
-                put(d.join("other/bin/jaxe.exe"), "");
+                put(d.join("other/bunt-engine.exe"), "");
+                put(d.join("other/bin/bunt-engine.exe"), "");
             },
-            &["import @/other/jaxe.exe", "import @/other/bin/jaxe.exe"],
+            &["import @/other/bunt-engine.exe", "import @/other/bin/bunt-engine.exe"],
         ),
         case(
             "import-program-alone",
             |d| {
                 mine(d);
-                put(d.join("alone/bin/jaxe.exe"), "");
+                put(d.join("alone/bin/bunt-engine.exe"), "");
             },
-            &["import @/alone/bin/jaxe.exe"],
+            &["import @/alone/bin/bunt-engine.exe"],
         ),
         case(
             "import-zip",
@@ -335,8 +335,8 @@ pub fn cases() -> Vec<Case> {
             |d| {
                 put(data(d).join("settings.ini"), "choices");
                 slot(&d.join("preset"), "SARC0000", 1, "start");
-                fs::create_dir_all(d.join("jaxe/saves")).unwrap();
-                zip_of(&d.join("preset"), &d.join("jaxe/saves/start.zip"));
+                fs::create_dir_all(d.join("bunt/saves")).unwrap();
+                zip_of(&d.join("preset"), &d.join("bunt/saves/start.zip"));
             },
             &["bundled", "bundled"],
         ),
@@ -344,38 +344,38 @@ pub fn cases() -> Vec<Case> {
             "bundled-not-needed",
             |d| {
                 mine(d);
-                put(d.join("jaxe/saves/start.zip"), "no zip");
+                put(d.join("bunt/saves/start.zip"), "no zip");
             },
             &["bundled"],
         ),
         case(
             "bundled-broken",
             |d| {
-                put(d.join("jaxe/saves/start.zip"), "no zip");
+                put(d.join("bunt/saves/start.zip"), "no zip");
             },
             &["bundled"],
         ),
         case(
             "migrate-whole",
             |d| {
-                theirs(&d.join("jaxe/data").join(TITLE));
-                put(d.join("jaxe/data/7952987A/temp/x"), "x");
-                put(d.join("jaxe/data/7952987A/pad.ini"), "pad");
+                theirs(&d.join("bunt/data").join(TITLE));
+                put(d.join("bunt/data/7952987A/temp/x"), "x");
+                put(d.join("bunt/data/7952987A/pad.ini"), "pad");
             },
             &["migrate", "migrate"],
         ),
         case(
             "migrate-settings-only",
             |d| {
-                put(d.join("jaxe/data/7952987A/settings.ini"), "old");
+                put(d.join("bunt/data/7952987A/settings.ini"), "old");
             },
             &["migrate"],
         ),
         case(
             "migrate-beside-settings",
             |d| {
-                theirs(&d.join("jaxe/data").join(TITLE));
-                put(d.join("jaxe/data/7952987A/settings.ini"), "old");
+                theirs(&d.join("bunt/data").join(TITLE));
+                put(d.join("bunt/data/7952987A/settings.ini"), "old");
                 put(data(d).join("settings.ini"), "new");
             },
             &["migrate"],
@@ -383,7 +383,7 @@ pub fn cases() -> Vec<Case> {
         case(
             "migrate-over-empty",
             |d| {
-                let old = d.join("jaxe/data").join(TITLE);
+                let old = d.join("bunt/data").join(TITLE);
                 theirs(&old);
                 for name in ["settings.ini", "launcher-wrote.ini", "pad.ini", "hud.ini"] {
                     put(old.join(name), "old");
@@ -398,7 +398,7 @@ pub fn cases() -> Vec<Case> {
         case(
             "migrate-over-empty-without-settings",
             |d| {
-                let old = d.join("jaxe/data").join(TITLE);
+                let old = d.join("bunt/data").join(TITLE);
                 theirs(&old);
                 for name in ["settings.ini", "launcher-wrote.ini", "pad.ini"] {
                     put(old.join(name), "old");
@@ -413,7 +413,7 @@ pub fn cases() -> Vec<Case> {
             "migrate-keeps-progress",
             |d| {
                 mine(d);
-                theirs(&d.join("jaxe/data").join(TITLE));
+                theirs(&d.join("bunt/data").join(TITLE));
             },
             &["migrate"],
         ),
@@ -421,7 +421,7 @@ pub fn cases() -> Vec<Case> {
             "migrate-not-for-profiles",
             |d| {
                 profile(d, FIRST, "First");
-                theirs(&d.join("jaxe/data").join(TITLE));
+                theirs(&d.join("bunt/data").join(TITLE));
             },
             &["select aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "migrate"],
         ),
@@ -595,7 +595,7 @@ pub fn cases() -> Vec<Case> {
                 save("portable/data/7952987A", "Player", 8);
                 save("portable2/data/7952987A", "SARC0009", 9);
                 save("portable2/sub/data/7952987A", "SARC0009", 9);
-                save("jaxe/data/7952987A", "SARC0010", 10);
+                save("bunt/data/7952987A", "SARC0010", 10);
                 broken(&account_in(&d.join("half/saves")), "SARC0001", 1);
             },
             &["sources"],
@@ -603,7 +603,7 @@ pub fn cases() -> Vec<Case> {
         case(
             "own-folder",
             |d| {
-                // Twins of the profiles in BUNT and Jaxe. Another one is Jaxe's alone.
+                // Twins of the profiles in BUNT and BUNT. Another one is BUNT's alone.
                 for (shared, version) in [("local/BUNT", 5), ("local/jaxe", 6)] {
                     let ids = d.join(shared).join("save-identities");
                     let first = ids.join(FIRST);

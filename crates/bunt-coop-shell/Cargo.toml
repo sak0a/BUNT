@@ -1,0 +1,21 @@
+[package]
+name = "bunt-coop-shell"
+description = "What of co-op stays in bunt-engine.exe: its hooks, the overlay's and the menu's hand-off, and loading co-op built in or, live, from its DLL (BUNT_COOP_LIVE=on)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing.workspace = true
+bunt-abi.workspace = true
+bunt-coop.workspace = true
+bunt-hle.workspace = true
+bunt-loader.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
+
+[lints]
+workspace = true

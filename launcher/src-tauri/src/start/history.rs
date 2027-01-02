@@ -101,11 +101,11 @@ fn row(stamp: &str, state: &str, plan: &Plan) -> Pairs {
     let digit = |text: &str| matches!(text.as_bytes(), [b'2'..=b'9']);
     let rate = plan.game.text("frame_rate");
     let (upscaler, xess) = (
-        plan.env.text("JAXE_UPSCALER"),
-        plan.env.text("JAXE_XESS_FG"),
+        plan.env.text("BUNT_UPSCALER"),
+        plan.env.text("BUNT_XESS_FG"),
     );
-    let generator = plan.env.text("JAXE_FRAME_GENERATOR");
-    let count = plan.env.text("JAXE_FRAME_GENERATION");
+    let generator = plan.env.text("BUNT_FRAME_GENERATOR");
+    let count = plan.env.text("BUNT_FRAME_GENERATION");
     let mut row: Pairs = COLUMNS.iter().map(|name| (*name, "")).collect();
     row.set("Run", stamp);
     row.set("State", state);
@@ -168,16 +168,16 @@ fn facts(log: &str) -> impl Iterator<Item = (&'static [&'static str], Vec<String
             (
                 &["LastBoot", "BootMs"],
                 pattern(
-                    r"jaxe_gpu::session: boot stage=(start|prepared|mapped|device|title|first_present|first_scene) elapsed_ms=([0-9]+)",
+                    r"bunt_gpu::session: boot stage=(start|prepared|mapped|device|title|first_present|first_scene) elapsed_ms=([0-9]+)",
                 ),
             ),
             (
                 &["Ge100ms", "Ge500ms"],
-                pattern(r"jaxe_gpu::host: hitch totals ge100_ms=([0-9]+) ge500_ms=([0-9]+)"),
+                pattern(r"bunt_gpu::host: hitch totals ge100_ms=([0-9]+) ge500_ms=([0-9]+)"),
             ),
             (
                 &["LastFps"],
-                pattern(r"jaxe_gpu::host: ([0-9]+\.[0-9]+) fps,"),
+                pattern(r"bunt_gpu::host: ([0-9]+\.[0-9]+) fps,"),
             ),
         ]
     });

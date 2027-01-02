@@ -114,7 +114,7 @@ fn install() -> Install {
         (r"optiscaler\OptiScaler.dll", "our dll"),
         (r"optiscaler\OptiScaler.ini", INI),
         (r"optiscaler\plugins\MFGUnlocker.asi", "unlocker"),
-        (r"bin\jaxe.exe", "engine"),
+        (r"bin\bunt-engine.exe", "engine"),
         (r"bin\xinput1_4.dll", "a mod"),
         (r"bin\OptiScaler\mine.txt", "the player's"),
     ] {
@@ -131,7 +131,7 @@ fn nr(kit: &Kit, ui: &dyn Ui, proxy: &str, key: &str) -> Done<Placed> {
         ("OtterRR", "On"),
     ];
     let (mut nr, mut env) = (fields.into_iter().collect(), Pairs::default());
-    amdnr::set(kit, ui, &mut nr, &mut env, "jaxe.exe")
+    amdnr::set(kit, ui, &mut nr, &mut env, "bunt-engine.exe")
 }
 
 fn frames(kit: &Kit, ui: &dyn Ui, mode: &str, count: u32) -> Done<Placed> {
@@ -196,7 +196,7 @@ pub fn is_companion(name: &str) -> bool {
 }
 
 fn without_companions(mut files: Files) -> Files {
-    assert!(!files.contains_key("OptiScaler/proxy.jaxe"));
+    assert!(!files.contains_key("OptiScaler/proxy.bunt"));
     files.retain(|name, _| !is_companion(name));
     files
 }
@@ -221,7 +221,7 @@ fn check(kit: &Kit, files: &Files, good: &[Files], setup: Setup, what: &str) {
 /// What was not finished.
 fn files_left(files: &Files) -> Option<String> {
     let mut names = files.keys();
-    let is_unfinished = |n: &&String| n.contains("jaxe-part") || n.contains("proxy.jaxe");
+    let is_unfinished = |n: &&String| n.contains("bunt-part") || n.contains("proxy.bunt");
     names.find(is_unfinished).cloned()
 }
 
@@ -456,7 +456,7 @@ fn age_mark(kit: &Kit) {
 }
 
 #[test]
-fn a_mark_of_jaxe_ps1_still_names_a_proxy_of_ours_but_no_dll_of_the_players() {
+fn a_mark_of_bunt_ps1_still_names_a_proxy_of_ours_but_no_dll_of_the_players() {
     for first in [on_dxgi as Setup, xefg] {
         let Install { dir: _dir, kit } = &install();
         let ui = Script::default();
@@ -490,7 +490,7 @@ fn a_mark_of_jaxe_ps1_still_names_a_proxy_of_ours_but_no_dll_of_the_players() {
 }
 
 #[test]
-fn an_update_of_the_package_does_not_make_the_proxy_of_jaxe_ps1_a_dll_of_the_players() {
+fn an_update_of_the_package_does_not_make_the_proxy_of_bunt_ps1_a_dll_of_the_players() {
     for is_changed in [false, true] {
         let Install { dir, kit } = &install();
         let ui = Script::default();
@@ -524,7 +524,7 @@ fn dll_with(text: &str) -> Vec<u8> {
 }
 
 #[test]
-fn an_optiscaler_no_package_has_any_more_goes_when_a_mark_of_jaxe_ps1_names_it() {
+fn an_optiscaler_no_package_has_any_more_goes_when_a_mark_of_bunt_ps1_names_it() {
     for first in [on_dxgi as Setup, xefg] {
         let Install { dir: _dir, kit } = &install();
         let ui = Script::default();
@@ -608,8 +608,8 @@ fn a_dll_that_comes_into_the_slot_during_a_setup_stays() {
 
 fn companions(files: &Files) -> Files {
     let mut files = files.clone();
-    files.retain(|name, _| is_companion(name) && !name.contains("jaxe-part"));
-    files.remove("OptiScaler/proxy.jaxe");
+    files.retain(|name, _| is_companion(name) && !name.contains("bunt-part"));
+    files.remove("OptiScaler/proxy.bunt");
     files
 }
 
@@ -724,14 +724,14 @@ fn a_dll_of_the_players_in_the_slot_stays_and_the_launcher_does_without() {
     let own = Placed::Own {
         makes_frames: false,
     };
-    assert_eq!(amdnr::set(kit, &ui, &mut nr, &mut env, "jaxe.exe"), Ok(own));
+    assert_eq!(amdnr::set(kit, &ui, &mut nr, &mut env, "bunt-engine.exe"), Ok(own));
     // The setup in the other slot is gone, or the game would load it without the picks it belongs to.
     let left = without_companions(files(&kit.bin));
     assert_eq!(
         names(&left),
         [
             "OptiScaler/mine.txt",
-            "jaxe.exe",
+            "bunt-engine.exe",
             "winmm.dll",
             "xinput1_4.dll"
         ]

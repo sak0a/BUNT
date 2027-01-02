@@ -28,7 +28,7 @@ const MOST_ENTRIES: usize = 4096;
 
 /// `Assert-LauncherIdle`.
 fn check_idle(ctx: &Ctx) -> Done {
-    if ctx.install.bin().join("jaxe.exe.new").exists() {
+    if ctx.install.bin().join("bunt-engine.exe.new").exists() {
         return Err(text!("shaders.pendingEngine").into());
     }
     if !super::idle() {
@@ -108,9 +108,9 @@ fn newest(releases: &Value) -> Option<Pack> {
     let [name, url, digest] = PATTERNS.get_or_init(|| {
         let pattern = |text| Regex::new(text).expect("a valid pattern");
         [
-            pattern(r"(?i)^(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$"),
+            pattern(r"(?i)^(?:BUNT|bunt)-shaders-v[0-9.]+\.zip$"),
             pattern(
-                r"(?i)^https://github\.com/sak0a/BUNT/releases/download/[a-z0-9._-]+/(?:BUNT|jaxe)-shaders-v[0-9.]+\.zip$",
+                r"(?i)^https://github\.com/sak0a/BUNT/releases/download/[a-z0-9._-]+/(?:BUNT|bunt)-shaders-v[0-9.]+\.zip$",
             ),
             pattern(r"(?i)^sha256:([0-9a-f]{64})$"),
         ]
@@ -367,12 +367,12 @@ mod tests {
             with("digest", json!("sha256:12")),
             with("size", json!(0)),
             with("size", json!((256 << 20) + 1)),
-            with("name", json!("jaxe-v9.9.zip")),
+            with("name", json!("bunt-v9.9.zip")),
             with("browser_download_url", url("example.com")),
             with("browser_download_url", url("github.com.example.com")),
-            with("browser_download_url", json!("https://github.com/Other/Jaxe/releases/download/v9/BUNT-shaders-v9.9.zip")),
+            with("browser_download_url", json!("https://github.com/Other/BUNT/releases/download/v9/BUNT-shaders-v9.9.zip")),
             {"assets": []},
-            {"assets": [{"name": "jaxe.zip"}, asset("1.2"), asset("1.3")]},
+            {"assets": [{"name": "bunt.zip"}, asset("1.2"), asset("1.3")]},
             {"assets": [asset("1.1")]},
         ]);
         let pack = newest(&releases).unwrap();
@@ -388,7 +388,7 @@ mod tests {
     #[test]
     fn nothing_is_switched_before_a_pending_engine_is_in_place() {
         let t = testing::ctx("packs-pending");
-        t.file("jaxe/bin/jaxe.exe.new", "");
+        t.file("bunt/bin/bunt-engine.exe.new", "");
         let end = roll_back(&t, &crate::ui::Script::default());
         assert_eq!(end, Err(text!("shaders.pendingEngine").into()));
     }

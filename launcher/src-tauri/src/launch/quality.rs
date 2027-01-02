@@ -268,8 +268,8 @@ mod tests {
             let plan = plan(&test.ctx, &hw, &own, Run::Play, None);
             let env = |name: &str| plan.env.text(name).to_owned();
             (
-                env("JAXE_UPSCALER_BIAS"),
-                env("JAXE_ROAD_GRADIENTS"),
+                env("BUNT_UPSCALER_BIAS"),
+                env("BUNT_ROAD_GRADIENTS"),
                 plan.game.text("upscaler_sharpening").to_owned(),
             )
         };

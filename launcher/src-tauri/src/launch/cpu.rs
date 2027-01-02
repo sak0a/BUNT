@@ -111,13 +111,13 @@ fn ryzen(hw: &Hardware, c: &CpuLayout) -> Option<Pairs> {
         return None;
     }
     let mut flags = Pairs::from_iter([
-        ("JAXE_SUBRENDER_WORKERS", "5".to_owned()),
-        ("JAXE_PRELOAD_THREADS", (t / 3).to_string()),
-        ("JAXE_APU_WORKERS", (t / 4).to_string()),
+        ("BUNT_SUBRENDER_WORKERS", "5".to_owned()),
+        ("BUNT_PRELOAD_THREADS", (t / 3).to_string()),
+        ("BUNT_APU_WORKERS", (t / 4).to_string()),
     ]);
     // Measured on this model: its job threads no longer hold up command recording.
     if matches(&MEASURED, r"(?i)\b9800X3D\b", &hw.cpu) {
-        flags.set("JAXE_TITLE_PRIO_CLAMP", "normal");
+        flags.set("BUNT_TITLE_PRIO_CLAMP", "normal");
     }
     Some(flags)
 }
@@ -155,7 +155,7 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
         // Offload Opus only on small uniform CPUs. Larger chips and hybrids retain the engine's audio and recording
         // choices.
         if c.cores <= 6 {
-            flags.set("JAXE_APU_WORKERS", 1);
+            flags.set("BUNT_APU_WORKERS", 1);
         }
         ("Intel Core", c.cores.saturating_sub(2).max(2))
     } else {
@@ -170,7 +170,7 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
             };
             let storage = (t / 4).min(most);
             if storage < 8 {
-                flags.set("JAXE_DSTORAGE_WORKERS", storage);
+                flags.set("BUNT_DSTORAGE_WORKERS", storage);
             }
         }
         // One compiler per fast core plus one per pair of cores in the next class, without SMT siblings or a third
@@ -186,14 +186,14 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
     // Measured on individual models. They do not transfer to suffix variants or to layouts with HT turned off.
     if t == sku.threads {
         match sku.name {
-            "i5-12400F" => flags.set("JAXE_HELPER_PRIORITY", "above"),
-            "i5-12600K" => flags.set("JAXE_SUBMIT_AHEAD_PRIORITY", "above"),
-            "i5-13500H" => flags.set("JAXE_TITLE_PRIO_CLAMP", "normal"),
+            "i5-12400F" => flags.set("BUNT_HELPER_PRIORITY", "above"),
+            "i5-12600K" => flags.set("BUNT_SUBMIT_AHEAD_PRIORITY", "above"),
+            "i5-13500H" => flags.set("BUNT_TITLE_PRIO_CLAMP", "normal"),
             _ => {}
         }
     }
     if compile < auto {
-        flags.set("JAXE_PRELOAD_THREADS", compile);
+        flags.set("BUNT_PRELOAD_THREADS", compile);
     }
     Some((profile, flags))
 }
@@ -202,9 +202,9 @@ fn intel_core(hw: &Hardware, c: &CpuLayout) -> Option<(&'static str, Pairs)> {
 pub fn has_own_compilers(s: &Settings) -> bool {
     let extra = read_switches(s.get("Extra"));
     let names = [
-        "JAXE_PRELOAD_THREADS",
-        "JAXE_PRELOAD_CPU",
-        "JAXE_PRELOAD_THREADS_HELD",
+        "BUNT_PRELOAD_THREADS",
+        "BUNT_PRELOAD_CPU",
+        "BUNT_PRELOAD_THREADS_HELD",
     ];
     !s.is("CompileThreads", "Auto") || names.iter().any(|name| extra.contains(name))
 }

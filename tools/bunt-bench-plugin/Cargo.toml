@@ -1,0 +1,13 @@
+[package]
+name = "bunt-bench-plugin"
+version = "0.1.0"
+edition = "2021"
+description = "menyoo-dx12 plugin for BUNT's bench driver: runs the bench script without the menu"
+publish = false
+
+# Not part of BUNT's workspace: a DLL menyoo loads, built on its own.
+[workspace]
+
+[lib]
+name = "bunt_bench"
+crate-type = ["cdylib"]

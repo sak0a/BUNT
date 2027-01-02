@@ -61,7 +61,7 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         r"(?: \(build ([a-f0-9]{16})\))?",
     ));
     static BARRIERS: LazyLock<Regex> =
-        pattern!(r"(?im)^Error: Jaxe requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$");
+        pattern!(r"(?im)^Error: BUNT requires D3D12 enhanced barriers \(0x887A0004\)\.\s*$");
     static SOFTWARE: LazyLock<Regex> =
         pattern!("(?i)no compatible hardware adapter selected; D3D12 returned a software adapter");
     static SHADERS: LazyLock<Regex> = pattern!(
@@ -77,7 +77,7 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         pattern!(r"(?im)^Error: unsupported image: expected PE32\+, found Pe32[ \t]*\r?$");
     // Match the loader's own cause, never an unrelated warning later in the log.
     static DISK_FULL: LazyLock<Regex> = pattern!(concat!(
-        r"(?im)^Error: writing (?:[^\r\n]*[\\/])?jaxe-image-[0-9a-f]{16}\.tmp",
+        r"(?im)^Error: writing (?:[^\r\n]*[\\/])?bunt-image-[0-9a-f]{16}\.tmp",
         r"(?:[ \t]*\r?\n(?:[ \t]*\r?\n)?Caused by:\r?\n[ \t]+|: )",
         r"[^\r\n]*\(os error 112\)[ \t]*\r?$",
     ));
@@ -93,7 +93,7 @@ pub fn diagnosis(tail: &str, commit: &str) -> Vec<Text> {
         r" driver or memory failures[ \t]*\r?$",
     ));
     static RUNTIME: LazyLock<Regex> =
-        pattern!(r"(?im)^Error: Jaxe could not initialize Direct3D 12 \(0x887E0003\)\.\s*$");
+        pattern!(r"(?im)^Error: BUNT could not initialize Direct3D 12 \(0x887E0003\)\.\s*$");
     static MISMATCH: LazyLock<Regex> = pattern!(r"(?i)\b0x887E0003\b");
     static NO_DEVICE: LazyLock<Regex> = pattern!(r"(?im)^Error: no D3D12 device\s*$");
     static MEMORY: LazyLock<Regex> = pattern!("(?i)memory allocation of ");
@@ -217,8 +217,8 @@ mod tests {
         // The newest comes first, and other programs have theirs in the same log.
         let log = [
             event("other.dll", "other.exe"),
-            event("dxgi.dll", "JAXE.exe"),
-            event("older.dll", "jaxe.exe"),
+            event("dxgi.dll", "BUNT-ENGINE.exe"),
+            event("older.dll", "bunt-engine.exe"),
         ]
         .concat();
         assert_eq!(file_of_engine(&log).as_deref(), Some("dxgi.dll"));
@@ -226,7 +226,7 @@ mod tests {
             "",
             "Access is denied.",
             &event("a.dll", "other.exe"),
-            &event("a&lt;b.dll", "jaxe.exe"),
+            &event("a&lt;b.dll", "bunt-engine.exe"),
         ] {
             assert_eq!(file_of_engine(nothing), None, "{nothing}");
         }

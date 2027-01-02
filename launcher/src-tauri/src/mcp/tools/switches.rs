@@ -29,10 +29,10 @@ fn shown_entry(entry: &str, reading: &Reading) -> String {
     let is_plain = |c: char| c.is_ascii_alphanumeric() || "_.,+-".contains(c);
     let is_own = is_known(name) && value.chars().all(is_plain) && reading.text(value) == value;
     // Other names mean nothing to the engine, and nobody knows what they are for.
-    let is_jaxe = name
+    let is_bunt = name
         .get(..5)
-        .is_some_and(|start| start.eq_ignore_ascii_case("JAXE_"));
-    if is_own || (is_jaxe && reading.text(entry) == entry) {
+        .is_some_and(|start| start.eq_ignore_ascii_case("BUNT_"));
+    if is_own || (is_bunt && reading.text(entry) == entry) {
         return entry.to_owned();
     }
     let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
@@ -54,7 +54,7 @@ fn is_known(name: &str) -> bool {
 /// Whether an assistant can put this entry in. What it could not see afterwards, it could not take out again either.
 fn may_add(entry: &str, reading: &Reading) -> Result<(), String> {
     let name = entry.split('=').next().unwrap_or_default().trim();
-    if name.to_uppercase().starts_with("JAXE_COOP") {
+    if name.to_uppercase().starts_with("BUNT_COOP") {
         return Err(format!(
             "`{}` belongs to co-op, which opens a connection to other PCs. Only the player can set that up, in the \
              launcher's window: System, Advanced switches.",

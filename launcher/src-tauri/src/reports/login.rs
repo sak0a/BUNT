@@ -1,5 +1,5 @@
 //! The tester login with Fluxer: OAuth2 with PKCE in the player's browser, which comes back to a port of this PC. The
-//! relay gives a key for it. The key stays in Rust and in `jaxe.ini`; no error, log or event has it.
+//! relay gives a key for it. The key stays in Rust and in `bunt.ini`; no error, log or event has it.
 
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
@@ -245,7 +245,7 @@ fn last_page() -> String {
     let text = text!("reports.loginPage").english();
     let text = text.replace('&', "&amp;").replace('<', "&lt;");
     format!(
-        "<!doctype html><meta charset=\"utf-8\"><title>jaxe</title>\
+        "<!doctype html><meta charset=\"utf-8\"><title>BUNT</title>\
          <p style=\"font:18px system-ui;margin:15vh auto;max-width:30em;text-align:center\">{text}"
     )
 }

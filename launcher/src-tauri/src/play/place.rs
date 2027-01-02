@@ -243,10 +243,10 @@ mod tests {
             r#"{"WinX":1,"WinY":null,"WinW":900,"WinH":700,"Ui":"wpf"}"#,
             r#"{"WinX":1,"WinY":2,"WinW":900,"Ui":"wpf"}"#,
         ] {
-            assert_eq!(read(&test.file("jaxe/winpos.json", text)), None, "{text}");
+            assert_eq!(read(&test.file("bunt/winpos.json", text)), None, "{text}");
         }
         let text = r#"{"WinX":1.0,"WinY":2,"WinW":900,"WinH":700,"WinMax":null,"Ui":"WPF"}"#;
-        let place = read(&test.file("jaxe/winpos.json", text));
+        let place = read(&test.file("bunt/winpos.json", text));
         assert_eq!(place, Some(at(1.0, 2.0, 900.0, 700.0)));
     }
 }

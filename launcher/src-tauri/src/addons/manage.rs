@@ -60,7 +60,7 @@ pub struct Installed {
     why: Option<Text>,
     /// The next start loads it, as far as the files say. Unknown when `broken` is there: false then.
     loads: bool,
-    /// It can be deleted from the list. What Jaxe puts there goes with its own switch.
+    /// It can be deleted from the list. What BUNT puts there goes with its own switch.
     own: bool,
 }
 
@@ -101,7 +101,7 @@ pub fn list(base: &Base) -> List {
             let community = (folder == "mods")
                 .then(|| taken.of_catalogue(file))
                 .flatten();
-            let jaxes = folder == "mods" && Taken::is_jaxes(file);
+            let bunts = folder == "mods" && Taken::is_bunts(file);
             let by_host = hosted && key.ends_with(".asi");
             // The engine takes the first file of a name.
             let hidden = !by_host && !seen.insert(key.clone());
@@ -109,8 +109,8 @@ pub fn list(base: &Base) -> List {
             let on = on.map(|rule| rule.on);
             let (on, why) = if let Some(m) = community {
                 (None, Some(text!("addons.own.community", &m.name)))
-            } else if jaxes {
-                (None, Some(text!("addons.own.jaxe")))
+            } else if bunts {
+                (None, Some(text!("addons.own.bunt")))
             } else if by_host {
                 (None, Some(text!("addons.own.hosted")))
             } else if hidden {
@@ -133,7 +133,7 @@ pub fn list(base: &Base) -> List {
                 on: on.filter(|_| broken.is_none()),
                 why,
                 loads: !hidden && loads(if by_host { "ViceHook.dll" } else { name }),
-                own: community.is_none() && !jaxes,
+                own: community.is_none() && !bunts,
             });
         }
     }
@@ -227,7 +227,7 @@ pub fn there(base: &Base) -> Vec<&'static str> {
     there.map(|one| one.id.as_str()).collect()
 }
 
-/// Its page on GitHub, in the browser: nothing is downloaded by Jaxe.
+/// Its page on GitHub, in the browser: nothing is downloaded by BUNT.
 pub fn open_page(id: &str) -> Result<(), Refusal> {
     let one = found().iter().find(|one| one.id == id);
     let one = one.ok_or(Refusal::Unknown)?;

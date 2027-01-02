@@ -23,7 +23,7 @@ fn every_call_carries_the_version_of_the_install() {
     for (i, (file, expected)) in versions.into_iter().enumerate() {
         let test = install(&format!("relay-version-{i}"));
         if let Some(text) = file {
-            test.file("jaxe/version.txt", text);
+            test.file("bunt/version.txt", text);
         }
         test.change(&[("TesterKey", LOGIN)]).unwrap();
         let config = json!({
@@ -70,7 +70,7 @@ fn every_call_carries_the_version_of_the_install() {
                 .lines()
                 .filter_map(|line| line.strip_prefix("user-agent: "))
                 .collect();
-            assert_eq!(agents, [format!("jaxe-launcher/{expected}")]);
+            assert_eq!(agents, [format!("bunt-launcher/{expected}")]);
         }
         assert!(asked[0].contains(&format!("\"version\":\"{expected}\"")));
     }

@@ -102,7 +102,7 @@ CARD = (("begun", "begun"), ("landed", "landed"), ("flying", "flying_before"), (
         ("shared_mib", "shared_change_mib"), ("demoted_mib", "demoted_mib"))
 CHANGES = {"card_mib", "shared_mib"}
 # Threads of the engine's own and the frame's parts have fixed names. Any other is another's.
-THREAD = re.compile(r"update|render|submit|events|queues|worker|(jaxe|upload)[a-z0-9 -]{1,32}")
+THREAD = re.compile(r"update|render|submit|events|queues|worker|(bunt|upload)[a-z0-9 -]{1,32}")
 CALL = re.compile(r"Nt[A-Za-z0-9]{2,60}")
 NOTED = re.compile(r"[a-z_]{2,20}")
 

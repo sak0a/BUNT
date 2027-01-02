@@ -1,4 +1,4 @@
-"""Summarize one or more Jaxe Save Logs sessions without extracting any files."""
+"""Summarize one or more BUNT Save Logs sessions without extracting any files."""
 import argparse
 import collections
 import datetime as dt
@@ -19,8 +19,8 @@ CHOICES = {
     "game: texture_detail": {"full", "1 level down", "2 levels down"},
     "game: texture_streaming_quality": {"low", "medium", "high"},
     "game: frame_generation": {"off", "2x"},
-    "JAXE_UPSCALER": {"off", "fsr", "xess", "dlss"},
-    "JAXE_XESS_FG": {"2", "3", "4", "5", "6"},
+    "BUNT_UPSCALER": {"off", "fsr", "xess", "dlss"},
+    "BUNT_XESS_FG": {"2", "3", "4", "5", "6"},
 }
 NUMBER = re.compile(r"\b([a-z0-9_]+)=(\d+(?:\.\d+)?)(?=\s|$)")
 LOCAL = re.compile(r"own memory in use (\d+) of a budget of (\d+)")
@@ -46,7 +46,7 @@ def launch_choices(lines):
         key, value = key.strip(), value.strip()
         if sep and key in CHOICES and value in CHOICES[key]:
             choices[key] = value
-        elif key in ("JAXE_CROWD_DENSITY", "JAXE_TRAFFIC_DENSITY") and re.fullmatch(r"[0-9]{1,3}", value):
+        elif key in ("BUNT_CROWD_DENSITY", "BUNT_TRAFFIC_DENSITY") and re.fullmatch(r"[0-9]{1,3}", value):
             if int(value) <= 150:
                 choices[key] = int(value)
     return choices
@@ -169,7 +169,7 @@ def reports(source):
                 if settings in files:
                     sessions[key]["launch"] = launch_choices(lines(settings))
         if not sessions:
-            raise ValueError("No matching Jaxe sessions")
+            raise ValueError("No matching BUNT sessions")
         return sessions
 
 

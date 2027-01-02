@@ -20,7 +20,7 @@ const world = (values, engine) => ({ values: { ...defaults, ...values }, facts: 
 test("the shader optimizer says when Advanced switches decide about it", () => {
   const optimizer = row("ShaderOptimizer");
   assert.equal(availability(optimizer, world({ Engine: "Auto" }, newest)).enabled, true);
-  assert.equal(availability(optimizer, world({ Engine: "Newest", Extra: "JAXE_PROBE_OPT=1" }, newest)).why, "probe.override");
+  assert.equal(availability(optimizer, world({ Engine: "Newest", Extra: "BUNT_PROBE_OPT=1" }, newest)).why, "probe.override");
 });
 
 test("Ultra reflections show High global illumination and keep the saved pick", () => {
@@ -49,7 +49,7 @@ test("lens effects say what they need, and do not count while the engine cannot 
   // The engine waits for the exposure histogram by default: no choice for that is left.
   assert.deepEqual(row("LensExposure").choices, ["Default", "Upscaler auto exposure"]);
   assert.deepEqual(row("LensPrecision").choices, ["Default", "Glare", "Bloom", "Both"]);
-  assert.equal(availability(lens, soft(newest, { Extra: "A=1; jaxe_soft_bloom=0" })).why, "lens.override");
+  assert.equal(availability(lens, soft(newest, { Extra: "A=1; bunt_soft_bloom=0" })).why, "lens.override");
   assert.equal(availability(lens, world({}, newest)).why, undefined);
 });
 

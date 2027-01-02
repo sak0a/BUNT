@@ -247,7 +247,7 @@ pub fn undoable(ctx: &Ctx) -> Option<Vec<Change>> {
     serde_json::from_value(last.get_mut("changes")?.take()).ok()
 }
 
-/// Only what Tune decides: whatever else changed in jaxe.ini during the long runs stays. Nothing is saved when the
+/// Only what Tune decides: whatever else changed in bunt.ini during the long runs stays. Nothing is saved when the
 /// settings `before` could not be read: an Undo would put back the defaults in their place.
 fn save(
     ctx: &Ctx,

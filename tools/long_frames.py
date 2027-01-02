@@ -1,8 +1,8 @@
 """Sort the frames that are only a little long by cause, each against the median of the frames beside it.
 
 Reads the engine log of a session or a run folder, read-only, and prints numbers, fixed words and the names
-of threads, no other text of the log. The log needs JAXE_FRAME_TRACE=<ms> (or 1) and, to tell the card from
-the processor, JAXE_CARD_CLOCK=1. The figures of a frame overlap: they rule causes out, they do not add up. A perf CSV
+of threads, no other text of the log. The log needs BUNT_FRAME_TRACE=<ms> (or 1) and, to tell the card from
+the processor, BUNT_CARD_CLOCK=1. The figures of a frame overlap: they rule causes out, they do not add up. A perf CSV
 alone answers one question: whether the long frames are those after the meter's work once a second.
 """
 import argparse
@@ -200,7 +200,7 @@ def read(text):
             for row in rows:
                 if "path" in row:
                     row[key] = round(1000 * most(row[lines])) if lines in row else 0
-    # With the panel open and no JAXE_CARD_CLOCK=1 nobody measures these, and the rows have 0.
+    # With the panel open and no BUNT_CARD_CLOCK=1 nobody measures these, and the rows have 0.
     held = ("graphics_held_us", "compute_held_us")
     if not any(row.get(key) for row in rows for key in held):
         for row in rows:
@@ -540,9 +540,9 @@ def report(listed, rows, route=None, each=False, least_us=22_000):
     if any(f["cause"].startswith("undecided") for f in listed):
         out.append("undecided: the card was not idle, and the row does not say whether we waited for it"
                    + ("" if any("stood_us" in f["row"] for f in listed) else
-                      " (it has one line: JAXE_FRAME_TRACE=22 writes more)") + ".")
+                      " (it has one line: BUNT_FRAME_TRACE=22 writes more)") + ".")
     if listed and not any("busy" in f["row"] for f in listed):
-        out.append("The card's clock did not run (JAXE_CARD_CLOCK=1), so nothing says whether the card was late.")
+        out.append("The card's clock did not run (BUNT_CARD_CLOCK=1), so nothing says whether the card was late.")
     return "\n".join(out)
 
 
@@ -603,7 +603,7 @@ def main():
                 seen.add(key)
                 print(report(long_frames(rows, args.least * 1000, laps), rows, route, args.waits, args.least * 1000))
         if logs and not seen:
-            print("no frame trace row in the log: JAXE_FRAME_TRACE=22 writes the long frames")
+            print("no frame trace row in the log: BUNT_FRAME_TRACE=22 writes the long frames")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ use file::Binding;
 use pad::Pad;
 
 /// Names another file for the keys, in Advanced switches.
-pub const OWN_FILE: &str = "JAXE_MNK_BINDINGS";
+pub const OWN_FILE: &str = "BUNT_MNK_BINDINGS";
 /// More keys for one control are not needed, and would not fit its row.
 const MOST_KEYS: usize = 6;
 /// Of the lines the game does not take, this many are shown.
@@ -124,7 +124,7 @@ fn pad_text(bytes: &[u8]) -> &str {
 
 /// What is written where there is no file, and by a reset: every control with its first keys.
 fn fresh() -> String {
-    let text = "# Mouse & Keyboard settings and key bindings for jaxe.\n\
+    let text = "# Mouse & Keyboard settings and key bindings for bunt.\n\
          # Change them in the launcher (Controls), in the game (F10 -> Controls) or here.\n\
          # Several keys for an action are separated by commas. # starts a comment.\n";
     let all = schema().defaults.iter().map(|(name, keys)| {

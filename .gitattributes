@@ -1,19 +1,19 @@
 # The translated shader cache hashes these sources verbatim.
 # Keep cache keys stable across Git checkout settings.
-crates/jaxe-shader/src/**/*.rs text eol=lf
-crates/jaxe-gpu/src/shader_cache.rs text eol=lf
+crates/bunt-shader/src/**/*.rs text eol=lf
+crates/bunt-gpu/src/shader_cache.rs text eol=lf
 # The store of streamed data (gigabytes) hashes the decoder's sources verbatim and is emptied when they differ.
-crates/jaxe-formats/src/bcpack.rs text eol=lf
-crates/jaxe-formats/src/bcpack/avx2.rs text eol=lf
-# Frozen upstream translator sources for the shader cache key (crates/jaxe-shader/src/key_sources.rs): bytes as they are.
-crates/jaxe-shader/key-sources/** -text
+crates/bunt-formats/src/bcpack.rs text eol=lf
+crates/bunt-formats/src/bcpack/avx2.rs text eol=lf
+# Frozen upstream translator sources for the shader cache key (crates/bunt-shader/src/key_sources.rs): bytes as they are.
+crates/bunt-shader/key-sources/** -text
 # Keep native mod patches readable by git apply on Windows.
 release/kerosene-patched/kerosene.patch text eol=lf
 release/vise-patched/vise-menu.patch text eol=lf
 tools/quicksave/quicksave.patch text eol=lf
 # Records of the pipeline list, read byte for byte.
-crates/jaxe-gpu/src/pipeline/known-pipelines.bin -text
-crates/jaxe-gpu/src/pipeline/known-variants.bin -text
+crates/bunt-gpu/src/pipeline/known-pipelines.bin -text
+crates/bunt-gpu/src/pipeline/known-variants.bin -text
 # Licence texts of others, byte for byte as their makers have them.
 release/licenses/** -text
 # The stand-ins for earlier updaters, which BUNT.exe compares byte for byte.

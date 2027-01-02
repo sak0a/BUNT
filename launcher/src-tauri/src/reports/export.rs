@@ -44,7 +44,7 @@ pub fn export_above(
     let full_size = fs::metadata(&full)?.len();
     let mut share = None;
     if full_size > limit {
-        let name = name_of(&full).replacen("jaxe-logs-", "jaxe-share-", 1);
+        let name = name_of(&full).replacen("bunt-logs-", "bunt-share-", 1);
         // The full one is there already: trouble with the small one is only told.
         share = small(limit, bundle, &desktop.join(name), session, stopped).unwrap_or(None);
     }

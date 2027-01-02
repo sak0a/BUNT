@@ -2,18 +2,18 @@
 
 Windows uses both buffer reuse and demand-zero allocation by default. These affect CPU staging memory for streamed texture levels. GPU upload selection, fence ordering and display settings are unchanged. Restart after changing an environment variable. Set either allocator switch to `0` or `off` to disable it. Set both to `0` to restore fresh zeroed heap buffers. Remove both overrides to return to the combined path.
 
-| JAXE_MIP_READ_POOL | JAXE_MIP_DEMAND_ZERO | Read path |
+| BUNT_MIP_READ_POOL | BUNT_MIP_DEMAND_ZERO | Read path |
 |---|---|---|
 | 0 | 0 | Fresh zeroed heap storage per read |
 | 0 | 1 | Fresh Windows demand-zero pages for requests of at least 256 KiB |
 | 1 | 0 | Reuse existing storage when possible, heap on misses |
 | 1 or unset | 1 or unset | Default. Reuse first, then demand-zero on large misses, then heap |
 
-On [native RDNA 4](amd/rdna4-rendering.md), setting `JAXE_RDNA4=0` or selecting a list without `mips` also disables demand-zero allocation. Buffer reuse still follows `JAXE_MIP_READ_POOL`.
+On [native RDNA 4](amd/rdna4-rendering.md), setting `BUNT_RDNA4=0` or selecting a list without `mips` also disables demand-zero allocation. Buffer reuse still follows `BUNT_MIP_READ_POOL`.
 
-`JAXE_KEEP_MEMORY=reads` (off) lets more idle buffers stay, rounds their sizes, so that more reads find one, and has them freed a portion at a time by a thread of its own: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
+`BUNT_KEEP_MEMORY=reads` (off) lets more idle buffers stay, rounds their sizes, so that more reads find one, and has them freed a portion at a time by a thread of its own: see [Memory that stays](stream-work.md#memory-that-stays-for-the-next-street).
 
-`JAXE_DROPS_AHEAD=1` (off, not measured yet) has the smaller texture that a streamed one goes to when the title takes levels away made on a thread of its own, and the change complete once it is there. Without it the submission that sends the copies makes it. The log says how many a frame: `textures of drops made ahead`.
+`BUNT_DROPS_AHEAD=1` (off, not measured yet) has the smaller texture that a streamed one goes to when the title takes levels away made on a thread of its own, and the change complete once it is there. Without it the submission that sends the copies makes it. The log says how many a frame: `textures of drops made ahead`.
 
 A failed Windows reservation falls back to the ordinary heap. Windows accounts for committed memory immediately. The first access can move page-fault cost to storage workers. The session-end log reports actual reuse, successful demand-zero allocations and heap allocations when either feature is enabled.
 
@@ -26,7 +26,7 @@ A failed Windows reservation falls back to the ordinary heap. Windows accounts f
 
 ## Capture a diagnostic drive
 
-Build with `cargo build --locked --release -p jaxe --features diagnostics,bench`. Use the usual isolated native drive configuration with submit-ahead enabled. Add `JAXE_MIP_TRACE=1`, `JAXE_DRIVE_BENCH=1` and an empty, writable `JAXE_DRIVE_DIR`. The two allocator switches remain independent. Choose one lap for the fixed windows below. Keep tracing off for scored comparisons.
+Build with `cargo build --locked --release -p bunt-engine --features diagnostics,bench`. Use the usual isolated native drive configuration with submit-ahead enabled. Add `BUNT_MIP_TRACE=1`, `BUNT_DRIVE_BENCH=1` and an empty, writable `BUNT_DRIVE_DIR`. The two allocator switches remain independent. Choose one lap for the fixed windows below. Keep tracing off for scored comparisons.
 
 The recorder reserves up to 2,097,152 events in per-thread chunks before timing. The first flight callback starts its monotonic clock. After the reporter ends, the driver creates `mip-trace.csv` in the drive directory. An existing file is never overwritten. The trace is private. A crash can lose it. Timing and memory overhead remain possible even when no events drop.
 
@@ -45,7 +45,7 @@ Run the GPU and HLE library tests and the application tests with default feature
 
 The title reads small tables straight from the memory of textures loaded whole with their resource. That memory is given back once the texture is on the card. If the layer read the levels back from there, the worker would wait behind all graphics work already sent. LNX-xsp measured 15 to 80 ms waits there with a title lock held.
 
-So the layer keeps those bytes when the texture is placed. `JAXE_PLACED_ROWS` is **on by default**. Restart after changing it.
+So the layer keeps those bytes when the texture is placed. `BUNT_PLACED_ROWS` is **on by default**. Restart after changing it.
 
 On an RX 9070 XT at native 1440p two pairs of laps had 32 and 32 frames of 25 ms or more with it against 63 and 72 without, and 2 and 2 of 30 ms or more against 42 and 34. The 99.9 % frame time was 26.7 and 26.2 ms against 35.3 and 34.8. A `check` lap found all 62 rows read equal to those kept. Some 4,900 textures took 5.3 MiB, and none was let go.
 

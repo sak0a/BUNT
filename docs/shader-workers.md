@@ -12,11 +12,11 @@ A rejected cache entry can still be rebuilt. A trapped native compiler fault, a 
 
 ## More workers while nobody plays
 
-`JAXE_PRELOAD_THREADS` is one number for everything. The launcher's processor profile keeps it small so that play has its processors: 5 workers on a Ryzen with 16 threads, 4 with 12 and 2 with 8. `JAXE_PRELOAD_THREADS_HELD` adds workers for the time in which nobody plays: the whole of **Compile Shaders**, the menu until it takes input, and the loading screen while it waits for pipelines. After that the additional ones finish what they have begun and rest.
+`BUNT_PRELOAD_THREADS` is one number for everything. The launcher's processor profile keeps it small so that play has its processors: 5 workers on a Ryzen with 16 threads, 4 with 12 and 2 with 8. `BUNT_PRELOAD_THREADS_HELD` adds workers for the time in which nobody plays: the whole of **Compile Shaders**, the menu until it takes input, and the loading screen while it waits for pipelines. After that the additional ones finish what they have begun and rest.
 
 - `auto` leaves two logical processors free. That is 14, 10 and 6 workers on the three PCs above. It stops at 16, with 24 GB of memory at 12, with 16 GB at 8 and with 12 GB at 4. A number asks for that many. There are never fewer than in play. Unset, nothing changes.
 - The limits on driver calls stay: eight at once on an AMD card, and by the free memory on every card. With `auto` a Radeon PC with 16 threads therefore goes from 5 to 8 pipelines at once. The other workers translate and fill each turn that comes free.
-- The launchers send `auto` for **Compile Shaders** as long as **Shader build threads** is on **Auto** and no Advanced switch names a number of workers. Play sends nothing yet. To try it there, set `JAXE_PRELOAD_THREADS_HELD=auto` in Advanced switches.
+- The launchers send `auto` for **Compile Shaders** as long as **Shader build threads** is on **Auto** and no Advanced switch names a number of workers. Play sends nothing yet. To try it there, set `BUNT_PRELOAD_THREADS_HELD=auto` in Advanced switches.
 
 ## Reading progress
 
@@ -30,4 +30,4 @@ Offline Compile Shaders also reports pending cache writes. The final time includ
 
 Search for `host pipeline workers: started` to see the actual pool size. Search for `pipeline compiler concurrency changed` and `stage="driver"` to see the admission limit. That figure is a ceiling. It does not measure actual driver occupancy or prove that a crash was prevented.
 
-Run `cargo test --locked -p jaxe-gpu --lib` and `cargo test --test launch` in `launcher/src-tauri`. For an offline comparison, use separate cache directories with copies of the same recorded creation lists. Check the started count, driver limit, final job count, pending writes and process exit code. Repeat with the warmed cache.
+Run `cargo test --locked -p bunt-gpu --lib` and `cargo test --test launch` in `launcher/src-tauri`. For an offline comparison, use separate cache directories with copies of the same recorded creation lists. Check the started count, driver limit, final job count, pending writes and process exit code. Repeat with the warmed cache.

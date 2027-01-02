@@ -124,7 +124,7 @@ impl Kit {
         self.has_weights()
     }
 
-    /// `Find-AmdNrInput`: the player's own `nvngx_dlssnr.dll`, in Jaxe's folders or the cache of AMD-NR. It is only
+    /// `Find-AmdNrInput`: the player's own `nvngx_dlssnr.dll`, in BUNT's folders or the cache of AMD-NR. It is only
     /// read, never loaded.
     pub fn find_input(&self) -> Option<PathBuf> {
         const NAME: &str = "nvngx_dlssnr.dll";

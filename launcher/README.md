@@ -19,7 +19,7 @@ pnpm dev                       # the window alone, in a browser at http://127.0.
 ```
 
 The app works on the install it stands in, or on one in a folder above it, and in a checkout on `release/` of this
-repository. Set `JAXE_LAUNCHER_ROOT` to use another one. Without a `jaxe.ini` there, the first start makes one with
+repository. Set `BUNT_LAUNCHER_ROOT` to use another one. Without a `bunt.ini` there, the first start makes one with
 settings picked for the PC.
 
 It takes [parameters](DECISIONS.md#command-line-and-environment) such as `-NoGui`, `-Tune 60` or `-NoGui -PreviewLaunch`. A program with a window
@@ -43,9 +43,9 @@ $p = Start-Process .\BUNT.exe -ArgumentList '-NoGui' -PassThru; $null = $p.Handl
 Claude Code, Codex and others. Players add it on the System page. [MCP.md](MCP.md) says what an assistant can do and see.
 
 **Preview.** In a browser, and on macOS, the window uses sample game data and is labelled *Preview*. Play layout preferences are local. The Mac preview can exchange layout drafts with a local assistant. On
-macOS, setting `JAXE_LAUNCHER_ROOT` turns the backend on, to work on a copy of an install. In a browser's console,
-`jaxePreview` plays the other programs: `jaxePreview.outside({ VSync: "On" })`, `jaxePreview.state("missing")`,
-`jaxePreview.failSaves("busy")`, or `failSaves("refused", "Extra")` for saves of one setting only.
+macOS, setting `BUNT_LAUNCHER_ROOT` turns the backend on, to work on a copy of an install. In a browser's console,
+`buntPreview` plays the other programs: `buntPreview.outside({ VSync: "On" })`, `buntPreview.state("missing")`,
+`buntPreview.failSaves("busy")`, or `failSaves("refused", "Extra")` for saves of one setting only.
 `pnpm build && pnpm vite preview` serves the built page under the content security policy it has in the app.
 
 ## Customize Play
@@ -90,7 +90,7 @@ card titles and linked mod basenames. Custom cards and resized layouts use versi
 the original version 1 format. Switch states stay local.
 Game settings, file paths, themes, account information and session values stay out of it. **Import layout**
 accepts a BUNT Play layout up to 16 KB and asks for a unique name before adding it. A duplicate gets a suggested
-suffix. Cancelling leaves the selected layout and library unchanged. The importer also accepts earlier <code>jaxe-play-layout</code> files. BUNT exports use <code>bunt-play-layout</code>.
+suffix. Cancelling leaves the selected layout and library unchanged. The importer also accepts earlier <code>bunt-play-layout</code> files. BUNT exports use <code>bunt-play-layout</code>.
 
 The game's folder and this PC stand above the settings of **System**. If the game folder is missing, Play shows the
 folder picker regardless of the layout.
@@ -158,7 +158,7 @@ writes `schema/controls.json` (the game's actions, their standard keys and the c
 Turkish has goes into `tr` the same way. `pnpm test` prints the list and fails for a key that is neither translated nor
 listed, that is both, or that English does not have. It cannot see a changed text that nobody listed.
 
-**What Jaxe changes in its `jaxe.ps1`** no longer comes along by itself. When Jaxe is merged, read the difference of that
+**What BUNT changes in its `jaxe.ps1`** no longer comes along by itself. When BUNT is merged, read the difference of that
 file since the last merge, and bring what BUNT wants into the files above and into `src-tauri/src`. Names such as
 `Start-Game` in comments are the functions of `jaxe.ps1` ("the PowerShell launcher") whose work that code does, so that
 you find the place.
@@ -229,7 +229,7 @@ How the two sides talk:
 
 ## Licence
 
-GPL-3.0-or-later, like the rest of jaxe. The structure, the build setup, the save queue in `src/state/settings.ts` and
+GPL-3.0-or-later, like the rest of BUNT. The structure, the build setup, the save queue in `src/state/settings.ts` and
 the text matching and the way of ranking in `src/state/search.ts` come from the launcher of
 [vicity](https://github.com/saka-at/vicity) (GPL-3.0-or-later). Backend files that take parts from there name them at
 their top. The icons are Microsoft's Fluent UI

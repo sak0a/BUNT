@@ -1,6 +1,6 @@
 # Run the real scorer against a synthetic lap without touching running games.
 $ErrorActionPreference = 'Stop'
-$root = Join-Path ([IO.Path]::GetTempPath()) ('jaxe-ab-' + [guid]::NewGuid())
+$root = Join-Path ([IO.Path]::GetTempPath()) ('bunt-ab-' + [guid]::NewGuid())
 $logs = New-Item -ItemType Directory -Path (Join-Path $root 'logs') -Force
 $compare = Join-Path $PSScriptRoot 'compare_perf.ps1'
 $output = Join-Path $root 'report.md'
@@ -80,7 +80,7 @@ try {
     'Comparison checks passed'
 } finally {
     [Threading.Thread]::CurrentThread.CurrentCulture = $oldCulture
-    if ((Split-Path -Leaf $root) -match '^jaxe-ab-[0-9a-f-]{36}$' -and
+    if ((Split-Path -Leaf $root) -match '^bunt-ab-[0-9a-f-]{36}$' -and
         (Split-Path -Parent $root) -eq [IO.Path]::GetTempPath().TrimEnd('\','/')) {
         [IO.Directory]::Delete($root, $true)
     }

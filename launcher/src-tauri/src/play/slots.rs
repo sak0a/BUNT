@@ -1,4 +1,4 @@
-//! *Saved setups*: five slots in `profiles.json` beside `jaxe.ini`, as every version has written them.
+//! *Saved setups*: five slots in `profiles.json` beside `bunt.ini`, as every version has written them.
 
 use std::path::{Path, PathBuf};
 use std::{fs, io};
@@ -217,7 +217,7 @@ pub fn shown(settings: &Settings, key: &str) -> String {
 
 /// `Get-SetupNow`: all that a saved setup keeps, as the settings are now.
 pub(super) fn now(ctx: &Ctx) -> Result<Map<String, Value>, Text> {
-    // Not `ctx.settings()`: a setup of defaults would replace the player's when jaxe.ini cannot be read.
+    // Not `ctx.settings()`: a setup of defaults would replace the player's when bunt.ini cannot be read.
     let settings = ctx.store.current().map_err(|error| match error {
         SaveError::Missing => text!("app.missing"),
         _ => text!("app.unreadable"),
@@ -402,7 +402,7 @@ mod tests {
             .enumerate()
         {
             let test = testing::ctx(&format!("play-slots-damaged-{i}"));
-            let file = test.file("jaxe/profiles.json", damaged);
+            let file = test.file("bunt/profiles.json", damaged);
             assert_eq!(kind(save(&test, 1)), "warning", "{damaged}");
             assert_eq!(kind(rename(&test, 1, "New")), "warning", "{damaged}");
             assert_eq!(kind(load(&test, 1)), "info", "{damaged}");
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn a_setup_keeps_its_name_and_what_others_wrote_beside_it() {
         let test = testing::ctx("play-slots-name");
-        test.file("jaxe/profiles.json", NAMED);
+        test.file("bunt/profiles.json", NAMED);
         assert_eq!(kind(save(&test, 1)), "done");
         let slots = slots_of(&test);
         assert_eq!(
@@ -432,7 +432,7 @@ mod tests {
     #[test]
     fn a_name_is_changed_or_taken_away_and_nothing_else() {
         let test = testing::ctx("play-slots-rename");
-        test.file("jaxe/profiles.json", NAMED);
+        test.file("bunt/profiles.json", NAMED);
         let before = slots_of(&test);
         assert_eq!(kind(rename(&test, 1, "  Late \u{1f319} ")), "done");
         let mut expected = before.clone();
@@ -455,10 +455,10 @@ mod tests {
     fn a_setup_with_native_mochi_does_not_turn_amd_nr_on() {
         let test = testing::ctx("play-slots-mochi");
         let own = "AmdNrQuickNr=native mochi\r\nAmdNrEnabled=On\r\nAmdNrRuntime=Auto\r\n";
-        test.file("jaxe/jaxe.ini", own);
+        test.file("bunt/bunt.ini", own);
         assert_eq!(kind(save(&test, 1)), "done");
         for before in [own, "AmdNrQuickNr=On\r\n", "Theme=Red\r\n"] {
-            test.file("jaxe/jaxe.ini", before);
+            test.file("bunt/bunt.ini", before);
             assert_eq!(kind(load(&test, 1)), "done");
             let settings = test.settings();
             assert!(settings.is("AmdNrQuickNr", GONE) && settings.on("AmdNrEnabled"));
@@ -478,8 +478,8 @@ mod tests {
             ),
         ] {
             let slots = serde_json::json!({ "Slot1": { "Profile": "Auto", "Settings": kept } });
-            test.file("jaxe/profiles.json", slots.to_string());
-            test.file("jaxe/jaxe.ini", "Quality=Ultra\r\nAnisotropy=4x\r\n");
+            test.file("bunt/profiles.json", slots.to_string());
+            test.file("bunt/bunt.ini", "Quality=Ultra\r\nAnisotropy=4x\r\n");
             assert_eq!(kind(load(&test, 1)), "done");
             assert_eq!(test.settings().get("Anisotropy"), now, "{slots}");
         }
@@ -498,19 +498,19 @@ mod tests {
         ] {
             let kept = serde_json::json!({ "Upscaler": upscaler, "FsrVersion": version, "NativeFsrExact": exact });
             let slots = serde_json::json!({ "Slot1": { "Profile": "Auto", "Settings": kept } });
-            test.file("jaxe/profiles.json", slots.to_string());
-            test.file("jaxe/jaxe.ini", "Upscaler=XeSS\r\n");
+            test.file("bunt/profiles.json", slots.to_string());
+            test.file("bunt/bunt.ini", "Upscaler=XeSS\r\n");
             assert_eq!(kind(load(&test, 1)), "done");
             assert_eq!(test.settings().get("Upscaler"), now, "{slots}");
         }
         // One from before the version could be picked takes that of now.
         let slots = r#"{ "Slot1": { "Settings": { "NativeFsrExact": "On" } } }"#;
-        test.file("jaxe/profiles.json", slots);
+        test.file("bunt/profiles.json", slots);
         for (before, now) in [
             ("Upscaler=FSR\r\n", INT8),
             ("Upscaler=FSR\r\nFsrVersion=3.1 (FSR 3)\r\n", "FSR"),
         ] {
-            test.file("jaxe/jaxe.ini", before);
+            test.file("bunt/bunt.ini", before);
             assert_eq!(kind(load(&test, 1)), "done");
             assert_eq!(test.settings().get("Upscaler"), now, "{before}");
         }
@@ -525,7 +525,7 @@ mod tests {
     #[test]
     fn a_setup_that_cannot_be_applied_is_a_warning_and_changes_nothing() {
         let test = testing::ctx("play-slots-no-ini");
-        test.file("jaxe/profiles.json", NAMED);
+        test.file("bunt/profiles.json", NAMED);
         fs::remove_file(test.install.ini()).unwrap();
         assert_eq!(kind(load(&test, 1)), "warning");
         assert!(!test.install.ini().exists());
@@ -535,7 +535,7 @@ mod tests {
     #[test]
     fn a_setup_is_not_replaced_by_defaults_when_the_settings_cannot_be_read() {
         let test = testing::ctx("play-slots-unread");
-        let file = test.file("jaxe/profiles.json", NAMED);
+        let file = test.file("bunt/profiles.json", NAMED);
         let unreadable = testing::unreadable(&test.install.ini());
         let said = save(&test, 1).unwrap();
         drop(unreadable);
@@ -550,7 +550,7 @@ mod tests {
     fn an_ultrawide_size_from_a_setup_goes_where_it_is_kept() {
         let test = testing::ctx("play-slots-wide");
         let stored = r#"{ "Slot1": { "Settings": { "Resolution": "3440x1440 (21:9)" } } }"#;
-        test.file("jaxe/profiles.json", stored);
+        test.file("bunt/profiles.json", stored);
         assert_eq!(kind(load(&test, 1)), "done");
         let settings = test.settings();
         assert_eq!(
@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn a_setup_that_cannot_be_written_leaves_the_old_ones() {
         let test = testing::ctx("play-slots-locked");
-        let file = test.file("jaxe/profiles.json", NAMED);
+        let file = test.file("bunt/profiles.json", NAMED);
         let held = testing::hold(&test.install.root);
         let answers = [kind(save(&test, 2)), kind(rename(&test, 1, "New"))];
         drop(held);

@@ -59,8 +59,8 @@ const PROFILE: &str = "Profile";
 /// The rows with that choice which set a switch of the engine: the value it has where the profile turns it on, which is
 /// less than the row's *On*. Elsewhere it is *Off*.
 const IN_ENV: [(&str, &str, &str); 2] = [
-    ("MeshGuard", "JAXE_GUARD_MESH_INDIRECT", "reported"),
-    ("SpeckleFilter", "JAXE_MOTION_DENOISE", "spatial"),
+    ("MeshGuard", "BUNT_GUARD_MESH_INDIRECT", "reported"),
+    ("SpeckleFilter", "BUNT_MOTION_DENOISE", "spatial"),
 ];
 
 /// The detail the game sets itself for the console it is told, as the engine reads it in a start of game version 1.0.2.1:
@@ -95,7 +95,7 @@ fn own_of_the_game(name: &str, console: &str) -> &'static str {
     }
 }
 
-/// The scale the engine takes without a pick, `JAXE_MATCH_MONITOR`: the picture stays 1920 wide, or half the size where
+/// The scale the engine takes without a pick, `BUNT_MATCH_MONITOR`: the picture stays 1920 wide, or half the size where
 /// that is no scale it has.
 fn monitor_scale(width: u32) -> String {
     match width {
@@ -199,7 +199,7 @@ pub fn support_of(ctx: &Ctx, hw: &Hardware, settings: &Settings) -> Vec<String> 
 }
 
 fn support(env: &Pairs) -> Vec<String> {
-    let parts = env.text("JAXE_SUPPORT_PACK").split(',');
+    let parts = env.text("BUNT_SUPPORT_PACK").split(',');
     parts
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
@@ -209,16 +209,16 @@ fn support(env: &Pairs) -> Vec<String> {
 /// `$swHwSet`.
 fn about(hw: &Hardware, stock: &Pairs) -> Vec<&'static str> {
     let radeon = matches!(hw.generation, Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4);
-    let has_reported = stock.get("JAXE_GUARD_MESH_INDIRECT") == Some("reported");
+    let has_reported = stock.get("BUNT_GUARD_MESH_INDIRECT") == Some("reported");
     [
-        ("JAXE_GUARD_MESH_INDIRECT", is_mesh_guard_gpu(hw)),
-        ("JAXE_MESH_GUARD_LITE", has_reported),
-        ("JAXE_MESH_BARRIER", has_reported),
-        ("JAXE_CABLE_BARRIER", has_reported),
-        ("JAXE_OWNED_SLAB", hw.generation == Gen::Rdna3),
-        ("JAXE_HEAP_FIRST_LANE", radeon),
-        ("JAXE_MESH_COUNTS", radeon),
-        ("JAXE_LOAD_RESET", stock.get("JAXE_LOAD_RESET") == Some("0")),
+        ("BUNT_GUARD_MESH_INDIRECT", is_mesh_guard_gpu(hw)),
+        ("BUNT_MESH_GUARD_LITE", has_reported),
+        ("BUNT_MESH_BARRIER", has_reported),
+        ("BUNT_CABLE_BARRIER", has_reported),
+        ("BUNT_OWNED_SLAB", hw.generation == Gen::Rdna3),
+        ("BUNT_HEAP_FIRST_LANE", radeon),
+        ("BUNT_MESH_COUNTS", radeon),
+        ("BUNT_LOAD_RESET", stock.get("BUNT_LOAD_RESET") == Some("0")),
     ]
     .into_iter()
     .filter_map(|(name, applies)| applies.then_some(name))
@@ -237,14 +237,14 @@ mod tests {
         let before = read(&test);
         assert!(!before.summary.is_empty());
         assert_eq!(before.stock, before.active);
-        let changes = [("VSync", "On"), ("Extra", "JAXE_FEED_DIRECT=0;JAXE_OWN=1")];
+        let changes = [("VSync", "On"), ("Extra", "BUNT_FEED_DIRECT=0;BUNT_OWN=1")];
         test.ctx.change(&changes).unwrap();
         let after = read(&test);
         assert_eq!(after.stock, before.stock);
-        assert_eq!(after.active["JAXE_FEED_DIRECT"], "0");
-        assert_eq!(after.active["JAXE_VSYNC"], "1");
+        assert_eq!(after.active["BUNT_FEED_DIRECT"], "0");
+        assert_eq!(after.active["BUNT_VSYNC"], "1");
         assert!(
-            !after.active.contains_key("JAXE_OWN"),
+            !after.active.contains_key("BUNT_OWN"),
             "only what the guide lists"
         );
     }
@@ -252,8 +252,8 @@ mod tests {
     #[test]
     fn no_folder_and_no_tester_key_reaches_the_window() {
         let test = testing::ctx("launch-private");
-        test.file("jaxe/bin/jaxe-rx6000.exe", "MZ");
-        test.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
+        test.file("bunt/bin/bunt-rx6000.exe", "MZ");
+        test.file("bunt/bin/shader-replace-rx6000/test.dxil", "shader");
         test.machine.set(Hardware {
             generation: Gen::Rdna2,
             is_amd: true,
@@ -284,7 +284,7 @@ mod tests {
             });
             test.ctx.change(&[("Extra", extra)]).unwrap();
             let now = read(&test);
-            let value = |values: &Values| values.get("JAXE_POLARIS_AUTO").cloned();
+            let value = |values: &Values| values.get("BUNT_POLARIS_AUTO").cloned();
             (value(&now.stock), value(&now.active), now.summary)
         };
         let (stock, active, summary) = shown(Gen::Polaris, "AMD Radeon RX 580", "");
@@ -293,7 +293,7 @@ mod tests {
             summary.starts_with("RX 400/500 (lighter)  |  Series S"),
             "{summary}"
         );
-        let off = "JAXE_POLARIS_AUTO=0";
+        let off = "BUNT_POLARIS_AUTO=0";
         let (stock, active, summary) = shown(Gen::Polaris, "AMD Radeon RX 580", off);
         assert_eq!((stock, active), (Some("1".into()), Some("0".into())));
         assert!(
@@ -320,50 +320,50 @@ mod tests {
             read(&test)
         };
         let guards = [
-            "JAXE_GUARD_MESH_INDIRECT",
-            "JAXE_MESH_GUARD_LITE",
-            "JAXE_MESH_BARRIER",
-            "JAXE_CABLE_BARRIER",
+            "BUNT_GUARD_MESH_INDIRECT",
+            "BUNT_MESH_GUARD_LITE",
+            "BUNT_MESH_BARRIER",
+            "BUNT_CABLE_BARRIER",
         ];
         let big = shown(Gen::Rdna3, "AMD Radeon RX 7900 XTX", 24);
         assert!(guards.iter().all(|name| big.hardware.contains(name)));
-        assert_eq!(big.stock["JAXE_CABLE_BARRIER"], "full8");
+        assert_eq!(big.stock["BUNT_CABLE_BARRIER"], "full8");
         let new = shown(Gen::Rdna4, "AMD Radeon RX 9070 XT", 16);
         assert!(!guards.iter().any(|name| new.hardware.contains(name)));
         // What the launcher holds back can be seen and turned on here.
         let held = "tiles,probe,limit,mips,prebuild";
-        assert_eq!(new.active["JAXE_RDNA4"], held);
-        assert_eq!(new.active["JAXE_FOG_DEFAULT"], "title");
-        assert_eq!(new.active["JAXE_ROAD_GRADIENTS"], "auto");
+        assert_eq!(new.active["BUNT_RDNA4"], held);
+        assert_eq!(new.active["BUNT_FOG_DEFAULT"], "title");
+        assert_eq!(new.active["BUNT_ROAD_GRADIENTS"], "auto");
         for name in [
-            "JAXE_NATIVE_RENDER",
-            "JAXE_MIP_TILES",
-            "JAXE_VRR_HZ",
-            "JAXE_DYNAMIC_ASYNC",
-            "JAXE_BC7_DISK",
-            "JAXE_PREPARE_AHEAD",
-            "JAXE_TRANSLATE_DEMAND",
-            "JAXE_TRANSFER_LANES",
-            "JAXE_COPY_SHARED_BUDGET",
-            "JAXE_MIP_SAMPLE_SHADER",
-            "JAXE_SPARSE_UNMAP_BATCH",
-            "JAXE_RELAY_COPY_QUEUE",
-            "JAXE_WORLD_LIGHTING",
-            "JAXE_UPSCALER_BIAS",
-            "JAXE_BATCH_SIGNALS",
-            "JAXE_FED_HEAP_HIGH",
-            "JAXE_GROUP_BARRIER_LISTS",
-            "JAXE_RECENT_PIPELINES",
-            "JAXE_SMEM_VEC",
-            "JAXE_RETAIN_GEOMETRY",
-            "JAXE_PIECES_DIRECT",
+            "BUNT_NATIVE_RENDER",
+            "BUNT_MIP_TILES",
+            "BUNT_VRR_HZ",
+            "BUNT_DYNAMIC_ASYNC",
+            "BUNT_BC7_DISK",
+            "BUNT_PREPARE_AHEAD",
+            "BUNT_TRANSLATE_DEMAND",
+            "BUNT_TRANSFER_LANES",
+            "BUNT_COPY_SHARED_BUDGET",
+            "BUNT_MIP_SAMPLE_SHADER",
+            "BUNT_SPARSE_UNMAP_BATCH",
+            "BUNT_RELAY_COPY_QUEUE",
+            "BUNT_WORLD_LIGHTING",
+            "BUNT_UPSCALER_BIAS",
+            "BUNT_BATCH_SIGNALS",
+            "BUNT_FED_HEAP_HIGH",
+            "BUNT_GROUP_BARRIER_LISTS",
+            "BUNT_RECENT_PIPELINES",
+            "BUNT_SMEM_VEC",
+            "BUNT_RETAIN_GEOMETRY",
+            "BUNT_PIECES_DIRECT",
         ] {
             assert_eq!(new.active[name], "0", "{name}");
         }
-        test.ctx.change(&[("Extra", "JAXE_RDNA4=all")]).unwrap();
+        test.ctx.change(&[("Extra", "BUNT_RDNA4=all")]).unwrap();
         let changed = read(&test);
         assert_eq!(
-            (&changed.stock["JAXE_RDNA4"], &changed.active["JAXE_RDNA4"]),
+            (&changed.stock["BUNT_RDNA4"], &changed.active["BUNT_RDNA4"]),
             (&held.into(), &"all".into())
         );
     }
@@ -604,16 +604,16 @@ mod tests {
                 ..Hardware::default()
             };
             // What the launcher sends such a card.
-            let stock = (vram_gb < 12).then_some(("JAXE_LOAD_RESET", "0"));
+            let stock = (vram_gb < 12).then_some(("BUNT_LOAD_RESET", "0"));
             about(&hw, &stock.into_iter().collect())
         };
         assert_eq!(card(Gen::Other, 24), Vec::<&str>::new());
         assert_eq!(
             card(Gen::Rdna4, 16),
-            ["JAXE_HEAP_FIRST_LANE", "JAXE_MESH_COUNTS"]
+            ["BUNT_HEAP_FIRST_LANE", "BUNT_MESH_COUNTS"]
         );
-        assert!(card(Gen::Rdna3, 8).contains(&"JAXE_OWNED_SLAB"));
-        assert!(card(Gen::Rdna3, 8).contains(&"JAXE_LOAD_RESET"));
+        assert!(card(Gen::Rdna3, 8).contains(&"BUNT_OWNED_SLAB"));
+        assert!(card(Gen::Rdna3, 8).contains(&"BUNT_LOAD_RESET"));
         // Classic has it as a card of 4 GB, and the launcher knows that it has 16.
         let small = Hardware {
             vram_gb: 4,

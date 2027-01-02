@@ -6,17 +6,17 @@ use std::fs;
 use std::time::Duration;
 
 use chrono::NaiveDate;
-use jaxe_launcher::hardware::detect::{self, Controller, Cores, Module, Processor, Readings};
-use jaxe_launcher::hardware::pagefile::{self, Disk, Elevated, PageFile, Pc};
-use jaxe_launcher::hardware::rebar::{self, Boot, System, Tone};
-use jaxe_launcher::hardware::{Adapter, Hardware, Machine, auto};
-use jaxe_launcher::ini::Document;
-use jaxe_launcher::schema::schema;
-use jaxe_launcher::settings::Settings;
-use jaxe_launcher::testing;
-use jaxe_launcher::text;
-use jaxe_launcher::text::Text;
-use jaxe_launcher::ui::{Done, Script};
+use bunt_launcher::hardware::detect::{self, Controller, Cores, Module, Processor, Readings};
+use bunt_launcher::hardware::pagefile::{self, Disk, Elevated, PageFile, Pc};
+use bunt_launcher::hardware::rebar::{self, Boot, System, Tone};
+use bunt_launcher::hardware::{Adapter, Hardware, Machine, auto};
+use bunt_launcher::ini::Document;
+use bunt_launcher::schema::schema;
+use bunt_launcher::settings::Settings;
+use bunt_launcher::testing;
+use bunt_launcher::text;
+use bunt_launcher::text::Text;
+use bunt_launcher::ui::{Done, Script};
 use serde_json::{Map, Value, json};
 
 const GB: u64 = 1 << 30;
@@ -363,19 +363,19 @@ fn a_pc_has_the_known_hardware() {
 /// Reports of the engine, complete and cut off, of new and old versions.
 fn reports() -> Vec<String> {
     let dxgi = |kind: &str, pci: &str, size: u32, upload: &str, gpu: &str| {
-        format!("JAXE_DXGI\t{kind}\t{pci}\t{size}\t{upload}\t{gpu}\r\n")
+        format!("BUNT_DXGI\t{kind}\t{pci}\t{size}\t{upload}\t{gpu}\r\n")
     };
     let gpu = |state: &str, seen: u32, size: u32, upload: &str, gpu: &str| {
-        format!("JAXE_GPU\t{state}\t{seen}\t{size}\t{upload}\t{gpu}\r\n")
+        format!("BUNT_GPU\t{state}\t{seen}\t{size}\t{upload}\t{gpu}\r\n")
     };
-    let vulkan = |kind: &str, driver: &str| format!("JAXE_VK\t{kind}\t1.4.309\t{driver}\n");
+    let vulkan = |kind: &str, driver: &str| format!("BUNT_VK\t{kind}\t1.4.309\t{driver}\n");
     let xtx = "AMD Radeon RX 7900 XTX";
     let discrete = |upload| dxgi("discrete", "1002:744C", 24560, upload, xtx);
     let mut list = vec![
         String::new(),
         "unsupported command\n".into(),
-        "JAXE_DXGI\tdiscrete\t1002:744c\t1\tyes\tlower case is not a device\n".into(),
-        "log\nJAXE_GPU\tfull\t1\t1\tyes\n".into(),
+        "BUNT_DXGI\tdiscrete\t1002:744c\t1\tyes\tlower case is not a device\n".into(),
+        "log\nBUNT_GPU\tfull\t1\t1\tyes\n".into(),
     ];
     for upload in ["yes", "no", "unknown"] {
         for state in ["full", "partial", "limited", "shared", "unknown"] {
@@ -399,7 +399,7 @@ fn reports() -> Vec<String> {
         }
         list.push(
             discrete(upload)
-                + "JAXE_VK_ERROR\tCannot load vulkan-1.dll.\r\n"
+                + "BUNT_VK_ERROR\tCannot load vulkan-1.dll.\r\n"
                 + &gpu("unknown", 0, 24560, upload, xtx),
         );
         list.push(discrete(upload) + &gpu("unknown", 0, 0, upload, xtx));
@@ -410,7 +410,7 @@ fn reports() -> Vec<String> {
         );
     }
     // A size beyond 32 bits, and one that rounds to nothing.
-    list.push("JAXE_DXGI\tdiscrete\t1002:744C\t99999999999\tyes\tAMD Radeon RX 7900 XTX\n".into());
+    list.push("BUNT_DXGI\tdiscrete\t1002:744C\t99999999999\tyes\tAMD Radeon RX 7900 XTX\n".into());
     list.push(dxgi(
         "discrete",
         "10DE:2684",
@@ -532,10 +532,10 @@ fn a_gpu_report_means_what_is_known() {
     let all = reports();
     let pick = |start: &str| all.iter().find(|text| text.contains(start)).unwrap();
     for text in [
-        pick("JAXE_GPU\tlimited"),
-        pick("JAXE_DXGI\tdiscrete\t1002"),
+        pick("BUNT_GPU\tlimited"),
+        pick("BUNT_DXGI\tdiscrete\t1002"),
         pick("no\tIntel"),
-        pick("JAXE_GPU\tfull\t256\t24560\tno"),
+        pick("BUNT_GPU\tfull\t256\t24560\tno"),
     ] {
         for pc in 0..owners().len() {
             for system in systems {
@@ -551,7 +551,7 @@ fn a_gpu_report_means_what_is_known() {
         "Another GPU",
     ] {
         cases.push(probe_case(
-            &format!("JAXE_GPU\tpartial\t1\t2\tno\t{gpu}\n"),
+            &format!("BUNT_GPU\tpartial\t1\t2\tno\t{gpu}\n"),
             0,
             systems[0],
         ));
@@ -616,7 +616,7 @@ fn the_automatic_settings_and_the_page_file_are_the_known_ones() {
         ));
     }
 
-    let guards = "JAXE_LOG=1; jaxe_kills_go_on = 1;JAXE_NO_LIVE_QUADS=0;JAXE_RX6000_GLASS_OPT=2;XJAXE_HEAP_FIRST_LANE=1";
+    let guards = "BUNT_LOG=1; bunt_kills_go_on = 1;BUNT_NO_LIVE_QUADS=0;BUNT_RX6000_GLASS_OPT=2;XBUNT_HEAP_FIRST_LANE=1";
     for (i, (gpu, changes)) in [
         (
             "AMD Radeon RX 6700 XT",
@@ -629,11 +629,11 @@ fn the_automatic_settings_and_the_page_file_are_the_known_ones() {
         ),
         (
             "AMD Radeon RX 6700 XT",
-            vec![("Extra", "JAXE_LOG=1"), ("Ultrawide", "3440x1440 (21:9)")],
+            vec![("Extra", "BUNT_LOG=1"), ("Ultrawide", "3440x1440 (21:9)")],
         ),
         (
             "AMD Radeon RX 6700 XT",
-            vec![("Extra", "JAXE_HEAP_FIRST_LANE=1")],
+            vec![("Extra", "BUNT_HEAP_FIRST_LANE=1")],
         ),
         (
             "AMD Radeon RX 7900 XTX",
@@ -797,7 +797,7 @@ impl Elevated for Ended {
 #[test]
 fn the_first_start_writes_the_known_file() {
     let game = r#"<Game><TitleId>1a2b</TitleId><Executable Name="Game.exe" Id="G"/></Game>"#;
-    let (above, inside) = ("MicrosoftGame.Config", "jaxe/MicrosoftGame.Config");
+    let (above, inside) = ("MicrosoftGame.Config", "bunt/MicrosoftGame.Config");
     let places: [&[(&str, &str)]; 5] = [
         &[],
         &[(above, game)],

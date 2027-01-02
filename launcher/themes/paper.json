@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json",
   "name": "Paper",
-  "author": "jaxe",
+  "author": "bunt",
   "base": "Red",
   "colors": {
     "bg": "#f4f1ea",

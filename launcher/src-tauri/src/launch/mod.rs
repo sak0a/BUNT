@@ -171,7 +171,7 @@ pub struct Surroundings {
     pub hdr: bool,
     /// `RUST_LOG` is set: logging was asked for.
     pub rust_log: bool,
-    /// Workers of the game's sound set for the whole PC: `APU_WORKERS` and `DSP_THREAD`, names without `JAXE_`.
+    /// Workers of the game's sound set for the whole PC: `APU_WORKERS` and `DSP_THREAD`, names without `BUNT_`.
     pub apu_workers: bool,
     pub dsp_thread: bool,
     /// `$OwnSwitches`: what the launcher's environment says about features that wait for their measurement.
@@ -276,13 +276,13 @@ mod tests {
         Some(CpuTrial { key, first })
     }
 
-    /// An older version can have read the same `jaxe.ini`, and *Upscaler* has names that only a newer one knew.
+    /// An older version can have read the same `bunt.ini`, and *Upscaler* has names that only a newer one knew.
     #[test]
     fn no_upscaler_that_can_be_picked_is_taken_for_none() {
         let test = testing::ctx("launch-upscalers");
         for choice in schema().choices("Upscaler") {
             test.ctx.change(&[("Upscaler", choice)]).unwrap();
-            let sent = preview(&test.ctx).env.text("JAXE_UPSCALER").to_owned();
+            let sent = preview(&test.ctx).env.text("BUNT_UPSCALER").to_owned();
             let expected = match choice.as_str() {
                 "Game" | "Off" => "off",
                 "XeSS" => "xess",
@@ -296,7 +296,7 @@ mod tests {
     fn dualsense_profile_reaches_launch_and_respects_extra() {
         let test = testing::ctx("launch-dualsense");
         let ctx = &test.ctx;
-        assert!(!preview(ctx).env.contains("JAXE_DUALSENSE"));
+        assert!(!preview(ctx).env.contains("BUNT_DUALSENSE"));
         ctx.change(&[
             ("DsWireless", "On"),
             ("DsGyro", "1.5"),
@@ -307,21 +307,21 @@ mod tests {
             ("DsStrength", "Medium"),
             ("DsGain", "0"),
             ("DsSpeaker", "Off"),
-            ("Extra", "JAXE_DS_TRIGGER_STRENGTH=weak"),
+            ("Extra", "BUNT_DS_TRIGGER_STRENGTH=weak"),
         ])
         .unwrap();
         let sent = preview(ctx).env;
         for (key, value) in [
-            ("JAXE_DUALSENSE", "1"),
-            ("JAXE_DS_BT_AUDIO", "1"),
-            ("JAXE_DS_GYRO", "1.5"),
-            ("JAXE_DS_TOUCHPAD", "split"),
-            ("JAXE_DS_SWIPE_UP", "cross"),
-            ("JAXE_DS_SWIPE_RIGHT", "off"),
-            ("JAXE_DS_LIGHTBAR", "off"),
-            ("JAXE_DS_TRIGGER_STRENGTH", "weak"),
-            ("JAXE_HAPTICS_GAIN_DB", "0"),
-            ("JAXE_DUALSENSE_SPEAKER", "off"),
+            ("BUNT_DUALSENSE", "1"),
+            ("BUNT_DS_BT_AUDIO", "1"),
+            ("BUNT_DS_GYRO", "1.5"),
+            ("BUNT_DS_TOUCHPAD", "split"),
+            ("BUNT_DS_SWIPE_UP", "cross"),
+            ("BUNT_DS_SWIPE_RIGHT", "off"),
+            ("BUNT_DS_LIGHTBAR", "off"),
+            ("BUNT_DS_TRIGGER_STRENGTH", "weak"),
+            ("BUNT_HAPTICS_GAIN_DB", "0"),
+            ("BUNT_DUALSENSE_SPEAKER", "off"),
         ] {
             assert_eq!(sent.text(key), value, "{key}");
         }
@@ -333,9 +333,9 @@ mod tests {
         ])
         .unwrap();
         let sent = preview(ctx).env;
-        assert!(!sent.contains("JAXE_DUALSENSE"));
-        assert!(!sent.contains("JAXE_DS_BT_AUDIO"));
-        assert_eq!(sent.text("JAXE_DS_TRIGGER_STRENGTH"), "medium");
+        assert!(!sent.contains("BUNT_DUALSENSE"));
+        assert!(!sent.contains("BUNT_DS_BT_AUDIO"));
+        assert_eq!(sent.text("BUNT_DS_TRIGGER_STRENGTH"), "medium");
     }
 
     #[test]
@@ -396,16 +396,16 @@ mod tests {
         };
         let (had_it, other) = (intel("i5-13600KF", 14, 20), intel("i5-12600K", 10, 16));
         for pc in [&had_it, &other, &Hardware::default()] {
-            let order = |extra: &str| sent(pc, extra, "JAXE_SUBRENDER_ORDER");
+            let order = |extra: &str| sent(pc, extra, "BUNT_SUBRENDER_ORDER");
             assert_eq!(order(""), None, "{}", pc.cpu);
-            assert_eq!(order("JAXE_CPU_BALANCED=1"), None, "{}", pc.cpu);
+            assert_eq!(order("BUNT_CPU_BALANCED=1"), None, "{}", pc.cpu);
             for own in ["1", "0"] {
-                let extra = format!("JAXE_SUBRENDER_ORDER={own}");
+                let extra = format!("BUNT_SUBRENDER_ORDER={own}");
                 assert_eq!(order(&extra).as_deref(), Some(own), "{}", pc.cpu);
             }
         }
         // The profile of another model is as it was, and is not for the one beside it.
-        let submit = "JAXE_SUBMIT_AHEAD_PRIORITY";
+        let submit = "BUNT_SUBMIT_AHEAD_PRIORITY";
         assert_eq!(sent(&other, "", submit).as_deref(), Some("above"));
         assert_eq!(sent(&had_it, &format!("{submit}=above"), submit), None);
     }
@@ -414,7 +414,7 @@ mod tests {
     fn a_benchmark_gets_its_folder_and_what_it_compares() {
         let test = testing::ctx("launch-bench");
         let run = |name: &str, trial| BenchRun {
-            dir: test.dir().join("jaxe/bench").join(name),
+            dir: test.dir().join("bunt/bench").join(name),
             custom: false,
             trial,
         };
@@ -439,8 +439,8 @@ mod tests {
     #[test]
     fn a_benchmark_whose_folder_cannot_be_made_says_so() {
         let test = testing::ctx("launch-bench-blocked");
-        test.file("jaxe/bench", "a file where the folder should be");
-        let dir = test.dir().join("jaxe/bench/run");
+        test.file("bunt/bench", "a file where the folder should be");
+        let dir = test.dir().join("bunt/bench/run");
         let bench = BenchRun {
             dir,
             custom: false,

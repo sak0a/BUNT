@@ -1,4 +1,4 @@
-"""Compare RAM and VRAM at matching lap endpoints of a multi-lap Jaxe drive."""
+"""Compare RAM and VRAM at matching lap endpoints of a multi-lap BUNT drive."""
 import argparse
 import csv
 import json

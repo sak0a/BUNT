@@ -58,7 +58,7 @@ fn run(ui: &dyn Ui, engine: &Path, root: &Path, cache: &Path) -> Done<Option<Str
     let started = process::hidden(engine)
         .args(["repair-pipelines", "--apply"])
         .current_dir(root)
-        .env("JAXE_CACHE_DIR", cache)
+        .env("BUNT_CACHE_DIR", cache)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -117,7 +117,7 @@ mod tests {
         let t = testing::ctx("repair");
         testing::program(
             &t.ctx.install.engine(),
-            "echo \"[$JAXE_CACHE_DIR] $*\" > \"$0.args\"\necho 'some line'\n\
+            "echo \"[$BUNT_CACHE_DIR] $*\" > \"$0.args\"\necho 'some line'\n\
              printf 'Pipelines checked 1204  damaged 3  isolated 2  skipped 1\\r\\n'\nexit 1",
         );
         let checked = check(&t, &Script::default()).unwrap();
@@ -129,7 +129,7 @@ mod tests {
                 skipped: 1
             })
         );
-        let args = std::fs::read_to_string(t.ctx.install.bin().join("jaxe.exe.args")).unwrap();
+        let args = std::fs::read_to_string(t.ctx.install.bin().join("bunt-engine.exe.args")).unwrap();
         let cache = t.ctx.install.shared().join("cache");
         assert_eq!(
             args.trim(),

@@ -209,7 +209,7 @@ class EdgeTests(unittest.TestCase):
 def sample(frame, sec, value):
     inputs = {"probe_trace_f22_t1+11_record_nonzero_out": value,
               "atlas_writer_8cb_mip1_out": 0.2, "fsr_in": 0.5}
-    return (f"2026-12-16T11:37:{sec}.123Z INFO jaxe_gpu::lighting_probe: "
+    return (f"2026-12-16T11:37:{sec}.123Z INFO bunt_gpu::lighting_probe: "
             f"AMD probe chain: dark burst middle=81 frame={frame} "
             'recorded={"trace_bound": 1} failed={"skipped": 1} '
             f"samples={json.dumps(inputs)}")

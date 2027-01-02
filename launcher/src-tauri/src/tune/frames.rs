@@ -1,4 +1,4 @@
-//! The frames of a lap, from the engine's performance log (`crates/jaxe-gpu/src/perflog.rs`): each row has the times
+//! The frames of a lap, from the engine's performance log (`crates/bunt-gpu/src/perflog.rs`): each row has the times
 //! between its second's presents in `present_us`, and how many shaders and pipelines were still being made.
 //!
 //! Which rows count is what `.agents/skills/jaxe-performance/scripts/compare.py` takes: a row covers the time since the

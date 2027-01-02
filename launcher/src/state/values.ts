@@ -132,7 +132,7 @@ export function availability(row: Row, values: Values): Availability {
     const enabled = !["off", "game"].includes((values.Upscaler ?? "").toLowerCase());
     return { enabled, ...(!enabled && { why: "app.noUpscaler" }), resets: true };
   }
-  if (row.key === "ShaderOptimizer" && /(^|;)\s*JAXE_PROBE_OPT=/i.test(values.Extra ?? "")) {
+  if (row.key === "ShaderOptimizer" && /(^|;)\s*BUNT_PROBE_OPT=/i.test(values.Extra ?? "")) {
     return { enabled: false, why: "probe.override", resets: true };
   }
   return { enabled: true };
@@ -161,7 +161,7 @@ export function newPlaces(before: string, now: string): string[] {
  * the second time finds what the first left: the `;` of `A=1; `, whose last entry was a space.
  */
 export function savedSwitches(typed: string): string {
-  const once = (list: string) => list.split(";").filter((entry) => entry && !/^\s*JAXE_INPUT_SCRIPT=/i.test(entry)).join(";").trim();
+  const once = (list: string) => list.split(";").filter((entry) => entry && !/^\s*BUNT_INPUT_SCRIPT=/i.test(entry)).join(";").trim();
   let now = typed;
   for (let next = once(now); next !== now; next = once(now)) now = next;
   return now;

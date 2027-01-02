@@ -1,9 +1,9 @@
 [env]
-# Tracy's client (`jaxe-tracy`, feature `tracy`) without call stacks: the
+# Tracy's client (`bunt-tracy`, feature `tracy`) without call stacks: the
 # layer asks for none, and on Windows their set-up loads every module's
 # symbols through DbgHelp and changes `_NT_SYMBOL_PATH`.
 TRACY_CLIENT_SYS_CXXFLAGS = "-DTRACY_NO_CALLSTACK"
-# mimalloc 3.7.3 (`apps/jaxe/src/allocator.rs`) with pages of 4 MiB for blocks of
+# mimalloc 3.7.3 (`apps/bunt-engine/src/allocator.rs`) with pages of 4 MiB for blocks of
 # 80 to 512 KiB, as 3.3.2 had them. Off, its new default, each such block gets
 # and gives back a page of its own: about ten times the cost a block.
 MIMALLOC_DEFINES = "MI_ENABLE_LARGE_PAGES=1"

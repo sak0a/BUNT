@@ -1,7 +1,7 @@
 vise-menu-0.6.0.asi is built from VISE v0.6.0 (MIT, github.com/letilav0/VISE, e3be05e).
 For all VISE versions the launcher sets Insert (45) in bin\plugins\vise-menu-settings.json
 when the menu key is missing or the file matches the old launcher default exactly.
-Jaxe leaves custom bindings in the file. VISE v0.9.0 and v0.9.1 use Insert for
+BUNT leaves custom bindings in the file. VISE v0.9.0 and v0.9.1 use Insert for
 unsupported keys such as F6. Check the Mods row or the vise line in the launch
 settings log for the expected key. Keep F5 and F6 free for story saves.
 The 0.6.0 patch also lets the controller navigate the open menu without opening it during gameplay.

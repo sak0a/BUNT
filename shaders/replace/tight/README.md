@@ -1,12 +1,12 @@
 # Tight texts
 
 `<hash>.compute.hlsl`: a program that gives the picture of today's replacement with less work for the card.
-`JAXE_TIGHT_COMPUTE_SHADERS` asks for them: `1` for all, hashes with commas between, `0` for none. Without a word an
+`BUNT_TIGHT_COMPUTE_SHADERS` asks for them: `1` for all, hashes with commas between, `0` for none. Without a word an
 RX 9000 runs the four that were measured ([docs/measured-shaders.md](../../../docs/measured-shaders.md)), other cards none.
 
 - The base is `../fast-cs/<hash>.compute.hlsl`, or `../<hash>.compute.hlsl` where there is none. The build keeps the
   tight one under the hash of that compiled program. Any other program in use (own pack, Radeon lighting, denoise,
-  light without ray tracing, `JAXE_RAY_SOUND`) stays as it is.
+  light without ray tracing, `BUNT_RAY_SOUND`) stays as it is.
 - It binds what the base binds, in the same order. Includes of `..` are found.
 - With another `[WaveSize]` than the base it runs only on a Radeon that has waves of 32 and of 64.
   Name a wave size where the base does: without one it runs at any width, on any card.
@@ -15,7 +15,7 @@ RX 9000 runs the four that were measured ([docs/measured-shaders.md](../../../do
   three variants have to be four different ones.
 - Every loop of a ray program ends by a count, no later than today's, whatever its waves do. Every ray is asked for
   infinities, NaN and a direction of zeros where each of today's is. The build reads both from what DXC made of the two
-  texts (`apps/jaxe/ray_guards.rs`), for each set of guards, and stops where one is missing at any place.
+  texts (`apps/bunt-engine/ray_guards.rs`), for each set of guards, and stops where one is missing at any place.
 - A line `// Base: <file>, BLAKE3 <hash>` names the text it was compared with. The build stops where the base is
   another one by now, and says what to write after the next comparison. The hash is of the base's text: every version
   of DXC makes another compiled file of the same text. Includes that both take change both and do not count.

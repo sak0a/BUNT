@@ -581,16 +581,16 @@ fn the_window_is_told_before_a_job_ends() {
 
 /// With the real programs, each with an empty home of its own. They start the server to see whether it answers, and talk
 /// to no model:
-/// `JAXE_CLAUDE=/path/to/claude JAXE_CODEX=/path/to/codex cargo test real_assistants -- --ignored`
+/// `BUNT_CLAUDE=/path/to/claude BUNT_CODEX=/path/to/codex cargo test real_assistants -- --ignored`
 ///
-/// On Windows `JAXE_LAUNCHER` is also needed, a built `BUNT.exe`: a copy of it is what they start.
+/// On Windows `BUNT_LAUNCHER` is also needed, a built `BUNT.exe`: a copy of it is what they start.
 #[test]
 #[ignore = "needs Claude Code and Codex"]
 fn the_real_assistants_read_what_was_written() {
     use std::process::{Command, Stdio};
     for (client, variable) in [
-        (Client::Claude, "JAXE_CLAUDE"),
-        (Client::Codex, "JAXE_CODEX"),
+        (Client::Claude, "BUNT_CLAUDE"),
+        (Client::Codex, "BUNT_CODEX"),
     ] {
         let home = Home::new();
         let dir = home.dir.path();
@@ -605,8 +605,8 @@ fn the_real_assistants_read_what_was_written() {
         #[cfg(windows)]
         {
             fs::create_dir_all(program.parent().unwrap()).unwrap();
-            fs::copy(std::env::var_os("JAXE_LAUNCHER").unwrap(), &program).unwrap();
-            fs::write(program.with_file_name("jaxe.ini"), "Shortcut=Made\r\n").unwrap();
+            fs::copy(std::env::var_os("BUNT_LAUNCHER").unwrap(), &program).unwrap();
+            fs::write(program.with_file_name("bunt.ini"), "Shortcut=Made\r\n").unwrap();
         }
         let program = program.to_str().unwrap();
         let path = std::env::var_os(variable).expect(variable);

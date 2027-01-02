@@ -62,7 +62,7 @@ mod tests {
         testing::program(
             &t.ctx.install.engine(),
             &format!(
-                "printf '%s\\n' \"$PWD\" \"[$JAXE_MNK_BINDINGS]\" \"$@\" > \"$0.args\"\n{ends}"
+                "printf '%s\\n' \"$PWD\" \"[$BUNT_MNK_BINDINGS]\" \"$@\" > \"$0.args\"\n{ends}"
             ),
         );
         let file = t.dir().join("my own controls.ini");
@@ -72,7 +72,7 @@ mod tests {
     }
 
     fn arguments(t: &Test) -> Vec<String> {
-        let text = fs::read_to_string(t.ctx.install.bin().join("jaxe.exe.args")).unwrap();
+        let text = fs::read_to_string(t.ctx.install.bin().join("bunt-engine.exe.args")).unwrap();
         text.lines().map(str::to_owned).collect()
     }
 
@@ -108,6 +108,6 @@ mod tests {
             transfer(&t, &ui, false),
             Err(text!("bindings.exists").into())
         );
-        assert!(!t.ctx.install.bin().join("jaxe.exe.args").exists());
+        assert!(!t.ctx.install.bin().join("bunt-engine.exe.args").exists());
     }
 }

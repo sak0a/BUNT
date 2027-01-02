@@ -31,15 +31,15 @@ def lines(frame, us=14_000, work="", stages=None, trace=None, way=None, waits=()
     parts = " ".join(f"{k}={more.pop(k, v)}" for k, v in BEGIN.items())
     parts += "".join(f" {k}={more.pop(k)}" for k in list(more) if k.endswith("_waited_us"))
     tail = " ".join(f"{k}={v}" for k, v in dict(USUAL, **more).items() if v is not None)
-    return [first, f'{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
-            f"{stamp(at)}  INFO jaxe_gpu::frame_trace::tail: frame begin frame={frame} {parts}",
-            *([f"{stamp(at)}  INFO jaxe_gpu::frame_trace::jobs: frame jobs frame={frame} "
+    return [first, f'{stamp(at)}  INFO bunt_gpu::frame_trace::tail: frame tail frame={frame} {tail} work_ms="{work}"',
+            f"{stamp(at)}  INFO bunt_gpu::frame_trace::tail: frame begin frame={frame} {parts}",
+            *([f"{stamp(at)}  INFO bunt_gpu::frame_trace::jobs: frame jobs frame={frame} "
                + " ".join(f"{k}={v}" for k, v in dict(JOBS, **jobs).items())] if jobs is not None else []),
-            *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits: frame wait frame={frame} {wait}" for wait in waits),
-            *(f"{stamp(at)}  INFO jaxe_gpu::titlewaits::runs: frame ran frame={frame} {run}" for run in ran),
-            *([f'{stamp(at)}  INFO jaxe_gpu::titlewaits: frame path frame={frame} way="{way}"'] if way else []),
-            *(f"{stamp(at)}  INFO jaxe_gpu::memcalls: frame memory frame={frame} {calls}" for calls in memory),
-            *(f"{stamp(at)}  INFO jaxe_gpu::freeze::stuck: frame stuck frame={frame} {stand}" for stand in stuck)]
+            *(f"{stamp(at)}  INFO bunt_gpu::titlewaits: frame wait frame={frame} {wait}" for wait in waits),
+            *(f"{stamp(at)}  INFO bunt_gpu::titlewaits::runs: frame ran frame={frame} {run}" for run in ran),
+            *([f'{stamp(at)}  INFO bunt_gpu::titlewaits: frame path frame={frame} way="{way}"'] if way else []),
+            *(f"{stamp(at)}  INFO bunt_gpu::memcalls: frame memory frame={frame} {calls}" for calls in memory),
+            *(f"{stamp(at)}  INFO bunt_gpu::freeze::stuck: frame stuck frame={frame} {stand}" for stand in stuck)]
 
 
 def session(*longs, usual=None):
@@ -223,16 +223,16 @@ class LongFrames(unittest.TestCase):
     def test_where_a_worker_stood_that_got_nowhere_is_summed_up_by_place_and_job(self):
         def stand(ms, looks, state, rest, worker="0.3", title="0x5000 0x63e78 0x4d9d123 0x221c29c 0x2215ea2"):
             return (f'thread="thread_7" worker={worker} at_ms=3.1 ms={ms} looks={looks} awake_ms=8.2 state={state} {rest} '
-                    f'faults=90 disk_pages=2 title="{title}" stack="ntdll.dll+0x9d5c4 < jaxe.exe+0x1234 < title+0x5000"')
-        fault = 'reason=push_lock inside=page_fault memory="decommit 5.2 48.0 jaxe-io_3" memory_looks={} lock="guards_lock jaxe-relay" lock_looks=1'
+                    f'faults=90 disk_pages=2 title="{title}" stack="ntdll.dll+0x9d5c4 < bunt-engine.exe+0x1234 < title+0x5000"')
+        fault = 'reason=push_lock inside=page_fault memory="decommit 5.2 48.0 bunt-io_3" memory_looks={} lock="guards_lock bunt-relay" lock_looks=1'
         way = "submit ran 0.4 < update ran 3.0 < thread_7 ran 10.6"
         held = dict(way=way, stuck=[stand(9.5, 9, "kernel_lock", fault.format(8)), stand(1.5, 1, "kernel_lock", fault.format(1), worker="1.4"),
                                     stand(8.0, 2, "run", "")])
         other = dict(way=way, stuck=[stand(4.0, 4, "wait", "reason=address inside=NtWaitForAlertByThreadId noted=fault_handler", title="0x99 0x221c29c")])
         _, text = judged((26_000, held), (27_000, held), (25_000, other), text="\n".join(
             session((26_000, held), (27_000, held), (25_000, other), usual=dict(way="submit ran 13.0"))))
-        self.assertRegex(text, r"kernel_lock push_lock page_fault +jaxe\.exe\+0x1234 +0x5000 +2 +22\.0 +9\.5  90 % decommit by jaxe-io_\*, 20 % guards_lock")
-        self.assertRegex(text, r"wait address NtWaitForAlertByThreadId \(fault_handler\) +jaxe\.exe\+0x1234 +0x99 +1 +4\.0 +4\.0  -")
+        self.assertRegex(text, r"kernel_lock push_lock page_fault +bunt-engine\.exe\+0x1234 +0x5000 +2 +22\.0 +9\.5  90 % decommit by bunt-io_\*, 20 % guards_lock")
+        self.assertRegex(text, r"wait address NtWaitForAlertByThreadId \(fault_handler\) +bunt-engine\.exe\+0x1234 +0x99 +1 +4\.0 +4\.0  -")
         # What ran stands behind the others, by its job alone.
         table = text.split("Where job workers stood")[1].splitlines()
         self.assertRegex(table[5], r"^runs +- +0x5000 +2 +16\.0 +8\.0  -$")
@@ -244,16 +244,16 @@ class LongFrames(unittest.TestCase):
             self.assertIsNone(long_frames.one_stand(bad), bad)
 
     def test_the_calls_for_memory_of_long_frames_stand_beside_the_usual_ones(self):
-        heavy = ['thread="jaxe-io_3" n=14 ms=6.30 calls="decommit 12 5.10 48.0 2.20, commit 2 1.20 8.0 0.90"',
-                 'thread="jaxe-io_4" n=1 ms=1.00 calls="decommit 1 1.00 4.0 1.00"']
-        light = ['thread="jaxe-io_3" n=1 ms=0.10 calls="commit 1 0.10 0.5 0.10"']
+        heavy = ['thread="bunt-io_3" n=14 ms=6.30 calls="decommit 12 5.10 48.0 2.20, commit 2 1.20 8.0 0.90"',
+                 'thread="bunt-io_4" n=1 ms=1.00 calls="decommit 1 1.00 4.0 1.00"']
+        light = ['thread="bunt-io_3" n=1 ms=0.10 calls="commit 1 0.10 0.5 0.10"']
         way = "submit ran 13.0"
         text = judged(text="\n".join(session((26_000, dict(way=way, memory=heavy)), (27_000, dict(way=way)),
                                              usual=dict(way=way, memory=light))))[1]
         self.assertIn("a frame on average: 2 long ones and 22 usual ones", text)
         # Of two long frames one had none.
-        self.assertRegex(text, r"jaxe-io_\* +decommit +3\.05 +0\.00 +6\.5 +0\.0 +26\.0 +0\.0 +2\.20")
-        self.assertRegex(text, r"jaxe-io_\* +commit +0\.60 +0\.10 +1\.0 +1\.0 +4\.0 +0\.5 +0\.90")
+        self.assertRegex(text, r"bunt-io_\* +decommit +3\.05 +0\.00 +6\.5 +0\.0 +26\.0 +0\.0 +2\.20")
+        self.assertRegex(text, r"bunt-io_\* +commit +0\.60 +0\.10 +1\.0 +1\.0 +4\.0 +0\.5 +0\.90")
         self.assertIn("calls for memory 7.3 (0.1)", text)
         for bad in ('thread="a b" n=1 calls="commit 1 0.10 0.5 0.10"', 'thread="x" n=1 calls="secret"', 'thread="x"'):
             self.assertIsNone(long_frames.one_thread(bad), bad)
@@ -283,7 +283,7 @@ class LongFrames(unittest.TestCase):
             (26_000, dict(trace=dict(gpu_busy_est_us=26_000)))) if "frame trace" in line]
         causes, text = judged(text="\n".join(map(coloured, first)))
         self.assertEqual(causes, ["processor: land", "card: busy longer", "undecided: land grew", "undecided: open"])
-        self.assertIn("(it has one line: JAXE_FRAME_TRACE=22 writes more)", text)
+        self.assertIn("(it has one line: BUNT_FRAME_TRACE=22 writes more)", text)
         first = first[:12]
         blind = [line.replace("gpu_busy_est_us", "x") for line in first]
         causes, text = judged(text="\n".join(blind))
@@ -307,7 +307,7 @@ class LongFrames(unittest.TestCase):
     def test_nothing_of_the_log_s_text_is_printed(self):
         log = session((26_000, dict(card_idle_us=12_000, work="file* 9, save 3")),
                       (26_000, dict(card_idle_us=12_000, work="C:\\Users\\Secret 9")))
-        _, text = judged(text="\n".join(log + [f"{stamp(T)}  WARN jaxe_gpu::host: Secret words"]))
+        _, text = judged(text="\n".join(log + [f"{stamp(T)}  WARN bunt_gpu::host: Secret words"]))
         self.assertIn("work ms: file* 9, save 3", text)
         self.assertNotIn("Secret", text)
 
@@ -343,7 +343,7 @@ class LongFrames(unittest.TestCase):
         self.assertRegex(out, r"\n +0\.1 +1 +506 +26\.0 +14\.0 ")
 
     def test_the_fields_it_reads_are_the_engines(self):
-        crates = HERE.parent / "crates/jaxe-gpu/src"
+        crates = HERE.parent / "crates/bunt-gpu/src"
         source = "".join((crates / p).read_text(encoding="utf-8") for p in ("frame_trace.rs", "frame_trace/tail.rs"))
         for key in list(USUAL) + list(BEGIN) + ["work_ms", "inline_copy_bytes", "enhanced_barriers", "gpu_busy_est_us", "stages_us"]:
             self.assertRegex(source, rf"\b{key}\b")

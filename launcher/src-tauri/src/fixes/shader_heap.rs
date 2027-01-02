@@ -1,9 +1,9 @@
-//! NVIDIA's shader heap for the game: what `jaxe.exe nv-profile` says about it, and the player's wish to set it or to
+//! NVIDIA's shader heap for the game: what `bunt-engine.exe nv-profile` says about it, and the player's wish to set it or to
 //! take that back. The PowerShell launcher has no such thing; the engine only warns in its log (`advisor.rs`).
 //!
 //! The idea of offering it in the launcher is in VODKA's launcher (`process.rs`, `pcsetup.rs`, GPL-3.0-or-later),
 //! which goes to Windows' administrator question before Play. Here the player is asked first, nothing happens at
-//! Play, and the engine does all the work on the driver: `apps/jaxe/src/nvprofile.rs`.
+//! Play, and the engine does all the work on the driver: `apps/bunt-engine/src/nvprofile.rs`.
 
 use std::io::{self, Read};
 use std::path::Path;
@@ -26,14 +26,14 @@ use crate::ui::{Done, Kind, Question, Stop, Ui};
 use crate::{files, process};
 
 /// The size the launcher sets, in MiB: the one the engine's own advice names (`advisor.nv_heap_fix` in its
-/// `locales/en.json`: "jaxe.exe nv-profile --mb 2048").
+/// `locales/en.json`: "bunt-engine.exe nv-profile --mb 2048").
 pub const WANT_MB: u32 = 2048;
 /// From here on the engine's `advisor.rs` says nothing, so nothing is offered either.
 const ENOUGH_MB: u32 = 1024;
 /// `PROFILE` in `nvprofile.rs`: the only profile `--remove` takes away.
-const PROFILE: &str = "Jaxe (shader heap)";
+const PROFILE: &str = "BUNT (shader heap)";
 /// The engine's own program, which the profile is for.
-const ENGINE: &str = "jaxe.exe";
+const ENGINE: &str = "bunt-engine.exe";
 /// How long the question to the driver may take. It answers in well under a second.
 const LIMIT: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(25);
@@ -49,7 +49,7 @@ pub enum Reading {
     Unknown,
     /// The driver's own 512 MiB.
     NotSet { foreign: bool },
-    /// `foreign`: `jaxe.exe` is in a profile that is not the launcher's, which `--remove` would leave as it is.
+    /// `foreign`: `bunt-engine.exe` is in a profile that is not the launcher's, which `--remove` would leave as it is.
     Set { mb: u32, foreign: bool },
 }
 
@@ -100,7 +100,7 @@ fn shown(reading: Reading) -> Option<Shown> {
     })
 }
 
-/// What a run of `jaxe.exe nv-profile` left.
+/// What a run of `bunt-engine.exe nv-profile` left.
 #[derive(Debug, Default)]
 pub struct Output {
     /// `None` when it did not end by itself.
@@ -159,7 +159,7 @@ pub fn read(output: &Output) -> Reading {
 /// The NVIDIA driver, through the engine.
 pub trait Driver {
     fn status(&self) -> Reading;
-    /// Runs `jaxe.exe` with these arguments as administrator; `None` when the player said no to Windows.
+    /// Runs `bunt-engine.exe` with these arguments as administrator; `None` when the player said no to Windows.
     fn elevated(&self, arguments: &str) -> io::Result<Option<Box<dyn Elevated>>>;
 }
 
@@ -219,7 +219,7 @@ fn elevated(engine: &Path, arguments: &str) -> io::Result<Option<Box<dyn Elevate
         }
     }
 
-    // It is called jaxe.exe like the game, and must not be taken for it from its first moment on.
+    // It is called bunt-engine.exe like the game, and must not be taken for it from its first moment on.
     let expected = process::expect_helper();
     let Some(process) = crate::hardware::read::elevate(engine, arguments)? else {
         return Ok(None);
@@ -243,7 +243,7 @@ fn elevated(_: &Path, _: &str) -> io::Result<Option<Box<dyn Elevated>>> {
     Err(io::ErrorKind::Unsupported.into())
 }
 
-/// `jaxe.exe nv-profile`, which only reads. `None` when it could not be started.
+/// `bunt-engine.exe nv-profile`, which only reads. `None` when it could not be started.
 fn run(engine: &Path, closing: &dyn Fn() -> bool) -> Option<Output> {
     let mut command = process::hidden(engine);
     command

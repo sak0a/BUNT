@@ -118,7 +118,7 @@ fn show_file(_: &Path) {}
 pub fn remove_old(logs: &Path, keep: usize) {
     static RUN: LazyLock<Regex> =
         pattern!(r"^(?:run-([0-9]{8}-[0-9]{6})\.log(?:\.err)?|settings-([0-9]{8}-[0-9]{6})\.txt)$");
-    static SETTINGS: LazyLock<Regex> = pattern!(r"^launcher-([0-9]{8}-[0-9]{6})\.jaxe\.ini$");
+    static SETTINGS: LazyLock<Regex> = pattern!(r"^launcher-([0-9]{8}-[0-9]{6})\.bunt\.ini$");
     if is_link(logs) {
         return;
     }

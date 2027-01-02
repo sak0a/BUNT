@@ -412,7 +412,7 @@ fn shown(file: &Path) -> String {
     Path::new("mods").join(file).display().to_string()
 }
 
-/// What Jaxe puts into `mods` itself.
+/// What BUNT puts into `mods` itself.
 pub struct Taken {
     maps: Vec<(&'static Mod, Map)>,
     /// The files of the community mods that are installed, and their folders.
@@ -440,8 +440,8 @@ impl Taken {
         }
     }
 
-    /// The mod menus, their host, multiplayer, quick save and the mod order: Jaxe brings or writes these itself.
-    pub fn is_jaxes(file: &Path) -> bool {
+    /// The mod menus, their host, multiplayer, quick save and the mod order: BUNT brings or writes these itself.
+    pub fn is_bunts(file: &Path) -> bool {
         static VISE: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"(?i)^(vise[-_].*\.(asi|dll)|xinput1_4.*\.dll|ViceHook\.dll)$")
                 .expect("a fixed pattern")
@@ -500,7 +500,7 @@ fn look(base: &Base, files: &[PathBuf]) -> Done<Found> {
         if loaded.contains(&name) && breaks_order {
             return Err(refused(text!("addons.add.name", &name)));
         }
-        if Taken::is_jaxes(file) {
+        if Taken::is_bunts(file) {
             return Err(refused(text!("addons.add.managed", &shown(file))));
         }
         if let Some(m) = taken.of_catalogue(file) {

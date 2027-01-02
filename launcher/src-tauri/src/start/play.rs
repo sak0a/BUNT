@@ -62,7 +62,7 @@ fn offer_shaders(
     settings: &Settings,
     compile: impl FnOnce(&Arc<Ctx>, &dyn Ui, bool) -> Done,
 ) -> Done {
-    let now = launch::preview(ctx).env.text("JAXE_SHADER_OPT").to_owned();
+    let now = launch::preview(ctx).env.text("BUNT_SHADER_OPT").to_owned();
     let hardware = ctx.machine.for_rules(settings);
     let engine = ctx.install.engine();
     let store = driver::store(&hardware, ctx.install.local(), &engine);
@@ -171,7 +171,7 @@ mod tests {
     #[test]
     fn another_card_is_no_new_driver() {
         let test = testing::ctx("play-two-cards");
-        test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        test.file("local/BUNT/cache/pipelines/blobs/ab/cd", "");
         let asked = |gpu: &str, driver: &str| {
             test.machine.set(Hardware {
                 gpu: gpu.into(),
@@ -201,7 +201,7 @@ mod tests {
             offer_shaders(&test.ctx, &ui, &test.settings(), |_, _, _| Ok(())).unwrap();
             ui.told().join(" ")
         };
-        let cache = test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        let cache = test.file("local/BUNT/cache/pipelines/blobs/ab/cd", "");
         let told = play();
         assert!(!told.contains("changed"), "{told}");
         assert!(told.contains("already fit your settings"), "{told}");
@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn a_new_driver_is_asked_about_once_and_has_every_shader_made_again() {
         let test = testing::ctx("play-driver");
-        test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        test.file("local/BUNT/cache/pipelines/blobs/ab/cd", "");
         let play = |version: &str, answers: &[Option<usize>]| {
             test.machine.set(Hardware {
                 driver: version.into(),

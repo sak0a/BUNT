@@ -45,7 +45,7 @@ class Report(unittest.TestCase):
     def test_records_actual_workers_and_transitions_without_copying_log_text(self):
         data = reports(archive(f"""private path
 {START} dstorage: workers workers=2
-{START} audio decoder: commands run on sound threads of ours (JAXE_APU_WORKERS) asked=2 started=1
+{START} audio decoder: commands run on sound threads of ours (BUNT_APU_WORKERS) asked=2 started=1
 {START} audio convolution pool workers=0
 {START} support pack texture pools active=false
 {START} support pack RAM: adaptive idle mip buffer release
@@ -66,16 +66,16 @@ class Report(unittest.TestCase):
 {START} XeSS frame generation: status over the last 5 s reported_enabled=0
 {START} XeSS frame generation: status over the last 5 s reported_enabled=1''', settings="""game: lod_scale = 0.25
 game: frame_generation = off
-JAXE_UPSCALER=fsr
-JAXE_XESS_FG=3
-JAXE_CROWD_DENSITY=10
-JAXE_TRAFFIC_DENSITY=private
+BUNT_UPSCALER=fsr
+BUNT_XESS_FG=3
+BUNT_CROWD_DENSITY=10
+BUNT_TRAFFIC_DENSITY=private
 game: texture_detail = private
-JAXE_OTHER=private"""))[KEY]
+BUNT_OTHER=private"""))[KEY]
         self.assertEqual(data["launch"]["game: lod_scale"], "0.25")
         self.assertEqual(data["launch"]["game: frame_generation"], "off")
-        self.assertEqual(data["launch"]["JAXE_XESS_FG"], "3")
-        self.assertEqual(data["launch"]["JAXE_CROWD_DENSITY"], 10)
+        self.assertEqual(data["launch"]["BUNT_XESS_FG"], "3")
+        self.assertEqual(data["launch"]["BUNT_CROWD_DENSITY"], 10)
         self.assertEqual(data["settings"]["last_upscaler_context"], "FSR")
         self.assertEqual(data["xefg_enabled_reports"], 1)
         self.assertEqual(data["xefg_disabled_reports"], 1)

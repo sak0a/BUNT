@@ -12,7 +12,7 @@ use std::{env, fs};
 /// - `write`: makes an empty file, by its path from the program's folder.
 /// - `pipes`: adds a line to such a file for each standard handle that is a pipe.
 /// - `env NAME=value`, `here FILE`: ends with code 98 without this variable, or this file in the folder it was started in.
-/// - `record`: writes `env.txt`, `args.txt` and `folder.txt` into `JAXE_GAME_DIR`.
+/// - `record`: writes `env.txt`, `args.txt` and `folder.txt` into `BUNT_GAME_DIR`.
 /// - `exit`: ends with this code. Without it the code is 0.
 const SOURCE: &str = r#"
 using System;
@@ -62,7 +62,7 @@ static class StandIn {
     }
 
     static void Record(string[] args) {
-        string dir = Environment.GetEnvironmentVariable("JAXE_GAME_DIR");
+        string dir = Environment.GetEnvironmentVariable("BUNT_GAME_DIR");
         var all = new StringWriter();
         foreach (DictionaryEntry one in Environment.GetEnvironmentVariables()) all.Write(one.Key + "=" + one.Value + "\n");
         File.WriteAllText(Path.Combine(dir, "env.txt"), all.ToString());
@@ -81,7 +81,7 @@ pub fn put(path: &Path, steps: &str) {
 }
 
 fn make() -> Vec<u8> {
-    let dir = env::temp_dir().join(format!("jaxe-stand-in-{}", std::process::id()));
+    let dir = env::temp_dir().join(format!("bunt-stand-in-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     fs::write(dir.join("a.cs"), SOURCE).unwrap();
     let windows = env::var_os("SystemRoot").unwrap();

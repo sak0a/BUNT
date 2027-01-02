@@ -50,7 +50,7 @@ const rays = new Set(["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
 
 function heldBy(row: QualityRow, wanted: number, step: number, top: boolean, { facts }: World): Why | undefined {
   if (row.key === "D_directional_shadow_quality" && step < wanted && /^RDNA[23]/.test(facts.hardware?.generation ?? "")) return "quality.why.flicker";
-  if (rays.has(row.key) && same(facts.launch?.active.JAXE_RT ?? "", "off")) return "quality.why.noRays";
+  if (rays.has(row.key) && same(facts.launch?.active.BUNT_RT ?? "", "off")) return "quality.why.noRays";
   return undefined;
 }
 

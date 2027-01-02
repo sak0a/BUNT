@@ -14,8 +14,8 @@ use super::packages::Id;
 use super::quick::GONE;
 use super::{Kit, under};
 
-const XESS_FG: &str = "JAXE_XESS_FG";
-const UNCAPPED: &str = "JAXE_XESS_FG_UNCAPPED";
+const XESS_FG: &str = "BUNT_XESS_FG";
+const UNCAPPED: &str = "BUNT_XESS_FG_UNCAPPED";
 
 /// `engine`: the file name of the one that starts.
 pub struct Start<'a> {
@@ -41,8 +41,8 @@ fn has_mode(plan: &Plan, mode: &str) -> bool {
 /// The label is for the generator that runs.
 fn forget_label(plan: &mut Plan) {
     let is = |name: &str, value: &str| plan.env.text(name).eq_ignore_ascii_case(value);
-    if is("JAXE_FG_LABEL", "ANR") && !is("JAXE_FG_ROUTE", "anr") {
-        plan.env.remove("JAXE_FG_LABEL");
+    if is("BUNT_FG_LABEL", "ANR") && !is("BUNT_FG_ROUTE", "anr") {
+        plan.env.remove("BUNT_FG_LABEL");
     }
 }
 
@@ -54,8 +54,8 @@ fn no_xess_fg(plan: &mut Plan) {
 /// The player's own OptiScaler makes the frames: none of the launcher's beside it.
 fn no_frame_generation(plan: &mut Plan) {
     no_xess_fg(plan);
-    plan.env.remove("JAXE_FRAME_GENERATION");
-    plan.env.remove("JAXE_FRAME_GENERATOR");
+    plan.env.remove("BUNT_FRAME_GENERATION");
+    plan.env.remove("BUNT_FRAME_GENERATOR");
     plan.game.set("frame_generation", "off");
 }
 
@@ -67,7 +67,7 @@ impl Start<'_> {
     /// Whether an OptiScaler of the player's own is in the way.
     pub fn prepare(&self, plan: &mut Plan) -> Done<bool> {
         let Self { kit, ui, .. } = *self;
-        let needs_xess = plan.env.text("JAXE_UPSCALER").eq_ignore_ascii_case("xess")
+        let needs_xess = plan.env.text("BUNT_UPSCALER").eq_ignore_ascii_case("xess")
             || !plan.env.text(XESS_FG).is_empty()
             || has_mode(plan, "xefg")
             || plan.amdnr.as_ref().is_some_and(is_xefg);
@@ -122,21 +122,21 @@ impl Start<'_> {
                     bin,
                     r"OptiScaler\custom\DittoSR\ffx\amd_fidelityfx_dx12.dll",
                 );
-                ("JAXE_UPSCALER_VARIANT", dll, "dittosr")
+                ("BUNT_UPSCALER_VARIANT", dll, "dittosr")
             }
             (Placed::Ours, Some(Mode::NoExcuse)) => {
                 let dll = r"OptiScaler\custom\NoExcuse-SR\ffx\amd_fidelityfx_upscaler_dx12.dll";
-                ("JAXE_UPSCALER_VARIANT", under(bin, dll), "noexcuse")
+                ("BUNT_UPSCALER_VARIANT", under(bin, dll), "noexcuse")
             }
-            (Placed::Ours, Some(Mode::Lite)) => ("JAXE_UPSCALER_VARIANT", proxy, "lite"),
-            (Placed::Ours, Some(Mode::Xefg)) => ("JAXE_FG_ROUTE", proxy, "xefg-opti"),
+            (Placed::Ours, Some(Mode::Lite)) => ("BUNT_UPSCALER_VARIANT", proxy, "lite"),
+            (Placed::Ours, Some(Mode::Xefg)) => ("BUNT_FG_ROUTE", proxy, "xefg-opti"),
             (Placed::Ours, Some(Mode::Anr)) => {
                 let dll = r"OptiScaler\custom\Apex Neural Rendering FG\dlssg\nvngx_dlssg.dll";
-                ("JAXE_FG_ROUTE", under(bin, dll), "anr")
+                ("BUNT_FG_ROUTE", under(bin, dll), "anr")
             }
             _ => {
                 if placed == (Placed::Own { makes_frames: true }) {
-                    plan.env.set("JAXE_FG_ROUTE", "manual");
+                    plan.env.set("BUNT_FG_ROUTE", "manual");
                 }
                 return forget_label(plan);
             }
@@ -151,19 +151,19 @@ impl Start<'_> {
 
     /// FSR's frame generation at 2x in place of a pick that is not there.
     fn use_fsr(&self, plan: &mut Plan) {
-        plan.env.set("JAXE_FRAME_GENERATION", "2x");
-        plan.env.set("JAXE_FRAME_GENERATOR", "fsr");
+        plan.env.set("BUNT_FRAME_GENERATION", "2x");
+        plan.env.set("BUNT_FRAME_GENERATOR", "fsr");
         plan.game.set("frame_generation", "2x");
         plan.game.set("frame_generator", "fsr");
         if self.hardware.generation != Gen::Rdna4 {
-            plan.env.set("JAXE_FSR_FG_VERSION", "3.1");
+            plan.env.set("BUNT_FSR_FG_VERSION", "3.1");
         }
     }
 
     fn without_xess(&self, plan: &mut Plan) {
         self.ui.say(Kind::Info, vec![text!("neural.noXess")]);
-        if plan.env.text("JAXE_UPSCALER").eq_ignore_ascii_case("xess") {
-            plan.env.set("JAXE_UPSCALER", "fsr");
+        if plan.env.text("BUNT_UPSCALER").eq_ignore_ascii_case("xess") {
+            plan.env.set("BUNT_UPSCALER", "fsr");
             if let Some(opti) = &mut plan.opti {
                 opti.upscaler = "fsr".to_owned();
             }

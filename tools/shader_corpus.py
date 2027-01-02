@@ -1,4 +1,4 @@
-"""Compare Jaxe translations on a local shader corpus without launching gameplay."""
+"""Compare BUNT translations on a local shader corpus without launching gameplay."""
 import argparse
 from collections import Counter
 import json
@@ -26,7 +26,7 @@ def coverage(log):
     """Account for input records even when no backend produced output."""
     rows = []
     for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
-        if line.startswith("JAXE_COVERAGE "):
+        if line.startswith("BUNT_COVERAGE "):
             key, total, emitted, duplicate, errors = line.split()[1:]
             total, emitted = int(total), int(emitted)
             state = ("duplicate" if int(duplicate) else
@@ -77,7 +77,7 @@ def main():
         for name, engine in (("a", args.baseline), ("b", args.candidate)):
             dest = Path(work) / name
             dest.mkdir()
-            env = dict(os.environ, JAXE_CORPUS_COVERAGE="1", JAXE_EMIT_DUMP=str(dest), JAXE_PRELOAD_THREADS=str(args.jobs))
+            env = dict(os.environ, BUNT_CORPUS_COVERAGE="1", BUNT_EMIT_DUMP=str(dest), BUNT_PRELOAD_THREADS=str(args.jobs))
             with (args.output / (name + ".log")).open("wb") as stream:
                 subprocess.run([engine.resolve(strict=True), "translate", "--list", "--jobs",
                                 str(args.jobs), args.corpus.resolve(strict=True)], env=env,

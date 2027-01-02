@@ -15,7 +15,7 @@ use crate::text;
 use crate::ui::{Done, Ui};
 
 /// What this launcher calls itself to servers.
-pub const USER_AGENT: &str = concat!("jaxe-launcher/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("bunt-launcher/", env!("CARGO_PKG_VERSION"));
 
 /// The most a page or an answer may have; downloads have no such limit.
 const LARGEST_ANSWER: u64 = 16 << 20;

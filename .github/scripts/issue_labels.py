@@ -1,4 +1,4 @@
-"""Label Jaxe issues using the current report and its author's replies."""
+"""Label BUNT issues using the current report and its author's replies."""
 
 import json
 import os
@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
-KINDS = {"<!-- jaxe:bug -->": "bug", "<!-- jaxe:enhancement -->": "enhancement"}
+KINDS = {"<!-- bunt:bug -->": "bug", "<!-- bunt:enhancement -->": "enhancement"}
 NEEDS_LOGS = "needs-logs"
 # Only recognize GitHub file uploads. Never follow links or inspect an archive.
 UPLOAD = re.compile(
@@ -17,7 +17,7 @@ UPLOAD = re.compile(
 
 
 def has_logs(text):
-    reviewed = "<!-- jaxe:logs-reviewed -->" in text.splitlines()
+    reviewed = "<!-- bunt:logs-reviewed -->" in text.splitlines()
     return reviewed or bool(UPLOAD.search(text))
 
 

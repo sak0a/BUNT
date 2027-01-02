@@ -13,8 +13,8 @@ Run the commands from the repository root with Python 3.11+, an authenticated Gi
 | Tag | Distribution archive |
 |---|---|
 | `vYYYY.MM.DD.N` | `BUNT-Setup-vYYYY.MM.DD.N.exe` and `BUNT-vYYYY.MM.DD.N.zip` (check each separately) |
-| `nvidia-vYYYY.MM.DD.N` | `jaxe-nvidia-4gb-vYYYY.MM.DD.N.zip` |
-| `linux-vYYYY.MM.DD.N` | `jaxe-linux-vYYYY.MM.DD.N.tar.xz` |
+| `nvidia-vYYYY.MM.DD.N` | `bunt-nvidia-4gb-vYYYY.MM.DD.N.zip` |
+| `linux-vYYYY.MM.DD.N` | `bunt-linux-vYYYY.MM.DD.N.tar.xz` |
 
 A rebuild, signature change or repack invalidates the previous evidence. The report covers only the named archive. GitHub source archives, separate downloads and individual members may have different results.
 
@@ -29,7 +29,7 @@ This reads GitHub and checks the exact tag, uploaded filename, byte count and SH
 
 ## 2. Obtain one completed public file report
 
-**With an API key** the helper checks `VT_API_KEY`, then `VIRUSTOTAL_API_KEY`, then the user-only file `~/.config/jaxe/virustotal.env` (on Windows, `%USERPROFILE%\.config\jaxe\virustotal.env`). Keep this file outside Git and restrict its permissions to your account. Save one plain `VT_API_KEY=` line with the key after the equals sign. Never echo the file or put the key in commands, logs or chat. The helper reads it only for API requests and does not export it to child processes.
+**With an API key** the helper checks `VT_API_KEY`, then `VIRUSTOTAL_API_KEY`, then the user-only file `~/.config/bunt/virustotal.env` (on Windows, `%USERPROFILE%\.config\bunt\virustotal.env`). Keep this file outside Git and restrict its permissions to your account. Save one plain `VT_API_KEY=` line with the key after the equals sign. Never echo the file or put the key in commands, logs or chat. The helper reads it only for API requests and does not export it to child processes.
 
 Use the [API within its limits](https://docs.virustotal.com/reference/public-vs-premium-api). Only `--scan` can upload. The large-file service can return an HTTPS upload path under `bigfiles.virustotal.com/_ah/upload/`. Never log the full one-time URL.
 
@@ -61,7 +61,7 @@ For a reviewed report use a local JSON file with `sha256`, `findings` and `asses
 
 ## 3. Review, attach and verify
 
-- Review `notes.md` and the PNG in `$out`. The [helper](../tools/scan_release.py) inserts **Virus scan** before **Update** or appends it if that heading is absent. Compare the public report, hash, counts, timestamp and filenames. The [PNG](../tools/scan_summary.ps1) is a Jaxe summary. Keep all detections visible. A scan cannot certify safety or establish a false positive.
+- Review `notes.md` and the PNG in `$out`. The [helper](../tools/scan_release.py) inserts **Virus scan** before **Update** or appends it if that heading is absent. Compare the public report, hash, counts, timestamp and filenames. The [PNG](../tools/scan_summary.ps1) is a BUNT summary. Keep all detections visible. A scan cannot certify safety or establish a false positive.
 - Recheck the live report immediately before publishing. Reassess any changed detections and update the public evidence first. The helper pauses for review if a report contains detections.
 - Check the target SHA, draft status and all assets again. Keep the original archive byte-for-byte unchanged. The output manifest preserves the original download entries and adds the PNG checksum. Use that final manifest for upload and the full release audit. Keep working files out of the asset list.
 
@@ -69,7 +69,7 @@ For a new verified draft, upload the missing files once and set the reviewed not
 
 ```powershell
 $extra = @(Join-Path $out 'SHA256SUMS.txt')
-$png = Join-Path $out "jaxe-scan-$tag.png"
+$png = Join-Path $out "bunt-scan-$tag.png"
 if (Test-Path -LiteralPath $png) { $extra += $png }
 gh release upload $tag @extra -R sak0a/BUNT
 if ($LASTEXITCODE) { throw 'Inspect draft assets before retrying' }

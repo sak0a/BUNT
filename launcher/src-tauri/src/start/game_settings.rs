@@ -63,7 +63,7 @@ pub struct Rules<'a> {
     pub fixed: bool,
     /// Without the window `$choices` is empty and only a few picks are taken over.
     pub window: bool,
-    /// Settings that F10 changed and `jaxe.ini` does not have yet.
+    /// Settings that F10 changed and `bunt.ini` does not have yet.
     pub unsaved: &'a [&'static str],
 }
 
@@ -439,7 +439,7 @@ impl Files {
         Ok(self.resolve(wanted, settings, rules)?.resolved.game)
     }
 
-    /// Writes the game's settings, and what F10 changed into `settings`. `save` keeps that in `jaxe.ini`, which a
+    /// Writes the game's settings, and what F10 changed into `settings`. `save` keeps that in `bunt.ini`, which a
     /// benchmark does not. The start goes on when that fails.
     pub fn write(
         &self,

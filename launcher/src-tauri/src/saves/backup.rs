@@ -87,7 +87,7 @@ fn is_backup(name: &str) -> bool {
     lengths == [Some(8), Some(6), Some(3)]
 }
 
-/// Picks in F10 that stand above a switch, `JAXE_FOG_DEFAULT` and `JAXE_RAIN_FIX`. With one of them a lap would measure
+/// Picks in F10 that stand above a switch, `BUNT_FOG_DEFAULT` and `BUNT_RAIN_FIX`. With one of them a lap would measure
 /// the pick on both sides of a comparison of that switch.
 static PICKS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(

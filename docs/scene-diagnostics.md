@@ -8,21 +8,21 @@ On the current engine, Auto or the RX 6000 profile requests exact packed BLAS re
 
 Auto still prefers direct uploads. Eligible staged transfers can share a copy submission with independent uploads. Upload mode Off skips the batching default. Check `RX 6000 rendering options` in the log for the device and requested options. Use the counters below for actual reuse.
 
-With AMD crash fix on Auto or On, the launcher also requests a narrower optimizer for two classified lighting shaders, #18 and #19. The engine requires the RX 6000 live-lane and first-lane guards and the regular 196863 shader mask. Only these programs receive a new translation key. Other compute shaders keep their existing settings. If lighting changes, shaders fail to prepare or the driver resets, set `JAXE_RX6000_GATHER_OPT=0` and restart. Keep crash protection on Auto.
+With AMD crash fix on Auto or On, the launcher also requests a narrower optimizer for two classified lighting shaders, #18 and #19. The engine requires the RX 6000 live-lane and first-lane guards and the regular 196863 shader mask. Only these programs receive a new translation key. Other compute shaders keep their existing settings. If lighting changes, shaders fail to prepare or the driver resets, set `BUNT_RX6000_GATHER_OPT=0` and restart. Keep crash protection on Auto.
 
-To disable this group, packed reuse included, set `JAXE_RX6000_RENDER_AUTO=0` in Advanced Switches and remove individual forced values. To disable one option, set `JAXE_RT_PACKED_INDICES=0`, `JAXE_RT_EXACT_PACKED_REUSE=0` or `JAXE_STAGED_UPLOAD_BATCH=0`. Restart after changing switches. The separate `JAXE_RX6000_AUTO` shading control is unchanged.
+To disable this group, packed reuse included, set `BUNT_RX6000_RENDER_AUTO=0` in Advanced Switches and remove individual forced values. To disable one option, set `BUNT_RT_PACKED_INDICES=0`, `BUNT_RT_EXACT_PACKED_REUSE=0` or `BUNT_STAGED_UPLOAD_BATCH=0`. Restart after changing switches. The separate `BUNT_RX6000_AUTO` shading control is unchanged.
 
 ## RX 7000 defaults
 
 The current launcher enables all three options on supported discrete AMD Radeon RX 7000 cards using Auto or the RX 7000 profile. This includes desktop and mobile RX 7000 models with either Series S or Series X settings. The engine verifies the selected DirectX adapter. A forced profile alone does not qualify another card. Integrated Radeon graphics, RX 9000 and the legacy engine do not get these defaults. RX 6000 has its own hardware check above.
 
-Auto still prefers direct uploads. Joint submissions apply only to eligible staged uploads. For a comparison, add `JAXE_RX7000_AUTO=0` to Advanced Switches and restart. It turns all three off. Remove any individual forced values as well. To undo just one option, set `JAXE_RT_PACKED_INDICES=0`, `JAXE_RT_EXACT_PACKED_REUSE=0` or `JAXE_STAGED_UPLOAD_BATCH=0`. Remove the override and restart to restore automatic selection. Look for `RX 7000 rendering options` in the engine log. The flags describe eligibility. Check actual hits or combined submissions separately.
+Auto still prefers direct uploads. Joint submissions apply only to eligible staged uploads. For a comparison, add `BUNT_RX7000_AUTO=0` to Advanced Switches and restart. It turns all three off. Remove any individual forced values as well. To undo just one option, set `BUNT_RT_PACKED_INDICES=0`, `BUNT_RT_EXACT_PACKED_REUSE=0` or `BUNT_STAGED_UPLOAD_BATCH=0`. Remove the override and restart to restore automatic selection. Look for `RX 7000 rendering options` in the engine log. The flags describe eligibility. Check actual hits or combined submissions separately.
 
 ## Read the queue clock
 
 Bench CSV files use `NaN` for unavailable GPU queue measurements. Exclude these values when summarizing load. `submit_stood_ms` is measured separately and remains available. A measured 100% means the queue watchers observed no idle time during the interval. It does not measure shader utilization.
 
-For continuous queue samples, set `JAXE_CARD_CLOCK=1` on both sides of a comparison before launch. The clock adds work to submissions. With only the overlay visible, the two cross-queue wait columns are unavailable. The first interval when sampling resumes is incomplete. RX 6000 automatic VRS follows the load only with `JAXE_VRS=auto` and then runs the clock itself, so no panel changes the picture. It returns to native shading on missing readings. Manual VRS choices stay unchanged.
+For continuous queue samples, set `BUNT_CARD_CLOCK=1` on both sides of a comparison before launch. The clock adds work to submissions. With only the overlay visible, the two cross-queue wait columns are unavailable. The first interval when sampling resumes is incomplete. RX 6000 automatic VRS follows the load only with `BUNT_VRS=auto` and then runs the clock itself, so no panel changes the picture. It returns to native shading on missing readings. Manual VRS choices stay unchanged.
 
 ## Revisit a slow area
 
@@ -31,7 +31,7 @@ For continuous queue samples, set `JAXE_CARD_CLOCK=1` on both sides of a compari
 3. Exit the game and start the launcher benchmark. Both standard and bookmarked routes use a fresh copy of the bundled SARC0015 save. Once the benchmark reaches the world, it consumes the selected position and flies a short fixed loop through the area. Subsequent runs use the normal route.
 4. Reopen Quick to see results. A star indicates a custom route. Compare runs with the same route, settings, driver, worker count and cache state. A bookmark does not capture missions, traffic, camera input or RNG state.
 
-Quick also loads the three named picture presets. Its history keeps up to 16 positions and 32 completed, death-free benchmark results. FPS here is the number of frame intervals between the first and last route callbacks divided by elapsed route time. Use the frame log for tails and stalls. Setting `JAXE_DRIVE_SETTLE=0` skips the pre-lap settle, including its input tap.
+Quick also loads the three named picture presets. Its history keeps up to 16 positions and 32 completed, death-free benchmark results. FPS here is the number of frame intervals between the first and last route callbacks divided by elapsed route time. Use the frame log for tails and stalls. Setting `BUNT_DRIVE_SETTLE=0` skips the pre-lap settle, including its input tap.
 
 ## Local history
 
@@ -69,22 +69,22 @@ python -B .agents/skills/jaxe-performance/scripts/compare.py --activity $run --r
 
 | Work | Scope and fallback |
 | --- | --- |
-| BC7 uploads | Cache up to 64 MiB or 512 upload-ready entries for 64 KiB to 4 MiB copies. The key includes committed content, layout and footprints. Set `JAXE_BC7_ROWS=0` to skip this cache. |
+| BC7 uploads | Cache up to 64 MiB or 512 upload-ready entries for 64 KiB to 4 MiB copies. The key includes committed content, layout and footprints. Set `BUNT_BC7_ROWS=0` to skip this cache. |
 | Texture uploads | Prefer shorter jobs within the first eight waiting reads of a frame. Older jobs retain priority. The GPU submission order and drain fallback stay intact. |
-| Geometry and descriptors | By default, the engine can reuse a completed static BLAS across submissions when its destination, geometry and immutable sources still match. Changes or uncertain ownership trigger a rebuild. Set `JAXE_STATIC_BLAS_REUSE=0` to disable cross-call reuse. Within a batch, identical vertex and index decodes can still share output. A command list can reuse an identical descriptor group after view checks. |
-| Packed BLAS inputs | `JAXE_RT_EXACT_PACKED_REUSE=1` checks the aligned reads of the format 53 index decoder against a snapshot of the original placed upload. This can admit a mesh whose worst-case size estimate exceeds the upload. The check costs CPU time and temporary memory. All cross-call reuse conditions still apply. In a bench build, compare `rt_packed_checks` with `rt_packed_hits` for completed reuse. |
-| RT position copies | `JAXE_RT_PACKED_INDICES=1` changes the shader that reads triangle indices for position copies. Keep it fixed when isolating BLAS reuse. |
+| Geometry and descriptors | By default, the engine can reuse a completed static BLAS across submissions when its destination, geometry and immutable sources still match. Changes or uncertain ownership trigger a rebuild. Set `BUNT_STATIC_BLAS_REUSE=0` to disable cross-call reuse. Within a batch, identical vertex and index decodes can still share output. A command list can reuse an identical descriptor group after view checks. |
+| Packed BLAS inputs | `BUNT_RT_EXACT_PACKED_REUSE=1` checks the aligned reads of the format 53 index decoder against a snapshot of the original placed upload. This can admit a mesh whose worst-case size estimate exceeds the upload. The check costs CPU time and temporary memory. All cross-call reuse conditions still apply. In a bench build, compare `rt_packed_checks` with `rt_packed_hits` for completed reuse. |
+| RT position copies | `BUNT_RT_PACKED_INDICES=1` changes the shader that reads triangle indices for position copies. Keep it fixed when isolating BLAS reuse. |
 | Compiler workers | While a pipeline is awaited, reserve up to a quarter of larger pools from speculative work. Requested pipelines still run. |
-| AVX-512 | Eligible BC6/7 payloads use 16-lane arithmetic on compatible x86-64 CPUs. `JAXE_BCPACK_AVX512=0` disables the path. |
-| GPU decompression | Enabled by default for eligible 256 KiB to 2 MiB BC1 outputs. The CPU decodes entropy and folds long reference chains into checkpoints so GPU reconstruction stays within 64 reads per component. Unsupported streams, queue contention and device errors use the CPU. Set `JAXE_GPU_BCPACK=0` to disable. |
-| Compute wave width | Eligible small native wave32 compute programs on compatible AMD hosts request wave32. Existing mandatory wave sizes take precedence. `JAXE_AUTO_WAVE=0` disables automatic selection. The new translator and decoder versions can require rebuilding existing caches. |
-| Presentation | The native DXGI chain attempts waitable presentation with a queue depth of 2. `JAXE_FRAMES_IN_FLIGHT=1`, `2` or `3` selects a depth. `JAXE_WAITABLE_PRESENT=0` disables the attempt. Frame generation proxies own their pacing. These settings do not set an FPS limit. |
-| Async compute | Eligible RDNA launches allow native compute lists for lighting. Above 16 logical processors the launcher selects five recording workers when no worker override applies. Recording workers are independent of preload workers. The irradiance guard still requires ordered execution. Use `JAXE_ASYNC_COMPUTE=0` for the older RDNA queue policy. |
-| GPU timestamps | `JAXE_CARD_TIMES=0` disables profiling. `sample` selects the default sparse capture. `1` enables the heavier full capture. |
+| AVX-512 | Eligible BC6/7 payloads use 16-lane arithmetic on compatible x86-64 CPUs. `BUNT_BCPACK_AVX512=0` disables the path. |
+| GPU decompression | Enabled by default for eligible 256 KiB to 2 MiB BC1 outputs. The CPU decodes entropy and folds long reference chains into checkpoints so GPU reconstruction stays within 64 reads per component. Unsupported streams, queue contention and device errors use the CPU. Set `BUNT_GPU_BCPACK=0` to disable. |
+| Compute wave width | Eligible small native wave32 compute programs on compatible AMD hosts request wave32. Existing mandatory wave sizes take precedence. `BUNT_AUTO_WAVE=0` disables automatic selection. The new translator and decoder versions can require rebuilding existing caches. |
+| Presentation | The native DXGI chain attempts waitable presentation with a queue depth of 2. `BUNT_FRAMES_IN_FLIGHT=1`, `2` or `3` selects a depth. `BUNT_WAITABLE_PRESENT=0` disables the attempt. Frame generation proxies own their pacing. These settings do not set an FPS limit. |
+| Async compute | Eligible RDNA launches allow native compute lists for lighting. Above 16 logical processors the launcher selects five recording workers when no worker override applies. Recording workers are independent of preload workers. The irradiance guard still requires ordered execution. Use `BUNT_ASYNC_COMPUTE=0` for the older RDNA queue policy. |
+| GPU timestamps | `BUNT_CARD_TIMES=0` disables profiling. `sample` selects the default sparse capture. `1` enables the heavier full capture. |
 
 ### Card times by kind
 
-A bench build with `JAXE_CARD_TIMES=1` ends its timing report with up to six lines a queue that begin with `the card's time by kind`. All figures are per frame. `JAXE_CARD_TIMES_ALL=1` prints every row, otherwise each line has the heaviest 40. Nothing of this runs in other builds or with the sampled default.
+A bench build with `BUNT_CARD_TIMES=1` ends its timing report with up to six lines a queue that begin with `the card's time by kind`. All figures are per frame. `BUNT_CARD_TIMES_ALL=1` prints every row, otherwise each line has the heaviest 40. Nothing of this runs in other builds or with the sampled default.
 
 | Line | What it tells |
 | --- | --- |

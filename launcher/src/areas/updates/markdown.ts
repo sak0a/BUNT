@@ -40,7 +40,7 @@ export function spans(line: string): Span[] {
     else {
       const [before, after] = [line[match.index - 1], line[end]];
       const start = open.get(all);
-      // An underscore in a word, as in JAXE_THEME, is part of it.
+      // An underscore in a word, as in BUNT_THEME, is part of it.
       const inWord = all[0] === "_" && isWord(before) && isWord(after);
       if (start !== undefined && start < found.length && !isSpace(before) && !inWord) {
         const look = all.length === 2 ? "strong" : "em";

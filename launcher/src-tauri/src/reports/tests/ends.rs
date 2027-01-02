@@ -15,32 +15,32 @@ const LOGS: &[Option<&str>] = &[
     Some("INFO title: suspending (quit)\r\nERROR title: calls terminate\r\n"),
     Some(DEVICE_REMOVED),
     Some(
-        "WARN host device removed; ordinary diagnostics\r\njaxe: unhandled exception 0xc0000005\r\n",
+        "WARN host device removed; ordinary diagnostics\r\nbunt: unhandled exception 0xc0000005\r\n",
     ),
     Some("Error: no replacement shaders: x\r\n"),
-    Some("WARN jaxe: unhandled exception 0xc0000005 seen first\r\n"),
+    Some("WARN bunt: unhandled exception 0xc0000005 seen first\r\n"),
     Some(
-        "INFO started\r\njaxe: unhandled exception 0xc0000005 at ntdll.dll+0x1A2b (first)\r\n\
-         jaxe: unhandled exception 0x887A0006 at ntdll.dll+0x1\r\n",
+        "INFO started\r\nbunt: unhandled exception 0xc0000005 at ntdll.dll+0x1A2b (first)\r\n\
+         bunt: unhandled exception 0x887A0006 at ntdll.dll+0x1\r\n",
     ),
     Some(
-        "jaxe: unhandled exception 0x80000003 at x.dll+0x1\r\n\
-         jaxe: unhandled exception 0xc0000005 at jaxe.exe+0x1A2b thread 4\r\nINFO after\r\n",
+        "bunt: unhandled exception 0x80000003 at x.dll+0x1\r\n\
+         bunt: unhandled exception 0xc0000005 at bunt-engine.exe+0x1A2b thread 4\r\nINFO after\r\n",
     ),
     Some(
         "INFO drive bench: the done file is written (STOP: the world was not reached in 600 s)\r\n",
     ),
     Some("INFO drive bench: the done file is written (drive benchmark done)\r\nINFO 60.0 fps\r\n"),
     Some(
-        "INFO drive bench: the done file is written (drive benchmark done)\r\njaxe: panic on thread main\r\n",
+        "INFO drive bench: the done file is written (drive benchmark done)\r\nbunt: panic on thread main\r\n",
     ),
     Some("unreadable"),
 ];
 const HISTORIES: &[Option<&str>] = &[
     None,
-    Some("jaxe: host GPU failure: x (0x887A0006)\r\n"),
-    Some("jaxe: host GPU responding again: after 5 s\r\n"),
-    Some("jaxe: unhandled exception\r\n"),
+    Some("bunt: host GPU failure: x (0x887A0006)\r\n"),
+    Some("bunt: host GPU responding again: after 5 s\r\n"),
+    Some("bunt: unhandled exception\r\n"),
     Some(""),
 ];
 
@@ -55,12 +55,12 @@ fn world(
         generation: Gen::Rdna3,
         ..Hardware::default()
     });
-    let run = "jaxe/logs/run-20261217-205432.log.err";
+    let run = "bunt/logs/run-20261217-205432.log.err";
     let path = LOGS[log].map(|content| put(&test, run, content, at(100)));
     let is_unreadable = |_: &&PathBuf| LOGS[log] == Some("unreadable");
     let unreadable = path.as_ref().filter(is_unreadable);
     let unreadable = unreadable.map(|path| testing::unreadable(path));
-    let data = "local/jaxe/data/ABCD";
+    let data = "local/BUNT/data/ABCD";
     fs::create_dir_all(test.dir().join(data)).unwrap();
     if let Some(record) = HISTORIES[history] {
         let time = 1_797_000_101;
@@ -165,7 +165,7 @@ fn outcome(test: &Test, case: &Case) -> Value {
         case.seen, case.reports, case.capture
     );
     // Old enough to be read at once.
-    put(test, "jaxe/jaxe.ini", ini, at(0));
+    put(test, "bunt/bunt.ini", ini, at(0));
     let look = look(&test.ctx, &case.check);
     let (decision, told) = match &look {
         Look::Nothing(reason) => (format!("nothing: {reason}"), vec![]),
@@ -176,10 +176,10 @@ fn outcome(test: &Test, case: &Case) -> Value {
             let ui = Script::answering(&answers);
             let asked = ask(&test.ctx, &ui, crash);
             // Without the time in the archive's name.
-            let archive = regex::Regex::new(r"jaxe-logs-[0-9-]+\.zip").unwrap();
+            let archive = regex::Regex::new(r"bunt-logs-[0-9-]+\.zip").unwrap();
             let plain = |text: &String| {
                 archive
-                    .replace_all(&flat(text), "jaxe-logs-*.zip")
+                    .replace_all(&flat(text), "bunt-logs-*.zip")
                     .into_owned()
             };
             let mut told: Vec<_> = ui.told().iter().map(plain).collect();

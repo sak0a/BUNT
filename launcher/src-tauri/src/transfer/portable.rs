@@ -1,4 +1,4 @@
-//! The portable profile (`.jaxeprofile`): the launcher's choices and saved setups, the game's own settings, controls
+//! The portable profile (`.buntprofile`): the launcher's choices and saved setups, the game's own settings, controls
 //! and mod order in one JSON file. The PowerShell launcher reads and writes the same.
 
 use std::fs::{self, File};
@@ -314,20 +314,20 @@ mod tests {
             format!("<Executable Name=\"Game.exe\"/><TitleId>{TITLE}</TitleId>"),
         );
         t.file(
-            "jaxe/jaxe.ini",
+            "bunt/bunt.ini",
             format!(
                 "Theme=Gold\r\nProfile=RX 6000\r\nResolution=1440p\r\nGameDir={}\r\nTesterKey=synthetic-key\r\n\
-                 Extra=JAXE_PRIVATE=1\r\n",
+                 Extra=BUNT_PRIVATE=1\r\n",
                 game.display()
             ),
         );
-        t.file("jaxe/bin/bindings.ini", "Jump=Space");
-        t.file("jaxe/mods/order.ini", "First.dll=on");
+        t.file("bunt/bin/bindings.ini", "Jump=Space");
+        t.file("bunt/mods/order.ini", "First.dll=on");
         t.file(&data("settings.ini"), "[Video]\r\nHud=1\r\n");
         t.file(&data("pad.ini"), "A=X");
         t.file(
-            "jaxe/profiles.json",
-            r#"{"Slot1":{"Profile":"rx 7000","Extra":"JAXE_PRIVATE=2","Saved":"2026","Name":"Night\tdrive",
+            "bunt/profiles.json",
+            r#"{"Slot1":{"Profile":"rx 7000","Extra":"BUNT_PRIVATE=2","Saved":"2026","Name":"Night\tdrive",
                 "Settings":{"Resolution":"4K","TesterKey":"synthetic-key","CrashData":"On","Theme":"Nope"}},
                 "Slot2":null,"Note":"private"}"#,
         );
@@ -335,7 +335,7 @@ mod tests {
     }
 
     fn data(name: &str) -> String {
-        format!("local/jaxe/data/{TITLE}/{name}")
+        format!("local/BUNT/data/{TITLE}/{name}")
     }
 
     fn text(t: &Test, path: &str) -> String {
@@ -363,14 +363,14 @@ mod tests {
     }
 
     fn exported(t: &Test) -> Value {
-        let path = t.dir().join("mine.jaxeprofile");
+        let path = t.dir().join("mine.buntprofile");
         let _ = fs::remove_file(&path);
         export(t, &path).unwrap();
         serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
     }
 
     fn import_value(t: &Test, profile: &Value) -> Done<PathBuf> {
-        let path = t.file("theirs.jaxeprofile", profile.to_string());
+        let path = t.file("theirs.buntprofile", profile.to_string());
         import(t, &path)
     }
 
@@ -380,7 +380,7 @@ mod tests {
         let profile = exported(&t);
         let text = profile.to_string();
         let folder = t.dir().file_name().unwrap().to_str().unwrap();
-        for private in ["synthetic-key", "JAXE_PRIVATE", "private", "2026", folder] {
+        for private in ["synthetic-key", "BUNT_PRIVATE", "private", "2026", folder] {
             assert!(!text.contains(private), "{private} in {text}");
         }
         assert_eq!(
@@ -399,18 +399,18 @@ mod tests {
             .change(&[
                 ("Resolution", "720p"),
                 ("Profile", "Auto"),
-                ("Extra", "JAXE_B=1"),
+                ("Extra", "BUNT_B=1"),
             ])
             .unwrap();
         t.file(&data("pad.ini"), "A=B");
         fs::remove_file(t.dir().join(data("settings.ini"))).unwrap();
-        fs::remove_file(t.dir().join("jaxe/bin/bindings.ini")).unwrap();
+        fs::remove_file(t.dir().join("bunt/bin/bindings.ini")).unwrap();
 
         let backup = import_value(&t, &profile).unwrap();
         assert_eq!(text(&t, &data("pad.ini")), "A=X");
         assert_eq!(text(&t, &data("settings.ini")), "[Video]\r\nHud=1\r\n");
         // This install has no controls of its own in bin any more, so the shared ones are used.
-        assert_eq!(text(&t, "local/jaxe/bindings.ini"), "Jump=Space");
+        assert_eq!(text(&t, "local/BUNT/bindings.ini"), "Jump=Space");
         let s = t.settings();
         assert_eq!(
             (s.get("Resolution"), s.get("Profile")),
@@ -418,10 +418,10 @@ mod tests {
         );
         assert_eq!(
             (s.get("Extra"), s.get("TesterKey")),
-            ("JAXE_B=1", "synthetic-key")
+            ("BUNT_B=1", "synthetic-key")
         );
         assert_eq!(fs::read_to_string(backup.join("pad.ini")).unwrap(), "A=B");
-        assert!(backup.join("jaxe.ini").is_file() && backup.join("profiles.json").is_file());
+        assert!(backup.join("bunt.ini").is_file() && backup.join("profiles.json").is_file());
         assert!(!backup.join("settings.ini").exists());
     }
 
@@ -482,7 +482,7 @@ mod tests {
             };
             assert_eq!(lines[0].english(), why);
         }
-        fs::remove_file(t.dir().join("theirs.jaxeprofile")).unwrap();
+        fs::remove_file(t.dir().join("theirs.buntprofile")).unwrap();
         assert_eq!(all(&t), before);
     }
 
@@ -501,7 +501,7 @@ mod tests {
         let Err(Stop::Failed(_)) = import_value(&t, &profile) else {
             panic!("a folder was replaced");
         };
-        fs::remove_file(t.dir().join("theirs.jaxeprofile")).unwrap();
+        fs::remove_file(t.dir().join("theirs.buntprofile")).unwrap();
         assert_eq!(all(&t), before);
     }
 
@@ -539,7 +539,7 @@ mod tests {
         let pad = t.dir().join(data("pad.ini"));
         fs::remove_file(&pad).unwrap();
         std::os::unix::fs::symlink(&other, &pad).unwrap();
-        let out = export(&t, &t.dir().join("again.jaxeprofile"));
+        let out = export(&t, &t.dir().join("again.buntprofile"));
         assert_eq!(out, Err(text!("transfer.invalidFile", "pad.ini").into()));
         assert_eq!(
             import_value(&t, &profile),
@@ -551,7 +551,7 @@ mod tests {
     #[test]
     fn without_a_game_there_is_no_profile() {
         let t = testing::ctx("portable-no-game");
-        let out = export(&t, &t.dir().join("x.jaxeprofile"));
+        let out = export(&t, &t.dir().join("x.buntprofile"));
         assert_eq!(out, Err(text!("transfer.noGame").into()));
     }
 }

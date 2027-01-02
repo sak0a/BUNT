@@ -76,23 +76,23 @@ test("rows that would do nothing are off and say why", () => {
   assert.deepEqual(availability(quality, { Upscaler: "Off" }), { enabled: false, why: "app.noUpscaler", resets: true });
   assert.deepEqual(availability(quality, { Upscaler: "FSR" }), { enabled: true, resets: true });
   const optimizer = row("ShaderOptimizer");
-  assert.equal(availability(optimizer, { Extra: "JAXE_A=1; jaxe_probe_opt=1" }).why, "probe.override");
-  assert.equal(availability(optimizer, { Extra: "JAXE_PROBE_OPTIONAL=1" }).enabled, true);
+  assert.equal(availability(optimizer, { Extra: "BUNT_A=1; bunt_probe_opt=1" }).why, "probe.override");
+  assert.equal(availability(optimizer, { Extra: "BUNT_PROBE_OPTIONAL=1" }).enabled, true);
 });
 
 test("a switch goes into Advanced switches once and the others stay", () => {
-  assert.equal(withSwitch("", "JAXE_A", "1"), "JAXE_A=1");
-  assert.equal(withSwitch("JAXE_A=1; JAXE_AB=2 ;jaxe_a=3", "JAXE_A", "4"), "JAXE_AB=2;JAXE_A=4");
+  assert.equal(withSwitch("", "BUNT_A", "1"), "BUNT_A=1");
+  assert.equal(withSwitch("BUNT_A=1; BUNT_AB=2 ;bunt_a=3", "BUNT_A", "4"), "BUNT_AB=2;BUNT_A=4");
 });
 
 test("switches that name a file, a folder or an address are found, as in schema.rs", () => {
-  const before = "JAXE_VSYNC=1; JAXE_DATA_DIR=D:\\jaxe";
-  for (const plain of ["", "JAXE_FRAME_RATE=60;JAXE_VSYNC=0", "JAXE_DATA_DIR=D:\\jaxe;JAXE_A=x.y", "JAXE_RECORD_FIRST=4;JAXE_MINIDUMPS=0;JAXE_CAPTURE_FRAMES=1,2", "JAXE_FRAME_RATE=60.;JAXE_A=ı"]) assert.deepEqual(newPlaces(before, plain), [], plain);
-  for (const place of ["JAXE_ULTRAWIDE_DLL=\\\\host\\share\\x.dll", "jaxe_coop_dll = near.dll", "JAXE_X=near.DLL", "JAXE_LOG=c:log.txt", "JAXE_CACHE_DIR=near", "JAXE_DATA_DIR=D:\\other",
+  const before = "BUNT_VSYNC=1; BUNT_DATA_DIR=D:\\bunt";
+  for (const plain of ["", "BUNT_FRAME_RATE=60;BUNT_VSYNC=0", "BUNT_DATA_DIR=D:\\bunt;BUNT_A=x.y", "BUNT_RECORD_FIRST=4;BUNT_MINIDUMPS=0;BUNT_CAPTURE_FRAMES=1,2", "BUNT_FRAME_RATE=60.;BUNT_A=ı"]) assert.deepEqual(newPlaces(before, plain), [], plain);
+  for (const place of ["BUNT_ULTRAWIDE_DLL=\\\\host\\share\\x.dll", "bunt_coop_dll = near.dll", "BUNT_X=near.DLL", "BUNT_LOG=c:log.txt", "BUNT_CACHE_DIR=near", "BUNT_DATA_DIR=D:\\other",
     // The start makes the names upper case.
-    "JAXE_COOP_DıR=mods", "JAXE_SCREENſHOTS=mods", "JAXE_ULTRAWIDE_OPTıONS=mods", "JAXE_X_ﬁLE=mods", "JAXE_A=..", "JAXE_A= . ",
-    "jaxe_shader_replace=near", "JAXE_SHADER_SAVE=near", "JAXE_SCREENSHOTS=near", "JAXE_CAPTURE=near", "JAXE_EMIT_DUMP=near", "JAXE_UPLOAD_JOURNAL=near.bin"]) {
-    assert.deepEqual(newPlaces(before, `JAXE_VSYNC=1; ${place} ;JAXE_DATA_DIR=D:\\jaxe`), [place.trim()], place);
+    "BUNT_COOP_DıR=mods", "BUNT_SCREENſHOTS=mods", "BUNT_ULTRAWIDE_OPTıONS=mods", "BUNT_X_ﬁLE=mods", "BUNT_A=..", "BUNT_A= . ",
+    "bunt_shader_replace=near", "BUNT_SHADER_SAVE=near", "BUNT_SCREENSHOTS=near", "BUNT_CAPTURE=near", "BUNT_EMIT_DUMP=near", "BUNT_UPLOAD_JOURNAL=near.bin"]) {
+    assert.deepEqual(newPlaces(before, `BUNT_VSYNC=1; ${place} ;BUNT_DATA_DIR=D:\\bunt`), [place.trim()], place);
   }
 });
 

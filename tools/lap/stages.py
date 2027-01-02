@@ -21,8 +21,8 @@ text = lf.decode(Path(sys.argv[2]).read_bytes())
 least = float(sys.argv[3]) * 1000 if len(sys.argv) > 3 else 25_000
 rows = lf.read(text)
 listed = [f for f in lf.long_frames(rows, least) if f["usual"]]
-ours = [f for f in listed if "path" in f["usual"] and (way := lf.longer(f["row"], f["usual"])) and way[0][1] == "jaxe_submit"]
-for name, some in (("all long frames", listed), ("those jaxe_submit held", ours)):
+ours = [f for f in listed if "path" in f["usual"] and (way := lf.longer(f["row"], f["usual"])) and way[0][1] == "bunt_submit"]
+for name, some in (("all long frames", listed), ("those bunt_submit held", ours)):
     print(f"{name}: {len(some)}")
     sums = []
     for key in [f"stage {s}" for s in lf.STAGES] + list(PARTS):

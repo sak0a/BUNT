@@ -3,7 +3,7 @@ import type { Snapshot } from "../state/settings.ts";
 import type { Changes } from "../state/values.ts";
 
 export interface Boot {
-  /** The installed jaxe version, empty when unknown. */
+  /** The installed BUNT version, empty when unknown. */
   version: string;
   /** Null when no install was found. */
   settings: Snapshot | null;
@@ -48,7 +48,7 @@ export interface Bridge {
   answer(job: number, number: number, button: number | null): void;
   /** Stops the job. */
   cancel(): void;
-  /** Changes to jaxe.ini other than by this window. */
+  /** Changes to bunt.ini other than by this window. */
   onSettings(listener: (snapshot: Snapshot) => void): Promise<void>;
   onFact(listener: (name: string, value: unknown) => void): Promise<void>;
   onJob(listener: (news: JobNews) => void): Promise<void>;

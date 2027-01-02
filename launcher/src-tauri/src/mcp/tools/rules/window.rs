@@ -35,9 +35,9 @@ impl Numbers {
 fn value(numbers: &mut Numbers, place: &Place) -> String {
     const SWITCHES: [&str; 4] = [
         "",
-        "JAXE_VSYNC=1",
-        "JAXE_VSYNC=1; jaxe_probe_opt=0",
-        "XJAXE_PROBE_OPT=1",
+        "BUNT_VSYNC=1",
+        "BUNT_VSYNC=1; bunt_probe_opt=0",
+        "XBUNT_PROBE_OPT=1",
     ];
     match (place.key, numbers.below(12)) {
         ("Extra", _) => numbers.one(&SWITCHES).to_owned(),

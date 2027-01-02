@@ -4,7 +4,7 @@ The renderer prepares for bursts of buffer and texture work when you raise a wea
 
 ## How to compare
 
-The changes are **on by default** in builds containing this patch. To turn the group off, set `JAXE_AIM_STREAMING=0` or `off` in the environment that starts Jaxe and relaunch. Remove the variable and restart to restore the default. The runtime reads the switch once and logs the selected state. It adds no saved preference.
+The changes are **on by default** in builds containing this patch. To turn the group off, set `BUNT_AIM_STREAMING=0` or `off` in the environment that starts BUNT and relaunch. Remove the variable and restart to restore the default. The runtime reads the switch once and logs the selected state. It adds no saved preference.
 
 ## What to check
 
@@ -28,4 +28,4 @@ Use the same executable and a fresh copy of the same offline save for each launc
 
 [VODKA v0.6.2](https://github.com/skuza-oss/vodka/blob/v0.6.2/CHANGELOG.md) measured repeated zooms with texture caching and batched updates. Its [test description](https://github.com/skuza-oss/vodka/issues/680#issuecomment-7647200195) excludes shooting. [Kestrel-Next v0.17.0](https://github.com/niansi12580/kestrel-next/releases/tag/v0.17.0) grouped descriptor work and reduced redundant references. [Vodka-RDNA](https://github.com/VGLALALA/vodka-rdna/commit/c5764df12f19c0eec388a209ee43556e255568e4) explored buffer-view preparation during weapon draws.
 
-[VODKA #1249](https://github.com/skuza-oss/vodka/pull/1249) credits TreXito's LarpCity work on redundant buffer notifications. Jaxe identifies the heap pass explicitly and keeps its existing serial view ordering. The texture path uses Jaxe's registry and submission fences. The changes leave the decoded-file cache, shader worker count, graphics settings and camera behavior alone. Upstream measurements do not establish an FPS improvement in Jaxe.
+[VODKA #1249](https://github.com/skuza-oss/vodka/pull/1249) credits TreXito's LarpCity work on redundant buffer notifications. BUNT identifies the heap pass explicitly and keeps its existing serial view ordering. The texture path uses BUNT's registry and submission fences. The changes leave the decoded-file cache, shader worker count, graphics settings and camera behavior alone. Upstream measurements do not establish an FPS improvement in BUNT.

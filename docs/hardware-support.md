@@ -32,15 +32,15 @@ The audio options target two to four fast cores with at most eight visible threa
 
 The storage option requires 2–6 fast cores, 2–12 visible threads, automatic storage priority and a manual count equal to the normal shared count. It preserves FIFO, the chosen count and individual opt-outs. A fixed priority or a different count stays in control. See [streaming work](stream-work.md).
 
-Texture blocks are chosen once per process. Automatic memory management must be active. A manual `JAXE_TEX_BLOCK_MB` choice, a simulated capacity, unknown local budget or shared-memory GPU excludes this option. Existing compact-pool selection stays in control. Nothing reduces resolution, upscaling quality, RT, texture detail or the game's total streaming budget.
+Texture blocks are chosen once per process. Automatic memory management must be active. A manual `BUNT_TEX_BLOCK_MB` choice, a simulated capacity, unknown local budget or shared-memory GPU excludes this option. Existing compact-pool selection stays in control. Nothing reduces resolution, upscaling quality, RT, texture detail or the game's total streaming budget.
 
-For the RAM option, two consecutive samples with less than 3 GiB of physical or commit headroom pause retention. Three consecutive samples with at least 4 GiB of both allow retention again. The [standard read buffer limits](mip-read-buffers.md) remain the upper bound. Active reads keep their buffers. An explicit `JAXE_MIP_READ_POOL` selection wins.
+For the RAM option, two consecutive samples with less than 3 GiB of physical or commit headroom pause retention. Three consecutive samples with at least 4 GiB of both allow retention again. The [standard read buffer limits](mip-read-buffers.md) remain the upper bound. Active reads keep their buffers. An explicit `BUNT_MIP_READ_POOL` selection wins.
 
 ## Separate missing detail from low resolution
 
 Look in **Preview Launch** for `lod_scale`. The launcher multiplies **World detail (LOD)** by **Draw distance** and rounds down to a supported step. With world detail at 0.75, a 50% distance produces 0.25, the lowest step. Try changing only distance to 75% for a 0.5 result. Keep textures, population and upscaling fixed. Look at nearby faces, object outlines and signs at the same stop. More detail can increase streaming and video memory use. Return to the original distance if stutters increase.
 
-To try a smaller population independently, put `JAXE_CROWD_DENSITY=15;JAXE_TRAFFIC_DENSITY=15` in Advanced switches. Either percentage can be 10, 15 or 20. Remove those two overrides to return to the Detail controls. These percentages do not change object detail distance.
+To try a smaller population independently, put `BUNT_CROWD_DENSITY=15;BUNT_TRAFFIC_DENSITY=15` in Advanced switches. Either percentage can be 10, 15 or 20. Remove those two overrides to return to the Detail controls. These percentages do not change object detail distance.
 
 A saved FSR version does not turn on a second upscaler alongside XeSS. Frame generation can require FSR inputs when **Game** is selected. Check the actual upscaler context, the XeFG status and the matching launch settings. A game's own frame generation line can say Off when XeFG is requested separately. To make a control run, check both frame generation selectors and verify the launch preview and the runtime log.
 
@@ -59,6 +59,6 @@ The report reads matching run logs, timelines and optional settings in memory. I
 
 ## Direct engine use
 
-Direct engine commands bypass launcher detection. For an isolated CLI test set `JAXE_SUPPORT_PACK` to a comma-separated subset of `storage,textures,ram,apu,dsp`. Remove it and restart to roll back. The launcher owns this key and ignores attempts to supply it through Advanced switches. Its built-in benchmark and rollback engine exclude the pack. Other existing switches still apply.
+Direct engine commands bypass launcher detection. For an isolated CLI test set `BUNT_SUPPORT_PACK` to a comma-separated subset of `storage,textures,ram,apu,dsp`. Remove it and restart to roll back. The launcher owns this key and ignores attempts to supply it through Advanced switches. Its built-in benchmark and rollback engine exclude the pack. Other existing switches still apply.
 
-Run `bin\jaxe.exe cpu-probe` to print the host features detected by this executable. It opens no title. A successful probe does not establish that the processor can run the title or every native library.
+Run `bin\bunt-engine.exe cpu-probe` to print the host features detected by this executable. It opens no title. A successful probe does not establish that the processor can run the title or every native library.

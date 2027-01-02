@@ -102,7 +102,7 @@ fn lines(ctx: &Ctx, run: &Run) -> Vec<String> {
     ];
     lines.extend(run.flicker.map(str::to_owned));
     lines.extend(sorted(&plan.game).map(|(k, v)| format!("game: {k} = {v}")));
-    let switches = sorted(run.env).filter(|(name, _)| *name != "JAXE_SAVE_IDENTITIES");
+    let switches = sorted(run.env).filter(|(name, _)| *name != "BUNT_SAVE_IDENTITIES");
     lines.extend(switches.map(|(name, value)| switch(run, name, value)));
     lines.extend(
         run.vise
@@ -132,7 +132,7 @@ fn sorted(pairs: &Pairs) -> impl Iterator<Item = (&str, &str)> {
 fn switch(run: &Run, name: &str, value: &str) -> String {
     match run.input {
         _ if value.contains(['\r', '\n']) => format!("{name}=<redacted>"),
-        Some(input) if name == "JAXE_INPUT_SCRIPT" => format!("{name}={}", input.display()),
+        Some(input) if name == "BUNT_INPUT_SCRIPT" => format!("{name}={}", input.display()),
         _ => reports::protect_secrets(&format!("{name}={value}")),
     }
 }
@@ -140,9 +140,9 @@ fn switch(run: &Run, name: &str, value: &str) -> String {
 /// The folder of the shaders that replace the game's own.
 fn shaders(ctx: &Ctx, run: &Run) -> String {
     static OWN: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)(?:^|;)\s*JAXE_SHADER_REPLACE=").expect("a valid pattern")
+        Regex::new(r"(?i)(?:^|;)\s*BUNT_SHADER_REPLACE=").expect("a valid pattern")
     });
-    match run.env.get("JAXE_SHADER_REPLACE") {
+    match run.env.get("BUNT_SHADER_REPLACE") {
         _ if OWN.is_match(run.settings.get("Extra")) => "<custom>".to_owned(),
         Some(folder) => folder.to_owned(),
         None => ctx

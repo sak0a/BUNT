@@ -32,7 +32,7 @@ R32F, RG32F, RGB32F, RGBA32F = 100, 103, 106, 109
 A2B10G10R10U, B10G11R11F, E5B9G9R9F = 64, 122, 123
 NULL, HEAP = 4095, 4094
 
-RUN_SLOTS = "#ifndef JAXE_VIEW_HEAP_LAYOUT_INCLUDED\n#define JAXE_VIEW_HEAP_LAYOUT_INCLUDED\nstatic const uint NULL_SLOT = 4095u;\nstatic const uint TITLE_LIMIT = 4093u;\nstatic const uint HEAP_VIEW_SLOT = 4094u;\n#endif"
+RUN_SLOTS = "#ifndef BUNT_VIEW_HEAP_LAYOUT_INCLUDED\n#define BUNT_VIEW_HEAP_LAYOUT_INCLUDED\nstatic const uint NULL_SLOT = 4095u;\nstatic const uint TITLE_LIMIT = 4093u;\nstatic const uint HEAP_VIEW_SLOT = 4094u;\n#endif"
 def _hash(*a): return hashlib.sha1(repr(a).encode()).hexdigest()[:20]
 
 def compile(src, run=True, defines=(), edits=(), include=(), entry="main", extra=()):

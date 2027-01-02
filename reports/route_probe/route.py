@@ -11,7 +11,7 @@ from pathlib import Path
 import struct
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "crates/jaxe-hle/src"
+SOURCE = Path(__file__).resolve().parents[2] / "crates/bunt-hle/src"
 # The upstream commit whose drive sources were reviewed. The waypoints, the default camera path and its
 # route_blake3 are those of 703aff4925589195a9a1145e29b9709be2002028, the earlier pin. The scene is not:
 # since b938e64e the drive clears police activity, so check drive_setup in window.py before comparing laps.

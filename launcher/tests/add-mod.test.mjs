@@ -46,9 +46,9 @@ test("one file is counted as one, and a file that another mod uses too is named"
 });
 
 test("what an add would replace, hide or leave turned off is said before it", () => {
-  const busy = { ...plan, replaces: ["mods\\Foo.dll"], shadows: ["C:\\Games\\jaxe\\bin\\mods\\Foo.dll"], off: ["Foo.dll"] };
+  const busy = { ...plan, replaces: ["mods\\Foo.dll"], shadows: ["C:\\Games\\bunt\\bin\\mods\\Foo.dll"], off: ["Foo.dll"] };
   const text = reviewBody(busy, true, new Element("input")).text;
-  for (const part of ["replaced for good:mods\\Foo.dll", "C:\\Games\\jaxe\\bin\\mods\\Foo.dll", "Foo.dll is turned off under Installed mods", "Mods (mods folder) is off"]) assert.ok(text.includes(part), part);
+  for (const part of ["replaced for good:mods\\Foo.dll", "C:\\Games\\bunt\\bin\\mods\\Foo.dll", "Foo.dll is turned off under Installed mods", "Mods (mods folder) is off"]) assert.ok(text.includes(part), part);
 });
 
 test("each look at a file opens its dialog once, also after the window was built again", () => {

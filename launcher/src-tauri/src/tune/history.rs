@@ -3,7 +3,7 @@
 //!
 //! A folder has a `report.json` since this launcher scores the lap. An older one, and one of `bench-watch.ps1`, has
 //! `result.txt` alone and is listed with its lines. The limits and the order come from the launcher of vicity
-//! (GPL-3.0-or-later), `launcher/src-tauri/src/history.rs`; the files are jaxe's own.
+//! (GPL-3.0-or-later), `launcher/src-tauri/src/history.rs`; the files are BUNT's own.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -196,12 +196,12 @@ mod tests {
             "avg 58.7 fps | 1% low 49.1 | 5% low 53.6 | seconds at 58+ fps 91% | worst p99 frame 24.5 ms | 178 s | deaths 0\r\n",
             "host: preparing 4.2 ms, waiting for card 9.8 ms, process CPU 61%\r\n",
             "\r\n",
-            "perf log: C:\\Users\\Mara Smith\\My Games\\jaxe\\logs\\perf-20261101-200000.csv\r\n",
+            "perf log: C:\\Users\\Mara Smith\\My Games\\bunt\\logs\\perf-20261101-200000.csv\r\n",
         );
         fs::write(old.join("result.txt"), result).unwrap();
         // A report of a format this launcher does not know is not read, and its folder falls back to the summary.
         scored(logs, "bench-20261102-200000", |report| {
-            report.format = "jaxe-benchmark-report/9".to_owned()
+            report.format = "bunt-benchmark-report/9".to_owned()
         });
         fs::write(
             logs.join("bench-20261102-200000").join("result.txt"),

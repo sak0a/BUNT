@@ -18,9 +18,9 @@ def run(program, args):
 def repair(setup, root, files):
     """What an antivirus took comes back from the Setup of the same version. All that is there stays."""
     args = f'/S /LOCAL /REPAIR /D={root}'
-    lost = [root / name for name in ("bin/jaxe.exe", "BUNT.exe", "Uninstall BUNT.exe")]
+    lost = [root / name for name in ("bin/bunt-engine.exe", "BUNT.exe", "Uninstall BUNT.exe")]
     lost.append(max((root / entry.filename for entry in files), key=lambda path: len(path.parts)))
-    kept = {root / name: b"player" for name in ("jaxe.ini", "profiles.json", "mods/own.txt", "logs/run.log", "bench-watch.ps1")}
+    kept = {root / name: b"player" for name in ("bunt.ini", "profiles.json", "mods/own.txt", "logs/run.log", "bench-watch.ps1")}
     kept[root / "bin/bindings.ini"] = b"edited"
     before = {path: path.read_bytes() for path in lost}
     original = (root / "bench-watch.ps1").read_bytes()
@@ -79,7 +79,7 @@ def verify(setup, archive):
         if shortcut.returncode:
             raise ValueError(f"wrong shortcut {shortcut.stdout.strip()} {shortcut.stderr.strip()}")
         (root / "bin/bindings.ini").write_bytes(b"edited")
-        (root / "jaxe.ini").write_bytes(b"player")
+        (root / "bunt.ini").write_bytes(b"player")
         if run(setup, args) == 0:
             raise ValueError("overwrote a nonempty directory")
         # BUNT keeps the saves there. A folder of its own in it, so that a mistake here touches nobody's.
@@ -94,9 +94,9 @@ def verify(setup, archive):
             if not uninstaller.exists():
                 break
             time.sleep(.1)
-        if any((root / f).exists() for f in ("BUNT.exe", "bin/jaxe.exe", "BUNT.lnk", uninstaller.name)):
+        if any((root / f).exists() for f in ("BUNT.exe", "bin/bunt-engine.exe", "BUNT.lnk", uninstaller.name)):
             raise ValueError("incomplete uninstall")
-        if (root / "bin/bindings.ini").read_bytes() != b"edited" or (root / "jaxe.ini").read_bytes() != b"player":
+        if (root / "bin/bindings.ini").read_bytes() != b"edited" or (root / "bunt.ini").read_bytes() != b"player":
             raise ValueError("player settings changed")
         print(f"PASS {len(files)} installed files, direct shortcut, nonempty folder, repair, uninstall and settings")
 

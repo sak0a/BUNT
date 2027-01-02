@@ -23,11 +23,11 @@ const auto = story("SARC0015", "(Autosave) Company Cars", 70.3, "2026-12-24 19:3
 const first = story("SARC0001", "Gone Fishing", 3, "2026-12-20 16:12");
 const others: Sources["items"] = [
   {
-    name: "Jaxe: Default",
+    name: "BUNT: Default",
     date: "2026-12-23 23:40:18",
     slots: "SARC0001, SARC0015",
     story: [first, story("SARC0015", "(Autosave) Gone Fishing", 3, "2026-12-23 23:40")],
-    path: `${data}\\Local\\jaxe\\data\\7952987A\\saves`,
+    path: `${data}\\Local\\BUNT\\data\\7952987A\\saves`,
   },
   {
     name: "ReVIctory",
@@ -44,16 +44,16 @@ const backups: Sources["items"] = [
     date: "2026-12-24 19:40:12",
     slots: "SARC0001, SARC0015",
     story: [story("SARC0001", "South Leonida Real Estate, the long way round and back agai…", 72.3, "2026-12-23 21:02"), auto],
-    path: `${data}\\Local\\jaxe\\backups\\7952987A\\auto\\save-20261224-194012-087\\saves`,
+    path: `${data}\\Local\\BUNT\\backups\\7952987A\\auto\\save-20261224-194012-087\\saves`,
   },
   {
     name: text("saves.beforeLaunch"),
     date: "2026-12-23 21:05:44",
     slots: "SARC0001, SARC0015",
     story: [first, story("SARC0015", "(Autosave) Gone Fishing", 3, "2026-12-23 20:58")],
-    path: `${data}\\Local\\jaxe\\backups\\7952987A\\auto\\save-20261223-210544-512\\saves`,
+    path: `${data}\\Local\\BUNT\\backups\\7952987A\\auto\\save-20261223-210544-512\\saves`,
   },
-  { name: text("saves.beforeImport"), date: "2026-12-20 16:31:09", slots: "SARC0001", story: [first], path: `${data}\\Local\\jaxe\\backups\\7952987A\\save-20261220-163109-240\\saves` },
+  { name: text("saves.beforeImport"), date: "2026-12-20 16:31:09", slots: "SARC0001", story: [first], path: `${data}\\Local\\BUNT\\backups\\7952987A\\save-20261220-163109-240\\saves` },
 ];
 let restoring = false;
 
@@ -66,7 +66,7 @@ async function bring(stage: Stage, done: string): Promise<void> {
     stage.step(text("saves.copying"), part / 10);
     await stage.pause(120);
   }
-  const backup = `${data}\\Local\\jaxe\\backups\\7952987A\\save-20261224-201500-318`;
+  const backup = `${data}\\Local\\BUNT\\backups\\7952987A\\save-20261224-201500-318`;
   await stage.ask({ kind: "info", lines: [text(done), text("saves.previous", backup)], buttons: [text("app.ok")] });
 }
 
@@ -105,7 +105,7 @@ export const preview: PreviewArea = {
         const question = restoring ? text("save.restoreConfirm", path) : text("save.importInto", own, `${String(name)} (${path})`);
         if (await yes(stage, question)) await bring(stage, restoring ? "saves.restored" : "saves.imported");
       }),
-    takeNewer: importing("saves.takeNewer", text("save.importInto", "Default", `Jaxe: Default (${others[0]!.path})`)),
+    takeNewer: importing("saves.takeNewer", text("save.importInto", "Default", `BUNT: Default (${others[0]!.path})`)),
     browse: importing("saves.browse", text("save.importInto", "Default", "C:\\Games\\Saves")),
     folder: importing("saves.folder"),
     file: importing("saves.file"),

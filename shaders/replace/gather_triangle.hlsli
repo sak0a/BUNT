@@ -11,7 +11,7 @@ struct GatherTriangle
     uint primitiveIndex;
 };
 
-#ifdef JAXE_VERIFY_GATHER
+#ifdef BUNT_VERIFY_GATHER
 RWByteAddressBuffer gatherCounts : register(u252, space1);
 
 // Each active lane contributes once. Combine lanes before the global atomic.
@@ -38,11 +38,11 @@ GatherTriangle ReadGatherTriangle(inout Query query)
         result.instanceIndex = query.CommittedInstanceIndex();
         result.geometryIndex = query.CommittedGeometryIndex();
         result.primitiveIndex = query.CommittedPrimitiveIndex();
-#ifdef JAXE_VERIFY_GATHER
+#ifdef BUNT_VERIFY_GATHER
         CountGatherLanes(0u);
 #endif
     }
-#ifdef JAXE_VERIFY_GATHER
+#ifdef BUNT_VERIFY_GATHER
     else
     {
         CountGatherLanes(4u);

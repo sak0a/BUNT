@@ -9,7 +9,7 @@ use crate::testing::{self, Test};
 /// An install with this `bindings.ini` in its `bin`.
 fn with_file(name: &str, content: &str) -> (Test, PathBuf) {
     let t = testing::ctx(name);
-    let file = t.file("jaxe/bin/bindings.ini", content);
+    let file = t.file("bunt/bin/bindings.ini", content);
     (t, file)
 }
 
@@ -116,7 +116,7 @@ fn a_change_touches_its_own_line_only() {
 
 #[test]
 fn changing_a_key_and_back_drops_its_old_scan() {
-    let (t, file) = with_file("controls-scan", "Camera = V\nY = M # jaxe-scan M:32\n");
+    let (t, file) = with_file("controls-scan", "Camera = V\nY = M # bunt-scan M:32\n");
     run(&t, "keys", json!({ "Y": ["N"] })).unwrap();
     let away = text(&file);
     run(&t, "keys", json!({ "Y": ["M"] })).unwrap();
@@ -126,14 +126,14 @@ fn changing_a_key_and_back_drops_its_old_scan() {
 
 #[test]
 fn both_french_positions_survive_replacement_and_reload() {
-    let other = "Camera = V\r\n  A=Q # jaxe-scan Q:10\r\n";
+    let other = "Camera = V\r\n  A=Q # bunt-scan Q:10\r\n";
     let (t, file) = with_file(
         "controls-positions",
         &format!("{other}Y = M # my M:32  \r\n"),
     );
     for id in ["M:32", "M:27", "M:32"] {
         run(&t, "keys", json!({ "Y": [id] })).unwrap();
-        let expected = format!("{other}Y = M # jaxe-scan {id} # my M:32  \r\n");
+        let expected = format!("{other}Y = M # bunt-scan {id} # my M:32  \r\n");
         assert_eq!(text(&file), expected);
         run(&t, "look", Value::Null).unwrap();
         assert_eq!(t.facts()["controls"]["keys"]["Y"], json!([id]));
@@ -148,7 +148,7 @@ fn opposite_positions_can_be_swapped_between_actions() {
     let (t, file) = with_file("controls-swap-positions", "Camera = V\nY = H\nX = J\n");
     for (y, x) in [("M:27", "M:32"), ("M:32", "M:27")] {
         run(&t, "keys", json!({ "Y": [y], "X": [x] })).unwrap();
-        let expected = format!("Camera = V\nY = M # jaxe-scan {y}\nX = M # jaxe-scan {x}\n");
+        let expected = format!("Camera = V\nY = M # bunt-scan {y}\nX = M # bunt-scan {x}\n");
         assert_eq!(text(&file), expected);
         run(&t, "look", Value::Null).unwrap();
         let saved = &t.facts()["controls"]["keys"];
@@ -156,12 +156,12 @@ fn opposite_positions_can_be_swapped_between_actions() {
         assert_eq!(saved["X"], json!([x]));
     }
     run(&t, "reset", Value::Null).unwrap();
-    assert!(!text(&file).contains("jaxe-scan"));
+    assert!(!text(&file).contains("bunt-scan"));
 }
 
 #[test]
 fn editing_one_slot_keeps_the_other_positions_and_realigns_the_tags() {
-    let old = "Camera = V\nY = H, M, N # jaxe-scan h:23 M:27 X:2D\n";
+    let old = "Camera = V\nY = H, M, N # bunt-scan h:23 M:27 X:2D\n";
     let (t, file) = with_file("controls-slots", old);
     run(&t, "look", Value::Null).unwrap();
     let keys = || t.facts()["controls"]["keys"]["Y"].clone();
@@ -176,27 +176,27 @@ fn editing_one_slot_keeps_the_other_positions_and_realigns_the_tags() {
     assert_eq!(keys(), both);
     assert_eq!(
         text(&file),
-        "Camera = V\nY = H, M, N, M # jaxe-scan H:23 M:27 - M:32\n"
+        "Camera = V\nY = H, M, N, M # bunt-scan H:23 M:27 - M:32\n"
     );
     run(&t, "keys", json!({ "Y": ["N", "M:32"] })).unwrap();
-    assert_eq!(text(&file), "Camera = V\nY = N, M # jaxe-scan - M:32\n");
+    assert_eq!(text(&file), "Camera = V\nY = N, M # bunt-scan - M:32\n");
     run(&t, "keys", json!({ "Y": ["F"] })).unwrap();
     assert_eq!(text(&file), "Camera = V\nY = F\n");
 }
 
 #[test]
 fn a_change_keeps_the_other_scans_and_the_players_words() {
-    let other = "Camera = V\r\n  x=M # jaxe-scan M:27  \n";
+    let other = "Camera = V\r\n  x=M # bunt-scan M:27  \n";
     let note = "  sortie\tdu  véhicule - #2  1:30  ";
-    let old = format!("{other}Y = M, Space, N#\tjaxe-scan  m:32\t- 0x4e:e01a{note}\r\n");
+    let old = format!("{other}Y = M, Space, N#\tbunt-scan  m:32\t- 0x4e:e01a{note}\r\n");
     let (t, file) = with_file("controls-scan-note", &old);
     run(&t, "keys", json!({ "Y": ["H"] })).unwrap();
     assert_eq!(text(&file), format!("{other}Y = H #{note}\r\n"));
 
     // A word in place of a tag does not stop the engine reading the next one.
-    let mixed = "Y = Q, M # jaxe-scan note M:+0032\tfor me";
+    let mixed = "Y = Q, M # bunt-scan note M:+0032\tfor me";
     assert_eq!(file::with(mixed, "Y", Some("N")), "Y = N # note\tfor me");
-    let punctuation = "Y = 0xBA#jaxe-scan 0xba:E0FE";
+    let punctuation = "Y = 0xBA#bunt-scan 0xba:E0FE";
     assert_eq!(file::with(punctuation, "Y", Some("M")), "Y = M");
 }
 
@@ -204,31 +204,31 @@ fn a_change_keeps_the_other_scans_and_the_players_words() {
 fn comments_the_engine_ignores_stay_as_written() {
     for comment in [
         "#",
-        "#  my jaxe-scan note  ",
-        "# mine # jaxe-scan M:32",
-        "# JAXE-SCAN M:32",
-        "# jaxe-scan\tM:32",
-        "# jaxe-scan note",
-        "# jaxe-scan M:0 M:ff M:e000 M:e0ff M:32, unknown:32",
+        "#  my bunt-scan note  ",
+        "# mine # bunt-scan M:32",
+        "# BUNT-SCAN M:32",
+        "# bunt-scan\tM:32",
+        "# bunt-scan note",
+        "# bunt-scan M:0 M:ff M:e000 M:e0ff M:32, unknown:32",
     ] {
         let old = format!("Y = M {comment}");
         assert_eq!(file::with(&old, "Y", Some("N")), format!("Y = N {comment}"));
     }
-    let mouse = "Enabled = on # jaxe-scan M:32";
+    let mouse = "Enabled = on # bunt-scan M:32";
     assert_eq!(
         file::with(mouse, "Enabled", Some("off")),
-        "Enabled = off # jaxe-scan M:32"
+        "Enabled = off # bunt-scan M:32"
     );
 }
 
 #[test]
 fn removing_and_resetting_keys_clear_their_scans() {
-    let old = "Camera = V\nY = M # jaxe-scan M:32\nX = H # jaxe-scan R:13 X:2D\nOnFootHold = P # jaxe-scan P:19\n";
+    let old = "Camera = V\nY = M # bunt-scan M:32\nX = H # bunt-scan R:13 X:2D\nOnFootHold = P # bunt-scan P:19\n";
     let (t, file) = with_file("controls-scan-clear", old);
     run(&t, "keys", json!({ "Y": [], "OnFootHold": [] })).unwrap();
     assert_eq!(
         text(&file),
-        "Camera = V\nY = none\nX = H # jaxe-scan R:13 X:2D\n"
+        "Camera = V\nY = none\nX = H # bunt-scan R:13 X:2D\n"
     );
     // Resetting one row sends its default keys.
     run(&t, "keys", json!({ "X": ["R", "X"] })).unwrap();
@@ -237,13 +237,13 @@ fn removing_and_resetting_keys_clear_their_scans() {
 
 #[test]
 fn the_editor_reads_only_key_names_before_the_first_hash() {
-    let tagged = "Y = M, N# jaxe-scan M:27 X:2d # Z, Tab";
+    let tagged = "Y = M, N# bunt-scan M:27 X:2d # Z, Tab";
     assert_eq!(keys(tagged, "Y"), ["M", "N"]);
     for comment in ["M:00", "M:ff", "M:e0ff", "M:32,", "N:27", "- M:32"] {
-        let line = format!("Y = M # jaxe-scan {comment}");
+        let line = format!("Y = M # bunt-scan {comment}");
         assert_eq!(file::read(&line).keys["Y"], [Binding::plain(b'M')]);
     }
-    let nested = "Y = M # jaxe-scan M:27 # jaxe-scan M:32";
+    let nested = "Y = M # bunt-scan M:27 # bunt-scan M:32";
     let plain = file::with(nested, "Y", Some("M"));
     assert_eq!(file::read(&plain).keys["Y"], [Binding::plain(b'M')]);
 }
@@ -279,7 +279,7 @@ fn an_old_file_is_read_as_the_engine_reads_it() {
 #[test]
 fn migrating_old_keys_keeps_the_engines_order_and_scans() {
     // The engine changes the action in place, even when its lines are interleaved.
-    let old = "X = P\nB = Esc, R # jaxe-scan - R:13\nLS = Ctrl\nB = G\nX = U\n";
+    let old = "X = P\nB = Esc, R # bunt-scan - R:13\nLS = Ctrl\nB = G\nX = U\n";
     let (t, file) = with_file("controls-old-order", old);
     let check = || {
         let facts = t.facts();
@@ -292,7 +292,7 @@ fn migrating_old_keys_keeps_the_engines_order_and_scans() {
     run(&t, "keys", json!({ "Y": ["F"] })).unwrap();
     run(&t, "look", Value::Null).unwrap();
     check();
-    assert!(text(&file).contains("X = P, R, U # jaxe-scan - R:13 -"));
+    assert!(text(&file).contains("X = P, R, U # bunt-scan - R:13 -"));
     // A Camera entry at the end disables the migration too.
     let modern = format!("{old}Camera = none\n");
     assert_eq!(keys(&modern, "LS"), ["Ctrl"]);
@@ -302,7 +302,7 @@ fn migrating_old_keys_keeps_the_engines_order_and_scans() {
 
 #[test]
 fn a_change_to_an_old_file_changes_no_other_control() {
-    let old = "View = V\nLS = Shift, Ctrl\nB = R\nA = U\n  y=M # jaxe-scan M:27\n";
+    let old = "View = V\nLS = Shift, Ctrl\nB = R\nA = U\n  y=M # bunt-scan M:27\n";
     let before = file::read(old).keys;
     // V for the map would be moved to M again without a line for the camera, and without U on A, Light LT would get it.
     let changes = file::Keys::from([
@@ -310,7 +310,7 @@ fn a_change_to_an_old_file_changes_no_other_control() {
         ("A", vec![Binding::plain(32)]),
     ]);
     let new = file::with_changes(old, &changes);
-    assert!(new.contains("  y=M # jaxe-scan M:27\n"));
+    assert!(new.contains("  y=M # bunt-scan M:27\n"));
     let after = file::read(&new).keys;
     for (name, own) in &before {
         assert_eq!(
@@ -330,7 +330,7 @@ fn lines_that_belong_together_become_one() {
     assert_eq!(new, "Camera = V\nA = E # jump\nMenu = Esc\n");
     let noted = "A = Space\nA = Enter # my pedal\n";
     assert_eq!(file::with(noted, "A", Some("E")), "A = E\n# my pedal\n");
-    let tagged = "A = M # jaxe-scan M:32\nA = N # jaxe-scan N:31 my pedal\n";
+    let tagged = "A = M # bunt-scan M:32\nA = N # bunt-scan N:31 my pedal\n";
     assert_eq!(file::with(tagged, "A", Some("E")), "A = E\n# my pedal\n");
 }
 
@@ -397,14 +397,14 @@ fn a_repair_changes_no_key_of_the_game() {
 
 #[test]
 fn a_repair_keeps_the_exact_positions_the_game_used() {
-    let bad = "Camera = V\nY = M, Oops # jaxe-scan M:32\nX = N # jaxe-scan N:31\n";
+    let bad = "Camera = V\nY = M, Oops # bunt-scan M:32\nX = N # bunt-scan N:31\n";
     let (t, file) = with_file("controls-scan-repair", bad);
     run(&t, "look", Value::Null).unwrap();
     assert_eq!(t.facts()["controls"]["keys"]["Y"], json!(["M:32"]));
     run(&t, "repair", Value::Null).unwrap();
     assert_eq!(
         text(&file),
-        "Camera = V\n# Y = M, Oops # jaxe-scan M:32\nY = M # jaxe-scan M:32\nX = N # jaxe-scan N:31\n"
+        "Camera = V\n# Y = M, Oops # bunt-scan M:32\nY = M # bunt-scan M:32\nX = N # bunt-scan N:31\n"
     );
 }
 
@@ -564,7 +564,7 @@ fn a_setting_that_replaces_the_last_wrong_line_takes_no_key_away() {
 fn a_reset_keeps_the_mouse_and_the_comments_and_a_copy() {
     let (t, file) = with_file(
         "controls-reset",
-        "# mine\nInvertY = on\nA = P\nCamera = none\nY = N # jaxe-scan F:21\nNew = 1\n",
+        "# mine\nInvertY = on\nA = P\nCamera = none\nY = N # bunt-scan F:21\nNew = 1\n",
     );
     run(&t, "reset", Value::Null).unwrap();
     let new = file::read(&text(&file));
@@ -606,7 +606,7 @@ fn the_window_can_only_name_controls_and_keys_that_fit() {
         json!({}),
         json!({ "Jump": ["A"] }),
         json!({ "A": ["Space\nB = X"] }),
-        json!({ "Y": ["M # jaxe-scan M:32"] }),
+        json!({ "Y": ["M # bunt-scan M:32"] }),
         json!({ "Y": ["M:31"] }),
         json!({ "Y": ["N:27"] }),
         json!({ "Y": ["M:27\nX = G"] }),
@@ -662,10 +662,10 @@ fn the_file_is_where_the_engine_looks_for_it() {
     run(&t, "keys", json!({ "A": ["P"] })).unwrap();
     assert_eq!(keys(&text(&shared), "A"), ["P"]);
     assert_eq!(keys(&text(&shared), "MoveUp"), ["W"]);
-    let beside = t.file("jaxe/bin/bindings.ini", "");
+    let beside = t.file("bunt/bin/bindings.ini", "");
     assert_eq!(bindings(&t), beside);
     let own = t.dir().join("own keys.ini");
-    t.change(&[("Extra", &format!("jaxe_mnk_bindings={}", own.display()))])
+    t.change(&[("Extra", &format!("bunt_mnk_bindings={}", own.display()))])
         .unwrap();
     assert_eq!(bindings(&t), own);
 }
@@ -772,7 +772,7 @@ fn a_controllers_file_the_game_does_not_read_shows_what_the_game_has() {
 /// The words, limits and buttons of the engine's `padcfg.rs`.
 #[test]
 fn the_limits_are_the_engines() {
-    let path = "../../crates/jaxe-hle/src/modules/gameinput/padcfg.rs";
+    let path = "../../crates/bunt-hle/src/modules/gameinput/padcfg.rs";
     let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
     assert!(source.contains(&format!("LAYOUTS: [&str; 3] = {:?};", pad::LAYOUTS)));
     assert!(source.contains(&format!("percent.min({})", pad::STRONGEST)));

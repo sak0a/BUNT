@@ -67,7 +67,7 @@ pub fn old_files(cases: &mut Vec<Case>, pages: &Pages) {
         with(&[("sixm/version.txt", "p11.197\r\n"), ("sixm/mods/x", "")]),
     );
     add(
-        "jaxe's own multiplayer stays",
+        "BUNT's own multiplayer stays",
         with(&[("sixm/version.txt", "v2026.12.24.1"), ("sixm/mods/x", "")]),
     );
     add("multiplayer of an unknown version goes", with(&[]));
@@ -315,8 +315,8 @@ pub fn menu_keys(cases: &mut Vec<Case>, pages: &Pages) {
         }
     }
     let envs = json!([
-        {}, { "JAXE_QUICKSAVE": "1" }, { "JAXE_QUICKSAVE": "0" }, { "JAXE_NO_MODS": "1" }, { "JAXE_DRIVE_BENCH": "1" },
-        { "JAXE_INPUT_SCRIPT": "x" }, { "JAXE_INPUT_SCRIPT": "" },
+        {}, { "BUNT_QUICKSAVE": "1" }, { "BUNT_QUICKSAVE": "0" }, { "BUNT_NO_MODS": "1" }, { "BUNT_DRIVE_BENCH": "1" },
+        { "BUNT_INPUT_SCRIPT": "x" }, { "BUNT_INPUT_SCRIPT": "" },
     ]);
     let mut add = |name, files, on: &[&'static str], vise: bool| {
         let mut case = Case::new(name, "quicksave", pages, files);

@@ -1,4 +1,4 @@
-//! The settings in `jaxe.ini`, also as earlier versions wrote them. tests/settings.rs has such files.
+//! The settings in `bunt.ini`, also as earlier versions wrote them. tests/settings.rs has such files.
 
 use crate::ini::Document;
 use crate::schema::{schema, user_switches};
@@ -28,7 +28,7 @@ pub const GONE_ENGINE: &str = "RX 6000 build";
 pub const INT8: &str = "FSR 4 INT8 Exact (RX 6000/7000)";
 pub const FP8: &str = "FSR 4 FP8 Exact (RX 9000)";
 pub const STAND_INS: [&str; 5] = [LITE, DITTO, NOEXCUSE, INT8, FP8];
-/// The graphics driver, which has no row: there is no other. Jaxe also saves RADV, see `wants_radv`.
+/// The graphics driver, which has no row: there is no other. BUNT also saves RADV, see `wants_radv`.
 pub const DX12: &str = "DX12 (Default)";
 
 impl Settings {
@@ -65,7 +65,7 @@ impl Settings {
         s.set("NativeFsrExact", "Off");
         for (key, valid, other) in [
             ("SupportPack", &["Auto", "Custom", "Off"][..], "Off"),
-            ("KeroseneChannel", &["Latest upstream"], "Jaxe managed"),
+            ("KeroseneChannel", &["Latest upstream"], "BUNT managed"),
             (
                 "NoExcuseMode",
                 &["Quality", "Balanced", "Performance"],
@@ -155,7 +155,7 @@ impl Settings {
         self.is(key, "On")
     }
 
-    /// Jaxe can save RADV, AMD's open driver, as the player's choice. This build does not have it, so it runs with DX12
+    /// BUNT can save RADV, AMD's open driver, as the player's choice. This build does not have it, so it runs with DX12
     /// and says so.
     pub fn wants_radv(&self) -> bool {
         let driver = self.get("GraphicsDriver").as_bytes();

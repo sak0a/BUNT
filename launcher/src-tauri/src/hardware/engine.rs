@@ -15,7 +15,7 @@ use crate::ctx::Ctx;
 /// The setting `lens_flare_intensity` of the game.
 pub const FLARE: &str = "lens_flare_intensity";
 /// The switches of the lens effects.
-pub const LENS: &str = "JAXE_STARBURST";
+pub const LENS: &str = "BUNT_STARBURST";
 
 /// What the rows look at.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -108,15 +108,15 @@ mod tests {
         for size in [7, 1 << 20, usize::MAX] {
             assert_eq!(scan(Pieces(&bytes, size)).unwrap(), [true, false], "{size}");
         }
-        assert_eq!(scan(&b"JAXE_STARBURS lens_flare"[..]).unwrap(), [false; 2]);
+        assert_eq!(scan(&b"BUNT_STARBURS lens_flare"[..]).unwrap(), [false; 2]);
     }
 
     #[test]
     fn a_replaced_engine_is_looked_at_again() {
         let test = testing::ctx("engine-scan");
-        let engine = test.file("jaxe/bin/jaxe.exe", "MZ");
+        let engine = test.file("bunt/bin/bunt-engine.exe", "MZ");
         assert!(!knows(&engine, LENS));
-        test.file("jaxe/bin/jaxe.exe", format!("MZ {LENS} {FLARE}"));
+        test.file("bunt/bin/bunt-engine.exe", format!("MZ {LENS} {FLARE}"));
         assert!(knows(&engine, LENS) && knows(&engine, FLARE));
         assert!(!knows(&engine.with_file_name("none.exe"), LENS));
     }

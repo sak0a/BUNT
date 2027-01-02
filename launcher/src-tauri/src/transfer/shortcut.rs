@@ -458,7 +458,7 @@ mod tests {
         let root = &t.ctx.install.root;
         let here = link(root).unwrap();
         assert_eq!(here.target, std::env::current_exe().unwrap());
-        let program = t.file("jaxe/BUNT.exe", "fixture");
+        let program = t.file("bunt/BUNT.exe", "fixture");
         let new = link(root).unwrap();
         assert_eq!((&new.target, &new.folder), (&program, root));
         assert!(new.arguments.is_empty() && renewed(&new, root).is_none());
@@ -483,12 +483,12 @@ mod tests {
     #[test]
     fn a_locked_file_does_not_bring_a_deleted_shortcut_back() {
         let t = testing::ctx("shortcut-locked");
-        let ini = t.file("jaxe/jaxe.ini", "Shortcut=Made\r\n");
+        let ini = t.file("bunt/bunt.ini", "Shortcut=Made\r\n");
         let locked = testing::unreadable(&ini);
         assert!(!is_due(&t.ctx));
         drop(locked);
         assert!(!is_due(&t.ctx));
-        t.file("jaxe/jaxe.ini", "Theme=Red\r\n");
+        t.file("bunt/bunt.ini", "Theme=Red\r\n");
         assert!(is_due(&t.ctx));
         std::fs::remove_file(ini).unwrap();
         assert!(!is_due(&t.ctx), "the first start makes the file first");
@@ -500,7 +500,7 @@ mod tests {
     fn a_real_shortcut_is_changed_in_its_file_and_one_that_cannot_be_written_is_told() {
         let t = testing::ctx("shortcut-real");
         let root = t.ctx.install.root.clone();
-        t.file("jaxe/BUNT.exe", "fixture");
+        t.file("bunt/BUNT.exe", "fixture");
         let file = t.file("made/x.txt", "").with_file_name("My game.lnk");
         let com = |work: &(dyn Fn() -> bool + Sync)| shell::with_com(|| Ok(work())).unwrap();
         let read = || shell::with_com(|| shell::read(&file)).unwrap();

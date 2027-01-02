@@ -7,7 +7,7 @@ A candidate is given only when it is nearer than the committed hit, Abort() ends
 the end of a walk that was not ended. o_rays counts the walks and sums their hashes: the same rays, no more and no fewer. So all seven sites, the alpha tests, the caps and the code after the hits run. What this cannot show: how a
 card's own query behaves. The texts hold the same TraceRayInline lines (the comparison of the texts shows that).
 lavapipe has 8 lanes a wave: the ray's number in the group (_165) is the thread's index in the group here, as it is on a card with 32 lanes.
-HX_CARD=1 (default): the flags of an RX 9070 XT (RDNA4_RAY_LIMIT, JAXE_RAY_BINNING_GUARD); HX_CARD=0: neither; limit / guard: one of them."""
+HX_CARD=1 (default): the flags of an RX 9070 XT (RDNA4_RAY_LIMIT, BUNT_RAY_BINNING_GUARD); HX_CARD=0: neither; limit / guard: one of them."""
 import os, re
 import hx, numpy as np
 
@@ -78,7 +78,7 @@ struct HX_Query
 def EDITS(t):
     card = os.environ.get("HX_CARD", "1"); d = ""
     if card in ("1", "limit"): d += "#define RDNA4_RAY_LIMIT 1\n"
-    if card in ("1", "guard"): d += "#define JAXE_RAY_BINNING_GUARD 1\n"
+    if card in ("1", "guard"): d += "#define BUNT_RAY_BINNING_GUARD 1\n"
     t, a = re.subn(r"RaytracingAccelerationStructure scene(\d) : register\(t\d+, space1\);", r"#define scene\1 \1u", t)
     t, b = re.subn(r"RayQuery<[^>]*> rq;", "HX_Query rq;", t)
     t, c = re.subn(r"uint _165 = .*;", "uint _165 = gl_LocalInvocationIndex;", t)

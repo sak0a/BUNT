@@ -8,13 +8,13 @@ device loss in long sessions still needs testing.
 
 ## Automatic workaround
 
-On native Windows, the [selected D3D12 adapter](../../crates/jaxe-gpu/src/host.rs)
+On native Windows, the [selected D3D12 adapter](../../crates/bunt-gpu/src/host.rs)
 enables the guard for AMD vendor `1002` and PCI device `7550` (Navi 48) or
 `7590` (Navi 44). These IDs cover the reported RX 9070 XT and RX 9060 XT
 and other models that share the same silicon. Other devices, unidentified
 adapters and Wine use the original shader by default.
 
-Set `JAXE_RAY_BINNING_GUARD=0` in Advanced variables and restart to disable
+Set `BUNT_RAY_BINNING_GUARD=0` in Advanced variables and restart to disable
 the workaround. Use `1` to test it on another card. Remove the variable or
 set it to `auto` to restore automatic selection. In the log, find the
 `shader replaced` line for `6d7fe7745ab9c6d8`. A path containing
@@ -26,18 +26,18 @@ at least one nonzero direction component. Invalid inputs take the existing
 miss path. Axis-aligned rays such as `(0, 0, 1)` still pass. No epsilon,
 normalization, forced opacity, dispatch clamp or new GPU pass is involved.
 
-The [build](../../apps/jaxe/build.rs) places a second DXIL file under the
+The [build](../../apps/bunt-engine/build.rs) places a second DXIL file under the
 first 16 hexadecimal digits of the base DXIL's BLAKE3 hash. The
-[loader](../../crates/jaxe-gpu/src/shader_replace.rs) checks the selected
+[loader](../../crates/bunt-gpu/src/shader_replace.rs) checks the selected
 pack, shader stage, container digest and resource bindings, then reuses
 the base structure views. A missing or incompatible variant leaves the
 base replacement in place, including in older packs. Replacement happens
-after translation cache lookup. The [compute pipeline key](../../crates/jaxe-gpu/src/pipeline/host.rs)
+after translation cache lookup. The [compute pipeline key](../../crates/bunt-gpu/src/pipeline/host.rs)
 includes the selected bytecode, so switching variants needs no cache wipe.
 
 ## What the captures show
 
-The [shader table](../../crates/jaxe-gpu/src/bvh.rs) names the program
+The [shader table](../../crates/bunt-gpu/src/bvh.rs) names the program
 `RaytraceVBuffer_RayBinning_ShaderBinning_Mixed_WithFar`. It traces reflection
 rays and records hit details for material shading. Device Removed Extended
 Data (DRED) identifies where GPU progress stopped. Earlier work, the dispatch
@@ -91,21 +91,21 @@ hash. Each archive matched its published SHA-256. The compiled shader is
 | [Vicity, RX 9070 XT](https://github.com/saka-at/vicity/issues/159) | The same indirect dispatch stalled without a recorded page fault. Investigators proposed capturing and clamping group counts. The hang remained intermittent and the cause unresolved. |
 | [Clancy, RX 9070 XT](https://github.com/ka1qux/clancy-larp/issues/1540#issuecomment-7878709858) and [RX 6600](https://github.com/ka1qux/clancy-larp/issues/1421#issuecomment-7878590790) | Maintainers identified this hash in earlier captures and requested DRED retests. Their [hit checks for 13 shaders](https://github.com/ka1qux/clancy-larp/commit/91ce41e69f8cd6a9802a33fe4923c1e276f445f5) left this shader unchanged. |
 | [Larp, RTX 4080](https://git.larpcity.xyz/larpcity/larp/issues/486#issuecomment-1499) | A tester isolated this shader among nine programs and avoided a repeatable hang by treating all triangles as opaque. This changes how rays interact with glass, fences and foliage. Radeon behavior remains unverified. |
-| [Vodka, RX 9070 XT](https://git.gtahub.st/github/skuza-oss--vodka/pulls/3699) | The stop was in **primary gather** (`3592426e3e9142d8`). The branch addressed empty top levels and hit reads on misses. The reporter saw seven losses in seven baseline entries and none in four branch entries. Jaxe already [guards gather triangle reads](../../shaders/replace/gather_triangle.hlsli). |
+| [Vodka, RX 9070 XT](https://git.gtahub.st/github/skuza-oss--vodka/pulls/3699) | The stop was in **primary gather** (`3592426e3e9142d8`). The branch addressed empty top levels and hit reads on misses. The reporter saw seven losses in seven baseline entries and none in four branch entries. BUNT already [guards gather triangle reads](../../shaders/replace/gather_triangle.hlsli). |
 
 ## Verification and follow-up
 
 1. Reproduce on the same save, route, driver, resolution, ray tracing settings
-   and cache state with `JAXE_D3D12_DRED=1`. Record attempts, time in scene,
+   and cache state with `BUNT_D3D12_DRED=1`. Record attempts, time in scene,
    actual engine and shader hashes, page faults and the partially completed
-   command list. Compare automatic selection with `JAXE_RAY_BINNING_GUARD=0`
+   command list. Compare automatic selection with `BUNT_RAY_BINNING_GUARD=0`
    on the same binary. Keep TLAS and static BLAS reuse settings fixed.
-2. After building Jaxe, run `python -B tools/test_ray_query_guards.py target/shader-replace --dxc "$env:DXC"`
+2. After building BUNT, run `python -B tools/test_ray_query_guards.py target/shader-replace --dxc "$env:DXC"`
    in PowerShell with DXC configured. Check both variants, all seven query
-   sites and the existing hit guards. Set `$env:JAXE_TEST_SHADER_PACK = (Resolve-Path target).Path`
-   and run `cargo test --locked -p jaxe-gpu --lib -- shader_replace::ray_binning_variant_keeps_all_views_and_requires_matching_base_and_bindings --exact --ignored`
+   sites and the existing hit guards. Set `$env:BUNT_TEST_SHADER_PACK = (Resolve-Path target).Path`
+   and run `cargo test --locked -p bunt-gpu --lib -- shader_replace::ray_binning_variant_keeps_all_views_and_requires_matching_base_and_bindings --exact --ignored`
    to check the packaged files. Confirm the test actually ran.
-3. If the stop recurs, count the groups with `JAXE_GROUP_COUNTS=1`. It works in
+3. If the stop recurs, count the groups with `BUNT_GROUP_COUNTS=1`. It works in
    every build and is off by default: it puts one group of ours ahead of each
    indirect dispatch, and what that costs is not measured. `card answers` at the
    start of the log gives the limit: 65,535, or what the driver says it runs with
@@ -120,7 +120,7 @@ hash. Each archive matched its published SHA-256. The compiled shader is
    By the picture's size this program can ask for 65,280 groups of full rays at
    1920x1080 with reflections on the full grid, and more by the last group of
    each bin, which need not be full. On the half-size grid it is at most
-   32,640 there. If the line shows it past the limit, `JAXE_SPLIT_BINNED_RAYS=1`
+   32,640 there. If the line shows it past the limit, `BUNT_SPLIT_BINNED_RAYS=1`
    runs it and the four other binned ray programs in parts, with no group left
    out. It is off by default.
 4. Reserve forced opacity for isolation. Check glass, fences, foliage and

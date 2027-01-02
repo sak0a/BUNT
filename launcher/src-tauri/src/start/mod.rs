@@ -60,7 +60,7 @@ pub fn missing(ctx: &Ctx, settings: &Settings) -> Vec<Text> {
         .collect()
 }
 
-/// Keeps settings of a start in `jaxe.ini`, which is made when there is none, as `Save-Settings` does.
+/// Keeps settings of a start in `bunt.ini`, which is made when there is none, as `Save-Settings` does.
 fn save(ctx: &Ctx, changes: &[(impl AsRef<str>, impl AsRef<str>)]) -> Done {
     let changes: Vec<_> = changes
         .iter()
@@ -79,7 +79,7 @@ fn save(ctx: &Ctx, changes: &[(impl AsRef<str>, impl AsRef<str>)]) -> Done {
     })
 }
 
-/// A `jaxe.ini` with the settings a launcher without one has, and these.
+/// A `bunt.ini` with the settings a launcher without one has, and these.
 fn make(ctx: &Ctx, changes: &[(&str, &str)]) -> Result<(), SaveError> {
     let mut settings = ctx.settings();
     if let Some((dir, _)) = title::current(&ctx.install, &settings) {

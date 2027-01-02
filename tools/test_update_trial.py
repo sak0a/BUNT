@@ -17,7 +17,7 @@ class Packages(unittest.TestCase):
             old, new = folder / "BUNT-v1.zip", folder / "BUNT-v2.zip"
             source = sorted(from_source(ROOT))
             with ZipFile(old, "w") as package:
-                for name in ("BUNT.exe", SCRIPT, "BUNT Classic.cmd", "version.txt", "bin/jaxe.exe", "bin/shader-replace/a.dxil", source[0]):
+                for name in ("BUNT.exe", SCRIPT, "BUNT Classic.cmd", "version.txt", "bin/bunt-engine.exe", "bin/shader-replace/a.dxil", source[0]):
                     package.writestr(name, "released")
             program = folder / "program"
             program.write_text("new program")
@@ -25,14 +25,14 @@ class Packages(unittest.TestCase):
             with ZipFile(new) as package:
                 names = package.namelist()
                 self.assertEqual(len(names), len(set(names)), "a name twice")
-                self.assertTrue({*source, *STAND_INS, "jaxe.ico"} <= set(names))
+                self.assertTrue({*source, *STAND_INS, "bunt.ico"} <= set(names))
                 self.assertNotIn("BUNT Classic.cmd", names)
                 read = {name: package.read(name) for name in names}
             self.assertEqual(read["BUNT.exe"], b"new program")
             for name, path in STAND_INS.items():
                 self.assertEqual(read[name], (ROOT / path).read_bytes())
             self.assertEqual(read["version.txt"], b"2026.12.31.999")
-            self.assertEqual([read["bin/jaxe.exe"], read["bin/shader-replace/a.dxil"]], [b"released"] * 2)
+            self.assertEqual([read["bin/bunt-engine.exe"], read["bin/shader-replace/a.dxil"]], [b"released"] * 2)
             self.assertNotEqual(read[source[0]], b"released")
 
     def test_something_else_is_no_package(self):

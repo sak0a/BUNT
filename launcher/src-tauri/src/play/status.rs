@@ -299,14 +299,14 @@ mod tests {
     #[test]
     fn the_cache_is_sorted_by_its_top_folders_and_mods_by_what_is_on() {
         let test = testing::ctx("play-status");
-        test.file("local/jaxe/cache/Shaders/a/b.bin", "12345");
-        test.file("local/jaxe/cache/pipelines/c.bin", "123");
-        test.file("local/jaxe/cache/other/d.bin", "12");
-        test.file("local/jaxe/cache/top.bin", "1");
+        test.file("local/BUNT/cache/Shaders/a/b.bin", "12345");
+        test.file("local/BUNT/cache/pipelines/c.bin", "123");
+        test.file("local/BUNT/cache/other/d.bin", "12");
+        test.file("local/BUNT/cache/top.bin", "1");
         for name in ["mods/a.DLL", "mods/b.asi", "mods/c.txt", "mods/sub/d.dll"] {
-            test.file(&format!("jaxe/{name}"), "");
+            test.file(&format!("bunt/{name}"), "");
         }
-        test.file("jaxe/bin/scripts/x/one.luau", "");
+        test.file("bunt/bin/scripts/x/one.luau", "");
         measure_if_due(&test.ctx);
         let told = wait(&test, |t| t["measured"] == true);
         assert_eq!(
@@ -346,15 +346,15 @@ mod tests {
     fn linked_folders_count_but_never_go_round_in_circles() {
         let test = testing::ctx("play-status-links");
         let dir = test.dir().to_owned();
-        let cache = dir.join("local/jaxe/cache");
-        test.file("local/jaxe/cache/pipelines/a.bin", "1");
+        let cache = dir.join("local/BUNT/cache");
+        test.file("local/BUNT/cache/pipelines/a.bin", "1");
         test.file("elsewhere/deep/b.bin", "22");
         test.file("other/c.bin", "4444");
         test.file("other/c.luau", "");
         let link = |to: &str, at: &str| testing::link(&dir.join(to), &dir.join(at));
         // A part of the cache on another drive, and a folder further down.
-        link("elsewhere", "local/jaxe/cache/shaders");
-        link("other", "local/jaxe/cache/pipelines/more");
+        link("elsewhere", "local/BUNT/cache/shaders");
+        link("other", "local/BUNT/cache/pipelines/more");
         assert_eq!(
             sizes(&cache).unwrap(),
             Sizes {
@@ -368,10 +368,10 @@ mod tests {
         assert_eq!(find(&cache, &dir, &dir).luau, 1, "only the own one");
         // To itself, to the cache from outside it, and two that lead to each other.
         link(
-            "local/jaxe/cache/pipelines",
-            "local/jaxe/cache/pipelines/again",
+            "local/BUNT/cache/pipelines",
+            "local/BUNT/cache/pipelines/again",
         );
-        link("local/jaxe/cache", "elsewhere/deep/back");
+        link("local/BUNT/cache", "elsewhere/deep/back");
         link("other", "elsewhere/other");
         link("elsewhere", "other/elsewhere");
         let found = sizes(&cache).unwrap();
@@ -381,8 +381,8 @@ mod tests {
     #[test]
     fn a_cache_that_cannot_be_read_to_its_end_has_no_known_size() {
         let test = testing::ctx("play-status-locked");
-        test.file("local/jaxe/cache/shaders/a.bin", "12345");
-        let locked = test.dir().join("local/jaxe/cache/pipelines");
+        test.file("local/BUNT/cache/shaders/a.bin", "12345");
+        let locked = test.dir().join("local/BUNT/cache/pipelines");
         fs::create_dir(&locked).unwrap();
         let held = testing::unreadable(&locked);
         measure_if_due(&test.ctx);

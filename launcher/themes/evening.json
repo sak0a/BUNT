@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json",
   "name": "Evening Sky",
-  "author": "jaxe",
+  "author": "bunt",
   "base": "Purple",
   "colors": {
     "bg": "#171533",

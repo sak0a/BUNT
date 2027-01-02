@@ -54,7 +54,7 @@ fn readings(text: &str) -> impl Iterator<Item = (NaiveDateTime, f64)> {
     let line = LINE.get_or_init(|| {
         Regex::new(concat!(
             r"(?i)^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.\d+Z\s+",
-            r".*?jaxe_gpu::host:?\s+(\d+(?:\.\d+)?) fps, .*?, (\d+) draws/frame",
+            r".*?bunt_gpu::host:?\s+(\d+(?:\.\d+)?) fps, .*?, (\d+) draws/frame",
         ))
         .expect("a fixed pattern")
     });

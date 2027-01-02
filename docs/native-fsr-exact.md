@@ -40,23 +40,23 @@ Other proxy modes and Native Mochi take priority. Missing launcher components le
 
 ## NoExcuse-SR on RX 6000 and RX 7000
 
-1. Select **Graphics > Upscaling > Upscaler > NoExcuse-SR**. Use **Get NoExcuse-SR** to open the [official installer page](https://github.com/versodv/NoExcuse-Launcher/releases/latest). The button prepares an empty OptiScaler custom folder if needed. Jaxe does not download the installer or supply the plugin.
-2. In the official installer, point to Jaxe’s `bin` folder, choose the OptiScaler plugin and finish generating the shader cache. Leave the original AMD files in `bin\fsr` alone. Jaxe recognizes the [v2.2.6 provider](https://github.com/versodv/NoExcuse-SR/releases/tag/v2.2.6) at `bin\OptiScaler\custom\NoExcuse-SR\ffx\amd_fidelityfx_upscaler_dx12.dll`. The [author’s terms](https://github.com/versodv/NoExcuse-SR/blob/main/LICENSE) apply to the separate installation.
+1. Select **Graphics > Upscaling > Upscaler > NoExcuse-SR**. Use **Get NoExcuse-SR** to open the [official installer page](https://github.com/versodv/NoExcuse-Launcher/releases/latest). The button prepares an empty OptiScaler custom folder if needed. BUNT does not download the installer or supply the plugin.
+2. In the official installer, point to BUNT’s `bin` folder, choose the OptiScaler plugin and finish generating the shader cache. Leave the original AMD files in `bin\fsr` alone. BUNT recognizes the [v2.2.6 provider](https://github.com/versodv/NoExcuse-SR/releases/tag/v2.2.6) at `bin\OptiScaler\custom\NoExcuse-SR\ffx\amd_fidelityfx_upscaler_dx12.dll`. The [author’s terms](https://github.com/versodv/NoExcuse-SR/blob/main/LICENSE) apply to the separate installation.
 3. Choose a **NoExcuse-SR mode** and restart for offline play. **Quality** requests FSR4+, **Balanced** requests FSR4- and **Performance** requests FSR4- Lite. The separate **Upscale quality** setting controls render resolution.
-4. Check for **NOEXCUSE-SR LOADED** in the performance overlay. Use **Home > Plugins > NoExcuse-SR** to check the actual mode. Jaxe checks the provider file, original AMD core and shader cache index at launch. A missing or mismatched installation leaves regular FSR selected. A manually configured OptiScaler installation retains control.
+4. Check for **NOEXCUSE-SR LOADED** in the performance overlay. Use **Home > Plugins > NoExcuse-SR** to check the actual mode. BUNT checks the provider file, original AMD core and shader cache index at launch. A missing or mismatched installation leaves regular FSR selected. A manually configured OptiScaler installation retains control.
 
 ## FP8 Exact on RX 9000
 
 Choose **Graphics > Upscaling > Upscaler > FSR 4 FP8 Exact (RX 9000)** and restart for offline play. This uses the native AMD loader. Without a verified runtime you get regular FSR 4.
 
-Jaxe does not include an RX 9000 pack. [Upstream PR #57](https://github.com/zgauthier2000/fsr4-shader-performance-overrides/pull/57) publishes shader checksums. Those checksums alone cannot identify or approve a complete DLL.
+BUNT does not include an RX 9000 pack. [Upstream PR #57](https://github.com/zgauthier2000/fsr4-shader-performance-overrides/pull/57) publishes shader checksums. Those checksums alone cannot identify or approve a complete DLL.
 
 ### Verifying a separate FP8 build
 
 For maintainers with an independently reviewed build of the default 4.1.2 variant, keep the original AMD 4.1.2.4555 files in `bin\fsr`. Put only the reviewed upscaler and matching stock loader and frame generation DLLs in `bin\fsr-exact\rx9000`. Use the same three filenames as in the table above. Save the [pinned checksum list](https://github.com/zgauthier2000/fsr4-shader-performance-overrides/blob/470b6c3c8f37a2bf031ec646f7429713a83d3e38/windows/rdna4/check/4.1.2.sha256) as a raw file.
 
 ```text
-python -B tools/confirm_fp8_exact.py <Jaxe-folder> <4.1.2.sha256> --approved-sha256 <reviewed-DLL-hash>
+python -B tools/confirm_fp8_exact.py <BUNT-folder> <4.1.2.sha256> --approved-sha256 <reviewed-DLL-hash>
 ```
 
 Use the SHA-256 from the independent review. A hash supplied by an unknown pack cannot establish trust. The tool reads the files without loading them, checks the complete DLL and all 156 expected shaders, then saves the approved digest in `fp8-exact.sha256` next to the launcher. It refuses to overwrite an existing approval. Recheck the runtime before replacing that file after an update.

@@ -13,7 +13,7 @@ export interface GameFolder {
 export type Series = "RX 9000" | "RX 7000" | "RX 6000" | "RX 5000" | "Auto" | "Other";
 
 export interface PlayProfile {
-  /** The card in use. "Auto" in jaxe.ini follows the PC. */
+  /** The card in use. "Auto" in bunt.ini follows the PC. */
   picked: Series;
   /** The one for this PC, null when its graphics card is unknown. With one no other can be picked. */
   own: Series | null;

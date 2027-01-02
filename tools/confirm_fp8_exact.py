@@ -1,4 +1,4 @@
-"""Pin a separately reviewed RX 9000 FSR 4.1.2 upscaler for an offline Jaxe install.
+"""Pin a separately reviewed RX 9000 FSR 4.1.2 upscaler for an offline BUNT install.
 
 No executable is loaded. A trusted whole-file digest is mandatory because the
 published shader checksums alone cannot authenticate the rest of the DLL.
@@ -69,7 +69,7 @@ def confirm(root, manifest, trusted):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path, help="Jaxe folder containing bin")
+    parser.add_argument("root", type=Path, help="BUNT folder containing bin")
     parser.add_argument("manifest", type=Path, help="Upstream 4.1.2.sha256")
     parser.add_argument("--approved-sha256", required=True, help="Independent digest of the reviewed DLL")
     args = parser.parse_args()

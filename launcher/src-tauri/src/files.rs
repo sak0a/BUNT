@@ -133,7 +133,7 @@ impl TempDir {
     pub fn inside(folder: &Path, name: &str) -> io::Result<Self> {
         fs::create_dir_all(folder)?;
         loop {
-            let path = folder.join(format!("jaxe-{name}-{}", unique()));
+            let path = folder.join(format!("bunt-{name}-{}", unique()));
             match fs::create_dir(&path) {
                 // Left by an earlier program that Windows had given the same number.
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}

@@ -59,7 +59,7 @@ function makeZip(files) {
 }
 const zip = makeZip([
     ['run-20261209-101010.log', 'log text\n'.repeat(50)],
-    ['run-20261209-101010.log.err', 'jaxe: unhandled exception\n'],
+    ['run-20261209-101010.log.err', 'bunt: unhandled exception\n'],
     ['settings.ini', 'k=v\n'],
 ]);
 
@@ -130,7 +130,7 @@ const crash = (o = {}) => ({
     profile: 'Auto',
     lang: 'English',
     signature: 'eeca8e6de6ad8ed7',
-    summary: 'jaxe: unhandled exception at app.exe+0x1a (x) @everyone `x` ```',
+    summary: 'bunt: unhandled exception at app.exe+0x1a (x) @everyone `x` ```',
     message: '',
     ...o,
 });

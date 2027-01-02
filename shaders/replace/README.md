@@ -4,8 +4,8 @@ HLSL of our own for title programs whose translation is the wrong shape: written
 the translation (below, "From a translation"). Each file here,
 `<hash>.<stage>.hlsl`, compiles to `target/shader-replace/<hash>.<stage>.dxil`; every run uses the compiled
 container in place of the translator's code for that program. The layer finds that folder from its executable's
-place (or `shader-replace` beside it, a distribution's), and `JAXE_SHADER_REPLACE=<folder, as a Windows path>`
-names another. The mechanism, the folder's lookup and what it checks: `crates/jaxe-gpu/src/shader_replace.rs`.
+place (or `shader-replace` beside it, a distribution's), and `BUNT_SHADER_REPLACE=<folder, as a Windows path>`
+names another. The mechanism, the folder's lookup and what it checks: `crates/bunt-gpu/src/shader_replace.rs`.
 
 - `<hash>`: the program's 16 lower-case hex digits as the layer's log prints them (`hash=` in "first bind",
   "shader translated").
@@ -16,10 +16,10 @@ names another. The mechanism, the folder's lookup and what it checks: `crates/ja
 An RX 9000 runs seven of the files in `by-hand` and four of those in `tight` unasked, other cards none:
 [docs/measured-shaders.md](../../docs/measured-shaders.md) says which and why, and `on_rx9000.rs` has the two lists.
 
-`JAXE_BY_HAND_SHADERS` asks for files in `by-hand`: `1` for all, their hashes with commas between, `0` for none.
+`BUNT_BY_HAND_SHADERS` asks for files in `by-hand`: `1` for all, their hashes with commas between, `0` for none.
 They are programs of the title written anew by others, built with `-Gis` so that sums and products are worked
 out as written. On a Radeon the layer takes the marks this leaves off the instructions
-(`crates/jaxe-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
+(`crates/bunt-gpu/src/shader_replace/precise.rs`). Each needs its line in `by_hand.rs`, `fits`: what the
 translation hands over. `by-hand/views.hlsli` takes the views of a program with a table 0 and a table 1.
 A value the console rounds to a half goes through `Half` or `HalfSum` of `by-hand/halves.hlsli` (or `F16`, `F16Small`
 in `71883e40620a567a.compute.hlsl`): `f32tof16` cuts off on a Radeon.
@@ -27,7 +27,7 @@ in `71883e40620a567a.compute.hlsl`): `f32tof16` cuts off on a Radeon.
 `by_hand_scene`.
 
 The files in `tight` give the picture of today's replacement with less work for the card.
-`JAXE_TIGHT_COMPUTE_SHADERS` asks for them as the other switch does. Each was compared with one exact program,
+`BUNT_TIGHT_COMPUTE_SHADERS` asks for them as the other switch does. Each was compared with one exact program,
 and the build keeps it under that program's hash, as the variants for the ray checks. So it runs only where that
 program would run now. The ray programs keep their guards against hangs, or stay as they are. The log line `tight
 compute shaders` names what was taken and why others were not, and `shader replaced` the file that runs. What a
@@ -36,7 +36,7 @@ text must keep: [tight/README.md](tight/README.md). How to compare: [tools/tight
 ## Dots under vehicles and in shade
 
 The filter is off by default. Turn on Speckle filter in the launcher's settings, or set
-`JAXE_MOTION_DENOISE` in its Advanced variables, and restart to compare modes. This works independently of frame generation and
+`BUNT_MOTION_DENOISE` in its Advanced variables, and restart to compare modes. This works independently of frame generation and
 Radeon lighting. Extra texture reads can cost GPU time and small details can soften.
 
 | Value | Vehicle shadow filtering |
@@ -123,11 +123,11 @@ To compare the normal, fast and guarded shader pairs on D3D12, run these from th
 in an x64 Visual Studio developer shell with a Shader Model 6.6 device.
 
 ```powershell
-cargo build --locked --release -p jaxe
+cargo build --locked --release -p bunt-engine
 cl /nologo /std:c++17 /EHsc /O2 /Fotarget\motion.obj /Fetarget\motion.exe tools\test_motion_denoise.cpp d3d12.lib dxgi.lib
 .\target\motion.exe
-$env:JAXE_TEST_SHADER_PACK = "$PWD\target"
-cargo test --locked -p jaxe-gpu --lib shader_replace::motion_denoise_keeps_the_selected_temporal_path_and_falls_back_atomically -- --ignored --exact
+$env:BUNT_TEST_SHADER_PACK = "$PWD\target"
+cargo test --locked -p bunt-gpu --lib shader_replace::motion_denoise_keeps_the_selected_temporal_path_and_falls_back_atomically -- --ignored --exact
 ```
 
 ## The one rule: you replace the code, not the interface
@@ -155,9 +155,9 @@ s0..s-1 space0
 ```
 
 To see it before writing anything, put the translator's own output for the program in a folder of its own under the
-replacement's name (it is saved by `JAXE_SHADER_SAVE=<dir>` as `<hash>.<stage>.dxil`) and translate the
+replacement's name (it is saved by `BUNT_SHADER_SAVE=<dir>` as `<hash>.<stage>.dxil`) and translate the
 program's console container offline
-with that folder named: `JAXE_SHADER_REPLACE=<folder> jaxe translate <hash>.<stage>.cdxil
+with that folder named: `BUNT_SHADER_REPLACE=<folder> bunt-engine translate <hash>.<stage>.cdxil
 --pipelines --list`. The translated program's DXIL, disassembled, shows how it
 reads each binding.
 
@@ -184,7 +184,7 @@ the program reads, the title's root parameter, its type and the dword within it:
 | `Other(260)` | the first thread group in x of this part of a dispatch: a 1-D dispatch of more than 65,535 groups runs in parts; add it to `SV_GroupID.x` |
 | `Other(261)` + k | not read: names the structure view whose host top level is bound at `t<248+k>` (a substituted walk's, or a declared one: "Ray tracing") |
 
-A dword not in the list is not filled. Constant numbers: `jaxe_shader::emit::USER_*`,
+A dword not in the list is not filled. Constant numbers: `bunt_shader::emit::USER_*`,
 `emit::sites::USER_RTAS`.
 
 ### Descriptors: the heaps, directly indexed
@@ -200,7 +200,7 @@ A dword not in the list is not filled. Constant numbers: `jaxe_shader::emit::USE
 - **A constant view of a table** is no descriptor of its own. Its dword in the list says where its constants
   lie, and they are read as raw bytes (`table_cbv(e, row)` in the files here, `e` the dword unclamped, `row`
   the 16-byte row): with the top bit set, in the heap view (a raw view of the title's graphics heap in place,
-  at the heap slot after the null slot that ends the title's slots, `jaxe_shader::emit::heap_view_slot`;
+  at the heap slot after the null slot that ends the title's slots, `bunt_shader::emit::heap_view_slot`;
   606,783 in a heap of 1,000,000 views) at the byte offset `e << 4`; otherwise at byte 0 of the raw view at
   heap slot `e`. A constant view the program picks from the heap by an index it computes is a constant buffer
   view at that slot, as before.
@@ -269,7 +269,7 @@ samplers from the console's sampler words. One the translation uses for comparis
 
 A host ray query traces `t<248+k> space1` (`k` 0 to 3), a root SRV the host binds at each dispatch to the host
 top level of one of the title's structure views (`crate::rt`; a view with no host structure gets an empty top
-level, a miss). The translation declares it only for a program listed in `crates/jaxe-shader/src/emit/sites.rs`
+level, a miss). The translation declares it only for a program listed in `crates/bunt-shader/src/emit/sites.rs`
 (`TABLE`) whose substitution of the walk succeeded. For any other program
 the replacement declares it, in `<hash>.<stage>.views` beside its source (copied beside the container by
 the build): one line per structure view,
@@ -293,7 +293,7 @@ RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q; q.TraceRayInline(scene, flags, 
 
 - Every query is declared with `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES`, beside the flags its walk needs, as the
   translation's own are (`emit/rayquery.rs`). The host's structures hold triangles alone, so it leaves no hit
-  out, and the driver need not make code for boxes. `crates/jaxe-shader/tests/ray_flags.rs` checks both.
+  out, and the driver need not make code for boxes. `crates/bunt-shader/tests/ray_flags.rs` checks both.
 - A declaration of a view the translation already declares must name the same place; a different one is refused.
 - A declaration that does not parse, or with no container beside it, is refused; the container beside a refused
   declaration is not used.
@@ -304,7 +304,7 @@ RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q; q.TraceRayInline(scene, flags, 
 - A line `heap` says the replacement also traces structures it takes from the view heap by an index
   (`RaytracingAccelerationStructure s = ResourceDescriptorHeap[i]`). A title slot holding a structure view shows
   the host top level at that view's address there, or the empty top level while there is none
-  (`crates/jaxe-gpu/src/rt.rs`). Each bind of such a program keeps what those slots show for its list.
+  (`crates/bunt-gpu/src/rt.rs`). Each bind of such a program keeps what those slots show for its list.
   Index only slots the title wrote with a structure view: any other slot holds another kind of view.
 - A candidate loop (the loop over a query's `Proceed()` that runs the title's code for a non-opaque candidate)
   stops where the console's walk at that site stops: it counts its passes and tests the count against the cap
@@ -315,8 +315,8 @@ RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q; q.TraceRayInline(scene, flags, 
 ### Rays from infinity or without a direction
 
 A ray with a NaN in it is a miss in every replacement, as in the translator's own queries. An
-infinity in the origin or direction, or a direction of zero, is traced. `JAXE_RAY_SOUND=1` makes
-those a miss too (off by default). `apps/jaxe/build.rs` compiles each replacement that traces once
+infinity in the origin or direction, or a direction of zero, is traced. `BUNT_RAY_SOUND=1` makes
+those a miss too (off by default). `apps/bunt-engine/build.rs` compiles each replacement that traces once
 more behind `ray_sound.hlsli`, into `ray-sound/`, and the layer takes that one. On Navi 48 and
 Navi 44 the ray binning (`6d7fe7745ab9c6d8`) and the probe trace (`f22a76fcb967ee59`) have the check
 without the switch.
@@ -324,7 +324,7 @@ without the switch.
 ### The hit triangle's positions
 
 The host keeps, per host bottom level, a copy of its
-triangles' positions, and per host top level an instance array (`crates/jaxe-gpu/src/rt.rs`, `Range`).
+triangles' positions, and per host top level an instance array (`crates/bunt-gpu/src/rt.rs`, `Range`).
 A view declared with `positions` adds to the interface:
 
 - `u<248+k> space1`, the instance array of the top level bound at `t<248+k>`: dword i, for `InstanceIndex` i, is the
@@ -376,7 +376,7 @@ A program with a spilled user-data table is refused.
 
 Some files here are the translation itself turned into HLSL (dxil-spirv, SPIRV-Cross) with its bindings restored:
 `<hash>.compute.hlsl` and `<hash>.compute.views` for a program whose query sites the translator substitutes by
-host ray queries (an entry in `crates/jaxe-shader/src/emit/sites/table.rs`). Such a file reads the user data as
+host ray queries (an entry in `crates/bunt-shader/src/emit/sites/table.rs`). Such a file reads the user data as
 the translation without the entry numbers it, so it is for a build whose table no longer has the entry. The
 heap's clamps and the heap view's slot in it are this host's (null slot 999,999). Its header comment is the
 reading of the sites, and each `TraceRayInline` is marked with its site. In some, each waterfall loop of the
@@ -389,7 +389,7 @@ converted by hand, as `6d7fe7745ab9c6d8`'s was.
 ## Compiling
 
 The program's build compiles this folder into `target/shader-replace/` and copies the `.views` declarations
-and `.interface` files there (`apps/jaxe/build.rs`, which says when a file is compiled and with which
+and `.interface` files there (`apps/bunt-engine/build.rs`, which says when a file is compiled and with which
 dxc and flags), so `cargo build` of the program is enough and a file that fails fails the build. A launch
 refuses a source changed since the build. One file by hand, into a folder of one's own:
 dxc with the build script's flags (validated, so the container's digest is set, and
@@ -430,7 +430,7 @@ of one index, so take such a view from the heap once and pass it on. `python -B 
 
 ### Verifying the gather shaders on a GPU
 
-Set `JAXE_VERIFY_GATHER=1` and `JAXE_LOG=info`. The two compute shaders
+Set `BUNT_VERIFY_GATHER=1` and `BUNT_LOG=info`. The two compute shaders
 in `shader-replace/gather-verify` count active lanes on the GPU. Keep this
 subdirectory beside the regular replacements. Confirm the loaded paths in
 `shader replaced` and the hashes in `RT shader: first dispatch recorded`.
@@ -447,7 +447,7 @@ Keep the seven local shadow programs and their `*.compute.lit-v1` files together
 The build records the filename and BLAKE3 digest after compiling each program
 that uses `shadow_atlas_byte.hlsli`, including the two Radeon lighting variants.
 A missing or mismatched stamp prevents a mixed atlas from loading. Restore the
-complete folder or build `jaxe` again. RX 6000 package 3 keeps its original
+complete folder or build `bunt` again. RX 6000 package 3 keeps its original
 seven programs and packed atlas if the standard set fails validation.
 
 Half, FullAdaptive, Quarter and Eighth each fit in one Wave32. Each tile has
@@ -464,7 +464,7 @@ in that tile contribute to its statistics. This avoids reusing shared words
 between ordinary stores, atomics and ordinary reads without synchronization
 ([#920](https://github.com/JaxeMaster/Jaxe/issues/920)).
 
-Run the wiring check with `cargo test -p jaxe-shader --test shadow_atlas_slot`.
+Run the wiring check with `cargo test -p bunt-shader --test shadow_atlas_slot`.
 To test the shared helpers on a Wave32 adapter, run these commands from the
 repository root in a Visual Studio developer PowerShell with DXC on PATH.
 
@@ -484,12 +484,12 @@ For RX 6000 package 3, check for `RX 6000 local shadow atlas selection` with
 (Quarter) or `96ccb14ef981fd85` (Eighth). Loading the pack alone does not
 establish which tracer ran in the affected scene.
 
-To check driver acceptance on Windows, set `JAXE_SHADER_REPLACE` to the
+To check driver acceptance on Windows, set `BUNT_SHADER_REPLACE` to the
 original `shader-replace-rx6000` folder next to the standard pack. Set
-`JAXE_TEST_SHADER_CACHE` to a local `created-shaders.bin` containing all five
-tracers and `JAXE_DXIL` to the compiler's matching `dxil.dll`. Run this test
+`BUNT_TEST_SHADER_CACHE` to a local `created-shaders.bin` containing all five
+tracers and `BUNT_DXIL` to the compiler's matching `dxil.dll`. Run this test
 alone so it selects the pack in a fresh process.
 
 ```powershell
-cargo test --locked -p jaxe-gpu --lib -- --ignored --exact shader_replace::local_shadow_tracers_bind_rx6000_updates_and_create_compute_pipelines
+cargo test --locked -p bunt-gpu --lib -- --ignored --exact shader_replace::local_shadow_tracers_bind_rx6000_updates_and_create_compute_pipelines
 ```

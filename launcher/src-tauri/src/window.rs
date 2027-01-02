@@ -147,7 +147,7 @@ pub fn create<R: Runtime>(
             .hidden_title(true);
     }
     if preview {
-        window = window.initialization_script("window.__JAXE_PREVIEW__ = true;");
+        window = window.initialization_script("window.__BUNT_PREVIEW__ = true;");
     }
     if plain {
         // Files of its own: the usual ones may be what is damaged, and a browser that still has them open would refuse

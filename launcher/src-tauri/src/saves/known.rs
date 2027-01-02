@@ -90,7 +90,7 @@ fn ours(test: &Test, step: &str) -> String {
         "sources" => {
             let dir = test.dir();
             let homes = Homes {
-                known: vec![dir.join("jaxe"), dir.to_owned()],
+                known: vec![dir.join("bunt"), dir.to_owned()],
                 around: Some(dir.to_owned()),
                 apps: ["local", "roaming", "LocalLow"].map(|n| dir.join(n)).into(),
             };

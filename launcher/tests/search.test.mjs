@@ -99,9 +99,9 @@ test("tools and fixes are found with the settings, each page in the order of its
 
 test("a page's cards stand above its rows when one of them is the best hit, and a card that is not there is left out", async () => {
   const { foundByPage } = await import("../src/state/entries.ts");
-  const hits = find("JAXE_VSYNC");
+  const hits = find("BUNT_VSYNC");
   const [system] = foundByPage(hits, allCards());
-  assert.deepEqual([system.page.key, system.cardsFirst, system.cards[0].id], ["System", true, "Switches/JAXE_VSYNC"]);
+  assert.deepEqual([system.page.key, system.cardsFirst, system.cards[0].id], ["System", true, "Switches/BUNT_VSYNC"]);
   const [graphics] = foundByPage(hits, allCards(), ({ page }) => page !== "System");
   assert.deepEqual([graphics.page.key, graphics.cardsFirst, graphics.rows[0].key], ["Graphics", false, "VSync"]);
   assert.deepEqual(foundByPage([], allCards()), []);
@@ -157,7 +157,7 @@ test("a setting is found by the label of a choice", () => {
   assert.ok(choices.includes("Uncapped") && !choices.includes("Off") && !choices.includes("Auto"), "but not by a choice that most settings have");
 });
 
-test("a setting is found by its key in jaxe.ini", () => {
+test("a setting is found by its key in bunt.ini", () => {
   assert.equal(find("D_lod_scale")[0], "D_lod_scale");
   assert.equal(find("d_lod_scale")[0], "D_lod_scale");
   assert.equal(find("PauseFps")[0], "PauseFps");
@@ -166,11 +166,11 @@ test("a setting is found by its key in jaxe.ini", () => {
 });
 
 test("a switch is found by its name: its row of the guide, and the setting that sets it", () => {
-  assert.equal(find("JAXE_RT_FAST_TRACE")[0], "Switches/JAXE_RT_FAST_TRACE");
-  assert.equal(find("rt fast trace")[0], "Switches/JAXE_RT_FAST_TRACE");
-  assert.deepEqual(find("JAXE_VSYNC").slice(0, 2), ["Switches/JAXE_VSYNC", "VSync"]);
-  assert.equal(find("JAXE_FRAME_WARP_STRENGTH")[0], "FwStrength", "one the guide does not list");
-  assert.ok(find("frame-rate cap uncapped").includes("Switches/JAXE_FRAME_RATE"), "and by what the guide says about it");
+  assert.equal(find("BUNT_RT_FAST_TRACE")[0], "Switches/BUNT_RT_FAST_TRACE");
+  assert.equal(find("rt fast trace")[0], "Switches/BUNT_RT_FAST_TRACE");
+  assert.deepEqual(find("BUNT_VSYNC").slice(0, 2), ["Switches/BUNT_VSYNC", "VSync"]);
+  assert.equal(find("BUNT_FRAME_WARP_STRENGTH")[0], "FwStrength", "one the guide does not list");
+  assert.ok(find("frame-rate cap uncapped").includes("Switches/BUNT_FRAME_RATE"), "and by what the guide says about it");
 });
 
 test("the card of the assistants is found by its name, by an assistant and by mcp, in both languages", async () => {
@@ -235,7 +235,7 @@ test("a switch of the guide comes after a setting or a tool that is as good a hi
   assert.ok(find("shadow").indexOf("D_rt_directional_shadows") < first("shadow"));
   assert.equal(find("vsync")[0], "VSync");
   assert.equal(find("hdr")[0], "Hdr");
-  assert.equal(find("JAXE_HDR")[0], "Switches/JAXE_HDR", "but not when it is named");
+  assert.equal(find("BUNT_HDR")[0], "Switches/BUNT_HDR", "but not when it is named");
   await setLanguage("Deutsch");
   for (const query of ["update", "cap", "overlay"]) assert.ok(first(query) > 0, query);
   assert.equal(find("cap")[0], "FrameRate");
@@ -246,8 +246,8 @@ test("in the help, the end of one word and the start of the next are not a word"
   assert.ok(find("inp").length < 16, `${find("inp").length} hits, not every "in p..."`);
   assert.deepEqual(find("tot"), [], "'to the'");
   assert.ok(find("ont").length < 4, "'on the'");
-  assert.ok(!find("theme").includes("Switches/JAXE_OPT_FENCE_WAIT"), "'the memory'");
-  assert.ok(!find("gi").includes("Switches/JAXE_DSTORAGE_CACHE_GB"), "'GiB'");
+  assert.ok(!find("theme").includes("Switches/BUNT_OPT_FENCE_WAIT"), "'the memory'");
+  assert.ok(!find("gi").includes("Switches/BUNT_DSTORAGE_CACHE_GB"), "'GiB'");
   assert.ok(find("vsyn").includes("VSync") && find("antil").includes("AntiLag"), "but in a name they are");
 });
 
@@ -284,7 +284,7 @@ test("the search ranks the same in German", async () => {
   for (const query of ["fps", "FPS-Limit", "fps limit", "frame limit", "uncapped", "Bildrate"]) assert.equal(find(query)[0], "FrameRate", query);
   assert.deepEqual(find("ray tracing").slice(0, 2), ["D_rt_directional_shadows", "D_rt_dynamic_shadows"]);
   assert.equal(find("D_lod_scale")[0], "D_lod_scale");
-  assert.equal(find("JAXE_RT_FAST_TRACE")[0], "Switches/JAXE_RT_FAST_TRACE");
+  assert.equal(find("BUNT_RT_FAST_TRACE")[0], "Switches/BUNT_RT_FAST_TRACE");
   assert.equal(find("Spielordner")[0], "Play/folder");
   assert.equal(find("Auflösung")[0], "Resolution");
   assert.equal(find("auflosung")[0], "Resolution");
@@ -325,14 +325,14 @@ test("the other names and the switches belong to something that is there", async
     for (const name of names.split(" ")) assert.ok(rust.includes(`"${name}"`), `${key}: the launcher sets no ${name}`);
   }
   // A few of them as the code has them, so that a mix-up shows.
-  const pairs = { VSync: "JAXE_VSYNC", DepthOfField: "JAXE_DOF", SpeckleFilter: "JAXE_MOTION_DENOISE", Overlay: "JAXE_PERF_OVERLAY", FwStrength: "JAXE_FRAME_WARP_STRENGTH", Ultimate: "JAXE_OWNED_ADDONS", AntiLag: "JAXE_ANTILAG2", Window: "JAXE_DISPLAY_MODE JAXE_BORDERLESS_SHORT JAXE_NO_TEARING" };
+  const pairs = { VSync: "BUNT_VSYNC", DepthOfField: "BUNT_DOF", SpeckleFilter: "BUNT_MOTION_DENOISE", Overlay: "BUNT_PERF_OVERLAY", FwStrength: "BUNT_FRAME_WARP_STRENGTH", Ultimate: "BUNT_OWNED_ADDONS", AntiLag: "BUNT_ANTILAG2", Window: "BUNT_DISPLAY_MODE BUNT_BORDERLESS_SHORT BUNT_NO_TEARING" };
   for (const [key, names] of Object.entries(pairs)) assert.equal(switchesOf[key], names, key);
   assert.equal(new Set(switchNames).size, switchNames.length);
 });
 
 test("a search is fast enough for every key press", () => {
   const search = searcher(searchEntries(allCards()));
-  const typed = ["RT", "frame limit", "ray tracing", "JAXE_RT_FAST_TRACE", "resolutoin", "shader", "e"].flatMap((query) => [...query].map((_, at) => query.slice(0, at + 1)));
+  const typed = ["RT", "frame limit", "ray tracing", "BUNT_RT_FAST_TRACE", "resolutoin", "shader", "e"].flatMap((query) => [...query].map((_, at) => query.slice(0, at + 1)));
   for (const query of typed) search(query);
   const start = performance.now();
   for (const query of typed) search(query);

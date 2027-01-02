@@ -12,22 +12,22 @@ publish = false
 [workspace.dependencies]
 # Internal crates
 bunt-names = { path = "crates/bunt-names" }
-jaxe-core = { path = "crates/jaxe-core" }
-jaxe-pe = { path = "crates/jaxe-pe" }
-jaxe-loader = { path = "crates/jaxe-loader" }
-jaxe-hle = { path = "crates/jaxe-hle" }
-jaxe-gpu = { path = "crates/jaxe-gpu" }
-jaxe-shader = { path = "crates/jaxe-shader" }
-jaxe-formats = { path = "crates/jaxe-formats" }
-jaxe-pipeline = { path = "crates/jaxe-pipeline" }
-jaxe-game = { path = "crates/jaxe-game" }
-jaxe-tracy = { path = "crates/jaxe-tracy" }
-# Ultrawide output: VI-Ultrawide's patches (MIT, PicaroDL), applied by jaxe.
-jaxe-ultrawide = { path = "crates/jaxe-ultrawide" }
-# Co-op (two players, JAXE_COOP): plain shared types, co-op itself, and the part of it the program keeps.
-jaxe-abi = { path = "crates/jaxe-abi" }
-jaxe-coop = { path = "crates/jaxe-coop" }
-jaxe-coop-shell = { path = "crates/jaxe-coop-shell" }
+bunt-core = { path = "crates/bunt-core" }
+bunt-pe = { path = "crates/bunt-pe" }
+bunt-loader = { path = "crates/bunt-loader" }
+bunt-hle = { path = "crates/bunt-hle" }
+bunt-gpu = { path = "crates/bunt-gpu" }
+bunt-shader = { path = "crates/bunt-shader" }
+bunt-formats = { path = "crates/bunt-formats" }
+bunt-pipeline = { path = "crates/bunt-pipeline" }
+bunt-game = { path = "crates/bunt-game" }
+bunt-tracy = { path = "crates/bunt-tracy" }
+# Ultrawide output: VI-Ultrawide's patches (MIT, PicaroDL), applied by BUNT.
+bunt-ultrawide = { path = "crates/bunt-ultrawide" }
+# Co-op (two players, BUNT_COOP): plain shared types, co-op itself, and the part of it the program keeps.
+bunt-abi = { path = "crates/bunt-abi" }
+bunt-coop = { path = "crates/bunt-coop" }
+bunt-coop-shell = { path = "crates/bunt-coop-shell" }
 
 # External crates
 anyhow = "1.0.104"
@@ -49,11 +49,11 @@ fast-bcpack = "=0.2.0"
 walkdir = "2.5.1"
 # Opus decoding for the console's audio decoder (BSD-3-Clause, pure Rust).
 opus-pure = "0.2.4"
-# The `jaxe` binary's global allocator (MIT; Microsoft's mimalloc, built
+# The `bunt` binary's global allocator (MIT; Microsoft's mimalloc, built
 # from source as the `mimalloc` crate bundles it). Its per-thread heaps keep
 # the translation workers and the title's threads from queueing on the system
 # heap's locks. Not below 3.4.0: 3.3.x (crate 0.1.49 to 0.1.52) crashes where
-# a thread of an overlay ran before `main` (`apps/jaxe/src/allocator`).
+# a thread of an overlay ran before `main` (`apps/bunt-engine/src/allocator`).
 mimalloc = { version = "3.7.3", default-features = false }
 # Optional native Steam Input API support (Steamworks; disabled by default).
 steamworks = "0.13.1"
@@ -81,19 +81,19 @@ opt-level = 2
 
 [profile.release]
 debug = "line-tables-only"
-# Across crates: every title call enters `jaxe-hle` and crosses into
-# `jaxe-gpu`, and without this nothing is inlined over that line.
+# Across crates: every title call enters `bunt-hle` and crosses into
+# `bunt-gpu`, and without this nothing is inlined over that line.
 lto = "fat"
 codegen-units = 1
 
 # The development build: release code generation plus the `diagnostics`
-# feature (`cargo build --profile diag -p jaxe --features diagnostics`),
+# feature (`cargo build --profile diag -p bunt-engine --features diagnostics`),
 # kept in its own folder so it does not evict the plain release build.
 [profile.diag]
 inherits = "release"
 
 # The profiling build: release code generation plus the `tracy` feature
-# (`cargo build --profile tracy -p jaxe --features tracy`), in its own
+# (`cargo build --profile tracy -p bunt-engine --features tracy`), in its own
 # folder beside release and diag.
 [profile.tracy]
 inherits = "release"

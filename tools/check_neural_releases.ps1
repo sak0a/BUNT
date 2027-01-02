@@ -36,7 +36,7 @@ foreach ($key in $packages.Keys) {
         throw "Inconsistent launcher pins for $key"
     }
     if (!$releases.ContainsKey($repo)) {
-        $rows = Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=30" -TimeoutSec 30 -Headers @{ 'User-Agent' = 'jaxe-package-check' }
+        $rows = Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=30" -TimeoutSec 30 -Headers @{ 'User-Agent' = 'bunt-package-check' }
         $releases[$repo] = @($rows | Where-Object { !$_.draft -and !$_.prerelease } | Sort-Object published_at -Descending)
     }
     # AMD-NR tags can include only a subset of the components. Ignore Linux and source archives.

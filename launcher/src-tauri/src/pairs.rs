@@ -65,13 +65,13 @@ mod tests {
 
     #[test]
     fn names_are_found_whatever_their_case_and_keep_their_place() {
-        let mut env = Pairs::from_iter([("JAXE_A", "1"), ("JAXE_B", "2")]);
-        env.set("jaxe_a", 3);
+        let mut env = Pairs::from_iter([("BUNT_A", "1"), ("BUNT_B", "2")]);
+        env.set("bunt_a", 3);
         assert_eq!(
             env.iter().collect::<Vec<_>>(),
-            [("JAXE_A", "3"), ("JAXE_B", "2")]
+            [("BUNT_A", "3"), ("BUNT_B", "2")]
         );
-        assert_eq!(env.remove("Jaxe_B").as_deref(), Some("2"));
-        assert!(!env.contains("JAXE_B") && env.text("JAXE_B").is_empty());
+        assert_eq!(env.remove("Bunt_B").as_deref(), Some("2"));
+        assert!(!env.contains("BUNT_B") && env.text("BUNT_B").is_empty());
     }
 }

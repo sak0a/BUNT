@@ -164,7 +164,7 @@ test("sharing one layout preserves field choices and rejects unrelated data, inv
   const data = JSON.parse(text);
   assert.deepEqual(data, { name: "Session review", format: "bunt-play-layout", version: 1, tiles });
   assert.deepEqual(importLayout(text), { name: data.name, tiles });
-  assert.deepEqual(importLayout(text.replace("bunt-play-layout", "jaxe-play-layout")), { name: data.name, tiles });
+  assert.deepEqual(importLayout(text.replace("bunt-play-layout", "bunt-play-layout")), { name: data.name, tiles });
   for (const raw of ["{", "x".repeat(17000), ...[
     { version: 2 }, { name: " " }, { format: "other" }, { extra: "unrelated" }, { tiles: [tiles[0], tiles[0]] },
     { tiles: [{ ...tiles[0], path: "unrelated" }] }, { tiles: [{ ...tiles[0], fields: ["Resolution"] }] },

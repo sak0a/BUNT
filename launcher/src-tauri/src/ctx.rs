@@ -22,7 +22,7 @@ use crate::text::Text;
 use crate::themes;
 use crate::ui::Pick;
 
-/// Sent with a `Snapshot` when `jaxe.ini` changed other than by the window's own save.
+/// Sent with a `Snapshot` when `bunt.ini` changed other than by the window's own save.
 pub const SETTINGS_CHANGED: &str = "settings-changed";
 
 /// Sent with `{ name, value }` when something the window shows changed.
@@ -107,7 +107,7 @@ impl Ctx {
         self.window.pick(pick)
     }
 
-    /// The settings as `jaxe.ini` has them now.
+    /// The settings as `bunt.ini` has them now.
     pub fn settings(&self) -> Settings {
         self.store.settings()
     }

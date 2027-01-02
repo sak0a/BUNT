@@ -1,7 +1,7 @@
 # Decisions of the launcher
 
 BUNT's launcher was ported from the PowerShell launcher `jaxe.ps1`, which came with BUNT until January 2027 and is still
-Jaxe's. This is what was decided on the way, with the reasons, and what is still to be checked on Windows.
+BUNT's. This is what was decided on the way, with the reasons, and what is still to be checked on Windows.
 
 ## Command line and environment
 
@@ -24,8 +24,8 @@ does not know is an error.
 | `-Mcp Layout` | Separate layout catalog and reviewable Play drafts, in `layout_bridge.rs` |
 | `-Mcp Read\|Settings\|Play` | Serves coding assistants over standard input and output, see [MCP.md](MCP.md) |
 
-`JAXE_LAUNCHER_READY` names the event that an updated launcher sets once its window is up (`updates/ready.rs`), and
-`JAXE_REPORT_URL` another address for reports.
+`BUNT_LAUNCHER_READY` names the event that an updated launcher sets once its window is up (`updates/ready.rs`), and
+`BUNT_REPORT_URL` another address for reports.
 
 This launcher is a program with a window, so a command prompt does not wait for it. A script that needs the end or the
 exit code starts it with `start /wait` or `Start-Process -Wait -PassThru`.
@@ -45,7 +45,7 @@ There is no second launcher to open, so this one helps itself (`rescue.rs`):
 
 ## Updates from a version with the PowerShell launcher
 
-`updates/former.rs` has it all in one place. Their updaters need `jaxe.ps1`, `jaxe Launcher.cmd` and `bin\jaxe.exe` in
+`updates/former.rs` has it all in one place. Their updaters need `jaxe.ps1`, `jaxe Launcher.cmd` and `bin\bunt-engine.exe` in
 the ZIP. The first two are stand-ins that only open `BUNT.exe`. Its first start deletes them and the other starters, if
 their content is ours, after every shortcut to them opens `BUNT.exe`. A shortcut that cannot be written keeps them until
 the next start.
@@ -61,7 +61,7 @@ guide](../tools/report-relay/README.md#tester-login) describes setup and the lau
 
 - The launcher never shows the key and never asks for one. Rust holds it; the window gets the name and whether someone
   is logged in.
-- Every call to the relay comes from Rust, with the User-Agent `jaxe-launcher/<version>` and no `Origin` header.
+- Every call to the relay comes from Rust, with the User-Agent `bunt-launcher/<version>` and no `Origin` header.
 - The redirect goes to `http://127.0.0.1:<port>/callback` on the first free port of 28461, 38461 and 47861. These are
   registered with Fluxer: keep them.
 
@@ -70,7 +70,7 @@ guide](../tools/report-relay/README.md#tester-login) describes setup and the lau
    random `state` and a PKCE `S256` challenge. Ignore requests without that `state`. Give up after five minutes.
 3. `POST /v1/login` with `code`, `verifier` and `redirect_uri` gives `key` and `name`, or `not_tester`, `bad_login`,
    `too_many_logins`, `fluxer_failed`, `login_off`. Allow it 40 seconds.
-4. Save `TesterKey` and `TesterName` to `jaxe.ini`. Send the key as `X-Jaxe-Tester` with reports. `bad_tester_key` means
+4. Save `TesterKey` and `TesterName` to `bunt.ini`. Send the key as `X-BUNT-Tester` with reports. `bad_tester_key` means
    that the login has ended: a login (`jxt_fx_...`) is then removed, a key that was typed into the earlier launcher
    stays. Logging out also calls `POST /v1/logout`.
 
@@ -91,7 +91,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   the shadow in hair is missing against a low sun, for 2.2 FPS and 480 MiB. The window says so (`quality.held.*`).
 - `unread` are rows that do nothing. The two ends of `grass_lod` and of `volumetrics_quality` gave the same picture, the
   same times and the same count of draws over several starts on an RX 9070 XT. They are on no page and in no level; what
-  a player saved for them stays in `jaxe.ini`.
+  a player saved for them stays in `bunt.ini`.
 - *Texture sharpness* is in no level yet: the console's sharper textures wait for picture pairs on a PC. Then it gets
   `Soft`, `Soft`, `As on the console`, `As on the console`.
 - `consoleMatch` is the Series X without an upscaler, generated frames or a limit. It is no fifth level: one button sets
@@ -103,29 +103,29 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 
 ## Decisions to keep
 
-- `jaxe.ini` can come from any earlier version, also from `jaxe.ps1`: the same keys, defaults, spellings and aliases.
+- `bunt.ini` can come from any earlier version, also from `jaxe.ps1`: the same keys, defaults, spellings and aliases.
   Lines this launcher does not know stay as they are.
 - Old values are tidied in memory, and only what changed is written, so opening the launcher changes nothing in an
   existing file. Without a file it makes a complete one.
-- What another program saves in `jaxe.ini` shows in the open window.
-- A `jaxe.ini` without a byte-order mark is read as UTF-8 when it is valid UTF-8, else in the system's code page. The
+- What another program saves in `bunt.ini` shows in the open window.
+- A `bunt.ini` without a byte-order mark is read as UTF-8 when it is valid UTF-8, else in the system's code page. The
   next save adds the mark.
 - A key that is missing from the file is only added when it is changed.
-- When `jaxe.ini` cannot be read, nothing is started or saved from defaults. The window says so and goes on by itself
+- When `bunt.ini` cannot be read, nothing is started or saved from defaults. The window says so and goes on by itself
   once the file is free. Until then it shows what it last read, or the defaults if it never could.
-- When a change could not be saved to `jaxe.ini`, Play and everything else that works with the settings or changes
+- When a change could not be saved to `bunt.ini`, Play and everything else that works with the settings or changes
   them does not run, and neither does any job: the window would show other settings than the game gets. It says why,
   and *Try again* is above the page. Only what `WITHOUT_SETTINGS` in `src/shell/actions.ts` lists goes on: looking
   something up, opening a folder or a page that no setting decides, changing the mods' order or a setup's name, which
   have files of their own, and turning a theme of the player's off.
 - XeSS and ANR files that a pick needs are downloaded at Play without a question. The AMD-NR packages ask first.
-- Only the switches the launcher sets reach the engine. `JAXE_*` variables of the launcher's own environment are
-  removed; the summary and the preview ignore them too. Only `JAXE_ADAPTIVE_FSR`, `JAXE_ALIAS_SHARE`,
-  `JAXE_BATCH_SIGNALS`, `JAXE_BC7_DISK`, `JAXE_COPY_SHARED_BUDGET`, `JAXE_DYNAMIC_ASYNC`, `JAXE_FED_HEAP_HIGH`,
-  `JAXE_FOG_DEFAULT`, `JAXE_GROUP_BARRIER_LISTS`, `JAXE_MIP_SAMPLE_SHADER`, `JAXE_MIP_TILES`, `JAXE_NATIVE_RENDER`,
-  `JAXE_PREPARE_AHEAD`, `JAXE_RDNA4`, `JAXE_RECENT_PIPELINES`, `JAXE_RELAY_COPY_QUEUE`, `JAXE_RETAIN_GEOMETRY`,
-  `JAXE_ROAD_GRADIENTS`, `JAXE_SMEM_VEC`, `JAXE_SPARSE_UNMAP_BATCH`, `JAXE_TRANSFER_LANES`, `JAXE_TRANSLATE_DEMAND`,
-  `JAXE_UPSCALER_BIAS`, `JAXE_VRR_HZ` and `JAXE_WORLD_LIGHTING` are taken over from there. A benchmark with one of them
+- Only the switches the launcher sets reach the engine. `BUNT_*` variables of the launcher's own environment are
+  removed; the summary and the preview ignore them too. Only `BUNT_ADAPTIVE_FSR`, `BUNT_ALIAS_SHARE`,
+  `BUNT_BATCH_SIGNALS`, `BUNT_BC7_DISK`, `BUNT_COPY_SHARED_BUDGET`, `BUNT_DYNAMIC_ASYNC`, `BUNT_FED_HEAP_HIGH`,
+  `BUNT_FOG_DEFAULT`, `BUNT_GROUP_BARRIER_LISTS`, `BUNT_MIP_SAMPLE_SHADER`, `BUNT_MIP_TILES`, `BUNT_NATIVE_RENDER`,
+  `BUNT_PREPARE_AHEAD`, `BUNT_RDNA4`, `BUNT_RECENT_PIPELINES`, `BUNT_RELAY_COPY_QUEUE`, `BUNT_RETAIN_GEOMETRY`,
+  `BUNT_ROAD_GRADIENTS`, `BUNT_SMEM_VEC`, `BUNT_SPARSE_UNMAP_BATCH`, `BUNT_TRANSFER_LANES`, `BUNT_TRANSLATE_DEMAND`,
+  `BUNT_UPSCALER_BIAS`, `BUNT_VRR_HZ` and `BUNT_WORLD_LIGHTING` are taken over from there. A benchmark with one of them
   is no standard run.
 
 ### What the player can notice
@@ -152,7 +152,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   `mods\yours`. A DLL of the player in the place Neural Rendering needs, such as a ReShade `dxgi.dll`, stays, and the
   game starts without Neural Rendering and says so.
 - **Everything or nothing.** Replacing saves, moving the shader cache, installing packages and updating either finish or
-  put back what was there, also at the next start after a crash. `<install>\cache-move.json` and `.jaxe-update` record
+  put back what was there, also at the next start after a crash. `<install>\cache-move.json` and `.bunt-update` record
   such work.
 - **A slot that never finished a save** is no slot. The engine writes a version as `v<n>.new` and names it `v<n>` at the
   end, so a crash or a full disk during a slot's first save leaves a folder without a version, in which the game finds
@@ -171,13 +171,13 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 - **During a start** the settings are locked. What another program saves meanwhile counts for the
   next start.
 - **Graphics driver**: Jaxe can run the game with RADV from `bin\radv`. BUNT does not offer it or start anything from
-  there. A RADV that Jaxe saved in `jaxe.ini` is DX12: the summary says so, and the next Play from the window tells the
+  there. A RADV that BUNT saved in `bunt.ini` is DX12: the summary says so, and the next Play from the window tells the
   player once and saves DX12. With `vulkan_radeon.dll` and `d3d12.dll` in `bin` itself it does not start the engine:
   Windows would load them in place of DX12.
 - **Benchmark** is part of the launcher, not of a hidden script, so *Cancel* ends it. `-NoGui -Benchmark` returns when
   the lap has ended, not when it has started. It does not take over F10 changes, and a lap plays without them. That
   includes the fog resolution and Rain Fix, which the launcher does not write: a pick there stands above
-  `JAXE_FOG_DEFAULT` and `JAXE_RAIN_FIX`.
+  `BUNT_FOG_DEFAULT` and `BUNT_RAIN_FIX`.
 - **Benchmark report**: beside `result.txt`, which stays as `bench-watch.ps1` writes it, a run leaves `report.json` and
   `report.txt` with figures from the time of every frame, as `.agents/skills/jaxe-performance` defines them, and without
   folders or the names of the PC and its player. The window shows the report in place of the lines of `result.txt`;
@@ -189,7 +189,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 - **Benchmark history**: *Benchmark History* under Play → Benchmarks and in a report, lists the runs under
   `logs\bench-*`, newest first, with the chart of a run's frame times. Two clean runs of the same route can stand side
   by side, with what differs between them, and which switches could not be compared as the reports have only their
-  names. Every start has some of those, such as `JAXE_CACHE_DIR`. It only reads: a folder from before the report shows
+  names. Every start has some of those, such as `BUNT_CACHE_DIR`. It only reads: a folder from before the report shows
   the lines of its `result.txt`. A run is not listed until it is scored.
 - **Tune** saves only its own settings, and *Undo* takes them back. When the report opens, the progress bar shows
   the outcome, including when a step ended early.
@@ -208,13 +208,13 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   so is one whose sending or saving was cut off: by closing the launcher, or by *Cancel* at the question about GPU data.
   *Cancel* once either has begun is final.
 - **Native Mochi** is not offered. Since 22 December 2026 GitHub blocks the repository with its runtime (HTTP 451, a
-  DMCA notice), so nobody can download it any more. A saved `AmdNrQuickNr=Native Mochi` stays in `jaxe.ini`, in setups
+  DMCA notice), so nobody can download it any more. A saved `AmdNrQuickNr=Native Mochi` stays in `bunt.ini`, in setups
   and in exported files. It counts as Off, also when its files are still there; the row and Play say so. *Mochi* through
   AMD-NR comes from another repository and stays.
 - **Updates** restart this launcher. An interrupted one is taken back or finished at its next start.
 - **Glass**: the window has a look of its own, in all seven colours. *Windows* with light apps, and light themes of the
   player's, have solid panels and no photo. `Theme` and the game's own menus are as before.
-- **Themes of your own**: JSON files in `%LOCALAPPDATA%\jaxe\themes` ([THEMES.md](THEMES.md)). `jaxe.ini` keeps the
+- **Themes of your own**: JSON files in `%LOCALAPPDATA%\BUNT\themes` ([THEMES.md](THEMES.md)). `bunt.ini` keeps the
   built-in theme they start from. A theme can only show pictures it holds itself. New `css` or layout, or text nobody
   can read, goes back after 15 seconds unless the player keeps it. The gamepad does not reach that question or the
   editor.
@@ -222,7 +222,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   `<install>\mods`. While a file is dragged over the window a sign says what dropping it does. Windows blocks a drag
   from Explorer onto a launcher that was started as administrator; the button still works there. The launcher takes only
   copies: the drop target of `wry` leaves the answer to a drop open, which a program could read as a move and delete its
-  file, so `src/window/files.rs` takes its place. The file is copied to `<install>\addons\jaxe-mod-add-*` first and
+  file, so `src/window/files.rs` takes its place. The file is copied to `<install>\addons\bunt-mod-add-*` first and
   shown with its size, version, product and SHA-256, and with what it would replace; it is added after a tick and a
   click, whole or not at all, and never while the game runs. Files of VISE, Kerosene, multiplayer and the catalogue's
   mods, `quicksave.dll` and `order.ini` are refused, and so are mods the order cannot name (with `=` or `,`, or with
@@ -232,10 +232,10 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   delete button for the player's own, and a search once there are six. The switch is the mod's rule in `mods\order.ini`
   and leaves the other lines and the remarks. The first switch of a mod without a rule writes one for each mod that has
   none, so that they load in the same order as before. The list says why a mod does not load: one it needs is off or
-  missing, a file of the same name comes first, or the engine cannot read the order. Mods that Jaxe puts there itself
+  missing, a file of the same name comes first, or the engine cannot read the order. Mods that BUNT puts there itself
   have no switch here: theirs are above. Neither has one that `ViceHook.dll` loads or that a file of the same name
   hides, which can only be deleted. The list looks again when the page opens and when the window comes to the front.
-- **Find mods** on the same page is a list to search of mods that Jaxe does not install (`schema/discover.json`). It
+- **Find mods** on the same page is a list to search of mods that BUNT does not install (`schema/discover.json`). It
   opens a mod's page on GitHub in the browser and downloads nothing.
 - **Delete Mod** also removes what came with a mod that was added here (`Foo.ini`, `Foo\`), after the question named it.
   `<install>\addons\added-mods.json` has the record. A file that several added mods came with, such as a library, stays
@@ -250,16 +250,16 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   from F10, so nothing is changed here while it runs. A file the engine refuses is repaired on request, with a copy
   beside it. In an old file without a Camera line, Controls keeps the engine's key order when it moves Ctrl to crouch
   and R to reload. It keeps the player's comments and the positions of keys left in place, even on an edited action.
-  Pressing French comma or M records its position in F10's `jaxe-scan` comment (Refs #682). Replacing a key drops that
+  Pressing French comma or M records its position in F10's `bunt-scan` comment (Refs #682). Replacing a key drops that
   key's old position. Picking a plain M from the list leaves it without a position. Older engines ignore the comment, so
   either key can still act there.
 - **Search** puts the best hit first and no longer keeps the order of the pages: a word in the name before one in the
   help, a whole word before a part of one. `RT` or `AF` is no longer found inside other words. A setting is also found
-  by its key in `jaxe.ini`, the labels of its choices, the switches it sets and names players have for it
+  by its key in `bunt.ini`, the labels of its choices, the switches it sets and names players have for it
   (`src/state/entries.ts`), and so are the cards of the Play page and the rows of the switches guide, which opens there.
 - **A program an RTX 50 was lost with.** When the engine's failure names mesh program `6ce785f9a3e65af2` (`rtx50.rs`),
   the launcher asks after the crash, once its question about the crash is answered, whether to leave it out: a *Yes*
-  puts `JAXE_LEAVE_OUT=6ce785f9a3e65af2` into Advanced switches, where it can be taken out again. Part of the picture
+  puts `BUNT_LEAVE_OUT=6ce785f9a3e65af2` into Advanced switches, where it can be taken out again. Part of the picture
   goes with it and nobody has shown that it helps, and the question says both. Nothing is left out without the *Yes*.
   After it the shader heap is not offered as well, so that the next game tells about one change. In `reports/crash.rs`.
 - **NVIDIA shader heap.** On a PC whose graphics card is NVIDIA's, the Fixes page and, when it is known, the hardware
@@ -268,10 +268,10 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
   Windows asks for administrator rights and how to undo it. The same question comes after a crash in which the driver
   stopped the game, once the player has answered the question about the crash, while the heap is below 1024 MiB, and
   never with `-NoGui`. Nothing is set without the player's click, and nothing happens at Play. All work on the driver is
-  the engine's, `jaxe.exe nv-profile` (`apps/jaxe/src/nvprofile.rs`): the launcher reads its lines and takes whatever it
+  the engine's, `bunt-engine.exe nv-profile` (`apps/bunt-engine/src/nvprofile.rs`): the launcher reads its lines and takes whatever it
   does not know for unknown, for which it offers nothing. 2048 is the size the engine's own advice names
   (`advisor.nv_heap_fix` in `locales/en.json`). Whether it helps with crashes is not verified, and the launcher says so.
-  A `jaxe.exe` in a driver profile that is not the launcher's is left alone, because `--remove` would not take a change
+  A `bunt-engine.exe` in a driver profile that is not the launcher's is left alone, because `--remove` would not take a change
   to it back. An engine without `nv-profile` shows nothing. In `fixes/shader_heap.rs`; the helper is kept out of the
   list of running games in `process.rs`. While Windows' administrator question is open, the launcher does not notice a
   game that something else starts.
@@ -288,7 +288,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 
 - An OptiScaler DLL that an earlier version left without its mark (closed at the wrong moment), of a version no package
   has any more, counts as the player's. The message names the file to remove.
-- A running game is found by the name `jaxe.exe`. With two installs, one can follow the other's game and ask
+- A running game is found by the name `bunt-engine.exe`. With two installs, one can follow the other's game and ask
   about a crash of it.
 - An install in a folder with a path of about 260 characters cannot start the game.
 - While Windows' own question about a file that is in use is open, *Cancel* does not end *Delete Mod*: answer Windows
@@ -298,7 +298,7 @@ Both are data in `schema/settings.json`, which has no room for the reasons:
 
 Ticked: done on 25 December 2026 on one Windows 11 PC with one screen at 100 %, with made-up installs and small programs
 in place of the engine. The rest needs the real game, a mouse, or another PC. Use a **copy** of an install and of
-`%LOCALAPPDATA%\jaxe`. Tick what works, and note what does not in an issue.
+`%LOCALAPPDATA%\BUNT`. Tick what works, and note what does not in an issue.
 
 **First of all**
 
@@ -315,17 +315,17 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 
 - [ ] Graphics card, memory, processor and *Details* on other PCs: NVIDIA, Intel, two graphics cards.
 - [ ] Resolution on Monitor on a scaled screen, and HDR on Auto with Windows HDR on and off: the summary and
-      `JAXE_HDR` in *Copy Launch Info* say so. Paste that text into an editor.
+      `BUNT_HDR` in *Copy Launch Info* say so. Paste that text into an editor.
 - [ ] On a Radeon RX 400 or 500: Play shows its own profile with a badge; picking *RX 6000* and then it again gives
-      `Profile=Auto`. With `JAXE_POLARIS_AUTO=0` it is Series X. F1 shows *Legacy*.
+      `Profile=Auto`. With `BUNT_POLARIS_AUTO=0` it is Series X. F1 shows *Legacy*.
 - [ ] On a Radeon RX 9000: *Preview Launch* has the held switches left out or at 0.
 - [ ] Set the page file: refuse the administrator prompt once, accept it once, compare with Windows' own dialog.
-- [ ] Close the launcher during "Checking...": no `jaxe.exe` stays.
-- [ ] On an NVIDIA card: *Fixes* shows *NVIDIA shader heap* with the state `jaxe.exe nv-profile` prints in `bin`, and
+- [ ] Close the launcher during "Checking...": no `bunt-engine.exe` stays.
+- [ ] On an NVIDIA card: *Fixes* shows *NVIDIA shader heap* with the state `bunt-engine.exe nv-profile` prints in `bin`, and
       the hardware card has its chip, except for *Unknown*. *Set to 2048 MiB*: say No to the launcher once, No to
-      Windows once, then Yes to both: `nv-profile` prints 2048 MiB, NVIDIA Profile Inspector shows the profile "Jaxe
+      Windows once, then Yes to both: `nv-profile` prints 2048 MiB, NVIDIA Profile Inspector shows the profile "BUNT
       (shader heap)", and the launcher never showed the game as running. *Remove* brings "in no profile" back. With
-      `jaxe.exe` added to a profile of your own in the NVIDIA app, the card offers nothing. After a "device removed"
+      `bunt-engine.exe` added to a profile of your own in the NVIDIA app, the card offers nothing. After a "device removed"
       crash the same question comes once for that crash, and not when the heap is 1024 MiB or more. On a PC with a
       Radeon or Intel card none of it shows.
 - [ ] Discord: "In the launcher", then the game, then "Crashed" after a crash. Close and reopen Discord.
@@ -337,12 +337,12 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
       `logs\launcher\play-history.csv`, F10 changes taken over, a restart from F10, and a launcher closed and opened
       during the game.
 - [ ] Play: the window hides and comes back at the end; `logs\launcher\play-history.csv` has the exit code.
-- [ ] Type `JAXE_LOG=C:\x` into Advanced switches: one question from Windows at Enter, none while typing. *Cancel* takes
+- [ ] Type `BUNT_LOG=C:\x` into Advanced switches: one question from Windows at Enter, none while typing. *Cancel* takes
       it back.
 - [ ] Pick FSR or XeSS after native TAA, then change TAA in F10. Check the next start and reverse the order of edits.
 - [ ] Change settings in F10 and end the game: the launcher takes them over. Restart from F10: the window follows the
       new game, without a crash question.
-- [ ] `Engine=RX 6000 build` in `jaxe.ini`, then Play: told once that it is gone, and the newest engine starts.
+- [ ] `Engine=RX 6000 build` in `bunt.ini`, then Play: told once that it is gone, and the newest engine starts.
 - [x] `-NoGui -PreviewLaunch` in a command prompt, Windows PowerShell and PowerShell 7: output, waiting and exit codes.
       `-NoGui -Benchmark` and `-NoGui -PortableSave Export` once each.
 - [ ] `start "" /wait BUNT.exe -NoGui` with the game, `-Tune 60`, and a start from a shortcut.
@@ -389,7 +389,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] FP8 Exact on an RX 9000 without `fp8-exact.sha256`: a short notice says that the pack is missing or not verified,
       and the game runs with regular FSR 4.
 - [ ] *Get NoExcuse-SR* opens the page of its installer in the browser, and `bin\OptiScaler\custom` is there.
-- [ ] Kerosene from *Jaxe managed* to *Latest upstream* and back: the menu opens with each, and *Restore* brings back
+- [ ] Kerosene from *BUNT managed* to *Latest upstream* and back: the menu opens with each, and *Restore* brings back
       ours.
 - [ ] Shaders: compile, cancel, close the launcher during it; update, install local, roll back, repair; *Cache Storage*
       recycles into the Recycle Bin; move the cache to another drive and back, and cancel once.
@@ -450,7 +450,7 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
 - [ ] The same in a configuration that is used, while the assistant runs. Move the folder: the card offers *Update*.
 - [ ] Ask the assistant for a setting, let it change one, and see it in the open window. With `Play`: let it start the
       game, then close the assistant; the game goes on.
-- [x] `start /wait jaxe-launcher.exe -Mcp x` ends with exit code 2 and says why.
+- [x] `start /wait bunt-launcher.exe -Mcp x` ends with exit code 2 and says why.
 
 **Updates**, with a test release
 
@@ -461,11 +461,11 @@ in place of the engine. The rest needs the real game, a mouse, or another PC. Us
       `BUNT.exe`, and the picture is as it was. Settings, setups, theme, layout and window place are as before.
 - [ ] The same where `BUNT.exe` was never opened before.
 - [ ] *Switch Version* back to v2027.01.02.2: its `jaxe.ps1` and both launchers work. Then forward again.
-- [ ] Switch to an older version and back. The launcher starts again each time, and `.jaxe-update` is gone after a
+- [ ] Switch to an older version and back. The launcher starts again each time, and `.bunt-update` is gone after a
       moment.
-- [ ] Hold `bin\jaxe.exe` open and update: the previous version comes back.
+- [ ] Hold `bin\bunt-engine.exe` open and update: the previous version comes back.
 
-**Reports**, against a relay of your own (`JAXE_REPORT_URL`)
+**Reports**, against a relay of your own (`BUNT_REPORT_URL`)
 
 - [ ] *Save Logs* with an ordinary and a OneDrive desktop, and while the game runs.
 - [ ] End the game in Task Manager, and let it crash: one question each, and `logs\launcher\crash-prompt.log` says why.

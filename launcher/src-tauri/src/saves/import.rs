@@ -140,7 +140,7 @@ pub fn import(place: &Place, from: &Path, restore: bool, ui: &dyn Ui) -> Done<Im
     Ok(Imported { slots, backup })
 }
 
-/// The data folder of the install a `jaxe.exe` belongs to: beside it, or beside the `bin` it is in.
+/// The data folder of the install a `bunt-engine.exe` belongs to: beside it, or beside the `bin` it is in.
 fn beside_program(program: &Path, title: &str) -> Done<PathBuf> {
     let found = program
         .ancestors()

@@ -25,10 +25,10 @@ For an indirect compute stop at `6d7fe7745ab9c6d8`, see [Radeon GPU hangs at ray
 
 ## Current implementation points
 
-- [Shader lowering](../../crates/jaxe-shader/src/emit/lower.rs) selects separate size-query handles in `size_view_handle`. Check the buffer, texture and waterfall paths alongside [handle merging](../../crates/jaxe-shader/src/emit/bitcode/opt.rs). The `heap_first_lane` workaround defaults on for RDNA 2.
-- [Pipeline creation](../../crates/jaxe-gpu/src/pipeline/make.rs) skips breakable-glass prepass `cad3ecfdcdcf2a7d` on AMD unless `JAXE_AMD_GLASS_PREPASS=1`.
-- [The pipeline compiler guard](../../crates/jaxe-gpu/src/pipeline/blobs.rs) defaults on for AMD. A caught compiler fault can skip a pipeline, so check the picture as well as startup. Device failures still need separate investigation.
-- [The host](../../crates/jaxe-gpu/src/host.rs) reports removal context. [The min/max tracker](../../crates/jaxe-gpu/src/minmax_watch.rs) names shaders affected by bit 4096 of `JAXE_SHADER_OPT`.
+- [Shader lowering](../../crates/bunt-shader/src/emit/lower.rs) selects separate size-query handles in `size_view_handle`. Check the buffer, texture and waterfall paths alongside [handle merging](../../crates/bunt-shader/src/emit/bitcode/opt.rs). The `heap_first_lane` workaround defaults on for RDNA 2.
+- [Pipeline creation](../../crates/bunt-gpu/src/pipeline/make.rs) skips breakable-glass prepass `cad3ecfdcdcf2a7d` on AMD unless `BUNT_AMD_GLASS_PREPASS=1`.
+- [The pipeline compiler guard](../../crates/bunt-gpu/src/pipeline/blobs.rs) defaults on for AMD. A caught compiler fault can skip a pipeline, so check the picture as well as startup. Device failures still need separate investigation.
+- [The host](../../crates/bunt-gpu/src/host.rs) reports removal context. [The min/max tracker](../../crates/bunt-gpu/src/minmax_watch.rs) names shaders affected by bit 4096 of `BUNT_SHADER_OPT`.
 
 ## Hardware validation matrix
 
@@ -40,11 +40,11 @@ For an indirect compute stop at `6d7fe7745ab9c6d8`, see [Radeon GPU hangs at ray
 
 ## Direct mesh ordering for Pay ’n’ Spray reports
 
-On native Windows with enhanced barriers, Jaxe checks the selected Radeon adapter's name and PCI ID. RX 7600, 7600 XT, 7900 GRE, 7900 XT and 7900 XTX automatically order mesh and pixel work before each direct draw with mesh `04b9be3756e8f41c` and pixel `1af4a50c7fb40c97`. This applies wherever that pair runs. It keeps both original shaders and the draw. Replacements, compute emulation, indirect calls and other shader pairs keep their existing behavior.
+On native Windows with enhanced barriers, BUNT checks the selected Radeon adapter's name and PCI ID. RX 7600, 7600 XT, 7900 GRE, 7900 XT and 7900 XTX automatically order mesh and pixel work before each direct draw with mesh `04b9be3756e8f41c` and pixel `1af4a50c7fb40c97`. This applies wherever that pair runs. It keeps both original shaders and the draw. Replacements, compute emulation, indirect calls and other shader pairs keep their existing behavior.
 
 The [RX 7900 GRE reports](https://github.com/JaxeMaster/Jaxe/issues/258#issuecomment-8231354839) lack draw breadcrumbs. [An RX 7900 XT trace](https://github.com/JaxeMaster/Jaxe/issues/3#issuecomment-7885605852) names this pair. Crash prevention and the frame cost of ordering these draws remain unverified.
 
-Look for `ordered direct shop mesh draw` once per process. With DRED enabled, ordered direct draws include `mesh_barrier=1`. To compare, set `JAXE_RDNA3_SHOP_BARRIER=0` in Advanced and restart. Remove the override or use `auto` to restore automatic selection. Even `1` requires a matching adapter. No cache reset is needed. The indirect guard and cable profile below are independent.
+Look for `ordered direct shop mesh draw` once per process. With DRED enabled, ordered direct draws include `mesh_barrier=1`. To compare, set `BUNT_RDNA3_SHOP_BARRIER=0` in Advanced and restart. Remove the override or use `auto` to restore automatic selection. Even `1` requires a matching adapter. No cache reset is needed. The indirect guard and cable profile below are independent.
 
 ## RX 7900 XT and XTX profile
 
@@ -52,10 +52,10 @@ On the current Windows engine, the launcher selects the following settings when 
 
 | Switch | Profile value | Effect |
 |---|---|---|
-| `JAXE_GUARD_MESH_INDIRECT` | `reported` | Selects three mesh and pixel shader pairs from [Waxman and Log Jam](https://github.com/JaxeMaster/Jaxe/issues/158). |
-| `JAXE_MESH_GUARD_LITE` | `1` | Checks dimensions without the cumulative workload limit or GPU counters for single 12-byte records without a count buffer. |
-| `JAXE_MESH_BARRIER` | `reported` | Orders the mesh and pixel stages before each such indirect call. |
-| `JAXE_CABLE_BARRIER` | `full8` | Keeps [power lines](https://github.com/JaxeMaster/Jaxe/issues/3#issuecomment-8039660501) at original thickness and orders direct cable draws in groups of up to eight. |
+| `BUNT_GUARD_MESH_INDIRECT` | `reported` | Selects three mesh and pixel shader pairs from [Waxman and Log Jam](https://github.com/JaxeMaster/Jaxe/issues/158). |
+| `BUNT_MESH_GUARD_LITE` | `1` | Checks dimensions without the cumulative workload limit or GPU counters for single 12-byte records without a count buffer. |
+| `BUNT_MESH_BARRIER` | `reported` | Orders the mesh and pixel stages before each such indirect call. |
+| `BUNT_CABLE_BARRIER` | `full8` | Keeps [power lines](https://github.com/JaxeMaster/Jaxe/issues/3#issuecomment-8039660501) at original thickness and orders direct cable draws in groups of up to eight. |
 
 The new barriers require original shaders and enhanced barriers on native Windows. The engine rechecks the selected adapter. Full cable coverage also requires the RDNA3 LOD fix. The first direct cable draw on each command list gets a barrier, then every eighth such draw. Each indirect cable call gets a barrier and restarts the count. A barrier cannot separate records inside a single indirect call.
 
@@ -64,28 +64,28 @@ Lightweight checks preserve empty draws and reject oversized X counts. A sequenc
 ### Verification and rollback
 
 - Look for `check=Dimensions` and `ordered indirect mesh and pixel work` for the matching pair. Waxman uses mesh `4e12d1e7c112dfc2` and pixel `a5650efaef2741c6`. A recorded barrier adds `mesh_barrier=1` to that draw's DRED marker. Look for `full_cables=true` and `every=8` near power lines.
-- For the previous Profile behavior, set `JAXE_MESH_GUARD_LITE=0;JAXE_MESH_BARRIER=0;JAXE_CABLE_BARRIER=0` in Advanced and restart. This restores the reported guard's workload budget, counters and thinner lines. To disable the whole profile, choose **Off** and clear manual overrides.
-- To isolate a difference, change one setting at a time and repeat the same save after restarting. `JAXE_MESH_GUARD_LITE=0` alone restores counters. `JAXE_CABLE_BARRIER=full` orders every cable call at full thickness. The older `1` option still requests ordering alone. Clear overrides and choose **Profile** to return to the new defaults.
+- For the previous Profile behavior, set `BUNT_MESH_GUARD_LITE=0;BUNT_MESH_BARRIER=0;BUNT_CABLE_BARRIER=0` in Advanced and restart. This restores the reported guard's workload budget, counters and thinner lines. To disable the whole profile, choose **Off** and clear manual overrides.
+- To isolate a difference, change one setting at a time and repeat the same save after restarting. `BUNT_MESH_GUARD_LITE=0` alone restores counters. `BUNT_CABLE_BARRIER=full` orders every cable call at full thickness. The older `1` option still requests ordering alone. Clear overrides and choose **Profile** to return to the new defaults.
 
-The ordering options use Jaxe's existing barrier. See [KXR 1.8.7](https://github.com/AGVibecoder/KXR/releases/tag/v1.8.7), [LARP-AMD #1447](https://git.gtahub.st/iceboerg00/larp-amd/pulls/1447) and [#1460](https://git.gtahub.st/iceboerg00/larp-amd/pulls/1460) for background.
+The ordering options use BUNT's existing barrier. See [KXR 1.8.7](https://github.com/AGVibecoder/KXR/releases/tag/v1.8.7), [LARP-AMD #1447](https://git.gtahub.st/iceboerg00/larp-amd/pulls/1447) and [#1460](https://git.gtahub.st/iceboerg00/larp-amd/pulls/1460) for background.
 
 ## Waxman Island mesh as compute (automatic on RDNA 3)
 
-On an RX 7900 XT the card stops at Waxman Island in mesh `4e12d1e7c112dfc2`, also with its arguments checked and its draws ordered ([#158](https://github.com/JaxeMaster/Jaxe/issues/158)). `JAXE_MESH_COMPUTE=reported` runs that one program as compute and draws its triangles with an ordinary vertex shader, the path every mesh takes on cards without mesh shaders. Every other mesh keeps the mesh stage. Check that the object and its shadows remain visible.
+On an RX 7900 XT the card stops at Waxman Island in mesh `4e12d1e7c112dfc2`, also with its arguments checked and its draws ordered ([#158](https://github.com/JaxeMaster/Jaxe/issues/158)). `BUNT_MESH_COMPUTE=reported` runs that one program as compute and draws its triangles with an ordinary vertex shader, the path every mesh takes on cards without mesh shaders. Every other mesh keeps the mesh stage. Check that the object and its shadows remain visible.
 
 - Automatic on detected RDNA 3 and 3.5 adapters with native mesh support under Windows. No switch is needed. The existing `reported` setting still works.
 - The first draw allocates up to 256 MiB of VRAM. That program and its pipelines compile once more.
-- Look for `JAXE_MESH_COMPUTE: this mesh program runs as compute` in the log. Remove any `JAXE_LEAVE_OUT` entry for this mesh first, or it is not drawn at all.
-- The combined [Waxman test](../../README.md) accepts `JAXE_RDNA3_WAXMAN=auto` for this path. An explicit `JAXE_MESH_COMPUTE=0` blocks Auto. The pair-only `depth` and `compute` trials take precedence over `reported`.
-- Set `JAXE_RDNA3_WAXMAN=0` in **System → Diagnostics → Advanced switches** and restart for native rendering. Clearing both switches restores Auto.
+- Look for `BUNT_MESH_COMPUTE: this mesh program runs as compute` in the log. Remove any `BUNT_LEAVE_OUT` entry for this mesh first, or it is not drawn at all.
+- The combined [Waxman test](../../README.md) accepts `BUNT_RDNA3_WAXMAN=auto` for this path. An explicit `BUNT_MESH_COMPUTE=0` blocks Auto. The pair-only `depth` and `compute` trials take precedence over `reported`.
+- Set `BUNT_RDNA3_WAXMAN=0` in **System → Diagnostics → Advanced switches** and restart for native rendering. Clearing both switches restores Auto.
 
 ## Verification
 
-- For [#592](https://github.com/JaxeMaster/Jaxe/issues/592), keep AMD crash fix on Auto and clear any `JAXE_RX6000_LIVE_LANES` override. Restart and pan across the pink bedroom carpet, then hold still. Check for bright and dark specks. The RX 6000 guard defers rejection in `a5650efaef2741c6` while keeping the alpha cutout and distance fade. Check that thin cutouts and fading objects still look right.
+- For [#592](https://github.com/JaxeMaster/Jaxe/issues/592), keep AMD crash fix on Auto and clear any `BUNT_RX6000_LIVE_LANES` override. Restart and pan across the pink bedroom carpet, then hold still. Check for bright and dark specks. The RX 6000 guard defers rejection in `a5650efaef2741c6` while keeping the alpha cutout and distance fade. Check that thin cutouts and fading objects still look right.
 - Start with a clean pipeline cache.
 - Warm the pipeline cache and repeat the same scene.
 - Run with the crash workaround disabled only in an isolated A/B copy.
 - Capture `0x887A` and `amdxc64.dll` lines in `crashes.log`.
-- Verify that `cargo test --locked -p jaxe-shader -p jaxe-gpu --lib` passes.
+- Verify that `cargo test --locked -p bunt-shader -p bunt-gpu --lib` passes.
 
 Record failures, visual changes and frame-time tails for matched runs. This checklist describes existing behavior. It makes no claim of a speedup or a resolved crash.

@@ -1,4 +1,4 @@
-//! The install this launcher belongs to, and where jaxe keeps things on this PC.
+//! The install this launcher belongs to, and where BUNT keeps things on this PC.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,12 +7,12 @@ use crate::settings::Settings;
 use bunt_names::home;
 
 /// Points a launcher outside an install at one, for development.
-pub const ROOT_VARIABLE: &str = "JAXE_LAUNCHER_ROOT";
+pub const ROOT_VARIABLE: &str = "BUNT_LAUNCHER_ROOT";
 /// The version of a folder without `version.txt`.
 const UNKNOWN_VERSION: &str = "2026.12.09.2";
 
 pub struct Install {
-    /// The folder with `BUNT.exe`, `jaxe.ini` and `bin`.
+    /// The folder with `BUNT.exe`, `bunt.ini` and `bin`.
     pub root: PathBuf,
     /// `%LOCALAPPDATA%`.
     local: PathBuf,
@@ -23,7 +23,7 @@ impl Install {
         Self { root, local }
     }
 
-    /// `JAXE_LAUNCHER_ROOT` when it is set (and then nothing else), or the folder of the program, or else the nearest one
+    /// `BUNT_LAUNCHER_ROOT` when it is set (and then nothing else), or the folder of the program, or else the nearest one
     /// above it that is an install or has the engine's repository.
     pub fn find() -> Option<Self> {
         if let Some(root) = std::env::var_os(ROOT_VARIABLE) {
@@ -45,7 +45,7 @@ impl Install {
     /// Any of these tells an install: an antivirus can take the engine, and nothing else has to have a version or settings.
     /// BUNT.exe alone, opened inside its ZIP, is none.
     fn at(dir: &Path) -> Option<Self> {
-        let is_one = ["version.txt", "jaxe.ini", "bin/jaxe.exe"]
+        let is_one = ["version.txt", "bunt.ini", "bin/bunt-engine.exe"]
             .iter()
             .any(|name| dir.join(name).is_file());
         is_one.then(|| Self::of(dir))
@@ -59,7 +59,7 @@ impl Install {
     }
 
     pub fn ini(&self) -> PathBuf {
-        self.root.join("jaxe.ini")
+        self.root.join("bunt.ini")
     }
 
     /// `$Bin`.
@@ -77,7 +77,7 @@ impl Install {
 
     /// `$ExeMain`.
     pub fn engine(&self) -> PathBuf {
-        self.bin().join("jaxe.exe")
+        self.bin().join("bunt-engine.exe")
     }
 
     /// The shaders of RX 6000 cards.
@@ -154,7 +154,7 @@ mod tests {
             let found = Install::around(&t.dir().join(program));
             found.map(|install| install.root.strip_prefix(t.dir()).unwrap().to_owned())
         };
-        for file in ["version.txt", "jaxe.ini", "bin/jaxe.exe"] {
+        for file in ["version.txt", "bunt.ini", "bin/bunt-engine.exe"] {
             let other = file.replace(['.', '/'], "-");
             t.file(&format!("{other}/{file}"), "");
             assert_eq!(

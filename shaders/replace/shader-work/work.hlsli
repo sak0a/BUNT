@@ -1,4 +1,4 @@
-// Bindings from jaxe-shader/src/emit/shader.rs. The loader checks the
+// Bindings from bunt-shader/src/emit/shader.rs. The loader checks the
 // descriptor limits and the original shader's root parameters before use.
 #include "../view_heap_layout.hlsli"
 ByteAddressBuffer work_tables : register(t252, space1);

@@ -231,7 +231,7 @@ fn a_failed_change_of_kerosenes_channel_starts_nothing_with_the_old_menu() {
         );
         (done.map(|prepared| prepared.menus.kerosene), ui.told())
     };
-    let (done, _) = start("Jaxe managed");
+    let (done, _) = start("BUNT managed");
     assert_eq!(done, Ok(true));
     let (done, told) = start("Latest upstream");
     assert_eq!(done, Err(Stop::Cancelled));
@@ -638,7 +638,7 @@ fn the_window_hears_of_versions_reasons_and_the_menu_key() {
     mod_in_game(&root);
     let menu = r#"{"ui":{"toggle_vk":116,"scale":1}}"#;
     tree(&root, &[("bin/plugins/vise-menu-settings.json", menu)]);
-    test.file("jaxe/jaxe.ini", "AddViceNet=On\r\nModMenu=Off\r\n");
+    test.file("bunt/bunt.ini", "AddViceNet=On\r\nModMenu=Off\r\n");
     test.store.load();
     refresh(&test.ctx);
     let fact = test.facts()["addons"].clone();
@@ -677,7 +677,7 @@ fn opening_the_launcher_takes_away_what_only_older_versions_used() {
     tree(&root, files);
     begin(&test.ctx);
     let left: Vec<_> = content(&root).into_keys().collect();
-    let mine = ["bin/scripts/mine.luau", "jaxe.ini", "mods/mine.asi"];
+    let mine = ["bin/scripts/mine.luau", "bunt.ini", "mods/mine.asi"];
     assert_eq!(left, mine);
 }
 
@@ -800,7 +800,7 @@ fn windows_blocks_pause_only_automatic_downloads_until_a_verified_install() {
             .unwrap();
             ui.told()
         };
-        let marker = root.join("addons/AddViceNet/jaxe-blocked-download.txt");
+        let marker = root.join("addons/AddViceNet/bunt-blocked-download.txt");
         let live = root.join("bin/plugins/ViceNet.asi");
         let said = play(&base);
         if code == 5 {

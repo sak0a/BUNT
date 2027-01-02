@@ -343,7 +343,7 @@ fn with(mut step: Value, key: &str, value: Value) -> Value {
 /// A start with AMD-NR that has these fields.
 fn nr(changes: &[(&str, &str)], answers: &[&str]) -> Value {
     prepare(
-        &[("JAXE_UPSCALER", "fsr")],
+        &[("BUNT_UPSCALER", "fsr")],
         Value::Null,
         amdnr(changes),
         answers,
@@ -351,18 +351,18 @@ fn nr(changes: &[(&str, &str)], answers: &[&str]) -> Value {
 }
 
 fn nothing() -> Value {
-    prepare(&[("JAXE_UPSCALER", "fsr")], Value::Null, Value::Null, &[])
+    prepare(&[("BUNT_UPSCALER", "fsr")], Value::Null, Value::Null, &[])
 }
 
 const XEFG: [(&str, &str); 3] = [
-    ("JAXE_UPSCALER", "fsr"),
-    ("JAXE_XESS_FG", "3"),
-    ("JAXE_XESS_FG_UNCAPPED", "1"),
+    ("BUNT_UPSCALER", "fsr"),
+    ("BUNT_XESS_FG", "3"),
+    ("BUNT_XESS_FG_UNCAPPED", "1"),
 ];
 const ANR: [(&str, &str); 3] = [
-    ("JAXE_UPSCALER", "xess"),
-    ("JAXE_FRAME_GENERATION", "3x"),
-    ("JAXE_FRAME_GENERATOR", "dlss"),
+    ("BUNT_UPSCALER", "xess"),
+    ("BUNT_FRAME_GENERATION", "3x"),
+    ("BUNT_FRAME_GENERATOR", "dlss"),
 ];
 
 fn anr_files() -> Value {
@@ -441,17 +441,17 @@ fn optiscaler_cases() -> Vec<Case> {
                 write("bin/winmm.dll", "our OptiScaler"),
                 write("bin/OptiScaler.ini", "x"),
                 write(
-                    "bin/OptiScaler.jaxe",
+                    "bin/OptiScaler.bunt",
                     "2D711642B726B04401627CA9FBAC32F5C8530FB1903CC4DB02258717921A4881|dxgi.dll\r\n",
                 ),
                 nothing(),
                 write("bin/OptiScaler.ini", "x"),
-                write("bin/OptiScaler.jaxe", "0000|winmm.dll"),
+                write("bin/OptiScaler.bunt", "0000|winmm.dll"),
                 nothing(),
-                write("bin/OptiScaler.jaxe", ""),
+                write("bin/OptiScaler.bunt", ""),
                 nothing(),
                 remove("bin/OptiScaler.ini"),
-                write("bin/OptiScaler.jaxe", "0000"),
+                write("bin/OptiScaler.bunt", "0000"),
                 nothing(),
             ]],
         ),
@@ -482,7 +482,7 @@ fn optiscaler_cases() -> Vec<Case> {
                 json!({ "op": "repair", "fix": "On" }),
                 own("FGInput=nofg"),
                 json!({ "op": "repair", "fix": "" }),
-                write("bin/OptiScaler.jaxe", "x"),
+                write("bin/OptiScaler.bunt", "x"),
                 own("FGInput=nofg"),
                 json!({ "op": "repair", "fix": "On" }),
             ]],
@@ -521,7 +521,7 @@ fn optiscaler_cases() -> Vec<Case> {
     ]
 }
 
-const FSR: [(&str, &str); 2] = [("JAXE_UPSCALER", "fsr"), ("JAXE_FG_LABEL", "ANR")];
+const FSR: [(&str, &str); 2] = [("BUNT_UPSCALER", "fsr"), ("BUNT_FG_LABEL", "ANR")];
 const DITTO: &str = "bin/OptiScaler/custom/DittoSR/ffx";
 
 fn ditto() -> Vec<Value> {
@@ -875,7 +875,7 @@ fn exact_cases() -> Vec<Case> {
     let mut without_window = start(rx6, "RDNA2", INT8);
     without_window["no_gui"] = json!(true);
     let mut online = fp8();
-    online["plan"]["env"]["JAXE_FSR_PATH"] = json!("somewhere");
+    online["plan"]["env"]["BUNT_FSR_PATH"] = json!("somewhere");
     let int8 = case(
         "FSR's Exact files",
         vec![
@@ -889,12 +889,12 @@ fn exact_cases() -> Vec<Case> {
             picks(INT8),
             picks("FSR"),
             vec![
-                old("JAXE_FSR_VERSION", "3.1"),
-                old("JAXE_FSR_VERSION", "3"),
-                old("JAXE_FSR_VERSION", "31"),
-                old("JAXE_UPSCALER", "xess"),
-                old("JAXE_RECOVERY_SESSION", "1"),
-                old("JAXE_FSR_PATH", "somewhere"),
+                old("BUNT_FSR_VERSION", "3.1"),
+                old("BUNT_FSR_VERSION", "3"),
+                old("BUNT_FSR_VERSION", "31"),
+                old("BUNT_UPSCALER", "xess"),
+                old("BUNT_RECOVERY_SESSION", "1"),
+                old("BUNT_FSR_PATH", "somewhere"),
                 other,
                 opti_step,
                 write("bin/OptiScaler.ini", "own"),
@@ -938,11 +938,11 @@ fn exact_cases() -> Vec<Case> {
 }
 
 fn missing_cases() -> Vec<Case> {
-    let upscaler = [("JAXE_UPSCALER", "xess")];
+    let upscaler = [("BUNT_UPSCALER", "xess")];
     let both = [
-        ("JAXE_UPSCALER", "xess"),
-        ("JAXE_XESS_FG", "6"),
-        ("JAXE_XESS_FG_UNCAPPED", "1"),
+        ("BUNT_UPSCALER", "xess"),
+        ("BUNT_XESS_FG", "6"),
+        ("BUNT_XESS_FG_UNCAPPED", "1"),
     ];
     let xefg = amdnr(&[("FgMode", "XeFG 6x"), ("Count", "6"), ("Upscaler", "xess")]);
     vec![
@@ -1149,7 +1149,7 @@ fn file_cases() -> Vec<Case> {
                     json!({ "op": "sync" }),
                     write("bin/dlssnr-amd/shaders/a.spv", "old shadow"),
                     json!({ "op": "sync" }),
-                    write("amdnr/.jaxe-sync-v1", "nonsense\nmore"),
+                    write("amdnr/.bunt-sync-v1", "nonsense\nmore"),
                     json!({ "op": "sync" }),
                     remove("amdnr/FSR4Fast"),
                     remove("amdnr/dlssnr-amd"),
@@ -1375,7 +1375,7 @@ fn package_cases() -> Vec<Case> {
                         "the player's model",
                     ),
                     write("amdnr/mine.txt", "kept"),
-                    write("amdnr/.jaxe-sync-v1", "a|1|2\n"),
+                    write("amdnr/.bunt-sync-v1", "a|1|2\n"),
                     op("request", "suite"),
                     op("request", "mochi"),
                     op("request", "suite"),
@@ -1454,17 +1454,17 @@ fn package_cases() -> Vec<Case> {
                     transfer("suite", "Error"),
                     op("update", "suite"),
                     op("update", "suite"),
-                    json!({ "op": "age", "path": ".jaxe-packages/suite.attempt", "hours": 11 }),
+                    json!({ "op": "age", "path": ".bunt-packages/suite.attempt", "hours": 11 }),
                     op("update", "suite"),
-                    json!({ "op": "age", "path": ".jaxe-packages/suite.attempt", "hours": 13 }),
+                    json!({ "op": "age", "path": ".bunt-packages/suite.attempt", "hours": 13 }),
                     op("update", "suite"),
                     json!({ "op": "transfer", "id": "suite", "state": "Transferred", "url": "https://example.com/old.zip" }),
                     op("update", "suite"),
-                    write(".jaxe-packages/suite.attempt", "of another version"),
+                    write(".bunt-packages/suite.attempt", "of another version"),
                     op("update", "suite"),
                     // What the player asks for takes its place.
                     op("request", "suite"),
-                    write(".jaxe-packages/mochi.pkg", "x"),
+                    write(".bunt-packages/mochi.pkg", "x"),
                     op("request", "mochi"),
                 ],
             ],
@@ -1475,7 +1475,7 @@ fn package_cases() -> Vec<Case> {
                 suite(),
                 vec![
                     old("0.3.5.8.30"),
-                    write(".jaxe-packages/suite.pkg", "cut short"),
+                    write(".bunt-packages/suite.pkg", "cut short"),
                     op("update", "suite"),
                     op("update", "suite"),
                 ],
@@ -1521,7 +1521,7 @@ fn package_cases() -> Vec<Case> {
 pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
     let (mut steps, mut all) = (vec![], vec![]);
     for (mut files, good) in states {
-        files.retain(|name, _| !name.contains("jaxe-part") && !is_companion(name));
+        files.retain(|name, _| !name.contains("bunt-part") && !is_companion(name));
         if all.iter().any(|(seen, _)| *seen == files) {
             continue;
         }

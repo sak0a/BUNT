@@ -15,7 +15,7 @@ function Invoke-Checked([string]$Program) {
     if ($LASTEXITCODE) { throw "$Program failed with exit code $LASTEXITCODE" }
 }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) ('jaxe-quicksave-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ('bunt-quicksave-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 Push-Location -LiteralPath $work
 try {
@@ -33,7 +33,7 @@ try {
     Invoke-Checked cl.exe @flags /Fe:hotkeys.exe "$source\tests\Hotkeys.cpp"
     Invoke-Checked .\hotkeys.exe
     # A forced include keeps string quoting identical on both PowerShell editions.
-    [IO.File]::WriteAllText("$work\version.h", '#define QUICKSAVE_VERSION "0.2.2-jaxe-story"')
+    [IO.File]::WriteAllText("$work\version.h", '#define QUICKSAVE_VERSION "0.2.2-bunt-story"')
     Invoke-Checked cl.exe @flags "/FI$work\version.h" /LD @cpp /Fe:quicksave.dll user32.lib
     Invoke-Checked cl.exe @flags /Fe:smoke.exe "$source\tests\Smoke.cpp"
     Invoke-Checked .\smoke.exe .\quicksave.dll --disabled
@@ -48,7 +48,7 @@ try {
 } finally {
     Pop-Location
     if ([IO.Path]::GetDirectoryName($work) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
-        [IO.Path]::GetFileName($work) -match '^jaxe-quicksave-[a-f0-9]{32}$') {
+        [IO.Path]::GetFileName($work) -match '^bunt-quicksave-[a-f0-9]{32}$') {
         Remove-Item -LiteralPath $work -Recurse -Force
     }
 }

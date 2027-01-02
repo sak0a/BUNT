@@ -13,7 +13,7 @@ const pages: ReleaseItem[][] = [
   [item("2026.12.15.3", "2026-12-15", 91.8, "older"), item("2026.12.11.2", "2026-12-11", 88.2, "older")],
 ];
 
-const notes = `Use **Auto** for the engine unless you had a reason to pick one. If you set \`JAXE_SAMPLE_FIX=0\`, remove it and restart.
+const notes = `Use **Auto** for the engine unless you had a reason to pick one. If you set \`BUNT_SAMPLE_FIX=0\`, remove it and restart.
 
 ## Sample fixes ([#12](<https://example.com/12>), [#15](<https://example.com/15>))
 

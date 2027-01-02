@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn an_import_takes_no_key_path_or_switch_whatever_the_file_says() {
-        let file = "TesterKey=x\nGameDir=C:\\Bad\nCacheDir=C:\\Bad\nExtra=JAXE_BAD=1\nProfile=RX 6000\n\
+        let file = "TesterKey=x\nGameDir=C:\\Bad\nCacheDir=C:\\Bad\nExtra=BUNT_BAD=1\nProfile=RX 6000\n\
                     CrashReports=Always\nUltrawide=3440x1440 (21:9)\nResolution=C:\\Bad\nNope=1\nTheme=Gold=\n";
         let (count, next) = import("GameDir=C:\\Games\\Title", file);
         assert_eq!(count, 0);
@@ -215,15 +215,15 @@ mod tests {
         let file = "KeroseneChannel=Latest upstream\nKerosene=On";
         let (count, next) = import("Kerosene=Off", file);
         assert_eq!(count, 1);
-        assert!(next.on("Kerosene") && next.is("KeroseneChannel", "Jaxe managed"));
+        assert!(next.on("Kerosene") && next.is("KeroseneChannel", "BUNT managed"));
         // Where it is on it stays on, and a file can turn it off.
         let (_, next) = import("KeroseneChannel=Latest upstream", file);
         assert!(next.is("KeroseneChannel", "Latest upstream"));
         let (_, next) = import(
             "KeroseneChannel=Latest upstream",
-            "KeroseneChannel=Jaxe managed",
+            "KeroseneChannel=BUNT managed",
         );
-        assert!(next.is("KeroseneChannel", "Jaxe managed"));
+        assert!(next.is("KeroseneChannel", "BUNT managed"));
     }
 
     #[test]

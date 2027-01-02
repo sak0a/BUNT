@@ -8,7 +8,7 @@ const tell = (stage: Stage, ...lines: Text[]) => stage.ask({ kind: "info", lines
 
 export const preview: PreviewArea = {
   actions: {
-    export: () => text("transfer.saved", "C:\\Games\\my-settings.jaxe.ini"),
+    export: () => text("transfer.saved", "C:\\Games\\my-settings.bunt.ini"),
     shortcut: () => text("transfer.shortcutMade"),
     import: (_, world) =>
       world.job("transfer.import", async (stage) => {
@@ -30,7 +30,7 @@ export const preview: PreviewArea = {
         if (answer !== 0 && answer !== 1) stage.cancel();
         if (answer === 1 && (await stage.ask({ kind: "warning", lines: [text("portable.confirm")], buttons: yesNo })) !== 0) stage.cancel();
         await stage.pause(400);
-        await tell(stage, text("transfer.done", label, answer === 0 ? "C:\\Games\\my-setup.jaxeprofile" : "C:\\Games\\BUNT\\profile-backups\\0f3a"));
+        await tell(stage, text("transfer.done", label, answer === 0 ? "C:\\Games\\my-setup.buntprofile" : "C:\\Games\\BUNT\\profile-backups\\0f3a"));
       }),
     reset: (_, world) =>
       world.job("transfer.reset", async (stage) => {

@@ -38,7 +38,7 @@ impl Timeline {
             "perf log: mark",
             "frame spike ",
             "stall: no ",
-            "jaxe: ",
+            "bunt: ",
             "hitch totals",
             "boot stage=",
             "hitch attribution",
@@ -46,23 +46,23 @@ impl Timeline {
         // A spike's line can carry other text in between. `$` is before the line's end, so `\r` may be in the match.
         static EVENT: LazyLock<Regex> = pattern!(concat!(
             r"(?m)^(?:(?<at>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z) +(?:",
-            r"INFO jaxe_gpu::perflog: perf log: mark mark=(?<mark>[0-9]{1,10})",
+            r"INFO bunt_gpu::perflog: perf log: mark mark=(?<mark>[0-9]{1,10})",
             r"(?<fields>(?: (?:frame|pipelines_pending|dropped_since_reset|shader_misses|errors|warnings)=[0-9]{1,20}){0,6}",
             r"(?: category=(?:general|visual|audio|stutter|input|streaming))?)\r?$",
-            r"|INFO jaxe_gpu::session: boot stage=(?<boot>start|prepared|mapped|device|title|first_present|first_scene) elapsed_ms=(?<ms>[0-9]{1,20})\r?$",
-            r"|INFO jaxe_gpu::host: hitch totals ge100_ms=(?<hitches>[0-9]{1,10}) ge500_ms=(?<freezes>[0-9]{1,10})\r?$",
-            r"|INFO jaxe_gpu::frame_trace: hitch attribution frame=(?<hitch>[0-9]{1,20}) interval_us=(?<interval>[0-9]{1,10}) ",
+            r"|INFO bunt_gpu::session: boot stage=(?<boot>start|prepared|mapped|device|title|first_present|first_scene) elapsed_ms=(?<ms>[0-9]{1,20})\r?$",
+            r"|INFO bunt_gpu::host: hitch totals ge100_ms=(?<hitches>[0-9]{1,10}) ge500_ms=(?<freezes>[0-9]{1,10})\r?$",
+            r"|INFO bunt_gpu::frame_trace: hitch attribution frame=(?<hitch>[0-9]{1,20}) interval_us=(?<interval>[0-9]{1,10}) ",
             r"signal=(?<signal>cpu_prepare|gpu_wait|compilation|streaming|present|unexplained) strongest_us=(?<strongest>[0-9]{1,20})",
             // Newer engines add numbers and the name of a phase of their own. Nothing else may follow.
             r"(?: (?:accounted_us|unexplained_us|submission_lock_us|blocked_us|texture_submit_us|sync_us|queue_wait_us|frame_wait_us",
             r"|residency_us|upload_pending_bytes|gpu_busy_est_us)=[0-9]{1,20}| phase_us=(?<busy>[0-9]{1,20})",
             r#"| phase="(?:none|(?<phase>lock|plan|blocked|sweep|begin|ask_once|steps|preludes|flush|snapshots|pieces_send|texture_send|small_send"#,
             r#"|card_before|execute|after|sync|queue|join|most|land|release|present|signal|wait|frame_wait))"){0,13}\r?$"#,
-            r"|INFO jaxe_gpu::overlay::threads: frame spike (?<spike>[0-9]{1,10}\.[0-9]) ms \(recent median (?<median>[0-9]{1,10}\.[0-9]) ms\), ",
+            r"|INFO bunt_gpu::overlay::threads: frame spike (?<spike>[0-9]{1,10}\.[0-9]) ms \(recent median (?<median>[0-9]{1,10}\.[0-9]) ms\), ",
             r"GPU waits (?<gpu>[0-9]{1,20}\.[0-9]) ms, longest pipeline wait (?<pipeline>[0-9]{1,20}\.[0-9]) ms\. ",
             r"Nearby sample(?<sample>[^\r\n]*) frame=(?<slow>[0-9]{1,20})\r?$",
-            r"|WARN jaxe_gpu::stall: stall: no (?<progress>frame begun|successful Present) for (?<stall>[0-9]{1,20}) s \(frame (?<still>[0-9]{1,20})\);)",
-            r"|jaxe: (?<failure>host GPU failure|host GPU not responding|unhandled exception|panic on thread|host abort)\b)",
+            r"|WARN bunt_gpu::stall: stall: no (?<progress>frame begun|successful Present) for (?<stall>[0-9]{1,20}) s \(frame (?<still>[0-9]{1,20})\);)",
+            r"|bunt: (?<failure>host GPU failure|host GPU not responding|unhandled exception|panic on thread|host abort)\b)",
         ));
         if !SIGNS.iter().any(|sign| text.contains(sign)) {
             return;
@@ -185,11 +185,11 @@ mod tests {
     /// As the engine's own `log` writes them: with a phase, with the two figures it does not always have, and without a
     /// phase.
     const LINES: [&str; 3] = [
-        "2026-12-30T09:37:58.053565Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=705 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"blocked\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=0",
-        "2026-12-30T09:37:58.053623Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=706 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"texture_send\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200",
-        "2026-12-30T09:37:58.053640Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=707 interval_us=96539 signal=unexplained strongest_us=88 accounted_us=71000 unexplained_us=25539 phase=\"none\" phase_us=0 submission_lock_us=0 blocked_us=0 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432",
+        "2026-12-30T09:37:58.053565Z  INFO bunt_gpu::frame_trace: hitch attribution frame=705 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"blocked\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=0",
+        "2026-12-30T09:37:58.053623Z  INFO bunt_gpu::frame_trace: hitch attribution frame=706 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"texture_send\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200",
+        "2026-12-30T09:37:58.053640Z  INFO bunt_gpu::frame_trace: hitch attribution frame=707 interval_us=96539 signal=unexplained strongest_us=88 accounted_us=71000 unexplained_us=25539 phase=\"none\" phase_us=0 submission_lock_us=0 blocked_us=0 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432",
     ];
-    const OLD: &str = "2026-12-17T20:55:03Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=90 interval_us=120000 signal=gpu_wait strongest_us=90000";
+    const OLD: &str = "2026-12-17T20:55:03Z  INFO bunt_gpu::frame_trace: hitch attribution frame=90 interval_us=120000 signal=gpu_wait strongest_us=90000";
 
     fn rows(log: &str) -> Vec<String> {
         let mut timeline = Timeline::default();
@@ -241,7 +241,7 @@ mod tests {
     /// A field or a phase the engine gets later must come into the pattern, or its lines go missing again.
     #[test]
     fn the_pattern_knows_every_field_and_phase_of_the_engine() {
-        let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/jaxe-gpu/src");
+        let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/bunt-gpu/src");
         // (A checkout on Windows has the source with its own line ends.)
         let trace = fs::read_to_string(engine.join("frame_trace.rs"))
             .unwrap()

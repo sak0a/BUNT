@@ -9,7 +9,7 @@
 //! own start. Close the game first, it wants 6 GiB of free memory (`pages.exe 1` takes 1 GiB).
 //!
 //! `--image FILE`, as often as wanted, looks at a program file as well: the title's own code is a
-//! DLL that the engine writes beside its cache (`jaxe-image-....dll`). Windows keeps the pages of
+//! DLL that the engine writes beside its cache (`bunt-image-....dll`). Windows keeps the pages of
 //! such a file in memory from one start to the next, the same ones each time, so what they cost
 //! here is what they cost in the game. The file is only mapped, nothing of it runs.
 //!

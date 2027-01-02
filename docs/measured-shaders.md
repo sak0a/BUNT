@@ -42,19 +42,19 @@ The engine looks at the card it draws with, not at its name. An RX 9000 (Navi 48
 
 | Switch | Nothing, or `auto` | `0` | `1` | Hashes with commas between |
 | --- | --- | --- | --- | --- |
-| `JAXE_BY_HAND_SHADERS` | the seven on an RX 9000, none on other cards | none | all in `by-hand`, on any card | these, on any card |
-| `JAXE_TIGHT_COMPUTE_SHADERS` | the four on an RX 9000, none on other cards | none | all in `tight`, on any card | these, on any card |
+| `BUNT_BY_HAND_SHADERS` | the seven on an RX 9000, none on other cards | none | all in `by-hand`, on any card | these, on any card |
+| `BUNT_TIGHT_COMPUTE_SHADERS` | the four on an RX 9000, none on other cards | none | all in `tight`, on any card | these, on any card |
 
 Put them into **Advanced switches** and restart. A list replaces the default: name every program you want.
 
 What goes before them:
 
-- **`JAXE_FAST_COMPUTE_SHADERS`.** A tight program needs its base from `fast-cs`. The launchers turn that folder on for RDNA cards. With `0`, or a list without the base, the tight one stays off as well, and what runs is what ran before. Programs by hand do not need it. The engine alone has no word about it. There an RX 9000 takes the four tight programs and nothing else from `fast-cs`.
-- **A shader pack of your own** (`JAXE_SHADER_REPLACE`). Its file for a program always runs in place of ours. The eleven are found only if the pack has the two folders, so only in a copy of ours.
-- **Radeon lighting** (`JAXE_RADEON_LIGHTING=1`) has its own forms of three of the tight programs and keeps them. The sun's tight form goes off with it, because it leaves `fast-cs` off. The seven by hand stay on.
-- **Denoise** (`JAXE_MOTION_DENOISE`) changes `34fb51b8a0312e82` alone. All eleven stay.
+- **`BUNT_FAST_COMPUTE_SHADERS`.** A tight program needs its base from `fast-cs`. The launchers turn that folder on for RDNA cards. With `0`, or a list without the base, the tight one stays off as well, and what runs is what ran before. Programs by hand do not need it. The engine alone has no word about it. There an RX 9000 takes the four tight programs and nothing else from `fast-cs`.
+- **A shader pack of your own** (`BUNT_SHADER_REPLACE`). Its file for a program always runs in place of ours. The eleven are found only if the pack has the two folders, so only in a copy of ours.
+- **Radeon lighting** (`BUNT_RADEON_LIGHTING=1`) has its own forms of three of the tight programs and keeps them. The sun's tight form goes off with it, because it leaves `fast-cs` off. The seven by hand stay on.
+- **Denoise** (`BUNT_MOTION_DENOISE`) changes `34fb51b8a0312e82` alone. All eleven stay.
 - **Ray tracing off.** The two gathers then have a form of their own (`rt-off-indirect`) and keep it where the launchers turn `fast-cs` on.
-- **Counters** (`JAXE_LIGHTING_STATS`) put their own forms in place of the gathers.
+- **Counters** (`BUNT_LIGHTING_STATS`) put their own forms in place of the gathers.
 - **Photo mode** draws with the same programs, so they run there too. No pictures of it were compared.
 - **Other drivers**, as RADV on Linux, compile these programs in another way. They stay off there.
 

@@ -19,13 +19,13 @@ struct Install {
 
 impl Install {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("jaxe-line-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bunt-line-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let install = Self { dir };
-        install.put("jaxe/version.txt", b"2026.12.24.1");
-        install.put("jaxe/bin/jaxe.exe", b"");
+        install.put("bunt/version.txt", b"2026.12.24.1");
+        install.put("bunt/bin/bunt-engine.exe", b"");
         install.put(
-            "jaxe/jaxe.ini",
+            "bunt/bunt.ini",
             b"Shortcut=Made\r\nCrashReports=Never\r\nModMenu=Off\r\nMods=Off\r\n",
         );
         let mut program = fs::read(env!("CARGO_BIN_EXE_BUNT")).unwrap();
@@ -48,7 +48,7 @@ impl Install {
         Command::new("cmd")
             .raw_arg(format!("/d /s /c \"{line}\""))
             .current_dir(&self.dir)
-            .env("JAXE_LAUNCHER_ROOT", self.dir.join("jaxe"))
+            .env("BUNT_LAUNCHER_ROOT", self.dir.join("bunt"))
             .env("LOCALAPPDATA", self.dir.join("local"))
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -79,7 +79,7 @@ impl Drop for Install {
 #[test]
 fn what_it_prints_goes_where_cmd_sends_it() {
     let install = Install::new("redirect");
-    let piped = install.cmd(".\\BUNT.exe -NoGui -PreviewLaunch | findstr JAXE_");
+    let piped = install.cmd(".\\BUNT.exe -NoGui -PreviewLaunch | findstr BUNT_");
     let piped = String::from_utf8_lossy(&piped.stdout).into_owned();
     assert!(piped.lines().count() > 5, "{piped:?}");
 
@@ -87,7 +87,7 @@ fn what_it_prints_goes_where_cmd_sends_it() {
     let waited = install.cmd("start \"\" /b /wait .\\BUNT.exe -NoGui -PreviewLaunch > plan.txt");
     assert!(waited.status.success(), "{waited:?}");
     let plan = fs::read_to_string(install.dir.join("plan.txt")).unwrap();
-    assert!(plan.contains("JAXE_"), "{plan:?}");
+    assert!(plan.contains("BUNT_"), "{plan:?}");
     assert_eq!(String::from_utf8_lossy(&waited.stdout), "");
 }
 
@@ -124,17 +124,17 @@ fn without_webview2_it_says_why_and_ends_at_once_when_another_launcher_waits_for
     let install = Install::new("webview");
     let mut program = Command::new(install.dir.join("BUNT.exe"))
         .current_dir(&install.dir)
-        .env("JAXE_LAUNCHER_ROOT", install.dir.join("jaxe"))
+        .env("BUNT_LAUNCHER_ROOT", install.dir.join("bunt"))
         .env("LOCALAPPDATA", install.dir.join("local"))
         .env("TMP", &install.dir)
         // A folder without a WebView2, which is looked at in place of the installed one.
         .env(
             "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
-            install.dir.join("jaxe"),
+            install.dir.join("bunt"),
         )
         .env(
-            "JAXE_LAUNCHER_READY",
-            r"Local\JaxeReady-0123456789abcdef0123456789abcdef",
+            "BUNT_LAUNCHER_READY",
+            r"Local\BuntReady-0123456789abcdef0123456789abcdef",
         )
         .spawn()
         .unwrap();

@@ -7,7 +7,7 @@ Such a file describes pipelines: for each one a key, its stages, the BLAKE3 of e
 of its graphics state. It has no shader. Every byte is read as one of these fields, or the whole file is refused:
 another length, a number that is no value of its field, or a semantic name other than D3D's common ones.
 
-The list that is written is what `jaxe.exe pack-pipelines` takes. Of a container's hash the first eight bytes are kept,
+The list that is written is what `bunt-engine.exe pack-pipelines` takes. Of a container's hash the first eight bytes are kept,
 which is what this layer knows a shader by. Left out are the variants a draw asks for (they come with the keys in
 `known-drawn.txt`), and with `--drawn` the shadow passes of a depth bias that none of these keys has: each step of the
 title's sun shadow quality has 1,250 of its own, and the title creates only those of the one it runs with.

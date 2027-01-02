@@ -113,7 +113,7 @@ pub fn context(session: &Session, logs: &Path, hardware: &Hardware, shield: &Shi
     ));
     // A PC with two cards need not use the first in the list: only the line about the one that was chosen counts.
     static ADAPTER: LazyLock<Regex> = pattern!(concat!(
-        r"(?im)^[0-9T:.-]+Z +INFO jaxe_gpu::host: host device: selected high-performance adapter ",
+        r"(?im)^[0-9T:.-]+Z +INFO bunt_gpu::host: host device: selected high-performance adapter ",
         r"adapter=([a-z0-9 .()+_@/-]{1,80}) vendor=0x[0-9a-f]{4} vram_mb=([0-9]{1,7})\r?$",
     ));
     let mut context = Context {
@@ -226,7 +226,7 @@ fn lower_invariant(text: &str) -> String {
 fn failure(session: &Session, crashes: Option<&Path>, shield: &Shield) -> std::io::Result<String> {
     // The last line of a run that ended by itself, before the earlier traces and the driver's messages.
     static TERMINAL: LazyLock<Regex> = pattern!(
-        r"(?im)^jaxe: (?:host GPU failure:|unhandled exception\b|panic on thread\b)[^\r\n]*"
+        r"(?im)^bunt: (?:host GPU failure:|unhandled exception\b|panic on thread\b)[^\r\n]*"
     );
     static ANY: LazyLock<Regex> = pattern!(concat!(
         r"(?im)^[^\r\n]*?(?:host GPU failure:|host GPU device removed (?:after|while)\b|unhandled exception|panic on thread",

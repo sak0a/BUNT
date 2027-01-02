@@ -1,7 +1,7 @@
 NativeFsrExact=Off
 GraphicsDriver=DX12 (Default)
 NoExcuseMode=Quality
-KeroseneChannel=Jaxe managed
+KeroseneChannel=BUNT managed
 ShaderOptimizer=Auto
 FlickerProtection=Auto
 FlickerSaved=

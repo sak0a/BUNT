@@ -33,7 +33,7 @@ def capture(exe, path, pid, seconds):
     if path.exists():
         raise FileExistsError(path)
     subprocess.run([str(exe.resolve(strict=True)), "--process_id", str(pid),
-                    "--session_name", "Jaxe-" + uuid.uuid4().hex,
+                    "--session_name", "BUNT-" + uuid.uuid4().hex,
                     "--timed", str(seconds), "--terminate_after_timed",
                     "--terminate_on_proc_exit", "--output_file", str(path.resolve())],
                    check=True, stdout=subprocess.DEVNULL)

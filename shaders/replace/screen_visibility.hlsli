@@ -11,7 +11,7 @@ float ScreenVisibility(Texture2D<float4> depth, int2 center) {
         int2(-6,6),int2(6,-6),int2(-6,-6),int2(6,6)
     };
     float blocked = 0;
-    const int count = 2 << JAXE_CONTACT_TIER;
+    const int count = 2 << BUNT_CONTACT_TIER;
     [unroll] for(int k=0;k<count;k++) {
         float d = depth.Load(int3(center + taps[k],0)).x;
         float delta = (d-z) / max(z, 1e-6);
@@ -20,4 +20,4 @@ float ScreenVisibility(Texture2D<float4> depth, int2 center) {
     }
     return 1.0 - 0.45 * blocked / count;
 }
-#define JaxeLight(value) (saturate(value) * contactVisibility)
+#define BuntLight(value) (saturate(value) * contactVisibility)

@@ -1,4 +1,4 @@
-//! The engine's GPU check, `jaxe.exe gpu-probe`: it runs beside everything else and never delays Play.
+//! The engine's GPU check, `bunt-engine.exe gpu-probe`: it runs beside everything else and never delays Play.
 
 use std::io::{self, Read};
 use std::path::Path;
@@ -227,7 +227,7 @@ mod tests {
         }
     }
 
-    const REPORT: &str = r"JAXE_DXGI\tdiscrete\t1002:7550\t16311\tyes\tAMD Radeon RX 9070 XT\nJAXE_VK\tdiscrete\t1.4.309\tAMD 25.9.1\nJAXE_GPU\tfull\t16368\t16311\tyes\tAMD Radeon RX 9070 XT\n";
+    const REPORT: &str = r"BUNT_DXGI\tdiscrete\t1002:7550\t16311\tyes\tAMD Radeon RX 9070 XT\nBUNT_VK\tdiscrete\t1.4.309\tAMD 25.9.1\nBUNT_GPU\tfull\t16368\t16311\tyes\tAMD Radeon RX 9070 XT\n";
 
     /// A program that waits longer than any test.
     const SLEEP: &str = if cfg!(windows) { "sleep.exe" } else { "sleep" };
@@ -267,10 +267,10 @@ mod tests {
     fn the_check_corrects_the_hardware_and_tells_the_window() {
         // It must get the word, the folder and the variable the engine expects.
         let script = format!(
-            r#"[ "$1" = gpu-probe ] && [ "$VK_LOADER_LAYERS_DISABLE" = "~implicit~" ] && [ -f jaxe.exe ] && printf '{REPORT}'"#
+            r#"[ "$1" = gpu-probe ] && [ "$VK_LOADER_LAYERS_DISABLE" = "~implicit~" ] && [ -f bunt-engine.exe ] && printf '{REPORT}'"#
         );
         let steps = format!(
-            "env VK_LOADER_LAYERS_DISABLE=~implicit~\nhere jaxe.exe\ngpu-probe: out {REPORT}"
+            "env VK_LOADER_LAYERS_DISABLE=~implicit~\nhere bunt-engine.exe\ngpu-probe: out {REPORT}"
         );
         let test = install("probe", does(&script, &steps));
         check(&test.ctx, LIMIT);
@@ -283,7 +283,7 @@ mod tests {
     #[test]
     fn a_failed_check_says_why_and_leaves_the_hardware_alone() {
         let cases = [
-            ("probe-none", "", "The main jaxe.exe is missing"),
+            ("probe-none", "", "The main bunt-engine.exe is missing"),
             ("probe-exit", "exit 7", "exited with code 7"),
             (
                 "probe-empty",
@@ -293,8 +293,8 @@ mod tests {
             (
                 "probe-error",
                 does(
-                    r"printf 'JAXE_GPU_ERROR\tNo adapter.\n'; exit 1",
-                    "out JAXE_GPU_ERROR\\tNo adapter.\\n\nexit 1",
+                    r"printf 'BUNT_GPU_ERROR\tNo adapter.\n'; exit 1",
+                    "out BUNT_GPU_ERROR\\tNo adapter.\\n\nexit 1",
                 ),
                 "compatible GPU. No adapter.",
             ),
@@ -341,7 +341,7 @@ mod tests {
             thread::sleep(PAUSE);
         }
         let id = process(&test).unwrap();
-        assert!(!process::running(&[SLEEP, "jaxe.exe"]).contains(&id));
+        assert!(!process::running(&[SLEEP, "bunt-engine.exe"]).contains(&id));
         test.ctx.jobs.close();
         test.machine.close();
         assert!(process::wait_gone(&[id], Duration::from_secs(5)));

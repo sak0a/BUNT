@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn only_amds_files_of_the_engine_count() {
         // (As its files for BUNT are called on a PC with an RX 9070 XT.)
-        assert_eq!(prefix("jaxe.exe"), "76b30d65.");
+        assert_eq!(prefix("bunt-engine.exe"), "76b30d65.");
         let t = testing::ctx("driver-store");
         let engine = t.ctx.install.engine();
         let mut card = Hardware {

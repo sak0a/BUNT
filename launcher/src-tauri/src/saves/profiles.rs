@@ -25,7 +25,7 @@ pub struct Profile {
     pub backups: PathBuf,
 }
 
-/// Of a folder with saves, BUNT's or Jaxe's: where its save profiles are.
+/// Of a folder with saves, BUNT's or BUNT's: where its save profiles are.
 const HOME: &str = "save-identities";
 
 /// `$IdentityHome`.
@@ -101,7 +101,7 @@ pub fn all(install: &Install) -> io::Result<Vec<Profile>> {
     all_in(&install.shared())
 }
 
-/// Those of another folder, as `%LOCALAPPDATA%\jaxe`.
+/// Those of another folder, as `%LOCALAPPDATA%\BUNT`.
 pub fn all_in(shared: &Path) -> io::Result<Vec<Profile>> {
     let mut ids = vec![];
     match fs::read_dir(shared.join(HOME)) {

@@ -173,7 +173,7 @@ fn choices_stay_and_a_broken_file_or_a_lost_picture_gives_the_default() {
     assert_eq!(known(&test)["glass"], 100);
     run(&test, "reset", Value::Null).unwrap();
     assert_eq!(known(&test)["glass"], 25);
-    test.file("local/jaxe/backgrounds/backgrounds.json", "{ no");
+    test.file("local/BUNT/backgrounds/backgrounds.json", "{ no");
     boot(&test.ctx);
     assert_eq!(known(&test)["brightness"], 100);
 }

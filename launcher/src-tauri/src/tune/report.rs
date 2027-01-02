@@ -5,7 +5,7 @@
 //! and its `scripts/compare.py` say. `result.txt` has averages of whole seconds, which hide a single slow frame.
 //!
 //! Which figures a report has, and how a run that cannot be compared says why, come from the launcher of vicity
-//! (GPL-3.0-or-later), `launcher/src-tauri/src/bench.rs`. Its "limiting component" is not here: jaxe's log lacks the
+//! (GPL-3.0-or-later), `launcher/src-tauri/src/bench.rs`. Its "limiting component" is not here: BUNT's log lacks the
 //! column for it.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,7 +21,7 @@ use crate::files;
 use crate::reports::Shield;
 
 /// The first word of `report.json`. A reader that does not know it leaves the file alone.
-pub const FORMAT: &str = "jaxe-benchmark-report/1";
+pub const FORMAT: &str = "bunt-benchmark-report/1";
 pub const JSON: &str = "report.json";
 pub const TEXT: &str = "report.txt";
 
@@ -40,18 +40,18 @@ const LARGEST: u64 = 16 * 1024 * 1024;
 /// Switches that measure or trace, as `compare.py` has them. It refuses a run that has one, whatever its value: also
 /// one that means off can change what the engine does. A feature that a comparison turns on or off is not one of them.
 const DIAGNOSTIC: [&str; 11] = [
-    "JAXE_GPU_TIMING",
-    "JAXE_CARD_TIMES",
-    "JAXE_STACKS",
-    "JAXE_CULL_TRACE",
-    "JAXE_UPLOAD_JOURNAL",
-    "JAXE_VRAM_TRACE",
-    "JAXE_EMIT_DUMP",
-    "JAXE_DRIVE_STEP",
-    "JAXE_FEED_CHECK",
+    "BUNT_GPU_TIMING",
+    "BUNT_CARD_TIMES",
+    "BUNT_STACKS",
+    "BUNT_CULL_TRACE",
+    "BUNT_UPLOAD_JOURNAL",
+    "BUNT_VRAM_TRACE",
+    "BUNT_EMIT_DUMP",
+    "BUNT_DRIVE_STEP",
+    "BUNT_FEED_CHECK",
     // Two states in one lap.
-    "JAXE_TURNS",
-    "JAXE_ROTATE",
+    "BUNT_TURNS",
+    "BUNT_ROTATE",
 ];
 /// Stands for a switch whose name is not for a report either.
 const UNNAMED: &str = "<redacted>";
@@ -249,12 +249,12 @@ pub fn figures(lap: &frames::Lap) -> Option<Figures> {
 /// signs are those of `reports/look.rs`.
 fn signs(log: &str) -> (bool, bool) {
     static LOST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?im)host GPU device removed (?:after|while)\b|^jaxe: host GPU failure:[^\r\n]*device removed")
+        Regex::new(r"(?im)host GPU device removed (?:after|while)\b|^bunt: host GPU failure:[^\r\n]*device removed")
             .expect("a valid pattern")
     });
     static FATAL: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
-            r"(?im)^(?:jaxe: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
+            r"(?im)^(?:bunt: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
             r"|host abort \(the process exits with code 3\)|thread .+ panicked at )",
             r"|title: (?:aborts|calls terminate|passed an invalid parameter)\b",
         ))
@@ -310,7 +310,7 @@ impl Notes {
         });
         // The names that `launch/plan.rs` takes. Windows knows them in any case.
         static SWITCH: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?i)^(JAXE_\w+|APU_WORKERS|DSP_THREAD)=(.*)$").expect("a valid pattern")
+            Regex::new(r"(?i)^(BUNT_\w+|APU_WORKERS|DSP_THREAD)=(.*)$").expect("a valid pattern")
         });
         static NAME: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"^[A-Z0-9_]{1,65}$").expect("a valid pattern"));
@@ -327,10 +327,10 @@ impl Notes {
         });
         /// Of this run alone, or of this PC's folders.
         const OWN: [&str; 4] = [
-            "JAXE_DRIVE_",
-            "JAXE_DATA_",
-            "JAXE_HISTORY_",
-            "JAXE_LAUNCHER_",
+            "BUNT_DRIVE_",
+            "BUNT_DATA_",
+            "BUNT_HISTORY_",
+            "BUNT_LAUNCHER_",
         ];
         let mut lines = text.trim_start_matches('\u{feff}').lines();
         let pc = lines.next().filter(|line| line.contains(" | "));
@@ -533,7 +533,7 @@ fn count(value: usize) -> String {
 
 /// `report.txt`, in English: it is read by people who help.
 pub fn text(report: &Report) -> String {
-    let mut lines = vec!["jaxe benchmark report".to_owned()];
+    let mut lines = vec!["BUNT benchmark report".to_owned()];
     let mut add = |line: String| lines.push(line);
     // An older folder does not say when it was scored.
     let made = Some(&report.made).filter(|made| !made.is_empty());
@@ -818,7 +818,7 @@ mod tests {
                 ),
                 text!(
                     "tune.bench.log",
-                    r"C:\Users\Mara\Games\jaxe\logs\perf-20261224-120000.csv"
+                    r"C:\Users\Mara\Games\bunt\logs\perf-20261224-120000.csv"
                 ),
             ],
             unfocused: 0,
@@ -838,20 +838,20 @@ mod tests {
         "Ryzen 7 7800X3D | 16 threads | 32 GB RAM | Radeon RX 9070 XT RDNA4 16 GB\r\n",
         "Series X, 1080p, BENCHMARK RUN\r\n",
         "cpuPolicy=balanced vendor=AMD cores=8 fastest=8 fastThreads=16 classes=1\r\n",
-        "engine=C:\\Users\\Mara\\Games\\jaxe\\bin\\jaxe.exe sha256=0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef rxStamp= flareControl=True\r\n",
+        "engine=C:\\Users\\Mara\\Games\\bunt\\bin\\bunt-engine.exe sha256=0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef rxStamp= flareControl=True\r\n",
         "release=2026.12.20.3 mode=benchmark startedUtc=2026-12-24T11:00:00Z\r\n",
-        "shaderDirectory=C:\\Users\\Mara\\AppData\\Local\\jaxe\\shaders\r\n",
-        "command: C:\\Users\\Mara\\Games\\jaxe\\bin\\jaxe.exe run D:\\Spiele\\game\r\n",
+        "shaderDirectory=C:\\Users\\Mara\\AppData\\Local\\BUNT\\shaders\r\n",
+        "command: C:\\Users\\Mara\\Games\\bunt\\bin\\bunt-engine.exe run D:\\Spiele\\game\r\n",
         "game: fov = 60\r\n",
-        "JAXE_CPU_BALANCED=1\r\n",
-        "JAXE_DATA_DIR=C:\\Users\\Mara\\Games\\jaxe\\bench-data\\0f\r\n",
-        "JAXE_DRIVE_BENCH=1\r\n",
-        "JAXE_DRIVE_DIR=C:\\Users\\Mara\\Games\\jaxe\\logs\\bench-20261224-120000\r\n",
-        "JAXE_HISTORY_DIR=<redacted>\r\n",
-        "JAXE_COOP_NAME=Mara\r\n",
-        "JAXE_LOG=C:\\Users\\Mara\\x.log\r\n",
-        "JAXE_GPU_PROFILE_SHOWN=Series X\r\n",
-        "JAXE_SHADER_WORKERS=6\r\n",
+        "BUNT_CPU_BALANCED=1\r\n",
+        "BUNT_DATA_DIR=C:\\Users\\Mara\\Games\\bunt\\bench-data\\0f\r\n",
+        "BUNT_DRIVE_BENCH=1\r\n",
+        "BUNT_DRIVE_DIR=C:\\Users\\Mara\\Games\\bunt\\logs\\bench-20261224-120000\r\n",
+        "BUNT_HISTORY_DIR=<redacted>\r\n",
+        "BUNT_COOP_NAME=Mara\r\n",
+        "BUNT_LOG=C:\\Users\\Mara\\x.log\r\n",
+        "BUNT_GPU_PROFILE_SHOWN=Series X\r\n",
+        "BUNT_SHADER_WORKERS=6\r\n",
         "vise: off\r\n",
     );
 
@@ -887,8 +887,8 @@ mod tests {
         assert_eq!(report.driver.as_deref(), Some("32.0.21030.2001"));
         let switches: Vec<_> = report.switches.iter().collect();
         assert_eq!(switches.len(), 2, "{switches:?}");
-        assert_eq!(report.switches["JAXE_CPU_BALANCED"], "1");
-        assert_eq!(report.switches["JAXE_SHADER_WORKERS"], "6");
+        assert_eq!(report.switches["BUNT_CPU_BALANCED"], "1");
+        assert_eq!(report.switches["BUNT_SHADER_WORKERS"], "6");
         assert_eq!(report.frames[0].us.len(), 3000);
         let text = text(&report);
         for line in [
@@ -920,7 +920,7 @@ mod tests {
             .lines()
             .filter(|l| !l.trim().starts_with('#'))
             .collect();
-        let names: Vec<_> = list.split('"').filter(|n| n.starts_with("JAXE_")).collect();
+        let names: Vec<_> = list.split('"').filter(|n| n.starts_with("BUNT_")).collect();
         assert_eq!(names, DIAGNOSTIC);
     }
 
@@ -945,7 +945,7 @@ mod tests {
             }
         }
         assert_eq!(
-            reasons(&format!("{NOTES}jaxe_stacks=60\r\n")),
+            reasons(&format!("{NOTES}bunt_stacks=60\r\n")),
             ["diagnostics"]
         );
         let debug = NOTES.replace("1080p, ", "1080p, DEBUG MODE (slower), ");
@@ -959,11 +959,11 @@ mod tests {
             "SKIP_TITLE_CLWB",
         ] {
             for value in [0, 1] {
-                assert_eq!(reasons(&format!("{NOTES}JAXE_{name}={value}\r\n")), [""; 0]);
+                assert_eq!(reasons(&format!("{NOTES}BUNT_{name}={value}\r\n")), [""; 0]);
             }
         }
         // A name that only begins like one, and the words anywhere but in the line about the preset.
-        let near = format!("{NOTES}JAXE_STACKS_MORE=1\r\nvise: DEBUG MODE\r\n");
+        let near = format!("{NOTES}BUNT_STACKS_MORE=1\r\nvise: DEBUG MODE\r\n");
         assert_eq!(reasons(&near), [""; 0]);
         assert_eq!(reasons(NOTES), [""; 0]);
     }
@@ -985,47 +985,47 @@ mod tests {
         };
         let head = "CPU | 8 threads\nSeries X\n";
         let (names, switches) = withheld(&format!(
-            "{head}JAXE_FAST=1\nAPU_WORKERS=4\nJAXE_HEAP=default,59b1\njaxe_log=C:\\x.log\nJAXE_DATA_DIR=D:\\x\nJAXE_DRIVE_DONE=<redacted>\n"
+            "{head}BUNT_FAST=1\nAPU_WORKERS=4\nBUNT_HEAP=default,59b1\nbunt_log=C:\\x.log\nBUNT_DATA_DIR=D:\\x\nBUNT_DRIVE_DONE=<redacted>\n"
         ));
-        assert_eq!(names.as_deref(), Some("JAXE_HEAP JAXE_LOG"));
-        assert_eq!(switches, ["APU_WORKERS", "JAXE_FAST"]);
+        assert_eq!(names.as_deref(), Some("BUNT_HEAP BUNT_LOG"));
+        assert_eq!(switches, ["APU_WORKERS", "BUNT_FAST"]);
         // The words of the fog switch, which every lap has.
         let (names, switches) =
-            withheld(&format!("{head}JAXE_FOG_DEFAULT=title\nJAXE_FAST=card\n"));
+            withheld(&format!("{head}BUNT_FOG_DEFAULT=title\nBUNT_FAST=card\n"));
         assert_eq!(names.as_deref(), Some(""));
-        assert_eq!(switches, ["JAXE_FAST", "JAXE_FOG_DEFAULT"]);
+        assert_eq!(switches, ["BUNT_FAST", "BUNT_FOG_DEFAULT"]);
         // What the launcher holds back, with the value of either side. The name of a shader stays out, not that it is one.
         let (names, switches) = withheld(&format!(
-            "{head}JAXE_PREPARE_AHEAD=0\nJAXE_TRANSLATE_DEMAND=auto\nJAXE_TRANSFER_LANES=1\nJAXE_COPY_SHARED_BUDGET=0\n\
-             JAXE_MIP_SAMPLE_SHADER=0\nJAXE_SPARSE_UNMAP_BATCH=16\n"
+            "{head}BUNT_PREPARE_AHEAD=0\nBUNT_TRANSLATE_DEMAND=auto\nBUNT_TRANSFER_LANES=1\nBUNT_COPY_SHARED_BUDGET=0\n\
+             BUNT_MIP_SAMPLE_SHADER=0\nBUNT_SPARSE_UNMAP_BATCH=16\n"
         ));
         assert_eq!((names.as_deref(), switches.len()), (Some(""), 6));
         // A lap with the sharper textures has the word for the road as well.
         let (names, switches) = withheld(&format!(
-            "{head}JAXE_UPSCALER_BIAS=1\nJAXE_ROAD_GRADIENTS=protected\nJAXE_RELAY_COPY_QUEUE=0\nJAXE_WORLD_LIGHTING=0\n"
+            "{head}BUNT_UPSCALER_BIAS=1\nBUNT_ROAD_GRADIENTS=protected\nBUNT_RELAY_COPY_QUEUE=0\nBUNT_WORLD_LIGHTING=0\n"
         ));
         assert_eq!((names.as_deref(), switches.len()), (Some(""), 4));
-        let (names, _) = withheld(&format!("{head}JAXE_MIP_SAMPLE_SHADER=df939974040ca239\n"));
-        assert_eq!(names.as_deref(), Some("JAXE_MIP_SAMPLE_SHADER"));
+        let (names, _) = withheld(&format!("{head}BUNT_MIP_SAMPLE_SHADER=df939974040ca239\n"));
+        assert_eq!(names.as_deref(), Some("BUNT_MIP_SAMPLE_SHADER"));
         // The list for the RX 9000 has fixed words too. The launcher sends it to every card.
-        let list = crate::reports::protect_secrets("JAXE_RDNA4=tiles,probe,limit,mips,prebuild\n");
+        let list = crate::reports::protect_secrets("BUNT_RDNA4=tiles,probe,limit,mips,prebuild\n");
         let (names, switches) = withheld(&format!("{head}{list}"));
         assert_eq!(
             (names.as_deref(), &*switches),
-            (Some(""), &["JAXE_RDNA4".to_owned()][..])
+            (Some(""), &["BUNT_RDNA4".to_owned()][..])
         );
         for other in ["tiles,Mara", "tiles, mips", "dxc,,mips", "mips,"] {
-            let (names, _) = withheld(&format!("{head}JAXE_RDNA4={other}\n"));
-            assert_eq!(names.as_deref(), Some("JAXE_RDNA4"), "{other}");
+            let (names, _) = withheld(&format!("{head}BUNT_RDNA4={other}\n"));
+            assert_eq!(names.as_deref(), Some("BUNT_RDNA4"), "{other}");
         }
         // One under a name that is not for a report counts, without the name.
         let (names, switches) = withheld(&format!(
-            "{head}JAXE_COOP_PASS=hunter2\nJAXE_X_TOKEN=12\nJAXE_MARA=a b\n"
+            "{head}BUNT_COOP_PASS=hunter2\nBUNT_X_TOKEN=12\nBUNT_MARA=a b\n"
         ));
         assert_eq!((names.as_deref(), switches.len()), (Some("<redacted>"), 0));
         // Nothing withheld is another thing than nothing known.
         assert_eq!(
-            withheld(&format!("{head}JAXE_FAST=1\n")).0.as_deref(),
+            withheld(&format!("{head}BUNT_FAST=1\n")).0.as_deref(),
             Some("")
         );
         assert_eq!(withheld("").0, None);
@@ -1107,7 +1107,7 @@ mod tests {
         assert_eq!(by_code.reasons, ["deviceLost"]);
 
         // The launcher closed it, but its log has the crash.
-        let log = "jaxe: unhandled exception 0xC0000005 at 0x7ff600001234\n";
+        let log = "bunt: unhandled exception 0xC0000005 at 0x7ff600001234\n";
         assert_eq!(
             build(&scored(known()), &run(End::Done, log), &shield()).reasons,
             ["crashed"]
@@ -1129,30 +1129,30 @@ mod tests {
         let mut lap = scored(known());
         lap.lines.push(text!(
             "tune.bench.notStarted",
-            r"C:\Users\Mara\Games\jaxe\logs\bench-20261224-120000\tp-log.txt"
+            r"C:\Users\Mara\Games\bunt\logs\bench-20261224-120000\tp-log.txt"
         ));
         lap.view = Some(
-            r"viewport check pass tracked=1 at \\TOWER-7\share\x and D:/Spiele/jaxe/logs"
+            r"viewport check pass tracked=1 at \\TOWER-7\share\x and D:/Spiele/bunt/logs"
                 .to_owned(),
         );
         lap.course =
             Some("route: 12 points for mara.k on tower-7, key jxt_0123456789abcdefgh".to_owned());
         let mut run = run(End::Done, "");
         run.settings
-            .push(("Extra".to_owned(), r"JAXE_X=C:\Users\Mara\x.txt".to_owned()));
+            .push(("Extra".to_owned(), r"BUNT_X=C:\Users\Mara\x.txt".to_owned()));
         run.settings.push((
             "Console".to_owned(),
-            "/home/mara/jaxe and ~/jaxe".to_owned(),
+            "/home/mara/bunt and ~/bunt".to_owned(),
         ));
         // A folder with a space in its name, which has the rest of the player's name.
         lap.lines.push(text!(
             "tune.line",
-            r"see D:\My Games\Mara Smith\jaxe\logs\run.log.err and \\NAS\my share\Smith\x"
+            r"see D:\My Games\Mara Smith\bunt\logs\run.log.err and \\NAS\my share\Smith\x"
         ));
-        run.notes = "CPU | 8 threads\nJAXE_FAST=1\nJAXE_COOP_PASS=1234\nJAXE_X_TOKEN=987654\nJAXE_COOP_NAME=7\n";
+        run.notes = "CPU | 8 threads\nBUNT_FAST=1\nBUNT_COOP_PASS=1234\nBUNT_X_TOKEN=987654\nBUNT_COOP_NAME=7\n";
         let report = build(&lap, &run, &shield());
         // A switch under a name that sounds like a secret stays out, whatever its value.
-        assert_eq!(report.switches.keys().collect::<Vec<_>>(), ["JAXE_FAST"]);
+        assert_eq!(report.switches.keys().collect::<Vec<_>>(), ["BUNT_FAST"]);
         assert!(report.summary.contains(&"see <folder>".to_owned()));
         let json = serde_json::to_string(&report).unwrap();
         let text = text(&report);
@@ -1224,7 +1224,7 @@ mod tests {
         assert_eq!(written, format!("\u{feff}{}", text(&report)));
 
         let newer = Report {
-            format: "jaxe-benchmark-report/2".to_owned(),
+            format: "bunt-benchmark-report/2".to_owned(),
             ..report
         };
         write(dir.path(), &newer).unwrap();

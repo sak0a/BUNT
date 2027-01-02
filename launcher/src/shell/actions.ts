@@ -61,7 +61,7 @@ export interface Runner {
 /** `run` of the app: undefined when the action was not done, which the player was told. */
 export function runner({ bridge, settings, toast, fail }: Runner) {
   return async function run<T>(name: string, input: unknown = null): Promise<T | undefined> {
-    // The backend works with what jaxe.ini has. Without the edits of the window in it, Play would start the game with
+    // The backend works with what bunt.ini has. Without the edits of the window in it, Play would start the game with
     // other settings than the window shows, and a saved setup would hold them.
     if (!(await settings.saved()) && !WITHOUT_SETTINGS.has(name)) {
       // The banner above the page says the same, with "Try again". A value that was not accepted has its own message.

@@ -1,4 +1,4 @@
-//! What older versions of Jaxe put into the install and this one no longer has. An update only copies files over, so
+//! What older versions of BUNT put into the install and this one no longer has. An update only copies files over, so
 //! leftovers stay.
 
 use std::fs;

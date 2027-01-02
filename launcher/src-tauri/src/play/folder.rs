@@ -64,7 +64,7 @@ pub fn browse(ctx: &Arc<Ctx>, ui: &dyn Ui) -> Done<Option<Text>> {
         ..Pick::default()
     };
     let picked = ui.pick(pick).ok_or(Stop::Cancelled)?;
-    // jaxe.ini holds text. A name that is none would come back as another folder.
+    // bunt.ini holds text. A name that is none would come back as another folder.
     let path = picked.to_str().ok_or_else(|| text!("app.saveRefused"))?;
     ctx.change(&[("GameDir", path)])
         .map_err(|error| not_saved(&error))?;

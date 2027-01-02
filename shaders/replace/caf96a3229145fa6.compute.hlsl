@@ -1,4 +1,4 @@
-#ifdef JAXE_POLARIS_NO_RT
+#ifdef BUNT_POLARIS_NO_RT
 #include "polaris_miss.hlsli"
 #endif
 
@@ -60,7 +60,7 @@ SamplerState _57 : register(s2, space0);
 // The view heap, directly indexed (README "Descriptors"), with the view types the translation's
 // handles have; *_nu: the index differs between lanes (NonUniformResourceIndex).
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (jaxe_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (bunt_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
@@ -4920,7 +4920,7 @@ void comp_main()
     GroupMemoryBarrierWithGroupSync();
     bool _9473 = 0u != _9466;
     uint _9477 = _145 + (_140 >> 5u);
-#ifdef JAXE_POLARIS_NO_RT
+#ifdef BUNT_POLARIS_NO_RT
     // Two 32-lane waves each use .x. For a single 64-lane wave, the high
     // lanes must publish .y to the second word of the group ballot.
     uint4 active = WaveActiveBallot(true);
@@ -4935,7 +4935,7 @@ void comp_main()
     GroupMemoryBarrierWithGroupSync();
     uint _9485 = firstbitlow(_9483);
     uint _9493 = (_140 < 32u) ? 0u : (_140 - 32u);
-#ifdef JAXE_POLARIS_NO_RT
+#ifdef BUNT_POLARIS_NO_RT
     uint4 removed = WaveActiveBallot(_9473);
     if ((_140 & 31u) == 0u) _61[_9477] = removed[WaveGetLaneIndex() >> 5u];
 #else
@@ -4952,7 +4952,7 @@ void comp_main()
     }
 }
 
-#ifndef JAXE_POLARIS_NO_RT
+#ifndef BUNT_POLARIS_NO_RT
 [WaveSize(32)]
 #endif
 [numthreads(64, 1, 1)]

@@ -82,7 +82,7 @@ pub fn refresh(ctx: &Arc<Ctx>) {
     shader_heap::refresh(ctx);
 }
 
-/// The fixes as they are now, for an assistant: without a question to the NVIDIA driver, which starts `jaxe.exe`.
+/// The fixes as they are now, for an assistant: without a question to the NVIDIA driver, which starts `bunt-engine.exe`.
 pub fn look(ctx: &Arc<Ctx>) {
     publish(ctx);
     read_log(ctx);

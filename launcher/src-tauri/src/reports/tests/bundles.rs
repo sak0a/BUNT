@@ -16,16 +16,16 @@ const SERIES: &[&str] = &[
 
 const FAILURES: &[&str] = &[
     DEVICE_REMOVED,
-    "2026-12-17T20:54:34.120Z ERROR jaxe_gpu::host: host GPU device removed after 12 submissions, 3 queued; breadcrumbs: no breadcrumbs (0x887A0001); device removed: hung (0x887A0006); page fault at 0x1",
-    "jaxe: host GPU failure: host GPU device removed after a submission; device removed: x 0x887a0005; list A stopped at command 0 of 9 (op 4) its pipelines {\"[compute 0123456789abcdef]\"}",
-    "jaxe: host GPU failure: host GPU device removed after 7 submissions; list A stopped at command 0 of 9 (op 4); list B stopped at command 5 of 9 (op 12); command 5 (op 12): draw [vertex 0123456789abcdef, pixel fedcba9876543210]; end",
-    "jaxe: host GPU failure: host GPU device removed after 7 submissions; list A stopped at command 0 of 9 (op 4) its pipelines {\"[compute 0123456789abcdef]\"}; list B stopped at command 0 of 3 (op 4)",
-    "jaxe: host GPU failure: host GPU device removed while waiting (0x887A0007)",
-    "jaxe: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\ExampleTester\\x.dll",
-    "jaxe: panic on thread \u{130}stanbul-1 (worker)",
+    "2026-12-17T20:54:34.120Z ERROR bunt_gpu::host: host GPU device removed after 12 submissions, 3 queued; breadcrumbs: no breadcrumbs (0x887A0001); device removed: hung (0x887A0006); page fault at 0x1",
+    "bunt: host GPU failure: host GPU device removed after a submission; device removed: x 0x887a0005; list A stopped at command 0 of 9 (op 4) its pipelines {\"[compute 0123456789abcdef]\"}",
+    "bunt: host GPU failure: host GPU device removed after 7 submissions; list A stopped at command 0 of 9 (op 4); list B stopped at command 5 of 9 (op 12); command 5 (op 12): draw [vertex 0123456789abcdef, pixel fedcba9876543210]; end",
+    "bunt: host GPU failure: host GPU device removed after 7 submissions; list A stopped at command 0 of 9 (op 4) its pipelines {\"[compute 0123456789abcdef]\"}; list B stopped at command 0 of 3 (op 4)",
+    "bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)",
+    "bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\ExampleTester\\x.dll",
+    "bunt: panic on thread \u{130}stanbul-1 (worker)",
     "thread 'main' panicked at src/main.rs:1:2:",
     "host abort (the process exits with code 3)",
-    "ERROR jaxe::copyback: copies back: no readback buffer; stopping",
+    "ERROR bunt_engine::copyback: copies back: no readback buffer; stopping",
     "WARN mips: the title's branch is unknown; stopping",
     "title: calls terminate",
     "title: passed an invalid parameter to a function",
@@ -37,27 +37,27 @@ const FAILURES: &[&str] = &[
 /// logs are.
 fn full_install(name: &str, lines: usize) -> Test {
     let test = install(name);
-    let logs = |file: &str| format!("jaxe/logs/{file}");
-    let head = "2026-12-17T20:54:34.120Z  INFO jaxe_gpu::overlay::threads: host processor cpu=\"Example CPU 9\" logical_threads=Some(16)\r\n\
-        2026-12-17T20:54:34.121Z  INFO jaxe_gpu::host: host device: selected high-performance adapter adapter=Example RX 9 vendor=0x1002 vram_mb=16304\r\n";
-    let events = "2026-12-17T20:54:35.120Z  INFO jaxe_gpu::session: boot stage=device elapsed_ms=120\r\n\
-        2026-12-17T20:55:01Z  INFO jaxe_gpu::perflog: perf log: mark mark=3 frame=120 errors=0 category=stutter\r\n\
-        2026-12-17T20:55:02.5Z  WARN jaxe_gpu::stall: stall: no frame begun for 12 s (frame 77); ExampleTester waits\r\n\
-        2026-12-17T20:55:03Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=90 interval_us=120000 signal=gpu_wait strongest_us=90000\r\n\
-        2026-12-17T20:55:03.1Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=91 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"blocked\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=0\r\n\
-        2026-12-17T20:55:03.2Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=92 interval_us=96539 signal=unexplained strongest_us=88 accounted_us=71000 unexplained_us=25539 phase=\"none\" phase_us=0 submission_lock_us=0 blocked_us=0 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200\r\n\
-        2026-12-17T20:55:03.3Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=93 interval_us=96539 signal=present strongest_us=88 phase=\"ExampleTester\" phase_us=1\r\n\
-        2026-12-17T20:55:03.4Z  INFO jaxe_gpu::frame_trace: hitch attribution frame=94 interval_us=96539 signal=present strongest_us=88 sync_us=0 thread=ExampleTester\r\n\
-        2026-12-17T20:55:04Z  INFO jaxe_gpu::host: hitch totals ge100_ms=4 ge500_ms=2\r\n";
+    let logs = |file: &str| format!("bunt/logs/{file}");
+    let head = "2026-12-17T20:54:34.120Z  INFO bunt_gpu::overlay::threads: host processor cpu=\"Example CPU 9\" logical_threads=Some(16)\r\n\
+        2026-12-17T20:54:34.121Z  INFO bunt_gpu::host: host device: selected high-performance adapter adapter=Example RX 9 vendor=0x1002 vram_mb=16304\r\n";
+    let events = "2026-12-17T20:54:35.120Z  INFO bunt_gpu::session: boot stage=device elapsed_ms=120\r\n\
+        2026-12-17T20:55:01Z  INFO bunt_gpu::perflog: perf log: mark mark=3 frame=120 errors=0 category=stutter\r\n\
+        2026-12-17T20:55:02.5Z  WARN bunt_gpu::stall: stall: no frame begun for 12 s (frame 77); ExampleTester waits\r\n\
+        2026-12-17T20:55:03Z  INFO bunt_gpu::frame_trace: hitch attribution frame=90 interval_us=120000 signal=gpu_wait strongest_us=90000\r\n\
+        2026-12-17T20:55:03.1Z  INFO bunt_gpu::frame_trace: hitch attribution frame=91 interval_us=96539 signal=cpu_prepare strongest_us=70000 accounted_us=71000 unexplained_us=25539 phase=\"blocked\" phase_us=61234 submission_lock_us=12 blocked_us=61234 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=0\r\n\
+        2026-12-17T20:55:03.2Z  INFO bunt_gpu::frame_trace: hitch attribution frame=92 interval_us=96539 signal=unexplained strongest_us=88 accounted_us=71000 unexplained_us=25539 phase=\"none\" phase_us=0 submission_lock_us=0 blocked_us=0 texture_submit_us=0 sync_us=0 queue_wait_us=0 frame_wait_us=0 residency_us=88 upload_pending_bytes=33554432 gpu_busy_est_us=15200\r\n\
+        2026-12-17T20:55:03.3Z  INFO bunt_gpu::frame_trace: hitch attribution frame=93 interval_us=96539 signal=present strongest_us=88 phase=\"ExampleTester\" phase_us=1\r\n\
+        2026-12-17T20:55:03.4Z  INFO bunt_gpu::frame_trace: hitch attribution frame=94 interval_us=96539 signal=present strongest_us=88 sync_us=0 thread=ExampleTester\r\n\
+        2026-12-17T20:55:04Z  INFO bunt_gpu::host: hitch totals ge100_ms=4 ge500_ms=2\r\n";
     let spikes: String = (0..40)
         .map(|i| {
             format!(
-                "2026-12-17T20:56:{i:02}Z  INFO jaxe_gpu::overlay::threads: frame spike {}.0 ms (recent median 16.6 ms), GPU waits 1.0 ms, longest pipeline wait 0.0 ms. Nearby sample thread=x frame={i}\r\n",
+                "2026-12-17T20:56:{i:02}Z  INFO bunt_gpu::overlay::threads: frame spike {}.0 ms (recent median 16.6 ms), GPU waits 1.0 ms, longest pipeline wait 0.0 ms. Nearby sample thread=x frame={i}\r\n",
                 100 - i
             )
         })
         .collect();
-    let filler = "JAXE_TEST_TOKEN=secret-value and C:\\Users\\ExampleTester\\file 192.168.0.4\r\n"
+    let filler = "BUNT_TEST_TOKEN=secret-value and C:\\Users\\ExampleTester\\file 192.168.0.4\r\n"
         .repeat(lines);
     for (i, stamp) in ["20261217-205432", "20261216-101010", "20261215-090909"]
         .iter()
@@ -74,7 +74,7 @@ fn full_install(name: &str, lines: usize) -> Test {
         );
         let settings = format!(
             "Example CPU 7 | 16 threads | 32 GB RAM | Example RX 7 RDNA3 16 GB\r\nRX 7000 (lighter)  | x\r\nthird\r\n\
-             engine=C:\\x\\jaxe.exe sha256={} rxStamp=1\r\nrelease=2026.12.17.{i} mode=play startedUtc=2026-12-17T20:54:32Z\r\nmore",
+             engine=C:\\x\\bunt-engine.exe sha256={} rxStamp=1\r\nrelease=2026.12.17.{i} mode=play startedUtc=2026-12-17T20:54:32Z\r\nmore",
             "AB".repeat(32)
         );
         put(
@@ -85,7 +85,7 @@ fn full_install(name: &str, lines: usize) -> Test {
         );
         put(
             &test,
-            &logs(&format!("launcher/launcher-{stamp}.jaxe.ini")),
+            &logs(&format!("launcher/launcher-{stamp}.bunt.ini")),
             "Theme=Red\r\n",
             at(time - 3),
         );
@@ -129,7 +129,7 @@ fn full_install(name: &str, lines: usize) -> Test {
             );
         }
     }
-    let data = "local/jaxe/data/ABCD";
+    let data = "local/BUNT/data/ABCD";
     for i in 0..5 {
         put(
             &test,
@@ -150,7 +150,7 @@ fn full_install(name: &str, lines: usize) -> Test {
             record(
                 unix + 1000 * i,
                 40 + i as u32,
-                &format!("jaxe: unhandled exception 0xc000000{i} (x)"),
+                &format!("bunt: unhandled exception 0xc000000{i} (x)"),
             )
         })
         .collect();
@@ -184,10 +184,10 @@ fn a_bundle_has_the_known_files_and_nothing_private() {
     // An older launcher's logs, and one with nothing to choose from.
     let old = install("bundle-old");
     for i in 0..8 {
-        put(&old, &format!("jaxe/logs/run-old{i}.log.err"), "x", at(i));
-        put(&old, &format!("jaxe/logs/note-{i}.txt"), "x", at(100 + i));
+        put(&old, &format!("bunt/logs/run-old{i}.log.err"), "x", at(i));
+        put(&old, &format!("bunt/logs/note-{i}.txt"), "x", at(100 + i));
     }
-    put(&old, "jaxe/logs/cull-old7.bin", "x", at(1));
+    put(&old, "bunt/logs/cull-old7.bin", "x", at(1));
     let empty = install("bundle-empty");
     let logs = test.install.logs();
     let run = |stamp: &str| Some(logs.join(format!("run-{stamp}.log.err")));
@@ -361,7 +361,7 @@ fn old_logs_behind_a_link_stay() {
         for i in 10..13 {
             let stamp = format!("202612{i}-000000");
             fs::write(folder.join(format!("run-{stamp}.log")), "x").unwrap();
-            let settings = format!("launcher/launcher-{stamp}.jaxe.ini");
+            let settings = format!("launcher/launcher-{stamp}.bunt.ini");
             fs::write(folder.join(settings), "x").unwrap();
         }
     };

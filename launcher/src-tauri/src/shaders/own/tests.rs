@@ -79,7 +79,7 @@ fn nothing_moves_without_an_answer_and_the_question_comes_again() {
 fn where_only_bunt_played_the_cache_moves_without_a_question() {
     let test = open("own-alone");
     let cache = all(&test.dir().join("local/jaxe/cache"));
-    test.file("jaxe/logs/run-20270102-180000.log.err", "the last line");
+    test.file("bunt/logs/run-20270102-180000.log.err", "the last line");
     let ui = Script::default();
     ask(&test.ctx, &ui).unwrap();
     assert_eq!((ui.told().len(), in_use(&test).as_str()), (0, "BUNT/cache"));
@@ -90,7 +90,7 @@ fn where_only_bunt_played_the_cache_moves_without_a_question() {
 #[test]
 fn a_move_without_a_question_that_does_not_work_is_done_by_the_next_start() {
     let test = open("own-alone-busy");
-    test.file("jaxe/logs/run-20270102-180000.log.err", "the last line");
+    test.file("bunt/logs/run-20270102-180000.log.err", "the last line");
     IDLE.set(Some(false));
     let ui = Script::default();
     ask(&test.ctx, &ui).unwrap();
@@ -101,7 +101,7 @@ fn a_move_without_a_question_that_does_not_work_is_done_by_the_next_start() {
 }
 
 #[test]
-fn whatever_shows_that_jaxe_is_used_too_brings_the_question() {
+fn whatever_shows_that_bunt_is_used_too_brings_the_question() {
     for why in [
         "a later save",
         "a later setting of a profile",
@@ -109,7 +109,7 @@ fn whatever_shows_that_jaxe_is_used_too_brings_the_question() {
         "no log at all",
     ] {
         let test = open(&format!("own-shared-{}", why.replace(' ', "-")));
-        let log = test.file("jaxe/logs/run-20270102-180000.log.err", "the last line");
+        let log = test.file("bunt/logs/run-20270102-180000.log.err", "the last line");
         let hour = Duration::from_secs(3600);
         let later = |file: &Path| {
             let time = SystemTime::now() + hour;
@@ -140,7 +140,7 @@ fn whatever_shows_that_jaxe_is_used_too_brings_the_question() {
     }
     // Another BUNT beside this one has the same folder as this one.
     let test = open("own-shared-two-bunts");
-    test.file("jaxe/logs/run-20270102-180000.log.err", "the last line");
+    test.file("bunt/logs/run-20270102-180000.log.err", "the last line");
     test.file(&format!("Games/bin/{ENGINE}"), "MZ");
     test.file("Games/BUNT.exe", "MZ");
     let ui = Script::default();
@@ -296,7 +296,7 @@ fn a_folder_the_player_chose_is_no_question() {
     let chosen = test.dir().join("chosen").to_string_lossy().into_owned();
     for (key, value) in [
         ("CacheDir", chosen.clone()),
-        ("Extra", format!("JAXE_VSYNC=0; jaxe_cache_dir={chosen}")),
+        ("Extra", format!("BUNT_VSYNC=0; bunt_cache_dir={chosen}")),
     ] {
         test.change(&[(key, &value)]).unwrap();
         ask(&test.ctx, &Script::default()).unwrap();
@@ -308,11 +308,11 @@ fn a_folder_the_player_chose_is_no_question() {
         test.change(&[(key, "")]).unwrap();
         assert_eq!(look(&test), Now::Open);
     }
-    test.change(&[("Extra", "JAXE_CACHE_DIR=;JAXE_VSYNC=0")])
+    test.change(&[("Extra", "BUNT_CACHE_DIR=;BUNT_VSYNC=0")])
         .unwrap();
     assert_eq!(look(&test), Now::Open);
     // In the environment, which belongs to a whole process.
-    const NAME: &str = "JAXE_CACHE_DIR";
+    const NAME: &str = "BUNT_CACHE_DIR";
     const ALONE: &str = "BUNT_TEST_OWN_CACHE";
     if std::env::var_os(ALONE).is_none() {
         let own = std::env::current_exe().unwrap();
@@ -549,7 +549,7 @@ fn a_cache_whose_drive_is_away_or_another_one_is_not_replaced_in_silence() {
 
     // A folder of the player's choice is no different. One in the launchers' own folders was deleted by somebody.
     let test = open("own-gone-chosen");
-    let chosen = test.dir().join("drive/jaxe-cache");
+    let chosen = test.dir().join("drive/bunt-cache");
     for (folder, expected) in [(chosen.to_str().unwrap(), 1), ("", 0)] {
         test.ctx.change(&[("CacheDir", folder)]).unwrap();
         let cache = test.install.cache(&test.settings());
@@ -565,21 +565,21 @@ fn a_cache_whose_drive_is_away_or_another_one_is_not_replaced_in_silence() {
         .change(&[("CacheDir", chosen.to_str().unwrap())])
         .unwrap();
     fs::remove_dir_all(&chosen).unwrap();
-    test.file("drive/jaxe-cache/pipelines/drawn-pipelines.txt", "made");
+    test.file("drive/bunt-cache/pipelines/drawn-pipelines.txt", "made");
     cache::initialize_cache(&test, &Console).unwrap();
     fs::remove_dir_all(&chosen).unwrap();
     cache::initialize_cache(&test, &Console).unwrap();
 }
 
-/// With `JAXE_CACHE_DIR` in Advanced switches the game never fills the launcher's own folder. So that one stays empty once
+/// With `BUNT_CACHE_DIR` in Advanced switches the game never fills the launcher's own folder. So that one stays empty once
 /// the player has deleted it, and the question came at every Play.
 #[test]
 fn a_cache_that_the_game_does_not_use_is_not_missed() {
     let (test, to) = moved_there("own-gone-switch");
     let elsewhere = test.dir().join("elsewhere").display().to_string();
     fs::remove_dir_all(&to).unwrap();
-    for switch in ["JAXE_CACHE_DIR", "jaxe_cache_dir"] {
-        let extra = format!("JAXE_VSYNC=0; {switch}={elsewhere}");
+    for switch in ["BUNT_CACHE_DIR", "bunt_cache_dir"] {
+        let extra = format!("BUNT_VSYNC=0; {switch}={elsewhere}");
         test.ctx.change(&[("Extra", &extra)]).unwrap();
         for _ in 0..3 {
             let ui = Script::default();
@@ -588,7 +588,7 @@ fn a_cache_that_the_game_does_not_use_is_not_missed() {
         }
     }
     // Neither of these sends the game to another folder.
-    for extra in ["", "JAXE_CACHE_DIR= ; JAXE_VSYNC=0", "MY_JAXE_CACHE_DIR=x"] {
+    for extra in ["", "BUNT_CACHE_DIR= ; BUNT_VSYNC=0", "MY_BUNT_CACHE_DIR=x"] {
         test.ctx.change(&[("Extra", extra)]).unwrap();
         let ui = Script::answering(&[Some(0)]);
         cache::initialize_cache(&test, &ui).unwrap();
@@ -670,8 +670,8 @@ fn whatever_its_file_names_nothing_of_the_players_is_deleted() {
 fn a_chosen_folder_in_the_former_one_can_be_repaired_and_moved_away() {
     for (n, keeps) in [true, false].into_iter().enumerate() {
         let test = open(&format!("own-chosen-inside-{n}"));
-        let chosen = test.dir().join("local/jaxe/jaxe-cache");
-        test.file("local/jaxe/jaxe-cache/shaders/0a/one", "mine");
+        let chosen = test.dir().join("local/jaxe/bunt-cache");
+        test.file("local/jaxe/bunt-cache/shaders/0a/one", "mine");
         if !keeps {
             fs::remove_dir_all(former_cache(&test.install)).unwrap();
         }
@@ -682,8 +682,8 @@ fn a_chosen_folder_in_the_former_one_can_be_repaired_and_moved_away() {
         cache::check_place(&test.install, &chosen, true).unwrap();
         // Nobody picks it anew: Jaxe's folder is Jaxe's now.
         let new = |folder: &str| cache::check_place(&test.install, &test.dir().join(folder), false);
-        assert!(new("local/jaxe/jaxe-cache").is_err() && new("local/jaxe/cache").is_err());
-        assert!(new("local/BUNT/jaxe-cache").is_ok() && new("drive/jaxe-cache").is_ok());
+        assert!(new("local/jaxe/bunt-cache").is_err() && new("local/jaxe/cache").is_err());
+        assert!(new("local/BUNT/bunt-cache").is_ok() && new("drive/bunt-cache").is_ok());
         cache::reset(&test, &Script::default()).unwrap();
         cache::initialize_cache(&test, &Console).unwrap();
         fs::create_dir(test.dir().join("drive")).unwrap();
@@ -691,11 +691,11 @@ fn a_chosen_folder_in_the_former_one_can_be_repaired_and_moved_away() {
             &test,
             &Console,
             &chosen,
-            &test.dir().join("drive/jaxe-cache"),
+            &test.dir().join("drive/bunt-cache"),
         )
         .unwrap();
         let moved = test.settings().get("CacheDir").to_owned();
-        assert_eq!(Path::new(&moved), test.dir().join("drive/jaxe-cache"));
+        assert_eq!(Path::new(&moved), test.dir().join("drive/bunt-cache"));
         assert!(!chosen.exists());
         // The saves are never a cache, chosen or not.
         for folder in [
@@ -759,12 +759,12 @@ fn where_the_former_one_has_no_cache_there_is_nothing_to_ask() {
 #[test]
 fn an_unfinished_move_to_another_folder_comes_first() {
     let test = open("own-pending");
-    let work = json!({ "from": former_cache(&test.install), "to": test.dir().join("drive/jaxe-cache"), "id": "1" });
-    test.file("jaxe/cache-move.json", work.to_string());
+    let work = json!({ "from": former_cache(&test.install), "to": test.dir().join("drive/bunt-cache"), "id": "1" });
+    test.file("bunt/cache-move.json", work.to_string());
     fs::create_dir_all(test.dir().join("drive")).unwrap();
     fs::rename(
         former_cache(&test.install),
-        test.dir().join("drive/jaxe-cache.1.ready"),
+        test.dir().join("drive/bunt-cache.1.ready"),
     )
     .unwrap();
     ask(&test.ctx, &Script::default()).unwrap();
@@ -782,7 +782,7 @@ fn an_install_in_the_former_folder_does_not_take_its_cache() {
     let test = open("own-inside");
     leave(&test.ctx, &Console).unwrap();
     test.file("local/jaxe/jaxe.ps1", "");
-    test.file("local/jaxe/jaxe.ini", "");
+    test.file("local/jaxe/bunt.ini", "");
     let before = old(&test);
     let install = Install::new(test.dir().join("local/jaxe"), test.dir().join("local"));
     let ctx = Ctx::new(install, Options::default(), Box::new(crate::ctx::NoWindow));
@@ -861,18 +861,18 @@ mod watch {
             made.file(&format!("local/jaxe/cache/{file}"), "theirs");
         }
         made.file(
-            "local/jaxe/cache/images/jaxe-image-0123456789abcdef.dll",
+            "local/jaxe/cache/images/bunt-image-0123456789abcdef.dll",
             "theirs",
         );
         made.file(
-            "local/BUNT/cache/images/jaxe-image-0123456789abcdef.dll",
+            "local/BUNT/cache/images/bunt-image-0123456789abcdef.dll",
             "ours",
         );
         let theirs = made.dir().join("local/jaxe/data").join(TITLE).join("saves");
         slot(&account_in(&theirs), "SARC0001", 40, "played on in Jaxe");
         testing::program(
             &made.install.engine(),
-            "echo \"$*\" >> \"$0.args\"\n[ -n \"$JAXE_CACHE_DIR\" ] && echo x >> \"$JAXE_CACHE_DIR/engine\"\n\
+            "echo \"$*\" >> \"$0.args\"\n[ -n \"$BUNT_CACHE_DIR\" ] && echo x >> \"$BUNT_CACHE_DIR/engine\"\n\
          echo 'Pipelines checked 1  damaged 0  isolated 0  skipped 0'",
         );
         let hands = Arc::new(Hands {
@@ -929,7 +929,7 @@ mod watch {
             (
                 "shaders.archive",
                 json!(null),
-                folder("out.jaxeshaders"),
+                folder("out.buntshaders"),
                 "",
             ),
             ("shaders.compile", json!(null), None, ""),
@@ -940,7 +940,7 @@ mod watch {
             (
                 "transfer.profile",
                 json!(null),
-                folder("out.jaxeprofile"),
+                folder("out.buntprofile"),
                 "",
             ),
             (
@@ -958,7 +958,7 @@ mod watch {
             (
                 "transfer.export",
                 json!(null),
-                folder("mine.jaxe.ini"),
+                folder("mine.bunt.ini"),
                 "done",
             ),
             ("transfer.reset", json!(null), None, "done"),
@@ -985,7 +985,7 @@ mod watch {
             assert_eq!(old(&made), before, "{name}");
             ran.push(name);
             if name == "shaders.folder" {
-                assert!(!all(&made.dir().join("drive/jaxe-cache")).is_empty());
+                assert!(!all(&made.dir().join("drive/bunt-cache")).is_empty());
                 ctx.change(&[("CacheDir", "")]).unwrap();
             }
             if name.starts_with("shaders.") {

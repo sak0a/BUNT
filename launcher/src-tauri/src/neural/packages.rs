@@ -135,7 +135,7 @@ impl Package {
     }
 
     /// `Test-NeuralUpgrade`: whether the pin is newer than what is installed, or the same version packed again. Never a
-    /// step back, for a player who goes back to an older jaxe.
+    /// step back, for a player who goes back to an older BUNT.
     pub fn is_newer(&self) -> bool {
         let Some(have) = self.read_stamp().or_else(|| self.unmarked()) else {
             return false;

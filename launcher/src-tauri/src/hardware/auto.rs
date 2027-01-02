@@ -69,7 +69,7 @@ fn first(ctx: &Ctx) -> Settings {
     settings
 }
 
-/// Makes `jaxe.ini` when there is none. The PowerShell launcher waits with it when it cannot tell the GPU or the
+/// Makes `bunt.ini` when there is none. The PowerShell launcher waits with it when it cannot tell the GPU or the
 /// memory, and its next save writes the same values. Here it is made at once, as no setting can be saved without the
 /// file.
 pub fn first_start(ctx: &Ctx) {
@@ -87,7 +87,7 @@ fn guards() -> &'static Regex {
     static GUARDS: OnceLock<Regex> = OnceLock::new();
     GUARDS.get_or_init(|| {
         let names = "RX6000_GLASS_OPT|RX6000_QUAD_EDGES|RX6000_LIVE_LANES|HEAP_FIRST_LANE|KILLS_GO_ON|NO_LIVE_QUADS";
-        Regex::new(&format!(r"(?i)^\s*JAXE_({names})\s*=")).expect("a valid pattern")
+        Regex::new(&format!(r"(?i)^\s*BUNT_({names})\s*=")).expect("a valid pattern")
     })
 }
 
@@ -222,7 +222,7 @@ mod tests {
     fn detecting_keeps_what_is_not_automatic_and_frees_the_rx6000_fixes() {
         let test = testing::ctx("detect");
         test.machine.set(rx6000());
-        let extra = "JAXE_LOG=1; jaxe_kills_go_on = 1;JAXE_NO_LIVE_QUADS=0";
+        let extra = "BUNT_LOG=1; bunt_kills_go_on = 1;BUNT_NO_LIVE_QUADS=0";
         test.ctx
             .change(&[
                 ("Theme", "Gold"),
@@ -248,7 +248,7 @@ mod tests {
             ("ProfileRules", "Updated"),
             ("Engine", "Auto"),
             ("CrashFix", "Auto"),
-            ("Extra", "JAXE_LOG=1"),
+            ("Extra", "BUNT_LOG=1"),
         ];
         for (key, value) in expected {
             assert_eq!(now.get(key), value, "{key}");
@@ -265,7 +265,7 @@ mod tests {
         });
         let own = [
             ("Engine", "Newest"),
-            ("Extra", "JAXE_KILLS_GO_ON=1"),
+            ("Extra", "BUNT_KILLS_GO_ON=1"),
             ("FrameRate", "60"),
         ];
         test.ctx.change(&own).unwrap();
@@ -273,7 +273,7 @@ mod tests {
         detect(&test.ctx, &ui).unwrap();
         let now = test.settings();
         assert_eq!(now.get("Engine"), "Newest");
-        assert_eq!(now.get("Extra"), "JAXE_KILLS_GO_ON=1");
+        assert_eq!(now.get("Extra"), "BUNT_KILLS_GO_ON=1");
         assert_eq!(now.get("FrameRate"), "Profile");
         assert!(!ui.told()[0].contains("RX 6000"));
         assert!(ui.told()[1].contains("Limited video memory"));

@@ -229,10 +229,10 @@ pub fn tail(path: &Path, limit: usize, hardware: bool, shield: &Shield) -> io::R
 fn hardware_lines(head: &str, tail: &str, shield: &Shield) -> String {
     static RECORD: LazyLock<Regex> = pattern!(concat!(
         r"(?m)^([0-9T:.-]+Z +INFO (?:",
-        r"jaxe::advisor: memory configuration dimms=\d+ configured_min_mts=(?:Some\(\d+\)|None) firmware_max_at_min_mts=(?:Some\(\d+\)|None)",
-        r#"|jaxe_gpu::overlay::threads: host processor cpu="[A-Za-z0-9 .()+_@/-]{1,64}" logical_threads=(?:Some\(\d+\)|None)"#,
-        r"|jaxe_gpu::overlay::threads: host GPU pcie_current=(?:Gen[1-7]x\d{1,2}|unknown) pcie_max=(?:Gen[1-7]x\d{1,2}|unknown)",
-        r#"|jaxe_gpu::overlay::drives: storage device role="(?:game|decoded_cache)" (?:same_disk_as_game=true|info=bus=\w+ media_hint=\w+ model="[^"\\:\r\n]{1,80}"(?: pcie_current=Gen\d+x\d+)?(?: temperature_c=-?\d+)?)"#,
+        r"bunt_engine::advisor: memory configuration dimms=\d+ configured_min_mts=(?:Some\(\d+\)|None) firmware_max_at_min_mts=(?:Some\(\d+\)|None)",
+        r#"|bunt_gpu::overlay::threads: host processor cpu="[A-Za-z0-9 .()+_@/-]{1,64}" logical_threads=(?:Some\(\d+\)|None)"#,
+        r"|bunt_gpu::overlay::threads: host GPU pcie_current=(?:Gen[1-7]x\d{1,2}|unknown) pcie_max=(?:Gen[1-7]x\d{1,2}|unknown)",
+        r#"|bunt_gpu::overlay::drives: storage device role="(?:game|decoded_cache)" (?:same_disk_as_game=true|info=bus=\w+ media_hint=\w+ model="[^"\\:\r\n]{1,80}"(?: pcie_current=Gen\d+x\d+)?(?: temperature_c=-?\d+)?)"#,
         r"))\r?\n",
     ));
     let head = without_colours(head);

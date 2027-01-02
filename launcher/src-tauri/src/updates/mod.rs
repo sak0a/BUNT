@@ -426,8 +426,8 @@ mod tests {
     #[test]
     fn the_window_learns_which_release_is_installed() {
         let test = testing::ctx("updates-fact");
-        test.file("jaxe/version.txt", "1.2\r\n");
-        test.file("jaxe/CHANGELOG.md", "# Notes");
+        test.file("bunt/version.txt", "1.2\r\n");
+        test.file("bunt/CHANGELOG.md", "# Notes");
         let mut catalog = Catalog::default();
         catalog.receive(1, page(&["1.1", "1.2", "1.3"], true));
         catalog.publish(&test.ctx);
@@ -490,23 +490,23 @@ mod tests {
     fn half_updated(name: &str) -> Test {
         let test = testing::ctx(name);
         for (path, content) in [
-            ("bin/jaxe.exe", "new"),
+            ("bin/bunt-engine.exe", "new"),
             ("version.txt", "1.0"),
-            (".jaxe-update/old/bin/jaxe.exe", "old"),
-            (".jaxe-update/new/version.txt", "2.0"),
+            (".bunt-update/old/bin/bunt-engine.exe", "old"),
+            (".bunt-update/new/version.txt", "2.0"),
             (
-                ".jaxe-update/journal.json",
+                ".bunt-update/journal.json",
                 r#"{"was":"1.0","added":["bin/new.dll"]}"#,
             ),
             ("bin/new.dll", "new"),
         ] {
-            test.file(&format!("jaxe/{path}"), content);
+            test.file(&format!("bunt/{path}"), content);
         }
         test
     }
 
     fn engine(test: &Test) -> String {
-        std::fs::read_to_string(test.ctx.install.root.join("bin/jaxe.exe")).unwrap()
+        std::fs::read_to_string(test.ctx.install.root.join("bin/bunt-engine.exe")).unwrap()
     }
 
     /// What the player is asked or told first. Closes the launcher then.
@@ -551,14 +551,14 @@ mod tests {
         let root = &test.install.root;
         let source = swap::prepare(root).unwrap();
         std::fs::create_dir_all(source.join("bin")).unwrap();
-        for name in ["BUNT.exe", "bin/jaxe.exe"] {
+        for name in ["BUNT.exe", "bin/bunt-engine.exe"] {
             let file = source.join(name);
             std::fs::write(&file, "new").unwrap();
             marker::mark(&file);
         }
-        let old = test.file("jaxe/bin/jaxe.exe", "old");
+        let old = test.file("bunt/bin/bunt-engine.exe", "old");
         marker::mark(&old);
-        let other = test.file("jaxe/optiscaler/user.ini", "mine");
+        let other = test.file("bunt/optiscaler/user.ini", "mine");
         marker::mark(&other);
         let restart = || {
             if rollback {
@@ -598,7 +598,7 @@ mod tests {
     #[test]
     fn an_update_that_cannot_be_taken_back_is_told_and_the_game_does_not_start_until_it_is() {
         let test = half_updated("updates-stuck");
-        let lock = Locked::new(test.ctx.install.root.join("bin/jaxe.exe"));
+        let lock = Locked::new(test.ctx.install.root.join("bin/bunt-engine.exe"));
         start(&test.ctx, None, Duration::from_millis(1));
         let lines = told(&test);
         assert_eq!(lines[0]["key"], "updates.stuck");
@@ -634,7 +634,7 @@ mod tests {
         );
         assert!(ready.wait(Duration::from_millis(300)));
         assert_eq!(engine(&test), "new");
-        assert!(root.join(".jaxe-update/journal.json").is_file());
+        assert!(root.join(".bunt-update/journal.json").is_file());
         let play = check_before_play(&test.ctx, &Script::default());
         assert_eq!(play, Err(text!("updates.locked").into()));
         drop(lock);

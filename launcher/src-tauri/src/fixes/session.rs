@@ -101,10 +101,10 @@ fn next(file: &mut impl BufRead, line: &mut Vec<u8>) -> Option<bool> {
 fn dips(log: &Path) -> Option<u32> {
     static COLOUR: LazyLock<Regex> = LazyLock::new(|| Regex::new("\x1b\\[[0-9;]*m").unwrap());
     static FLASH: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)^(\S+?)Z\s.*?jaxe_gpu::flash\S*\s+AMD lighting: sampled frames samples=([0-9]{1,8})\b.*?\bsevere=([0-9]{1,8})\b").unwrap()
+        Regex::new(r"(?i)^(\S+?)Z\s.*?bunt_gpu::flash\S*\s+AMD lighting: sampled frames samples=([0-9]{1,8})\b.*?\bsevere=([0-9]{1,8})\b").unwrap()
     });
     static FPS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(\S+?)Z\s.*?jaxe_gpu::host\S*\s+([0-9.]+) fps, .*?, ([0-9]+) draws/frame")
+        Regex::new(r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+([0-9.]+) fps, .*?, ([0-9]+) draws/frame")
             .unwrap()
     });
     let mut file = BufReader::new(File::open(log).ok()?);
@@ -116,7 +116,7 @@ fn dips(log: &Path) -> Option<u32> {
     while next(&mut file, &mut line)? {
         let text = String::from_utf8_lossy(&line);
         let flash = text.contains("AMD lighting: sampled frames");
-        if !flash && !text.contains("jaxe_gpu::host") {
+        if !flash && !text.contains("bunt_gpu::host") {
             continue;
         }
         let text = COLOUR.replace_all(&text, "");

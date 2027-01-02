@@ -13,7 +13,7 @@ use super::{Menus, Opti};
 impl Draft<'_> {
     pub fn summary(&mut self, lighting: &Lighting, cpu: &str, menus: Option<Menus>) -> String {
         let mut sum = self.start();
-        if self.is("JAXE_RADEON_LIGHTING", "1") {
+        if self.is("BUNT_RADEON_LIGHTING", "1") {
             sum += ", Radeon lighting";
             if !lighting.conflicts.is_empty() {
                 sum += &format!(" (ignored {})", lighting.conflicts.join(", "));
@@ -50,7 +50,7 @@ impl Draft<'_> {
         let has_anti_lag = hw.is_amd
             && hw.generation != Gen::Polaris
             && !hw.gpu.to_ascii_lowercase().contains("vega");
-        if has_anti_lag && !self.e.text("JAXE_ANTILAG2").is_empty() {
+        if has_anti_lag && !self.e.text("BUNT_ANTILAG2").is_empty() {
             sum += ", Anti-Lag 2";
         } else if has_anti_lag && self.s.on("AntiLag") {
             sum += ", Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)";
@@ -124,7 +124,7 @@ impl Draft<'_> {
 
     /// Native Mochi is no more, see `GONE`. Its switch is not for the player's own list either, as before.
     fn native_neural(&mut self) -> &'static str {
-        self.e.remove("JAXE_NATIVE_NR");
+        self.e.remove("BUNT_NATIVE_NR");
         match self.s.is("AmdNrQuickNr", GONE) && !self.run.is_bench() {
             true => ", Native Mochi unavailable",
             false => "",
@@ -136,12 +136,12 @@ impl Draft<'_> {
     fn other_upscaler(&mut self) -> Cow<'static, str> {
         let taken = self.opti.is_some() || self.amdnr.is_some();
         let bench = self.run.is_bench();
-        let fsr = self.is("JAXE_UPSCALER", "fsr");
+        let fsr = self.is("BUNT_UPSCALER", "fsr");
         if self.noexcuse {
             return self.own_plugin(taken || !fsr);
         }
         let (mode, said) = if self.ditto {
-            if self.s.on("Multiplayer") || bench || self.is("JAXE_DRIVE_BENCH", "1") {
+            if self.s.on("Multiplayer") || bench || self.is("BUNT_DRIVE_BENCH", "1") {
                 return ", DittoSR skipped (offline Play only)".into();
             }
             if taken || !fsr {
@@ -172,16 +172,16 @@ impl Draft<'_> {
         if !suits
             || self.s.on("Multiplayer")
             || self.run.is_bench()
-            || self.is("JAXE_DRIVE_BENCH", "1")
+            || self.is("BUNT_DRIVE_BENCH", "1")
         {
             return ", NoExcuse-SR skipped (offline RX 6000/7000 only)".into();
         }
-        let version = self.e.text("JAXE_FSR_VERSION");
+        let version = self.e.text("BUNT_FSR_VERSION");
         if is_taken
             || self.s.on("AmdNrEnabled")
             || version == "3"
             || version.starts_with("3.")
-            || !self.e.text("JAXE_FSR_PATH").is_empty()
+            || !self.e.text("BUNT_FSR_PATH").is_empty()
         {
             return ", NoExcuse-SR skipped (other backend)".into();
         }

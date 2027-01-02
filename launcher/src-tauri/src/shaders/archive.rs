@@ -1,8 +1,8 @@
-//! The shader archive (`.jaxeshaders`): what the cache has in one file, for the same title, engine, graphics card and
+//! The shader archive (`.buntshaders`): what the cache has in one file, for the same title, engine, graphics card and
 //! driver. The engine writes and reads it, as in `Invoke-ShaderArchive`: only it knows which entries of the cache count.
-//! An archive of an older version is read here, as `JaxeShaderTransfer` in the PowerShell launcher does.
+//! An archive of an older version is read here, as `BuntShaderTransfer` in the PowerShell launcher does.
 //!
-//! The old file: `JaxeShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
+//! The old file: `BuntShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
 //! a SHA-256 of both; then a length of 0 and the number of shaders. Numbers are 32 bits, the low byte first.
 
 use std::fs::{self, File};
@@ -25,7 +25,7 @@ use crate::transfer::{Way, new_name, plain, way};
 use crate::ui::{Done, Kind, Stop, Ui};
 
 /// What an archive of an older version begins with.
-const OLD: &[u8] = b"JaxeShaders1\n";
+const OLD: &[u8] = b"BuntShaders1\n";
 const PAUSE: Duration = Duration::from_millis(80);
 const LARGEST_SHADER: u64 = 32 << 20;
 const SMALLEST_SHADER: u64 = 44;
@@ -36,7 +36,7 @@ const LARGEST_ARCHIVE: u64 = 64 << 30;
 pub(super) fn transfer(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let label = text!("tool.Shader Archive");
     let about = text!("tooldesc.Shader Archive");
-    let way = way(ui, &label, about, ("Shader Archive", &["jaxeshaders"]))?;
+    let way = way(ui, &label, about, ("Shader Archive", &["buntshaders"]))?;
     ui.step(label.clone(), None);
     let tag = tag(ctx)?;
     let cache = ctx.install.cache(&ctx.settings());
@@ -57,7 +57,7 @@ fn is_old(file: &Path) -> Done<bool> {
     Ok(start == OLD)
 }
 
-/// `jaxe.exe shader-archive`, and how many entries it says it wrote or added.
+/// `bunt-engine.exe shader-archive`, and how many entries it says it wrote or added.
 pub fn by_engine(
     engine: &Path,
     cache: &Path,
@@ -152,7 +152,7 @@ fn check(is_right: bool) -> Done {
 
 fn header(tag: &str) -> Done<Vec<u8>> {
     check((1..1024).contains(&tag.encode_utf16().count()))?;
-    Ok(format!("JaxeShaders1\n{tag}\n").into_bytes())
+    Ok(format!("BuntShaders1\n{tag}\n").into_bytes())
 }
 
 /// Whether these are the bytes of a translated shader, and not of something else in the folder.
@@ -398,7 +398,7 @@ mod tests {
         t.file(&format!("cache/ff/{}", name("1")), vec![0; 100]);
         t.file("cache/ff/notes.txt", "mine");
         t.file(&format!("cache/list/{}", name("a")), shader(3, 44));
-        let (cache, file) = (t.dir().join("cache"), t.dir().join("mine.jaxeshaders"));
+        let (cache, file) = (t.dir().join("cache"), t.dir().join("mine.buntshaders"));
         assert_eq!(write(&cache, &file, TAG, &Script::default()), Ok(2));
         (t, cache, file)
     }
@@ -418,9 +418,9 @@ mod tests {
         let t = testing::ctx("archive-tag");
         let config = "<Executable Name=\"Game.exe\"/><TitleId>1A2B3C4D</TitleId>";
         t.file("game/MicrosoftGame.Config", config);
-        t.file("jaxe/bin/jaxe.exe", "abc");
+        t.file("bunt/bin/bunt-engine.exe", "abc");
         t.file(
-            &format!("local/jaxe/cache/shaders/00/{}", "a".repeat(62)),
+            &format!("local/BUNT/cache/shaders/00/{}", "a".repeat(62)),
             shader(1, 44),
         );
         let game = t.dir().join("game");
@@ -482,13 +482,13 @@ mod tests {
         let t = install("archive-engine", "echo 'a line before' ; echo 41");
         let sealed = [vec![7; 32], shader(1, 44)].concat();
         t.file(
-            &format!("local/jaxe/cache/shaders/00/{}", "a".repeat(62)),
+            &format!("local/BUNT/cache/shaders/00/{}", "a".repeat(62)),
             sealed,
         );
         let cache = t.install.cache(&t.settings());
         let (file, new) = (
-            t.dir().join("a b.jaxeshaders"),
-            t.file("new", "JaxeShaders2\n..."),
+            t.dir().join("a b.buntshaders"),
+            t.file("new", "BuntShaders2\n..."),
         );
         let identity = STANDARD.encode(tag(&t).unwrap());
         let path = |path: &Path| path.to_str().unwrap().to_owned();
@@ -514,14 +514,14 @@ mod tests {
         let old = t.dir().join("old");
         fs::create_dir_all(old.join("00")).unwrap();
         fs::write(old.join("00").join("a".repeat(62)), shader(1, 44)).unwrap();
-        let file = t.dir().join("old.jaxeshaders");
+        let file = t.dir().join("old.buntshaders");
         write(&old, &file, &tag(&t).unwrap(), &Script::default()).unwrap();
         let (end, asked, _) = transferred(&t, 1, &file);
         assert_eq!((end, asked), (Ok(()), vec![]));
         let cache = t.install.cache(&t.settings());
         assert_eq!(files_in(&cache.join("shaders")), 1);
         // Too short for either.
-        let (end, asked, _) = transferred(&t, 1, &t.file("short", "Jaxe"));
+        let (end, asked, _) = transferred(&t, 1, &t.file("short", "BUNT"));
         assert_eq!((end, asked), (Err(invalid()), vec![]));
     }
 
@@ -537,7 +537,7 @@ mod tests {
             ]))
         };
         let t = install("archive-refused", refuses);
-        let file = t.file("new", "JaxeShaders2\n...");
+        let file = t.file("new", "BuntShaders2\n...");
         let why = b"Error: incompatible archive, engine, title, GPU or driver";
         assert_eq!(transferred(&t, 1, &file).0, failed(why));
         // Neither is one without a number a success.
@@ -647,7 +647,7 @@ mod tests {
             bytes.extend(&shader);
             bytes.extend(hash(key.as_bytes(), &shader));
             bytes.extend([0i32.to_le_bytes(), 1i32.to_le_bytes()].concat());
-            let file = t.file("odd.jaxeshaders", bytes);
+            let file = t.file("odd.buntshaders", bytes);
             let new = t.dir().join("new");
             assert_eq!(read(&new, &file, TAG, &Script::default()), Err(invalid()));
             assert_eq!(files_in(&new), 0);
@@ -657,7 +657,7 @@ mod tests {
     #[test]
     fn an_export_leaves_no_file_when_it_is_stopped_or_has_nothing() {
         let (t, cache, file) = archive("archive-stop");
-        let other = t.dir().join("other.jaxeshaders");
+        let other = t.dir().join("other.buntshaders");
         let ui = Script::default();
         ui.stop.store(true, Ordering::Relaxed);
         assert_eq!(write(&cache, &other, TAG, &ui), Err(Stop::Cancelled));

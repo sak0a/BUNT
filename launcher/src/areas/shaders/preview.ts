@@ -56,9 +56,9 @@ export const preview: PreviewArea = {
       world.job("shaders.update", async (stage) => {
         stage.step(text("tool.Update Shaders"));
         await stage.pause(700);
-        const lines = [text("shaders.install", "jaxe-shaders-v1.4.zip")];
+        const lines = [text("shaders.install", "bunt-shaders-v1.4.zip")];
         if ((await stage.ask({ kind: "question", lines, buttons: [text("ui.btn.Yes"), text("ui.btn.No")] })) !== 0) stage.cancel();
-        await steps(stage, text("app.download", "jaxe-shaders-v1.4.zip"));
+        await steps(stage, text("app.download", "bunt-shaders-v1.4.zip"));
         return activePack(stage, "tool.Update Shaders", "1.4");
       }),
     install: (_, world) => world.job("shaders.install", (stage) => activePack(stage, "tool.Install Local Shaders", "local")),
@@ -67,7 +67,7 @@ export const preview: PreviewArea = {
       world.job("shaders.recycle", async (stage) => {
         const found = groups.find(({ id }) => id === group);
         if (!found?.safe) throw { kind: "failed", lines: [text("shaders.notOurs")] } satisfies Refusal;
-        const lines = [text("shaders.recycle", `C:\\Games\\jaxe-cache\\${found.name}`)];
+        const lines = [text("shaders.recycle", `C:\\Games\\bunt-cache\\${found.name}`)];
         if ((await stage.ask({ kind: "warning", lines, buttons: [text("ui.btn.Yes"), text("ui.btn.No")] })) !== 0) stage.cancel();
         await stage.pause(400);
         groups = groups.filter(({ id }) => id !== group);
@@ -82,12 +82,12 @@ export const preview: PreviewArea = {
       world.job("shaders.reset", async (stage) => {
         stage.step(text("tool.Fix Shaders"));
         await stage.pause(800);
-        await tell(stage, text("msg.shaderReset", "C:\\Games\\jaxe-cache-old-20261224-180000"));
+        await tell(stage, text("msg.shaderReset", "C:\\Games\\bunt-cache-old-20261224-180000"));
       }),
     folder: (_, world) =>
       world.job("shaders.folder", async (stage) => {
         await steps(stage, text("shaders.moving"), 16);
-        await tell(stage, text("msg.cacheMoved", "D:\\Games\\jaxe-cache"));
+        await tell(stage, text("msg.cacheMoved", "D:\\Games\\bunt-cache"));
       }),
   },
 };

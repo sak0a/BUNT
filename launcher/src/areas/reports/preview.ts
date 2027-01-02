@@ -11,7 +11,7 @@ export const preview: PreviewArea = {
       world.job("reports.save", async (stage) => {
         stage.step(text("reports.packing"));
         await stage.pause(900);
-        const lines = [text("reports.attachShare", "412"), text("reports.file", "jaxe-share-20261224-180000.zip"), text("reports.keepFull"), text("reports.file", "jaxe-logs-20261224-180000.zip")];
+        const lines = [text("reports.attachShare", "412"), text("reports.file", "bunt-share-20261224-180000.zip"), text("reports.keepFull"), text("reports.file", "bunt-logs-20261224-180000.zip")];
         await stage.ask({ kind: "info", lines, buttons: [text("app.ok")] });
       }),
     open: () => {

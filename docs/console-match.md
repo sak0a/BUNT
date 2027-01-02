@@ -35,10 +35,10 @@ These stay as BUNT has them. They are the same for everyone with the same graphi
 - **Textures** are always the full ones. Full-size reflections and sharpening after the upscaler are off. For these three the table has no value.
 - **Limits** for the menu, loading and the background stay, 60 and 30 FPS by default. They do not count in play.
 - **HDR, the window and the FPS display** stay as you have them.
-- **RX 6000:** under load BUNT draws some surfaces at half the resolution. Console match turns that off (`JAXE_VRS=0`).
+- **RX 6000:** under load BUNT draws some surfaces at half the resolution. Console match turns that off (`BUNT_VRS=0`).
 - **Of this PC:** *Older graphics cards*, *Generic GPU profile*, *Hardware support*, HDR and the window stay as they are. Where one is not as BUNT comes, Copy test info names it under "Also set".
 - **Start Benchmark Preset** is a test of its own with fixed settings, and turns depth of field off for its camera. Compare its results only with each other.
 
 ## Copy test info
 
-English text with the version, the commit when the package names it, the first digits of the engine's SHA-256, graphics card, driver, processor, memory, resolution, screen and console. The last line is `Console match: yes`, or `no` with each setting that differs, such as `no: Reflections medium instead of low; Mods are on`. It also names what the launcher does not show: a choice from F10 that it has no row for or has not taken over yet, and `JAXE_*` variables of Windows that reach the engine. Folders in Advanced switches are left out.
+English text with the version, the commit when the package names it, the first digits of the engine's SHA-256, graphics card, driver, processor, memory, resolution, screen and console. The last line is `Console match: yes`, or `no` with each setting that differs, such as `no: Reflections medium instead of low; Mods are on`. It also names what the launcher does not show: a choice from F10 that it has no row for or has not taken over yet, and `BUNT_*` variables of Windows that reach the engine. Folders in Advanced switches are left out.

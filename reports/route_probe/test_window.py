@@ -52,7 +52,7 @@ def fixture(bundle, folder, full=False):
                                  present_max_ms=max(values)/1000))
     with (folder/"trace.log").open("w") as f:
         for i, us in enumerate([19000, 21000, 120000, 18000, 22000]):
-            f.write(f"INFO jaxe_gpu::frame_trace: frame trace frame={500+i} interval_us={us} "
+            f.write(f"INFO bunt_gpu::frame_trace: frame trace frame={500+i} interval_us={us} "
                     "skipped=0 prepare_us=450 gpu_wait_us=100 pipeline_max_us=3000 draws=42 "
                     "shader_misses=1 pending=3 storage_us=0 residency_us=0 non_ok=0\n")
 

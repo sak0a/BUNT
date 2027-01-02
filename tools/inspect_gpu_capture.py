@@ -1,4 +1,4 @@
-"""Inspect a Jaxe GPU crash capture. Run with --help for examples of the inputs."""
+"""Inspect a BUNT GPU crash capture. Run with --help for examples of the inputs."""
 
 import argparse
 import re

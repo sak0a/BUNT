@@ -1,13 +1,13 @@
 "": [["FrameRate","30"]]
-"JAXE_LOG=debug; JAXE_RDNA4 = 0 ;JAXE_NATIVE_RENDER=1": [["FrameRate","30"],["Extra","JAXE_LOG=debug; JAXE_RDNA4 = 0 "]]
-"JAXE_RDNA4=off;JAXE_ALIAS_SHARE=0;JAXE_BC7_DISK=1": [["FrameRate","30"],["Extra","JAXE_RDNA4=off;JAXE_ALIAS_SHARE=0"]]
-"jaxe_rdna4=Tiles, DXC,mips": [["FrameRate","30"],["Extra","jaxe_rdna4=Tiles,mips"]]
-"JAXE_RDNA4=dxc,mesh": [["FrameRate","30"],["Extra","JAXE_RDNA4=0"]]
-"JAXE_RDNA4=tiles,none": [["FrameRate","30"]]
-"JAXE_RDNA4=tiles,,dxc": [["FrameRate","30"]]
-"JAXE_RDNA4=tiles,1": [["FrameRate","30"],["Extra",""]]
-"JAXE_RDNA4=all;JAXE_RDNA4=0": [["FrameRate","30"],["Extra","JAXE_RDNA4=0"]]
-"JAXE_RDNA4=;JAXE_VRR_HZ= ;;JAXE_RDNA4": [["FrameRate","30"]]
-"JAXE_RDNA4=auto;JAXE_GPU_RECOVERY=1": [["FrameRate","30"],["Extra","JAXE_GPU_RECOVERY=1"]]
-"JAXE_NATIVE_RENDER=1;JAXE_GPU_RECOVERY=Off": null
-"JAXE_FRAME_RATE=90": null
+"BUNT_LOG=debug; BUNT_RDNA4 = 0 ;BUNT_NATIVE_RENDER=1": [["FrameRate","30"],["Extra","BUNT_LOG=debug; BUNT_RDNA4 = 0 "]]
+"BUNT_RDNA4=off;BUNT_ALIAS_SHARE=0;BUNT_BC7_DISK=1": [["FrameRate","30"],["Extra","BUNT_RDNA4=off;BUNT_ALIAS_SHARE=0"]]
+"bunt_rdna4=Tiles, DXC,mips": [["FrameRate","30"],["Extra","bunt_rdna4=Tiles,mips"]]
+"BUNT_RDNA4=dxc,mesh": [["FrameRate","30"],["Extra","BUNT_RDNA4=0"]]
+"BUNT_RDNA4=tiles,none": [["FrameRate","30"]]
+"BUNT_RDNA4=tiles,,dxc": [["FrameRate","30"]]
+"BUNT_RDNA4=tiles,1": [["FrameRate","30"],["Extra",""]]
+"BUNT_RDNA4=all;BUNT_RDNA4=0": [["FrameRate","30"],["Extra","BUNT_RDNA4=0"]]
+"BUNT_RDNA4=;BUNT_VRR_HZ= ;;BUNT_RDNA4": [["FrameRate","30"]]
+"BUNT_RDNA4=auto;BUNT_GPU_RECOVERY=1": [["FrameRate","30"],["Extra","BUNT_GPU_RECOVERY=1"]]
+"BUNT_NATIVE_RENDER=1;BUNT_GPU_RECOVERY=Off": null
+"BUNT_FRAME_RATE=90": null

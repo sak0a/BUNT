@@ -2,7 +2,7 @@
 //! drive until the last new one is in place, and whatever ends the work half way, the install is put back.
 //!
 //! The PowerShell launcher copies from the temporary folder and can only put things back itself. Here the release is
-//! unpacked inside the install first, in `.jaxe-update`, with these names:
+//! unpacked inside the install first, in `.bunt-update`, with these names:
 //!
 //! - `new` the release
 //! - `old` a copy of each file that was replaced
@@ -30,16 +30,16 @@ use crate::text;
 use crate::text::{Arg, Text};
 use crate::ui::{Done, Stop};
 
-const WORK: &str = ".jaxe-update";
+const WORK: &str = ".bunt-update";
 /// Shared with the PowerShell launcher, which also takes it for its neural packages.
-const LOCK: &str = ".jaxe-update.lock";
+const LOCK: &str = ".bunt-update.lock";
 /// The shaders of the engine. They change as one: it would also load a newer one that was left.
 const PACK: &str = "bin/shader-replace";
 const VERSION: &str = "version.txt";
 const BINDINGS: &str = "bin/bindings.ini";
 /// What is the player's, also when a release brings its own.
 const KEPT: [&str; 11] = [
-    "jaxe.ini",
+    "bunt.ini",
     "profiles.json",
     "winpos.json",
     "data",

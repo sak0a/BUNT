@@ -46,7 +46,7 @@ pub struct Relay {
 }
 
 impl Relay {
-    /// The built-in relay, or for reports the one in `JAXE_REPORT_URL`.
+    /// The built-in relay, or for reports the one in `BUNT_REPORT_URL`.
     pub fn find() -> Self {
         // A test that forgets to name its own server must not reach the real one.
         let builtin = if cfg!(test) {
@@ -54,7 +54,7 @@ impl Relay {
         } else {
             BUILTIN
         };
-        let own = std::env::var("JAXE_REPORT_URL").ok().filter(|url| {
+        let own = std::env::var("BUNT_REPORT_URL").ok().filter(|url| {
             url.get(..8)
                 .is_some_and(|start| start.eq_ignore_ascii_case("https://"))
         });
@@ -156,7 +156,7 @@ pub fn call_with(
         ureq::Error::Timeout(_) => "timeout".to_owned(),
         _ => "offline".to_owned(),
     };
-    let user_agent = format!("jaxe-launcher/{version}");
+    let user_agent = format!("bunt-launcher/{version}");
     // A redirect is not followed: it would take the key along.
     let answer = match body {
         None => agent
@@ -175,7 +175,7 @@ pub fn call_with(
                 .header("Content-Type", body.kind)
                 .header("Content-Length", body.content.len());
             if let Some(key) = body.key {
-                request = request.header("X-Jaxe-Tester", key);
+                request = request.header("X-BUNT-Tester", key);
             }
             let upload = Upload {
                 content: Cursor::new(body.content),
@@ -273,7 +273,7 @@ pub fn report(
     };
     let mut random = [0; 16];
     super::random(&mut random)?;
-    let boundary = format!("jaxe{:032x}", u128::from_le_bytes(random));
+    let boundary = format!("bunt{:032x}", u128::from_le_bytes(random));
     let content = form(&boundary, &Value::Object(facts).to_string(), zip.as_deref());
     let kind = format!("multipart/form-data; boundary={boundary}");
     Ok(Body::new(&kind, content))

@@ -1,7 +1,7 @@
 0 v2026.12.24.1: {"update":"https://github.com/sak0a/BUNT/releases/download/v2026.12.24.1/BUNT-v2026.12.24.1.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/v2026.12.24.1/BUNT-v2026.12.24.1.zip"}
 1 v2026.12.9.3: {"update":"https://github.com/sak0a/BUNT/releases/download/v2026.12.9.3/BUNT-v2026.12.9.3.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/v2026.12.9.3/BUNT-v2026.12.9.3.zip"}
 2 v2026.12.24.10: {"update":"https://github.com/sak0a/BUNT/releases/download/v2026.12.24.10/BUNT-v2026.12.24.10.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/v2026.12.24.10/BUNT-v2026.12.24.10.zip"}
-3 jaxe-v2026.11.30: {"update":"https://github.com/sak0a/BUNT/releases/download/jaxe-v2026.11.30/BUNT-v2026.11.30.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/jaxe-v2026.11.30/BUNT-v2026.11.30.zip"}
+3 bunt-v2026.11.30: {"update":"https://github.com/sak0a/BUNT/releases/download/bunt-v2026.11.30/BUNT-v2026.11.30.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/bunt-v2026.11.30/BUNT-v2026.11.30.zip"}
 4 v2026.12.20: {"update":null,"catalog":null}
 5 v2027.1.1: {"update":null,"catalog":null}
 6 v2027.2: {"update":"https://github.com/sak0a/BUNT/releases/download/v2027.2/BUNT-v2027.2.zip","catalog":null}
@@ -28,4 +28,4 @@
 27 v2026.12.24.1 = 0 v2026.12.24.1
 28 v2026.12.31.1: {"update":"https://github.com/sak0a/BUNT/releases/download/v2026.12.31.1/BUNT-v2026.12.31.1.zip","catalog":"https://github.com/sak0a/BUNT/releases/download/v2026.12.31.1/BUNT-v2026.12.31.1.zip"}
 29 v2026.12.31.2: {"update":null,"catalog":null}
-listed: [["2026.12.31.1","2026-12-31","https://github.com/sak0a/BUNT/releases/tag/v2026.12.31.1"],["2026.12.24.10","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.24.10"],["2026.12.24.1","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.24.1"],["2026.12.9.3","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.9.3"],["2026.11.30","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/jaxe-v2026.11.30"]]
+listed: [["2026.12.31.1","2026-12-31","https://github.com/sak0a/BUNT/releases/tag/v2026.12.31.1"],["2026.12.24.10","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.24.10"],["2026.12.24.1","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.24.1"],["2026.12.9.3","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/v2026.12.9.3"],["2026.11.30","2026-12-20","https://github.com/sak0a/BUNT/releases/tag/bunt-v2026.11.30"]]

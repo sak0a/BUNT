@@ -1,4 +1,4 @@
-//! `jaxe.ini` on disk, shared with a second launcher and the player's editor: every save starts from what the
+//! `bunt.ini` on disk, shared with a second launcher and the player's editor: every save starts from what the
 //! file holds at that moment, and changes made elsewhere are noticed.
 
 use std::collections::BTreeMap;
@@ -28,7 +28,7 @@ const NEWER: [&str; 1] = ["TesterName"];
 #[serde(rename_all = "lowercase")]
 pub enum State {
     Ready,
-    /// There is no `jaxe.ini` yet: the first start makes it, with settings picked for this PC (`Store::create`).
+    /// There is no `bunt.ini` yet: the first start makes it, with settings picked for this PC (`Store::create`).
     Missing,
     Unreadable,
 }
@@ -362,7 +362,7 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicU32 = AtomicU32::new(0);
             let name = format!(
-                "jaxe-store-{}-{}",
+                "bunt-store-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             );
@@ -371,7 +371,7 @@ mod tests {
             Self(path)
         }
         fn ini(&self) -> PathBuf {
-            self.0.join("jaxe.ini")
+            self.0.join("bunt.ini")
         }
         fn store(&self, text: &str) -> Store {
             fs::write(self.ini(), text).unwrap();
@@ -535,11 +535,11 @@ mod tests {
     #[test]
     fn a_switch_that_names_a_file_is_saved_once_the_player_allows_it() {
         let dir = Folder::new();
-        let store = dir.store("Extra=JAXE_LOG=D:\\log\r\n");
-        let extra = r"JAXE_LOG=D:\log;JAXE_COOP_DLL=D:\x.dll;JAXE_VSYNC=1";
+        let store = dir.store("Extra=BUNT_LOG=D:\\log\r\n");
+        let extra = r"BUNT_LOG=D:\log;BUNT_COOP_DLL=D:\x.dll;BUNT_VSYNC=1";
         let changes = picks(&[("Extra", extra), ("Theme", "Gold")]);
         let refused = store.save(&changes, |places| {
-            assert_eq!(places, [r"JAXE_COOP_DLL=D:\x.dll"]);
+            assert_eq!(places, [r"BUNT_COOP_DLL=D:\x.dll"]);
             false
         });
         assert_eq!(refused, Err(SaveError::Refused));

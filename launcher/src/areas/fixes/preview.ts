@@ -25,7 +25,7 @@ function rowOf(key: string, world: World): FixRow {
   const row: FixRow = { key, state: on ? "on" : "off", on, act: on ? null : "apply", reset: on, hidden: false, ignored: [] };
   if (key === "nvidiaMesh") return { ...row, state: "unavailable", act: null, hidden: true };
   if (key === "reticle9000" && !on) return { ...row, state: "auto", on: true, act: null };
-  if (key === "radeonLighting" && extra.has("JAXE_ALIAS_SHARE")) return { ...row, ignored: ["JAXE_ALIAS_SHARE"] };
+  if (key === "radeonLighting" && extra.has("BUNT_ALIAS_SHARE")) return { ...row, ignored: ["BUNT_ALIAS_SHARE"] };
   return row;
 }
 
@@ -46,10 +46,10 @@ function refresh(world: World): void {
 }
 
 const text = (key: string, ...args: string[]) => ({ key, args });
-const profile = "Jaxe (shader heap)";
+const profile = "BUNT (shader heap)";
 
 /** NVIDIA's shader heap in each state the backend knows. The sample PC has a Radeon card, so none shows by itself:
- * `jaxePreview.fact("shaderHeap", { state: "notSet", mb: null, foreign: false, acts: ["set"], wantMb: 2048 })` in the
+ * `buntPreview.fact("shaderHeap", { state: "notSet", mb: null, foreign: false, acts: ["set"], wantMb: 2048 })` in the
  * browser's console does. */
 export const heaps = {
   notSet: { state: "notSet", mb: null, foreign: false, acts: ["set"], wantMb: 2048 },

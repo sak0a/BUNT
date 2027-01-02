@@ -52,7 +52,7 @@ def check_binning(assembly, guarded):
 def check_tight_probe(assembly, guarded):
     """Check the five probe rays of the tight text, which asks several numbers at once.
 
-    The build follows each number of each ray (apps/jaxe/ray_guards.rs). Here the
+    The build follows each number of each ray (apps/bunt-engine/ray_guards.rs). Here the
     questions in front of each ray are counted, in both of DXC's spellings. One is
     for the place, where the last two rays start. The guard adds one for each of
     the other three.

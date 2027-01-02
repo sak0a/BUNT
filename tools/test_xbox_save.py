@@ -1,4 +1,4 @@
-"""Where the import puts a profile. All folders are made up. crates/jaxe-core/src/home.rs is the rule."""
+"""Where the import puts a profile. All folders are made up. crates/bunt-core/src/home.rs is the rule."""
 from pathlib import Path
 import os
 import tempfile
@@ -10,11 +10,11 @@ from xbox_save import home
 class Folder(unittest.TestCase):
     def test_it_is_the_folder_that_the_game_uses(self):
         for folders, link, name in (
-                ([], None, "jaxe"),
-                (["jaxe/data", "BUNT/play-layouts"], None, "jaxe"),
-                (["jaxe/data", "BUNT/data"], None, "BUNT"),
-                (["jaxe/data", "BUNT"], "BUNT/data", "BUNT"),
-                (["jaxe/data"], "BUNT", "BUNT")):
+                ([], None, "bunt"),
+                (["bunt/data", "BUNT/play-layouts"], None, "bunt"),
+                (["bunt/data", "BUNT/data"], None, "BUNT"),
+                (["bunt/data", "BUNT"], "BUNT/data", "BUNT"),
+                (["bunt/data"], "BUNT", "BUNT")):
             with self.subTest(folders=folders, link=link), tempfile.TemporaryDirectory() as root:
                 local = Path(root)
                 for folder in folders:

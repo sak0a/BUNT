@@ -21,9 +21,9 @@ def digests(folder):
 def translate(args, work, name, **flags):
     out = work / name
     out.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("JAXE_")}
-    env.update(JAXE_EMIT_DUMP=str(out), JAXE_SHADER_REPLACE=str(work / "empty"))
-    env.update({"JAXE_" + key: str(value) for key, value in flags.items()})
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BUNT_")}
+    env.update(BUNT_EMIT_DUMP=str(out), BUNT_SHADER_REPLACE=str(work / "empty"))
+    env.update({"BUNT_" + key: str(value) for key, value in flags.items()})
     run = subprocess.run([args.exe, "translate", "--validate", "--list", args.samples],
                          env=env, text=True, capture_output=True)
     data = digests(out)
@@ -55,9 +55,9 @@ def check_bloom(args):
             root = args.replacements.resolve()
             variant = root / ("vignette" if vignette else "") / ("soft-bloom" if soft else "")
             path = variant / "7c649c422f6208e4.pixel.dxil"
-            env = {k: v for k, v in os.environ.items() if not k.startswith("JAXE_") or k == "JAXE_DXIL"}
-            env.update(JAXE_VIGNETTE=str(int(vignette)), JAXE_SOFT_BLOOM=str(int(soft)),
-                       JAXE_SHADER_REPLACE=str(root))
+            env = {k: v for k, v in os.environ.items() if not k.startswith("BUNT_") or k == "BUNT_DXIL"}
+            env.update(BUNT_VIGNETTE=str(int(vignette)), BUNT_SOFT_BLOOM=str(int(soft)),
+                       BUNT_SHADER_REPLACE=str(root))
             sample = args.samples / "7c649c422f6208e4.dxbc"
             run = subprocess.run([args.exe, "translate", "--validate", "--list",
                                   sample if sample.exists() else args.samples],
@@ -65,15 +65,15 @@ def check_bloom(args):
             lines = [line for line in run.stdout.splitlines() if "#7c649c422f6208e4" in line]
             if not any(f"replaced by {path}" in line for line in lines) or not any(
                     line.endswith(" validated") for line in lines):
-                raise AssertionError(f"{path} failed to load or validate. Check JAXE_DXIL. {lines[-3:]}")
+                raise AssertionError(f"{path} failed to load or validate. Check BUNT_DXIL. {lines[-3:]}")
             print("validated", path.relative_to(root))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("samples", type=Path)
-    parser.add_argument("--exe", type=Path, default=Path("target/release/jaxe.exe"))
-    parser.add_argument("--reference", type=Path, help="Pre-change JAXE_EMIT_DUMP folder")
+    parser.add_argument("--exe", type=Path, default=Path("target/release/bunt-engine.exe"))
+    parser.add_argument("--reference", type=Path, help="Pre-change BUNT_EMIT_DUMP folder")
     parser.add_argument("--dxc", type=Path, help="Also inspect legacy zero guards in optimized DXIL")
     parser.add_argument("--replacements", type=Path, help="Validate the four final picture variants")
     args = parser.parse_args()

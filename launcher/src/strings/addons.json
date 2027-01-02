@@ -161,7 +161,7 @@
   "addons.own.inBin": "bin\\mods folder",
   "addons.own.inShared": "shared folder of all installs",
   "addons.own.community": "Belongs to {0}. Its switch is under Community mods.",
-  "addons.own.jaxe": "BUNT puts it there itself. It goes with its own switch above.",
+  "addons.own.bunt": "BUNT puts it there itself. It goes with its own switch above.",
   "addons.own.hosted": "ViceHook in the same folder loads it, whatever Mod Order says. Delete it to keep it out.",
   "addons.own.hidden": "Not loaded: a mod with the same name comes first in another folder.",
   "addons.own.needs": "Not loaded: it needs {0}, which is off or missing.",

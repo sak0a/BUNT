@@ -121,11 +121,11 @@ fn patterns() -> &'static Patterns {
             name: pattern(r"(?i)^run-(\d{8}-\d{6})"),
             colour: pattern(r"\x1b\[[0-9;]*m"),
             hitches: pattern(
-                r"(?i)jaxe_gpu::host: hitch totals ge100_ms=([0-9]{1,10}) ge500_ms=([0-9]{1,10})$",
+                r"(?i)bunt_gpu::host: hitch totals ge100_ms=([0-9]{1,10}) ge500_ms=([0-9]{1,10})$",
             ),
-            fps: pattern(r"^(\S+?)Z\s.*?jaxe_gpu::host\S*\s+([\d.]+) fps, .*?, (\d+) draws/frame"),
+            fps: pattern(r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+([\d.]+) fps, .*?, (\d+) draws/frame"),
             gap: pattern(
-                r"^(\S+?)Z\s.*?jaxe_gpu::host\S*\s+times between presents.*?longest ([\d.]+)",
+                r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+times between presents.*?longest ([\d.]+)",
             ),
         }
     })
@@ -149,7 +149,7 @@ struct Tally {
 impl Tally {
     /// `None` when a line has a time or a number that is none: the log is damaged and says nothing for sure.
     fn line(&mut self, line: &str) -> Option<()> {
-        if !line.contains("jaxe_gpu::host") {
+        if !line.contains("bunt_gpu::host") {
             return Some(());
         }
         let line = patterns().colour.replace_all(line, "");
@@ -245,7 +245,7 @@ mod tests {
 
     fn log(fps: f64) -> String {
         format!(
-            "2026-12-24T18:00:05.0Z  INFO jaxe_gpu::host: {fps:.1} fps, 16.6 ms, 5000 draws/frame\n"
+            "2026-12-24T18:00:05.0Z  INFO bunt_gpu::host: {fps:.1} fps, 16.6 ms, 5000 draws/frame\n"
         )
     }
 
@@ -273,7 +273,7 @@ mod tests {
         tell(&test.ctx);
         wait(&test, &Value::Null);
         test.fact("game", &json!({ "running": true, "since": null }));
-        test.file("jaxe/logs/run-20261224-180000.log.err", log(60.0));
+        test.file("bunt/logs/run-20261224-180000.log.err", log(60.0));
         tell(&test.ctx);
         assert!(test.play.session.lock().log.is_none());
         test.fact("game", &json!({ "running": false, "since": null }));
@@ -300,10 +300,10 @@ mod tests {
     #[test]
     fn bytes_that_are_no_text_and_a_line_cut_short_cost_only_themselves() {
         let test = testing::ctx("play-session-damaged");
-        let mut bytes = b"\xff\xfe\0 jaxe_gpu::host: junk\n".to_vec();
+        let mut bytes = b"\xff\xfe\0 bunt_gpu::host: junk\n".to_vec();
         bytes.extend(log(50.0).into_bytes());
         // The engine was stopped within a line.
-        bytes.extend(b"2026-12-24T18:00:10.0Z  INFO jaxe_gpu::host: 6");
+        bytes.extend(b"2026-12-24T18:00:10.0Z  INFO bunt_gpu::host: 6");
         let file = test.file("run-20261224-180000.log.err", bytes);
         assert_eq!(read(&file).unwrap().avg, 50);
     }

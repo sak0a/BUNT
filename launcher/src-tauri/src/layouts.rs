@@ -90,7 +90,7 @@ pub fn export_play_layout(window: tauri::WebviewWindow, text: String) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
-    const LAYOUT: &str = r#"{"format":"jaxe-play-layout","version":1,"name":"Evening","tiles":[]}"#;
+    const LAYOUT: &str = r#"{"format":"bunt-play-layout","version":1,"name":"Evening","tiles":[]}"#;
 
     #[test]
     fn portable_components_cannot_invoke_a_mod_or_supply_a_path() {

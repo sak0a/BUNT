@@ -34,15 +34,15 @@ pub fn resolve(
     if !(fp8 || settings.is("Upscaler", INT8))
         || settings.on("AmdNrEnabled")
         || settings.on("Multiplayer")
-        || is_set("JAXE_FSR_PATH")
+        || is_set("BUNT_FSR_PATH")
         || plan.amdnr.is_some()
         || plan.opti.is_some()
         || is_own
-        || !plan.env.text("JAXE_UPSCALER").eq_ignore_ascii_case("fsr")
+        || !plan.env.text("BUNT_UPSCALER").eq_ignore_ascii_case("fsr")
         || plan.game.text("fsr_version") != "4.1"
         || kit.opti_ini().exists()
-        || is_old(plan.env.text("JAXE_FSR_VERSION"))
-        || is_set("JAXE_RECOVERY_SESSION")
+        || is_old(plan.env.text("BUNT_FSR_VERSION"))
+        || is_set("BUNT_RECOVERY_SESSION")
         || !hardware.is_amd
     {
         return stock;
@@ -79,9 +79,9 @@ pub fn resolve(
         true => ("fp8-exact", "FSR 4 FP8 Exact"),
         false => ("exact", "FSR Exact"),
     };
-    plan.env.set("JAXE_UPSCALER_VARIANT", variant);
+    plan.env.set("BUNT_UPSCALER_VARIANT", variant);
     let module = folder.join(UPSCALER);
-    plan.env.set("JAXE_UPSCALER_MODULE", module.display());
+    plan.env.set("BUNT_UPSCALER_MODULE", module.display());
     plan.summary += &format!(", native {name} requested ({family})");
     folder
 }

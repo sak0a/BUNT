@@ -198,11 +198,11 @@ pub(super) struct Lighting {
     engine: &'static str,
 }
 
-/// The names of Advanced switches: `JAXE_` and two short ones of older versions.
+/// The names of Advanced switches: `BUNT_` and two short ones of older versions.
 fn switch() -> &'static Regex {
     static SWITCH: OnceLock<Regex> = OnceLock::new();
     SWITCH.get_or_init(|| {
-        Regex::new(r"(?i)^(JAXE_\w+|APU_WORKERS|DSP_THREAD)=(.*)$").expect("a valid pattern")
+        Regex::new(r"(?i)^(BUNT_\w+|APU_WORKERS|DSP_THREAD)=(.*)$").expect("a valid pattern")
     })
 }
 
@@ -213,10 +213,10 @@ pub(super) fn read_switches(text: &str) -> Pairs {
         if let Some(found) = switch().captures(entry.trim()) {
             let name = found[1].to_uppercase();
             let value = found[2].trim();
-            if name.starts_with("JAXE_") {
+            if name.starts_with("BUNT_") {
                 switches.set(&name, value);
             } else {
-                switches.set(&format!("JAXE_{name}"), value);
+                switches.set(&format!("BUNT_{name}"), value);
             }
         }
     }
@@ -230,7 +230,7 @@ impl Draft<'_> {
 
     /// The RX 6000 shader set owns its variants: the lighting fix must not replace them.
     fn keep_shaders(&mut self) {
-        let name = "JAXE_SHADER_REPLACE";
+        let name = "BUNT_SHADER_REPLACE";
         if let Some(own) = self.e.get(name)
             && !self.extra.contains(name)
         {
@@ -250,7 +250,7 @@ impl Draft<'_> {
             return ("standard".to_owned(), None, Pairs::default());
         };
         let extra = &self.extra;
-        let (on, trial) = match extra.get("JAXE_CPU_BALANCED") {
+        let (on, trial) = match extra.get("BUNT_CPU_BALANCED") {
             Some(own) => (own == "1", None),
             None => cpu::balance(self.install, self.hw, &self.s, self.run, &plan),
         };
@@ -260,14 +260,14 @@ impl Draft<'_> {
             for (name, value) in plan.flags.iter() {
                 let overridden = extra.contains(name)
                     || match name {
-                        "JAXE_SUBMIT_AHEAD_PRIORITY" if extra.text("JAXE_SUBMIT_AHEAD") == "0" => {
+                        "BUNT_SUBMIT_AHEAD_PRIORITY" if extra.text("BUNT_SUBMIT_AHEAD") == "0" => {
                             true
                         }
-                        "JAXE_HELPER_PRIORITY" | "JAXE_SUBMIT_AHEAD_PRIORITY" => {
-                            extra.contains("JAXE_RECORD_PRIORITY")
+                        "BUNT_HELPER_PRIORITY" | "BUNT_SUBMIT_AHEAD_PRIORITY" => {
+                            extra.contains("BUNT_RECORD_PRIORITY")
                         }
-                        "JAXE_PRELOAD_THREADS" => {
-                            self.e.contains(name) || extra.contains("JAXE_PRELOAD_CPU")
+                        "BUNT_PRELOAD_THREADS" => {
+                            self.e.contains(name) || extra.contains("BUNT_PRELOAD_CPU")
                         }
                         _ => false,
                     };
@@ -277,7 +277,7 @@ impl Draft<'_> {
                 }
             }
             if state == "on" {
-                self.e.set("JAXE_CPU_BALANCED", 1);
+                self.e.set("BUNT_CPU_BALANCED", 1);
             }
         }
         (format!("{} {state}", plan.profile), trial, plan.flags)
@@ -298,30 +298,30 @@ impl Draft<'_> {
             return;
         };
         let marker = match (&found[1], adapter.generation, self.card.profile) {
-            ("6", Gen::Rdna2, "RX 6000") => "JAXE_RX6000_RENDER_AUTO",
-            ("7", Gen::Rdna3, "RX 7000") => "JAXE_RX7000_AUTO",
+            ("6", Gen::Rdna2, "RX 6000") => "BUNT_RX6000_RENDER_AUTO",
+            ("7", Gen::Rdna3, "RX 7000") => "BUNT_RX7000_AUTO",
             _ => return,
         };
         if is_one_of(self.extra.text(marker), &["0", "off"]) {
             return;
         }
         self.e.set(marker, 1);
-        if marker == "JAXE_RX6000_RENDER_AUTO" {
+        if marker == "BUNT_RX6000_RENDER_AUTO" {
             // Only a request: the engine checks the adapter and its memory.
-            if !is_one_of(self.extra.text("JAXE_RX6000_TUNING"), &["0", "off"]) {
-                self.e.set("JAXE_RX6000_TUNING", 1);
+            if !is_one_of(self.extra.text("BUNT_RX6000_TUNING"), &["0", "off"]) {
+                self.e.set("BUNT_RX6000_TUNING", 1);
                 if !self.s.is("UploadMode", "Off") {
-                    self.e.set("JAXE_RX6000_UPLOAD_RANGES", 1);
+                    self.e.set("BUNT_RX6000_UPLOAD_RANGES", 1);
                 }
             }
-            if self.is("JAXE_RX6000_LIVE_LANES", "1") {
-                self.e.set("JAXE_RX6000_GATHER_OPT", 1);
+            if self.is("BUNT_RX6000_LIVE_LANES", "1") {
+                self.e.set("BUNT_RX6000_GATHER_OPT", 1);
             }
         }
-        self.e.set("JAXE_RT_PACKED_INDICES", 1);
-        self.e.set("JAXE_RT_EXACT_PACKED_REUSE", 1);
+        self.e.set("BUNT_RT_PACKED_INDICES", 1);
+        self.e.set("BUNT_RT_EXACT_PACKED_REUSE", 1);
         if !self.s.is("UploadMode", "Off") {
-            self.e.set("JAXE_STAGED_UPLOAD_BATCH", 1);
+            self.e.set("BUNT_STAGED_UPLOAD_BATCH", 1);
         }
     }
 
@@ -333,12 +333,12 @@ impl Draft<'_> {
             && (gpu.contains("NVIDIA") || gpu.contains("GEFORCE"))
             && !self.options.irradiance_limit
             && !self.run.is_bench()
-            && self.extra.text("JAXE_STRICT_SHADERS") != "1"
-            && self.extra.text("JAXE_DRIVE_BENCH") != "1";
+            && self.extra.text("BUNT_STRICT_SHADERS") != "1"
+            && self.extra.text("BUNT_DRIVE_BENCH") != "1";
         if available {
-            self.e.set("JAXE_NVIDIA_MESH_GUARD", 1);
+            self.e.set("BUNT_NVIDIA_MESH_GUARD", 1);
         } else {
-            self.extra.remove("JAXE_NVIDIA_MESH_GUARD");
+            self.extra.remove("BUNT_NVIDIA_MESH_GUARD");
         }
         available
     }
@@ -346,24 +346,24 @@ impl Draft<'_> {
     /// A saved override copied from another PC must never enable a model's own switch on unrelated hardware, even when
     /// the profile was forced on.
     fn drop_foreign_overrides(&mut self, model: &Pairs) {
-        for name in ["JAXE_HELPER_PRIORITY", "JAXE_SUBMIT_AHEAD_PRIORITY"] {
+        for name in ["BUNT_HELPER_PRIORITY", "BUNT_SUBMIT_AHEAD_PRIORITY"] {
             if !model.contains(name) {
                 self.extra.remove(name);
             }
         }
-        let clamp = "JAXE_TITLE_PRIO_CLAMP";
+        let clamp = "BUNT_TITLE_PRIO_CLAMP";
         if self.extra.text(clamp).eq_ignore_ascii_case("normal") && !model.contains(clamp) {
             self.extra.remove(clamp);
         }
         // The launcher's own: only an applied plan is marked.
-        self.extra.remove("JAXE_CPU_BALANCED");
+        self.extra.remove("BUNT_CPU_BALANCED");
     }
 
     /// The Radeon lighting fix. Only the RX 9000 on the current engine has gameplay evidence. A custom shader folder
     /// owns its own variants, and the RX 6000 package is never reinterpreted.
     fn lighting(&mut self) -> Lighting {
         let current = self.hw.is_amd && !self.options.irradiance_limit;
-        let shaders = self.extra.get("JAXE_SHADER_REPLACE");
+        let shaders = self.extra.get("BUNT_SHADER_REPLACE");
         let available = current && shaders.is_none();
         // RX 6000 on Auto uses the current engine with its own bundled shaders. That supports shadow settings, even
         // though the lighting fix is unavailable.
@@ -375,11 +375,11 @@ impl Draft<'_> {
             (false, true) => "newest-rx6000",
             _ => "",
         };
-        let wanted = self.extra.remove("JAXE_RADEON_LIGHTING").as_deref() == Some("1");
+        let wanted = self.extra.remove("BUNT_RADEON_LIGHTING").as_deref() == Some("1");
         let mut conflicts = Vec::new();
         if wanted && available {
             conflicts = set_radeon_lighting(&mut self.e, &mut self.extra);
-            self.e.set("JAXE_RADEON_LIGHTING", 1);
+            self.e.set("BUNT_RADEON_LIGHTING", 1);
             // Direct uploads do not select lighting shaders. Smaller cards stay on their existing path. Copies stay on
             // the copy queue: forcing them onto the graphics queue tripled the jitter between frames on an RX 9070 XT.
             if matches!(self.hw.generation, Gen::Rdna3 | Gen::Rdna4)
@@ -387,12 +387,12 @@ impl Draft<'_> {
                 && !self.s.is("DirectObjects", "Off")
                 && !self.s.is("UploadMode", "Off")
             {
-                self.e.set("JAXE_OBJECT_DIRECT", 1);
+                self.e.set("BUNT_OBJECT_DIRECT", 1);
             }
             // Leaves out four long records per frame unless logging was asked for.
-            if !self.around.rust_log && self.e.text("JAXE_LOG").is_empty() {
+            if !self.around.rust_log && self.e.text("BUNT_LOG").is_empty() {
                 self.e
-                    .set("JAXE_LOG", "info,jaxe_gpu::lighting_probe::budget=warn");
+                    .set("BUNT_LOG", "info,bunt_gpu::lighting_probe::budget=warn");
             }
         }
         Lighting {
@@ -405,26 +405,26 @@ impl Draft<'_> {
 
     fn apply_extra(&mut self) {
         if self.s.is("ShadowDistance", "low") {
-            self.e.set("JAXE_SHADOW_DISTANCE", "low");
+            self.e.set("BUNT_SHADOW_DISTANCE", "low");
         }
         let cascades = self.s.get("ShadowCascades");
         if ["1", "2", "3"].contains(&cascades) {
-            self.e.set("JAXE_SHADOW_CASCADES", cascades);
+            self.e.set("BUNT_SHADOW_CASCADES", cascades);
         }
         // Another card must not get it from Advanced switches copied from another PC.
         if self.card.polaris {
-            self.e.set("JAXE_POLARIS_AUTO", 1);
+            self.e.set("BUNT_POLARIS_AUTO", 1);
         } else {
-            self.extra.remove("JAXE_POLARIS_AUTO");
+            self.extra.remove("BUNT_POLARIS_AUTO");
         }
         // A number of workers from here is still the engine's to change, one of the player's own is not, even when it is
         // the same.
-        self.extra.remove("JAXE_DSTORAGE_AUTO_WORKERS");
-        let workers = self.e.get("JAXE_DSTORAGE_WORKERS").map(str::to_owned);
+        self.extra.remove("BUNT_DSTORAGE_AUTO_WORKERS");
+        let workers = self.e.get("BUNT_DSTORAGE_WORKERS").map(str::to_owned);
         if let Some(workers) = workers
-            && !self.extra.contains("JAXE_DSTORAGE_WORKERS")
+            && !self.extra.contains("BUNT_DSTORAGE_WORKERS")
         {
-            self.e.set("JAXE_DSTORAGE_AUTO_WORKERS", workers);
+            self.e.set("BUNT_DSTORAGE_AUTO_WORKERS", workers);
         }
         for (name, value) in self.extra.iter() {
             self.e.set(name, value);
@@ -435,11 +435,11 @@ impl Draft<'_> {
     fn after_extra(&mut self) {
         self.pro_detail();
         // Other modes of the guard, trials and single opt-outs stay as they are.
-        if self.card.mesh && self.e.text("JAXE_GUARD_MESH_INDIRECT") == "reported" {
+        if self.card.mesh && self.e.text("BUNT_GUARD_MESH_INDIRECT") == "reported" {
             for (name, value) in [
-                ("JAXE_MESH_GUARD_LITE", "1"),
-                ("JAXE_MESH_BARRIER", "reported"),
-                ("JAXE_CABLE_BARRIER", "full8"),
+                ("BUNT_MESH_GUARD_LITE", "1"),
+                ("BUNT_MESH_BARRIER", "reported"),
+                ("BUNT_CABLE_BARRIER", "full8"),
             ] {
                 if !self.e.contains(name) {
                     self.e.set(name, value);
@@ -450,41 +450,41 @@ impl Draft<'_> {
         if !self.ditto {
             self.learned_scale();
         }
-        if self.is("JAXE_IRRADIANCE_GUARD", "1") {
-            self.e.set("JAXE_ASYNC_COMPUTE", 0);
+        if self.is("BUNT_IRRADIANCE_GUARD", "1") {
+            self.e.set("BUNT_ASYNC_COMPUTE", 0);
         }
         // Larger RDNA systems otherwise default to a recording mode that does not submit the title's compute lists. A
         // worker count set by hand stays.
         if self.rdna
             && self.hw.threads > 16
-            && self.is("JAXE_ASYNC_COMPUTE", "1")
-            && !self.e.contains("JAXE_SUBRENDER_WORKERS")
+            && self.is("BUNT_ASYNC_COMPUTE", "1")
+            && !self.e.contains("BUNT_SUBRENDER_WORKERS")
         {
-            self.e.set("JAXE_SUBRENDER_WORKERS", 5);
+            self.e.set("BUNT_SUBRENDER_WORKERS", 5);
         }
     }
 
     /// What depends on the environment with everything in it. Returns the engine's arguments.
     fn finish(&mut self) -> Vec<String> {
         // Shader preparation has no title. It gets the reflection variant that Play picks after the last F10 settings.
-        self.e.remove("JAXE_FULL_SIZE_REFLECTIONS");
+        self.e.remove("BUNT_FULL_SIZE_REFLECTIONS");
         if !self.options.irradiance_limit && self.game.text("full_size_reflections") == "on" {
-            self.e.set("JAXE_FULL_SIZE_REFLECTIONS", 1);
+            self.e.set("BUNT_FULL_SIZE_REFLECTIONS", 1);
         }
         // The engine only looks whether it is there. A literal "0" would turn DRED on, so an explicit opt-out becomes
         // an absent switch.
-        let dred = self.e.get("JAXE_D3D12_DRED");
+        let dred = self.e.get("BUNT_D3D12_DRED");
         if dred.is_some_and(|own| is_one_of(own, &["0", "off", "false", "no", ""])) {
-            self.e.remove("JAXE_D3D12_DRED");
+            self.e.remove("BUNT_D3D12_DRED");
         }
         // The game's documented value for a comparison of lighting over time.
-        if self.is("JAXE_LIGHTING_TAA", "1") {
+        if self.is("BUNT_LIGHTING_TAA", "1") {
             self.game.set("taa", 1);
         }
-        self.e.remove("JAXE_COOP");
+        self.e.remove("BUNT_COOP");
         let standard = matches!(self.run, Run::Bench { custom: false });
         if self.s.on("Multiplayer") || standard {
-            self.e.set("JAXE_FAST_SIM", 0);
+            self.e.set("BUNT_FAST_SIM", 0);
         }
         let series_s = self.console.eq_ignore_ascii_case("Series S");
         let console = match (self.pro, series_s) {
@@ -496,7 +496,7 @@ impl Draft<'_> {
         set_stream(self.hw, &self.s, series_s, &mut self.e);
         // The low profile's fixed drop hides the recovery by distance. Below 6 GB the careful starting detail stays, and
         // so do picks of the player's own.
-        let managed = !is_one_of(self.e.text("JAXE_MEMORY_AUTO").trim(), &OFF);
+        let managed = !is_one_of(self.e.text("BUNT_MEMORY_AUTO").trim(), &OFF);
         if self.low
             && !self.leveled
             && self.hw.vram_gb >= 6
@@ -508,7 +508,7 @@ impl Draft<'_> {
         let legacy_stream = self.card.legacy_trial
             && (1..=8).contains(&self.adapter.vram_gb)
             && managed
-            && !is_one_of(self.e.text("JAXE_STREAM_AUTO"), &OFF);
+            && !is_one_of(self.e.text("BUNT_STREAM_AUTO"), &OFF);
         if self.card.rx5000_auto && !legacy_stream && self.s.is("StreamBudget", "Auto") {
             let pool = match self.adapter.vram_gb {
                 ..6 => 1200,
@@ -533,11 +533,11 @@ impl Draft<'_> {
         {
             cmd.extend(["--stream-budget".to_owned(), amount.to_string()]);
         } else if self.has_small_pool(managed) {
-            set_missing(&mut self.e, "JAXE_STREAM_KEEP_TOTAL", 1);
+            set_missing(&mut self.e, "BUNT_STREAM_KEEP_TOTAL", 1);
             cmd.extend(["--stream-budget".to_owned(), "2000".to_owned()]);
         }
         // For testing: the game runs as if the card's budget were that.
-        let card = self.e.text("JAXE_CARD_BUDGET_MB");
+        let card = self.e.text("BUNT_CARD_BUDGET_MB");
         if is_number(card) {
             cmd.extend(["--card-budget".to_owned(), card.to_owned()]);
         }
@@ -556,7 +556,7 @@ impl Draft<'_> {
             "RX 400/500" => "Legacy",
             own => own,
         };
-        self.e.set("JAXE_GPU_PROFILE_SHOWN", shown);
+        self.e.set("BUNT_GPU_PROFILE_SHOWN", shown);
     }
 
     fn bench(&mut self, ctx: &Ctx, custom: bool, trial: Option<CpuTrial>) -> BenchRun {
@@ -569,33 +569,33 @@ impl Draft<'_> {
         let mut custom = custom;
         // After Extra: a scored lap must never load the player's DLLs.
         if !custom {
-            self.e.set("JAXE_NO_MODS", 1);
+            self.e.set("BUNT_NO_MODS", 1);
         }
         // As the detached camera, whatever Play's lens and Extra settings are.
-        if self.e.text("JAXE_DRIVE_CAMERA") != "0" {
-            self.e.set("JAXE_DOF", "off");
+        if self.e.text("BUNT_DRIVE_CAMERA") != "0" {
+            self.e.set("BUNT_DOF", "off");
         }
-        self.e.set("JAXE_DRIVE_BENCH", 1);
-        self.e.set("JAXE_DRIVE_LAPS", 1);
-        self.e.set("JAXE_PERF_LOG", 1);
+        self.e.set("BUNT_DRIVE_BENCH", 1);
+        self.e.set("BUNT_DRIVE_LAPS", 1);
+        self.e.set("BUNT_PERF_LOG", 1);
         let title = title::current(self.install, &self.s).map(|(_, title)| title.id);
         if let Some(id) = title.filter(|id| !id.is_empty()) {
             let history = saves::data_root(ctx).join(id).join("history");
-            self.e.set("JAXE_HISTORY_DIR", text(&history));
+            self.e.set("BUNT_HISTORY_DIR", text(&history));
             if history.join("next-route.txt").exists() {
-                self.e.set("JAXE_REPLAY_SCENE", 1);
+                self.e.set("BUNT_REPLAY_SCENE", 1);
                 custom = true;
             }
         }
         // The card's time by program, for profiling. Costs about 5 frames a second.
         if root.join("bench").join("card-times").exists() {
-            self.e.set("JAXE_CARD_TIMES", 1);
+            self.e.set("BUNT_CARD_TIMES", 1);
         }
-        self.e.set("JAXE_DRIVE_DIR", text(&dir));
-        self.e.set("JAXE_DRIVE_DONE", text(&dir.join("done.txt")));
+        self.e.set("BUNT_DRIVE_DIR", text(&dir));
+        self.e.set("BUNT_DRIVE_DONE", text(&dir.join("done.txt")));
         // Always apart from the player's data. The start puts a checked copy of the benchmark's save there.
         let data = root.join("bench-data").join(super::new_id());
-        self.e.set("JAXE_DATA_DIR", text(&data));
+        self.e.set("BUNT_DATA_DIR", text(&data));
         BenchRun {
             dir,
             custom,

@@ -42,6 +42,6 @@ body:
       label: Logs and screenshots
       description: |
         Click **Support & Updates → Save Logs** after reproducing the problem. Review the desktop ZIP and remove
-        private information before attaching it here or in a reply. Prefer `jaxe-share-*.zip` if available.
+        private information before attaching it here or in a reply. Prefer `bunt-share-*.zip` if available.
         Never upload saves, dumps or game files. If you cannot share logs, explain why.
         For stutters, include a **Shift + 2** capture of the full F1 panel.

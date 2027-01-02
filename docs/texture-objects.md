@@ -19,7 +19,7 @@ A texture object of the title gets its card copy at its first use, on the thread
 
 Each group gives the count, the bytes, the total time, how many took 1, 4 and 16 ms or more, and the longest. Read the stretches during a drive, not the load before it. If no stretch of a drive has a creation of 4 ms or more, the switch has nothing to win on that machine.
 
-## JAXE_TEXTURE_SLAB
+## BUNT_TEXTURE_SLAB
 
 **Off by default.** Restart after changing it.
 
@@ -42,7 +42,7 @@ In the `slab` field, `found no room` and `found none ready` count textures that 
 
 ## Deciding the default
 
-First read one drive with the switch off. If `at_first_use` shows creations of 4 ms or more of the kinds the switch serves, compare unset with `1` in two ABBA blocks with the same executable, save, route and warm caches. Compare p99, p99.9, the longest frame and frames over 25 and 50 ms. Require the long creations of those kinds to be gone in the `1` runs. Watch card memory, and check signs, decals, interface pictures and vehicles for wrong or stale pictures. An earlier use of shared heaps for buffers (`JAXE_OWNED_SLAB`) froze the GPU on several Radeon cards, so a long session on the target card is required before the default changes.
+First read one drive with the switch off. If `at_first_use` shows creations of 4 ms or more of the kinds the switch serves, compare unset with `1` in two ABBA blocks with the same executable, save, route and warm caches. Compare p99, p99.9, the longest frame and frames over 25 and 50 ms. Require the long creations of those kinds to be gone in the `1` runs. Watch card memory, and check signs, decals, interface pictures and vehicles for wrong or stale pictures. An earlier use of shared heaps for buffers (`BUNT_OWNED_SLAB`) froze the GPU on several Radeon cards, so a long session on the target card is required before the default changes.
 
 The heaps still have to be made by the system. While one is being made, another thread's creation may wait for it.
 

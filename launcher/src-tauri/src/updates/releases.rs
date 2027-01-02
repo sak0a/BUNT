@@ -96,10 +96,10 @@ pub struct Release {
     pub assets: Vec<Asset>,
 }
 
-/// The number in the tag of a launcher release, `v2026.12.24.1`. The first one was called `jaxe-v...`.
+/// The number in the tag of a launcher release, `v2026.12.24.1`. The first one was called `bunt-v...`.
 fn number_of(tag: &str) -> Option<&str> {
     static TAG: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^(?:jaxe-)?v([0-9]+(?:\.[0-9]+){1,3})$").expect("valid"));
+        LazyLock::new(|| Regex::new(r"(?i)^(?:bunt-)?v([0-9]+(?:\.[0-9]+){1,3})$").expect("valid"));
     let number = TAG.captures(tag)?.get(1)?.as_str();
     Version::parse(number).map(|_| number)
 }
@@ -411,7 +411,7 @@ mod tests {
         assert_eq!(tag(vec![to("v2.0/../x?y"), backup()]).as_deref(), None);
         assert_eq!(tag(vec![backup()]).as_deref(), None);
         let mut foreign = to("v2.0");
-        foreign.2 = foreign.2.replace(PROJECT, "Other/Jaxe");
+        foreign.2 = foreign.2.replace(PROJECT, "Other/BUNT");
         assert_eq!(tag(vec![foreign]), None);
         assert_eq!(tag(vec![]), None);
 

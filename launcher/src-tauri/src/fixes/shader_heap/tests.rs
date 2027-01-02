@@ -10,8 +10,8 @@ use crate::hardware::Hardware;
 use crate::testing::{self, Test};
 use crate::ui::Script;
 
-const NONE: &str = "jaxe.exe: in no profile, shader heap not set (the driver's 512 MiB)";
-const OURS: &str = r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap 2048 MiB (0x80000000)"#;
+const NONE: &str = "bunt-engine.exe: in no profile, shader heap not set (the driver's 512 MiB)";
+const OURS: &str = r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 MiB (0x80000000)"#;
 
 fn said(text: &str) -> Reading {
     read(&Output {
@@ -31,25 +31,25 @@ fn every_line_the_engine_prints_is_read() {
         (NONE, free),
         (OURS, set(2048, false)),
         (
-            r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap 1024 MiB (0x40000000)"#,
+            r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 1024 MiB (0x40000000)"#,
             set(1024, false),
         ),
         // The profile is the launcher's, so setting and removing both work on it.
         (
-            r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap not set (the driver's 512 MiB)"#,
+            r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap not set (the driver's 512 MiB)"#,
             free,
         ),
         (
-            r#"jaxe.exe: profile "My own", shader heap 4095 MiB (0xFFF00000)"#,
+            r#"bunt-engine.exe: profile "My own", shader heap 4095 MiB (0xFFF00000)"#,
             set(4095, true),
         ),
         (
-            r#"jaxe.exe: profile "My "own", shader heap 1 MiB", shader heap not set (the driver's 512 MiB)"#,
+            r#"bunt-engine.exe: profile "My "own", shader heap 1 MiB", shader heap not set (the driver's 512 MiB)"#,
             Reading::NotSet { foreign: true },
         ),
         // Windows' line ends, and a second name the engine was started under.
         (
-            "JAXE.EXE: in no profile, shader heap not set (the driver's 512 MiB)\r\nother.exe: profile \"X\", shader heap 1024 MiB (0x40000000)\r\n",
+            "BUNT-ENGINE.EXE: in no profile, shader heap not set (the driver's 512 MiB)\r\nother.exe: profile \"X\", shader heap 1024 MiB (0x40000000)\r\n",
             free,
         ),
     ];
@@ -64,17 +64,17 @@ fn what_the_engine_does_not_print_is_unknown_and_never_not_set() {
         "",
         "\r\n",
         "hello",
-        "jaxe.exe: in no profile",
-        "jaxe.exe: in no profile, shader heap not set",
-        "jaxe.exe: in keinem Profil, Shader-Heap nicht gesetzt (512 MiB des Treibers)",
-        "jaxe.exe: in no profile, shader heap not set (the driver's 256 MiB)",
+        "bunt-engine.exe: in no profile",
+        "bunt-engine.exe: in no profile, shader heap not set",
+        "bunt-engine.exe: in keinem Profil, Shader-Heap nicht gesetzt (512 MiB des Treibers)",
+        "bunt-engine.exe: in no profile, shader heap not set (the driver's 256 MiB)",
         // The size and the bytes are not the same number.
-        r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap 2048 MiB (0x40000000)"#,
-        r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap 2048 MiB"#,
-        r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap 2048 GiB (0x80000000)"#,
-        r#"jaxe.exe: profile "Jaxe (shader heap)", shader heap -1 MiB (0x80000000)"#,
+        r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 MiB (0x40000000)"#,
+        r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 MiB"#,
+        r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 GiB (0x80000000)"#,
+        r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap -1 MiB (0x80000000)"#,
         // Only another program, the engine twice, and a line too many.
-        r#"other.exe: profile "Jaxe (shader heap)", shader heap 2048 MiB (0x80000000)"#,
+        r#"other.exe: profile "BUNT (shader heap)", shader heap 2048 MiB (0x80000000)"#,
         &format!("{NONE}\n{OURS}"),
         &format!("{NONE}\nwarning: something new"),
         &format!("note: {NONE}"),
@@ -128,7 +128,7 @@ fn the_window_gets_a_state_a_number_and_what_can_be_done() {
     assert_eq!(fact(Reading::Unknown)["state"], "unknown");
     let text = fact(set(4095, true)).to_string();
     assert!(
-        !text.contains("profile") && !text.contains("jaxe.exe"),
+        !text.contains("profile") && !text.contains("bunt-engine.exe"),
         "{text}"
     );
 }
@@ -243,7 +243,7 @@ fn the_heap_is_set_after_a_question_that_says_what_changes_and_how_to_undo_it() 
     for part in [
         "to 2048 MiB",
         "512 MiB",
-        "\"Jaxe (shader heap)\"",
+        "\"BUNT (shader heap)\"",
         "administrator",
         "Fixes > NVIDIA shader heap > Remove",
         "not been verified",
@@ -281,16 +281,16 @@ fn a_refused_or_failed_administrator_question_is_told_and_changes_nothing() {
         ),
         (
             Prompt::NotStarted,
-            "Nothing was changed: the engine could not be started as administrator. no such file\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\jaxe.exe nv-profile --mb 2048",
+            "Nothing was changed: the engine could not be started as administrator. no such file\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\bunt-engine.exe nv-profile --mb 2048",
         ),
         (
             Prompt::Fails(1),
-            "The driver did not take the change.\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\jaxe.exe nv-profile --mb 2048",
+            "The driver did not take the change.\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\bunt-engine.exe nv-profile --mb 2048",
         ),
         // The helper's word alone is not enough.
         (
             Prompt::Fails(0),
-            "The driver did not take the change.\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\jaxe.exe nv-profile --mb 2048",
+            "The driver did not take the change.\nBy hand: open a terminal as administrator in the bin folder of the install and run: .\\bunt-engine.exe nv-profile --mb 2048",
         ),
     ];
     for (prompt, expected) in cases {

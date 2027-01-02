@@ -15,7 +15,7 @@ use super::packages::relative;
 use super::place;
 
 /// In `amdnr\`.
-pub const CACHE: &str = ".jaxe-sync-v1";
+pub const CACHE: &str = ".bunt-sync-v1";
 
 /// 1970 in the 100 nanosecond steps since the year 1 that .NET counts in.
 const EPOCH: i128 = 621_355_968_000_000_000;

@@ -19,9 +19,9 @@ index 9538f7d..3a5e3cb 100644
 @@ -1,17 +1,27 @@
  # Quicksave: F5 quick save, F6 quick load
 
-+## Jaxe story mode build, modified 28 December 2026
++## BUNT story mode build, modified 28 December 2026
 +
-+This build adapts [SavageCore v0.2.2](https://github.com/SavageCore/larp-quicksave/releases/tag/v0.2.2) for Jaxe on Windows. The Jaxe launcher sets `JAXE_QUICKSAVE=1` for eligible story sessions. Other launches leave the mod inactive. The hotkeys require the game process to be in the foreground. Switching back with a key held, a press completed in another app, and pressing both keys together do not trigger either action. Release the key and press again. A save or load already in progress can finish while you switch windows.
++This build adapts [SavageCore v0.2.2](https://github.com/SavageCore/larp-quicksave/releases/tag/v0.2.2) for BUNT on Windows. The BUNT launcher sets `BUNT_QUICKSAVE=1` for eligible story sessions. Other launches leave the mod inactive. The hotkeys require the game process to be in the foreground. Switching back with a key held, a press completed in another app, and pressing both keys together do not trigger either action. Release the key and press again. A save or load already in progress can finish while you switch windows.
 +
 +The launcher loads mods before it finishes loading the title. This build waits for startup and retries the build check if a temporary copy of the game file is still present. An unsupported build remains disabled.
 +
@@ -57,8 +57,8 @@ index 9538f7d..3a5e3cb 100644
 -1. Copy `quicksave.dll` and `quicksave.ini` into the `mods` folder next to the
 -   runner executable (`<runner>\mods\`, for example beside `vodka.exe`).
 -2. Start the game through the runner as usual.
-+1. Copy `quicksave.dll` into the Jaxe launcher's `mods` folder.
-+2. Launch through Jaxe with Mods enabled and Multiplayer disabled.
++1. Copy `quicksave.dll` into the BUNT launcher's `mods` folder.
++2. Launch through BUNT with Mods enabled and Multiplayer disabled.
  3. Save and load outcomes appear as native HUD toasts; `mods\quicksave.log`
     has the full details.
 
@@ -80,7 +80,7 @@ index 9538f7d..3a5e3cb 100644
 -  hooks this same call site for its save-on-quit tick; whichever mod loads
 -  second recognises the other's thunk shape and chains onto it, so both
 -  ticks run regardless of load order.
-+  Jaxe requires the original call target. If another plugin already
++  BUNT requires the original call target. If another plugin already
 +  redirected this call, Quicksave does not install its hook.
  - The save poke target is the u8 at `image base + 0x78CCE1C`. The in-play
    guards read the same four flags the layer checks (`0x09848c01`,
@@ -500,10 +500,10 @@ index 16c4cb1..b2077e5 100644
 -    if (wait_or_stop(500))
 +    // The launcher opts in only for normal story sessions with free hotkeys.
 +    wchar_t enabled[2]{};
-+    if (GetEnvironmentVariableW(L"JAXE_QUICKSAVE", enabled, 2) != 1 || enabled[0] != L'1')
++    if (GetEnvironmentVariableW(L"BUNT_QUICKSAVE", enabled, 2) != 1 || enabled[0] != L'1')
 +        return 0;
 +
-+    // Jaxe starts mods before it reads the title. Give it time to finish
++    // BUNT starts mods before it reads the title. Give it time to finish
 +    // mapping the image and release the temporary input file buffers.
 +    if (wait_or_stop(2000))
          return 0;
@@ -764,14 +764,14 @@ index 810a5ad..93c6a33 100644
      DeleteFileA(log_path);
 
 +    const bool disabled = argc > 2 && std::strcmp(argv[2], "--disabled") == 0;
-+    SetEnvironmentVariableW(L"JAXE_QUICKSAVE", disabled ? nullptr : L"1");
++    SetEnvironmentVariableW(L"BUNT_QUICKSAVE", disabled ? nullptr : L"1");
      HMODULE module = LoadLibraryA(argv[1]);
      if (!module) {
          std::printf("load failed: %lu\n", GetLastError());
          return 1;
      }
 -    Sleep(1500);
-+    // The Jaxe build waits two seconds for title mapping before scanning.
++    // The BUNT build waits two seconds for title mapping before scanning.
 +    Sleep(3000);
 
      using stop_fn = int(__cdecl*)();

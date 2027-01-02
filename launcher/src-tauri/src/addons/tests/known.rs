@@ -178,7 +178,7 @@ impl Case {
                         .map(|(k, v)| (k.as_str(), v.as_str().unwrap()))
                         .collect();
                     vise_menu::set_story_quicksave(&base, &mut env, &s, bench, vise_in);
-                    json!(env.text("JAXE_QUICKSAVE"))
+                    json!(env.text("BUNT_QUICKSAVE"))
                 };
                 self.args["envs"]
                     .as_array()

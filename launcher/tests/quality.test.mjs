@@ -137,7 +137,7 @@ test("a row that the card keeps down says so", () => {
   assert.equal(standing(sun, { ...radeon, values: { ...radeon.values, Quality: "Medium" } }).why, undefined, "the level asks for no more");
 
   const dark = world({ Quality: "Ultra" });
-  dark.facts.launch = { ...dark.facts.launch, active: { JAXE_RT: "off" } };
+  dark.facts.launch = { ...dark.facts.launch, active: { BUNT_RT: "off" } };
   assert.equal(standing(byKey.get("D_rt_dynamic_shadows"), dark).why, "quality.why.noRays");
 });
 
@@ -147,7 +147,7 @@ test("the card says first that a level is whole, or how much of it is the player
   assert.equal(say({ Quality: "High" }), "High, everything set");
   // What waits for a look on a PC is no fault of this one.
   assert.equal(say({ Quality: "Ultra" }), "Ultra, everything set");
-  assert.equal(say({ Quality: "Ultra" }, { launch: { ...world({}).facts.launch, active: { JAXE_RT: "off" } } }), "Ultra, as far as it goes here");
+  assert.equal(say({ Quality: "Ultra" }, { launch: { ...world({}).facts.launch, active: { BUNT_RT: "off" } } }), "Ultra, as far as it goes here");
   assert.equal(say({ Quality: "High", D_lod_scale: "0.5" }), "High, 1 row of your own");
   assert.equal(say({ Quality: "High", D_lod_scale: "0.5", DrawDistance: "75%" }), "High, 2 rows of your own");
 });

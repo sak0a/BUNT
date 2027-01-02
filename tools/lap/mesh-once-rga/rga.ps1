@@ -1,9 +1,9 @@
-# Mesh programs with their outputs written twice, as now, and once (JAXE_MESH_ONCE), through AMD's own compiler for an
+# Mesh programs with their outputs written twice, as now, and once (BUNT_MESH_ONCE), through AMD's own compiler for an
 # RX 9070 XT (gfx1201). Nothing runs on the card. What counts is the group memory (LDS) each asks for.
-# Four made-up programs lie here, made64-64w32 as made64-64 but with WaveSize(32), as JAXE_MESH_WAVE32=1 makes them.
+# Four made-up programs lie here, made64-64w32 as made64-64 but with WaveSize(32), as BUNT_MESH_WAVE32=1 makes them.
 # Four of the title's come beside them by this, in the repository (they stay on this PC):
-#   $env:JAXE_TEST_SHADER_CACHE='<cache>\created-shaders.bin'; $env:JAXE_TEST_MESH_ONCE_OUT='<this folder>'; $env:JAXE_MESH_WAVE32='1'
-#   cargo test -p jaxe-shader --lib the_titles_mesh_programs -- --ignored --nocapture --test-threads=1
+#   $env:BUNT_TEST_SHADER_CACHE='<cache>\created-shaders.bin'; $env:BUNT_TEST_MESH_ONCE_OUT='<this folder>'; $env:BUNT_MESH_WAVE32='1'
+#   cargo test -p bunt-shader --lib the_titles_mesh_programs -- --ignored --nocapture --test-threads=1
 # Run in this folder:  .\rga.ps1
 $tools = $env:AMD_TOOLS  # the folder with AMD's Radeon GPU Analyzer
 $rga = (Get-ChildItem $tools -Recurse -Filter rga.exe | Select-Object -First 1).FullName

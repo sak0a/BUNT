@@ -28,7 +28,7 @@
 //
 // Variants: RDNA4_PROBE_FINITE and RDNA4_RAY_LIMIT as in that text. An RX 9070 XT runs with both: they keep the card from
 // hanging, so build this text with both wherever that one is built so. Its other, never built or diagnostic parts
-// (JAXE_PROBE_ORDERED, _GUARD, _MIN, JAXE_LIGHTING_STATS) are not here. TIGHT_OLD_MULTIPLY: see mul0_grid.
+// (BUNT_PROBE_ORDERED, _GUARD, _MIN, BUNT_LIGHTING_STATS) are not here. TIGHT_OLD_MULTIPLY: see mul0_grid.
 
 #include "view_heap_layout.hlsli"
 

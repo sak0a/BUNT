@@ -262,8 +262,8 @@ fn cancelling_an_import_or_an_export_at_any_moment_changes_nothing() {
                 .collect();
             assert!(new.iter().all(|(_, data)| data.is_none()), "{new:?}");
             assert_eq!(
-                only(&now, "local/jaxe/data"),
-                only(&before, "local/jaxe/data")
+                only(&now, "local/BUNT/data"),
+                only(&before, "local/BUNT/data")
             );
         }
     }
@@ -272,7 +272,7 @@ fn cancelling_an_import_or_an_export_at_any_moment_changes_nothing() {
 #[test]
 fn nothing_is_changed_while_the_game_runs() {
     let world = World::new("runs");
-    put(world.test.dir().join("jaxe/bench/save/x"), "");
+    put(world.test.dir().join("bunt/bench/save/x"), "");
     let before = content(world.test.dir());
     let install = &world.test.install;
     let zip = world.test.dir().join("out.zip");
@@ -297,13 +297,13 @@ fn nothing_is_changed_while_the_game_runs() {
 #[test]
 fn a_lap_takes_from_a_switch_what_the_player_picked_in_the_game() {
     let world = World::new("lap-picks");
-    let bench = account_in(&world.test.dir().join("jaxe/bench/save"));
+    let bench = account_in(&world.test.dir().join("bunt/bench/save"));
     slot(&bench, "SARC0015", 4, "bench");
     let own = world.place.here().join("settings.ini");
     let data = world.test.dir().join("lap");
     let lap = || {
         let _ = fs::remove_dir_all(&data);
-        backup::benchmark(&world.place, &world.test.dir().join("jaxe"), &data).unwrap();
+        backup::benchmark(&world.place, &world.test.dir().join("bunt"), &data).unwrap();
         fs::read_to_string(data.join(TITLE).join("settings.ini")).unwrap()
     };
     let picked = super::known::PICKED;

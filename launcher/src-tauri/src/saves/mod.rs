@@ -1,6 +1,6 @@
 //! Save games: where they are, save profiles, copies, backups and imports. Nothing here may lose a save.
 //!
-//! Folders, names and records are those of earlier versions and of Jaxe, which read them too. Below
+//! Folders, names and records are those of earlier versions and of BUNT, which read them too. Below
 //! `%LOCALAPPDATA%\BUNT` (`home.rs`), or the folder of a save profile: `data\<title>\{saves,storage}` and
 //! `backups\<title>\{save-<time>,auto\save-<time>}\{saves,storage,no-storage}`.
 
@@ -89,10 +89,10 @@ fn closed(why: Text) -> Done {
 #[cfg(not(test))]
 fn runs() -> bool {
     let engines = [
-        "jaxe.exe",
-        "jaxe-rx6000.exe",
-        "jaxe-rx6000-auto.exe",
-        "jaxe-irradiance-limit.exe",
+        "bunt-engine.exe",
+        "bunt-rx6000.exe",
+        "bunt-rx6000-auto.exe",
+        "bunt-irradiance-limit.exe",
     ];
     !crate::process::running(&engines).is_empty()
 }
@@ -127,7 +127,7 @@ pub fn set_identity(ctx: &Ctx, id: &str, persist: bool) -> Done {
     profiles::set(&ctx.install, id, persist)
 }
 
-/// `Get-IdentityList`, for `JAXE_SAVE_IDENTITIES`. Empty when the active profile is not available.
+/// `Get-IdentityList`, for `BUNT_SAVE_IDENTITIES`. Empty when the active profile is not available.
 pub fn identity_list(ctx: &Ctx) -> String {
     profiles::list(&ctx.install).unwrap_or_default()
 }

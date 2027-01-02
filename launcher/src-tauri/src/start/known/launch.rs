@@ -19,12 +19,12 @@ use crate::ui::{Console, Script, Ui};
 fn the_irradiance_test_starts_with_the_known_switches() {
     let mut plan = Plan {
         env: [
-            ("JAXE_SHADER_REPLACE", "x"),
-            ("JAXE_LIGHTING_TAA", "1"),
-            ("JAXE_SMART_TRIM", "1"),
-            ("JAXE_RT_FAST_TRACE", "1"),
-            ("JAXE_OTHER", "kept"),
-            ("JAXE_UPSCALER", "fsr"),
+            ("BUNT_SHADER_REPLACE", "x"),
+            ("BUNT_LIGHTING_TAA", "1"),
+            ("BUNT_SMART_TRIM", "1"),
+            ("BUNT_RT_FAST_TRACE", "1"),
+            ("BUNT_OTHER", "kept"),
+            ("BUNT_UPSCALER", "fsr"),
         ]
         .into_iter()
         .collect(),
@@ -96,41 +96,41 @@ fn starts() -> Vec<Given> {
         Given {
             options: without_window,
             env: &[
-                ("JAXE_LOG", "info"),
-                ("JAXE_FRAME_RATE", "60"),
-                ("JAXE_EMPTY", ""),
+                ("BUNT_LOG", "info"),
+                ("BUNT_FRAME_RATE", "60"),
+                ("BUNT_EMPTY", ""),
             ],
             ..play()
         },
         Given {
             settings: &[
                 ("Intro", "Skip"),
-                ("Extra", "JAXE_SHADER_REPLACE={at}/own; JAXE_LOG=debug"),
+                ("Extra", "BUNT_SHADER_REPLACE={at}/own; BUNT_LOG=debug"),
             ],
-            env: &[("JAXE_SHADER_REPLACE", "{at}/own"), ("JAXE_LOG", "debug")],
+            env: &[("BUNT_SHADER_REPLACE", "{at}/own"), ("BUNT_LOG", "debug")],
             game: &[
                 ("frame_gen", "fsr 3.1 2x"),
                 ("reflection_quality", "★ high"),
             ],
             change: |plan| {
-                plan.env.set("JAXE_FRAME_GENERATOR", "fsr");
-                plan.env.set("JAXE_FRAME_GENERATION", "2x");
+                plan.env.set("BUNT_FRAME_GENERATOR", "fsr");
+                plan.env.set("BUNT_FRAME_GENERATION", "2x");
             },
             ..play()
         },
         Given {
-            settings: &[("Extra", "JAXE_DATA_DIR={at}/own")],
+            settings: &[("Extra", "BUNT_DATA_DIR={at}/own")],
             env: &[
-                ("JAXE_DATA_DIR", "{at}/own"),
-                ("JAXE_CACHE_DIR", "{at}/own cache"),
+                ("BUNT_DATA_DIR", "{at}/own"),
+                ("BUNT_CACHE_DIR", "{at}/own cache"),
             ],
             ..play()
         },
         Given {
             settings: &[("DebugMode", "On")],
             env: &[
-                ("JAXE_CULL_TRACE", "{at}/mine.bin"),
-                ("JAXE_LINES", "a\r\nb"),
+                ("BUNT_CULL_TRACE", "{at}/mine.bin"),
+                ("BUNT_LINES", "a\r\nb"),
             ],
             change: |plan| plan.release = "2026.01.02.3".to_owned(),
             ..play()
@@ -138,22 +138,22 @@ fn starts() -> Vec<Given> {
         Given {
             settings: &[("CrashData", "On")],
             env: &[
-                ("JAXE_ULTRAWIDE", "auto"),
-                ("JAXE_INPUT_SCRIPT", "{at}/keys.txt"),
+                ("BUNT_ULTRAWIDE", "auto"),
+                ("BUNT_INPUT_SCRIPT", "{at}/keys.txt"),
             ],
             change: |plan| plan.capture_once = true,
             ..play()
         },
         Given {
-            env: &[("JAXE_SHADER_REPLACE", "{at}/jaxe/bin/shader-replace-rx6000")],
+            env: &[("BUNT_SHADER_REPLACE", "{at}/bunt/bin/shader-replace-rx6000")],
             ..play()
         },
         Given {
             run: BENCH,
             settings: &[("Intro", "Skip")],
             env: &[
-                ("JAXE_DATA_DIR", "{at}/bench/data"),
-                ("JAXE_DRIVE_DIR", "{at}/bench"),
+                ("BUNT_DATA_DIR", "{at}/bench/data"),
+                ("BUNT_DRIVE_DIR", "{at}/bench"),
             ],
             ..play()
         },
@@ -171,16 +171,16 @@ fn starts() -> Vec<Given> {
             settings: RADV,
             run: BENCH,
             env: &[
-                ("JAXE_DATA_DIR", "{at}/bench/data"),
-                ("JAXE_DRIVE_DIR", "{at}/bench"),
+                ("BUNT_DATA_DIR", "{at}/bench/data"),
+                ("BUNT_DRIVE_DIR", "{at}/bench"),
             ],
             ..play()
         },
         Given {
             run: BENCH,
             env: &[
-                ("JAXE_DATA_DIR", "{at}/bench/data"),
-                ("JAXE_DRIVE_DIR", "{at}/bench"),
+                ("BUNT_DATA_DIR", "{at}/bench/data"),
+                ("BUNT_DRIVE_DIR", "{at}/bench"),
             ],
             game: PRESET,
             f10: true,
@@ -196,8 +196,8 @@ fn starts() -> Vec<Given> {
             input: true,
             settings: &[("Intro", "Skip")],
             env: &[
-                ("JAXE_STARTUP_PROFILE", "old"),
-                ("JAXE_SAVE_IDENTITIES", "old"),
+                ("BUNT_STARTUP_PROFILE", "old"),
+                ("BUNT_SAVE_IDENTITIES", "old"),
             ],
             game: &[("frame_gen", "off"), ("reflection_quality", "low")],
             ..play()
@@ -207,7 +207,7 @@ fn starts() -> Vec<Given> {
                 options.no_gui = true;
                 options.irradiance_limit = true;
             },
-            env: &[("JAXE_SHADER_REPLACE", "old")],
+            env: &[("BUNT_SHADER_REPLACE", "old")],
             change: |plan| plan.summary = "High, 60 fps".to_owned(),
             ..play()
         },
@@ -246,16 +246,16 @@ fn the_engine_gets_the_known_environment_and_arguments() {
     for (n, start) in starts().into_iter().enumerate() {
         let place = &Place::new(&format!("start-start-{n}"));
         {
-            place.file("jaxe/bin/shader-replace-rx6000/test.dxil", "shader");
+            place.file("bunt/bin/shader-replace-rx6000/test.dxil", "shader");
             place.file(
-                "local/jaxe/data/AB12/settings.ini",
+                "local/BUNT/data/AB12/settings.ini",
                 if start.f10 { F10 } else { OWN },
             );
             if start.f10 {
-                place.file("local/jaxe/data/AB12/launcher-wrote.ini", WROTE);
+                place.file("local/BUNT/data/AB12/launcher-wrote.ini", WROTE);
             }
             place.file("own/AB12/settings.ini", "before");
-            place.file("jaxe/bin/radv/jaxe.exe", "with another driver");
+            place.file("bunt/bin/radv/bunt-engine.exe", "with another driver");
             let ini = start
                 .settings
                 .iter()
@@ -263,9 +263,9 @@ fn the_engine_gets_the_known_environment_and_arguments() {
             let ini: String = ini
                 .map(|(key, value)| format!("{key}={value}\r\n"))
                 .collect();
-            place.file("jaxe/jaxe.ini", &ini);
+            place.file("bunt/bunt.ini", &ini);
             for name in LIGHTING {
-                place.file(&format!("jaxe/bin/shader-replace/{name}.compute.dxil"), "");
+                place.file(&format!("bunt/bin/shader-replace/{name}.compute.dxil"), "");
             }
         }
         let mut options = Options::default();
@@ -299,7 +299,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
         if start.run.is_bench() {
             let account: PathBuf = saves::account(&ctx).split('\\').collect();
             slot(
-                &place.at("jaxe/bench/save").join(account),
+                &place.at("bunt/bench/save").join(account),
                 "SARC0015",
                 4,
                 "bench",
@@ -341,7 +341,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
             unsaved: vec![],
         };
         let how = How {
-            input: start.input.then(|| place.at("jaxe/tune.txt")),
+            input: start.input.then(|| place.at("bunt/tune.txt")),
             ..How::new(start.run)
         };
         let ui = Script::default();
@@ -370,7 +370,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
             .map(|(name, value)| format!("{name}={}", plain(value)))
             .collect();
         let arguments: Vec<_> = launch.arguments.iter().map(|word| plain(word)).collect();
-        let logs = fs::read_dir(place.at("jaxe/logs"))
+        let logs = fs::read_dir(place.at("bunt/logs"))
             .unwrap()
             .map(|e| e.unwrap().path());
         let notes = logs.filter(|p| p.extension().is_some_and(|e| e == "txt"));
@@ -390,9 +390,9 @@ fn the_engine_gets_the_known_environment_and_arguments() {
         add("log", plain(launch.log.to_str().unwrap()).into());
         add("notes", notes.lines().collect());
         for file in [
-            "local/jaxe/data/AB12/settings.ini",
-            "local/jaxe/data/AB12/launcher-wrote.ini",
-            "local/jaxe/data/AB12/settings-recovery.ini",
+            "local/BUNT/data/AB12/settings.ini",
+            "local/BUNT/data/AB12/launcher-wrote.ini",
+            "local/BUNT/data/AB12/settings-recovery.ini",
             "own/AB12/settings.ini",
             "bench/data/AB12/settings.ini",
             "bench/data/AB12/launcher-wrote.ini",
@@ -408,7 +408,7 @@ fn the_engine_gets_the_known_environment_and_arguments() {
         if start.f10 {
             let lap = run.is_bench();
             let file = place
-                .at(if lap { "bench/data" } else { "local/jaxe/data" })
+                .at(if lap { "bench/data" } else { "local/BUNT/data" })
                 .join("AB12/settings.ini");
             let written = text(&file).unwrap();
             for ((key, preset), line) in PRESET.iter().zip(F10.lines().skip(2)) {

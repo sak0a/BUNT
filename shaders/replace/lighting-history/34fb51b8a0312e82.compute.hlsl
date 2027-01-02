@@ -1,9 +1,9 @@
-#ifdef JAXE_LIGHTING_STATS
+#ifdef BUNT_LIGHTING_STATS
 #include "../lighting-counters.hlsli"
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
 // Keep the full set of wave reductions in the dedicated diagnostic build.
 #undef LIGHT_COUNT
-#ifdef JAXE_IRRADIANCE_RECOVERY
+#ifdef BUNT_IRRADIANCE_RECOVERY
 // Native active, blended and static candidate counts. The existing drop
 // reporter uses these to show when a corrected frame lost its history.
 #define LIGHT_COUNT(i, n) { if ((i) == 1u || (i) == 14u || (i) == 43u) lightingCount(i, n); }
@@ -141,8 +141,8 @@ float3 weighted_gather_rgb(float4 w, float4 gR, float4 gG, float4 gB)
         dot(select(pos, max(gB, 0.0f), 0.0f), w)));
 }
 
-#ifdef JAXE_IRRADIANCE_GUARD
-#ifndef JAXE_LIGHTING_STATS
+#ifdef BUNT_IRRADIANCE_GUARD
+#ifndef BUNT_LIGHTING_STATS
 #error The split guard requires the private counter binding.
 #endif
 // Capture only the rare, almost total transfer of shadow rays to the second
@@ -164,7 +164,7 @@ bool lostRadiance(float3 current, float3 previous)
     return all(isfinite(current)) && all(isfinite(previous)) &&
            oldY > 0.001f && curY >= 0.0f && curY < 0.90f * oldY;
 }
-#ifdef JAXE_IRRADIANCE_RECOVERY
+#ifdef BUNT_IRRADIANCE_RECOVERY
 // A probe rebuild can reset history to one even though this pixel still
 // contains the validated previous lighting. Retain at most eight samples,
 // losing one per consecutive reset. Never extend the material's own cap.
@@ -177,7 +177,7 @@ int recoveredHistory(int nativeCount, int priorCount, int capacity, uint probeAg
 #endif
 #endif
 
-#if defined(JAXE_MOTION_DENOISE) || defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) || defined(BUNT_SHADE_DENOISE)
 #include "../motion_denoise.hlsli"
 #endif
 
@@ -230,7 +230,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
     RWTexture2D<float4> uavTab1_800 = ResourceDescriptorHeap[min(t_tables.Load((ud[1].y >> 5u) * 4u + 100u), NULL_VIEW_SLOT)];
     RWTexture2D<float4> uavTab1_832 = ResourceDescriptorHeap[min(t_tables.Load((ud[1].y >> 5u) * 4u + 104u), NULL_VIEW_SLOT)];
     const uint2 pix = dtid.xy;
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
     RWByteAddressBuffer signal = ResourceDescriptorHeap[606785u];
     const bool transfer = irradianceTransfer(signal.Load3(256u), signal.Load3(268u));
     bool stableSurface = false;
@@ -255,11 +255,11 @@ void main(uint3 dtid : SV_DispatchThreadID)
 
     // 2. Depth == 0 or optional 16x16 tile skip mask -> unified early clear.
     float depth = depthTex.Load(int3(pix, 0)).x;
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(118u, 1u);
 #endif
     bool doClear = (depth == 0.0f);
-#if defined(JAXE_MOTION_DENOISE) || defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) || defined(BUNT_SHADE_DENOISE)
     bool useTileMask = false;
 #endif
     if (!doClear)
@@ -267,11 +267,11 @@ void main(uint3 dtid : SV_DispatchThreadID)
         uint2 tileEnable = cbTile_d.Load4(raw_off(cbTile_dBase, 2512u)).zw; // +2512 .zw
         if ((tileEnable.x != 0u) & (tileEnable.y != 0u))
         {
-#if defined(JAXE_MOTION_DENOISE) || defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) || defined(BUNT_SHADE_DENOISE)
             useTileMask = true;
 #endif
             doClear = (asuint(tileMaskTex.Load(int3(pix >> 4u, 0)).x) != 0u);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(119u, 1u);
 #endif
         }
@@ -300,7 +300,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
         uavTab1_576[pix] = 0.0f;
         uavTab1_768[pix] = 0.0f;
         LIGHT_COUNT(0u, uint(((pix.x | pix.y) & 1u) == 0u));
-#ifdef JAXE_GI_HALF_CLEAR
+#ifdef BUNT_GI_HALF_CLEAR
         if (((pix.x | pix.y) & 1u) == 0u)
         {
             LIGHT_COUNT(23u, 1u);
@@ -329,23 +329,23 @@ void main(uint3 dtid : SV_DispatchThreadID)
     if (!validExposure) expCur = 1.0f;
 
     float3 normRGB   = gbufNormTex.Load(int3(pix, 0)).xyz;
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(120u, 1u);
 #endif
     uint   roughWord = asuint(gbufRoughTex.Load(int3(pix, 0)).x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(121u, 1u);
 #endif
     uint   matFlags  = asuint(gbufMatTex.Load(int3(pix, 0)).y);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(122u, 1u);
 #endif
     float3 curDiff   = sanitize_hdr(curDiffTex.Load(int3(pix, 0)).xyz * expCur.x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(123u, 1u);
 #endif
     float2 mv        = mvTex.SampleLevel(s0, uv, 0.0f).xy;
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(124u, 1u);
 #endif
 
@@ -400,9 +400,9 @@ void main(uint3 dtid : SV_DispatchThreadID)
     float  negMaxPrevDepth = asfloat(0x80000000u);
     float  prevExp = 0.0f;
 
-#if defined(JAXE_MOTION_DENOISE) || defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) || defined(BUNT_SHADE_DENOISE)
     float motionStrength = 0;
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
     bool youngSurface = false;
     bool recoveredRoad = false;
 #endif
@@ -419,20 +419,20 @@ void main(uint3 dtid : SV_DispatchThreadID)
     if (reprojInBounds)
     {
         gPrevDepthRaw = prevDepthTex.GatherRed(s0, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(125u, 1u);
 #endif
         float4 gPrevDepth = select(isfinite(gPrevDepthRaw), abs(gPrevDepthRaw), 0.0f);
         float4 gPrevNormX = prevNormTex.GatherRed(s0, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(126u, 1u);
 #endif
         float4 gPrevNormY = prevNormTex.GatherGreen(s0, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(126u, 1u);
 #endif
         uint4  gPrevMeta  = asuint(prevMetaTex.GatherRed(s0, gatherUV));
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(127u, 1u);
 #endif
 
@@ -511,10 +511,10 @@ void main(uint3 dtid : SV_DispatchThreadID)
         reprojW = select(tapValid, bilinW * (1.0f - disocc), 0.0f);
 
         float wSum = reprojW.x + reprojW.y + reprojW.z + reprojW.w;
-#ifdef JAXE_SHADE_DENOISE
+#ifdef BUNT_SHADE_DENOISE
         float3 rawDiffuse = curDiff;
 #endif
-#ifdef JAXE_MOTION_DENOISE
+#ifdef BUNT_MOTION_DENOISE
         motionStrength = motion_strength(pix, screenParams, (prevUV - uv) * screenParams.xy,
             linearZ, expCur, cam8.xy, gPrevDepth, bilinW, reprojW, tapHist, wSum,
             depthTex, mvTex, s0, mvScale, tileMaskTex, useTileMask);
@@ -522,14 +522,14 @@ void main(uint3 dtid : SV_DispatchThreadID)
             linearZ, motionPlane, N, surfaceClass, expCur.x, cam8.xy,
             depthTex, gbufNormTex, gbufMatTex, curDiffTex, tileMaskTex, useTileMask);
 #endif
-#ifdef JAXE_SHADE_DENOISE
+#ifdef BUNT_SHADE_DENOISE
         [branch] if (motionStrength == 0)
             curDiff = denoise_shade(curDiff, pix, screenParams.xy, linearZ, motionPlane,
                 N, surfaceClass, expCur, cam8.xy, false, roughBit7, depthTex, gbufNormTex,
                 gbufMatTex, curDiffTex, giFlagsTex, tileMaskTex, useTileMask);
 #endif
         diffOut = curDiff;
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
         // FinalGather packs bentDotN into bits 4..6. Restrict the extra
         // taps to open, upward-facing surfaces with short incoming history.
         youngSurface = !roughBit7 && N.z > 0.75f && roughBits3 >= 5 &&
@@ -567,15 +567,15 @@ void main(uint3 dtid : SV_DispatchThreadID)
             prevExp = asfloat(prevExpBuf.Load(prevExpBufOffset));
 
             float4 gDiffR = prevDiffTex.GatherRed(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(128u, 1u);
 #endif
             float4 gDiffG = prevDiffTex.GatherGreen(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(128u, 1u);
 #endif
             float4 gDiffB = prevDiffTex.GatherBlue(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(128u, 1u);
 #endif
             // A rejected history tap must contribute neither color nor weight.
@@ -602,7 +602,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
             if (((matFlags & 23u) != 3u) & (useRoughDisocc > 0.0f) & !roughBit7 & (matId3 != 5u))
             {
                 float4 gHalfZ = halfDepthAoTex.GatherGreen(s1, uv);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
                 LIGHT_COUNT(129u, 1u);
 #endif
                 float2 halfF = frac(mad(cbMain512.xy, uv, -0.5f));
@@ -620,7 +620,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
                 if (any(hw > 0.0f))
                 {
                     float4 gHalfAo = halfDepthAoTex.GatherRed(s1, uv);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
                     LIGHT_COUNT(129u, 1u);
 #endif
                     halfAo = dot(gHalfAo, hw) / (hw.x + hw.y + hw.z + hw.w);
@@ -659,25 +659,25 @@ void main(uint3 dtid : SV_DispatchThreadID)
             blendFactor = 1.0f - (1.0f / (float)clampedHist);
 
             // Perceptually compressed HDR temporal blend for diffuse GI.
-#ifdef JAXE_SHADE_DENOISE
+#ifdef BUNT_SHADE_DENOISE
             if (blendFactor > 0)
                 curDiff = keep_diffuse_contact(rawDiffuse, curDiff, prevDiff, roughBit7);
 #endif
             float3 prevComp = select(prevDiff > 1.0f, sqrt(prevDiff), prevDiff);
             float3 current = curDiff;
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
             if (scattered && blendFactor > 0)
                 scattered = any(keep_diffuse_contact(rawDiffuse, scatter, prevDiff, false) != rawDiffuse);
             if (scattered && effHistCount <= 2) current = scatter;
 #endif
             float3 curComp = select(current > 1.0f, sqrt(current), current);
             float diffuseBlend = blendFactor;
-#if defined(JAXE_LIGHTING_STATS) || defined(JAXE_STATIC_DIFFUSE)
+#if defined(BUNT_LIGHTING_STATS) || defined(BUNT_STATIC_DIFFUSE)
             // A test limited to stationary, well-matched diffuse samples.
             // Keep the native history counter, specular, transmission and half-res
             // decisions intact. Never revive an invalid or disabled history.
             float2 motionPixels = (prevUV - uv) * screenParams.xy;
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
             // FinalGather packs bentDotN into three bits. History truncates it
             // to two bits. Codes 2 and 4 would otherwise reject themselves.
             uint currentBin = (uint)(0.428571463f * (float)roughBits3);
@@ -698,12 +698,12 @@ void main(uint3 dtid : SV_DispatchThreadID)
                 isfinite(confidence) && wSum >= 0.85f && dwSum >= 0.999f &&
                 stableMass >= 0.98f && dot(motionPixels, motionPixels) <= 0.0625f;
             LIGHT_COUNT(43u, uint(staticCandidate));
-#ifdef JAXE_STATIC_DIFFUSE
+#ifdef BUNT_STATIC_DIFFUSE
             if (staticCandidate) diffuseBlend = 0.5f;
             LIGHT_COUNT(44u, uint(staticCandidate));
 #endif
 #endif
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
             // The low nibble at t1+6 is FinalGather's probe age weight.
             // A rebuild can zero it even on a stationary, fully visible
             // surface. Require independent geometric evidence in that case.
@@ -719,7 +719,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
                 diffuseBlend = max(diffuseBlend, 0.96875f);
                 bool changed = any(original != lerp(curComp, prevComp, diffuseBlend));
                 lightingCount(58u, uint(changed));
-#ifdef JAXE_IRRADIANCE_RECOVERY
+#ifdef BUNT_IRRADIANCE_RECOVERY
                 // Change only the count written to outMeta. The next frame
                 // still has to reproject, validate and weight these taps.
                 if (changed) {
@@ -731,7 +731,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
 #endif
             }
 #endif
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
             // A moving receiver (for example the vehicle itself) can have
             // a real lighting change. Limit the correction to static geometry.
             float2 receiverMotion = float2(du, dv) * screenParams.xy;
@@ -754,7 +754,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
 #endif
             float3 blended  = lerp(curComp, prevComp, diffuseBlend);
             diffOut = select(blended > 1.0f, blended * blended, blended);
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
             if (scattered && effHistCount > 2)
                 diffOut = limit_scattered_shadow(diffOut, scatter);
 #endif
@@ -765,7 +765,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
     // 6. Store diffuse GI, signed linear depth, octahedral normal, and packed history metadata.
     float3 diffFinal = sanitize_hdr(diffOut * expCur.y);
     uint giFlags = asuint(giFlagsTex.Load(int3(pix, 0)).y);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
     LIGHT_COUNT(130u, 1u);
 #endif
     bool hasSpec  = ((giFlags >> 2u) & 1u) != 0u;
@@ -795,7 +795,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
 
     // A validated surface may still have zero native blend because the
     // current screen probe lost its age. Keep the signed-depth validation.
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
     bool considerHistory = blendFactor > 0.0f || stableSurface;
 #else
 #define considerHistory (blendFactor > 0.0f)
@@ -808,7 +808,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
     if (hasSpec | (hasTrans & considerHistory))
     {
         tonemapScale = asfloat(cbTonemap_d.Load4(raw_off(cbTonemap_dBase, 144u)).x) * expLutTex.Load(int3(0, 0, 0)).x;
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(131u, 1u);
 #endif
 
@@ -839,16 +839,16 @@ void main(uint3 dtid : SV_DispatchThreadID)
     if (hasSpec)
     {
         float3 curSpec = sanitize_hdr(curSpecTex.Load(int3(pix, 0)).xyz * expCur.x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(132u, 1u);
 #endif
-#ifdef JAXE_SHADE_DENOISE
+#ifdef BUNT_SHADE_DENOISE
         float3 rawSpec = curSpec;
         [branch] if (reprojInBounds)
             curSpec = denoise_shade(curSpec, pix, screenParams.xy, linearZ, motionPlane,
                 N, surfaceClass, expCur, cam8.xy, true, roughBit7, depthTex, gbufNormTex,
                 gbufMatTex, curSpecTex, giFlagsTex, tileMaskTex, useTileMask);
-#ifdef JAXE_MOTION_DENOISE
+#ifdef BUNT_MOTION_DENOISE
         [branch] if (youngSurface && all(curSpec == rawSpec))
             curSpec = denoise_scatter(curSpec, pix, screenParams.xy, linearZ, motionPlane,
                 N, surfaceClass, expCur, cam8.xy, true, depthTex, gbufNormTex,
@@ -863,15 +863,15 @@ void main(uint3 dtid : SV_DispatchThreadID)
             // mask out `+linearZ` (`!hasSpec`) taps so aliased `R9G9B9E5` history bytes from
             // non-specular pixels never bleed into specular accumulation, and renormalize.
             float4 gSpecR = prevSpecTex.GatherRed(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(133u, 1u);
 #endif
             float4 gSpecG = prevSpecTex.GatherGreen(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(133u, 1u);
 #endif
             float4 gSpecB = prevSpecTex.GatherBlue(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(133u, 1u);
 #endif
             bool4 finiteS = isfinite(gSpecR) & isfinite(gSpecG) & isfinite(gSpecB);
@@ -893,12 +893,12 @@ void main(uint3 dtid : SV_DispatchThreadID)
                 float3 prevSpec = (weighted_gather_rgb(sw, gSpecR, gSpecG, gSpecB) / swSum) * prevExp;
                 float3 tmPrevSpec = tonemap_fwd(prevSpec, tonemapScale);
                 float specBlend = (blendFactor * specHistFactor) * viewAlign;
-#if defined(JAXE_MOTION_DENOISE) && defined(JAXE_SHADE_DENOISE)
+#if defined(BUNT_MOTION_DENOISE) && defined(BUNT_SHADE_DENOISE)
                 [branch] if (recoveredRoad)
                     specBlend = specular_trail_weight(specBlend, rawSpec, curSpec, prevSpec,
                         pix, expCur.x, curSpecTex, giFlagsTex);
 #endif
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
                 if (stableSurface && swSum >= 0.98f && viewAlign >= 0.98f &&
                     lostRadiance(curSpec, prevSpec)) {
                     float3 original = lerp(tmSpec, tmPrevSpec, specBlend);
@@ -936,22 +936,22 @@ void main(uint3 dtid : SV_DispatchThreadID)
     if (hasTrans)
     {
         float3 transVal = sanitize_hdr(curTransTex.Load(int3(pix, 0)).xyz * expCur.x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(134u, 1u);
 #endif
 
         if (considerHistory)
         {
             float4 gTR = prevTransTex.GatherRed(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(135u, 1u);
 #endif
             float4 gTG = prevTransTex.GatherGreen(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(135u, 1u);
 #endif
             float4 gTB = prevTransTex.GatherBlue(s1, gatherUV);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(135u, 1u);
 #endif
             bool4 finiteT = isfinite(gTR) & isfinite(gTG) & isfinite(gTB);
@@ -964,7 +964,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
                 {
                     float3 tmTrans     = tonemap_fwd(transVal, tonemapScale);
                     float3 tmPrevTrans = tonemap_fwd(prevTransRaw * prevExp, tonemapScale);
-#ifdef JAXE_IRRADIANCE_GUARD
+#ifdef BUNT_IRRADIANCE_GUARD
                     float transBlend = (blendFactor * specHistFactor) * viewAlign;
                     if (stableSurface && twSum >= 0.98f && viewAlign >= 0.98f &&
                         lostRadiance(transVal, prevTransRaw * prevExp)) {
@@ -1003,7 +1003,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
     {
         uint2 halfPix = pix >> 1u;
         uint cur16 = asuint(curHalfTex.Load(int3(halfPix, 0)).x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
         LIGHT_COUNT(136u, 1u);
 #endif
         LIGHT_COUNT(20u, uint(cur16 == 0u));
@@ -1011,7 +1011,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
             saturate((float)(cur16 & 63u) * 0.0158730168f),
             saturate((float)((cur16 >> 6u) & 31u) * 0.0322580636f),
             saturate((float)((cur16 >> 11u) & 31u) * 0.0322580636f));
-#ifdef JAXE_MOTION_DENOISE
+#ifdef BUNT_MOTION_DENOISE
         c = denoise_motion_half(c, pix, screenParams.xy, motionStrength,
             linearZ, motionPlane, N, surfaceClass, cam8.xy,
             depthTex, gbufNormTex, gbufMatTex, curHalfTex, tileMaskTex, useTileMask);
@@ -1024,7 +1024,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
             uint2 prevHalfPix = uint2(clamp(round(prevPixF * 0.5f), 0.0f,
                                             max(float2(halfW, halfH) - 1.0f, 0.0f)));
             uint prev16 = asuint(prevHalfTex.Load(int3(prevHalfPix, 0)).x);
-#ifdef JAXE_TEXTURE_READS
+#ifdef BUNT_TEXTURE_READS
             LIGHT_COUNT(137u, 1u);
 #endif
             LIGHT_COUNT(21u, uint(prev16 == 0u));

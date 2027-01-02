@@ -1,4 +1,4 @@
-//! BUNT.exe: a window over an install's `jaxe.ini`, and the same work without one. `launcher/README.md` says where things
+//! BUNT.exe: a window over an install's `bunt.ini`, and the same work without one. `launcher/README.md` says where things
 //! are, `launcher/DECISIONS.md` why they are so.
 
 pub mod cli;
@@ -55,7 +55,7 @@ use install::{Install, ROOT_VARIABLE};
 /// How long a job may take to stop when the launcher closes, so that it does not leave half of its work.
 const STOPPING: Duration = Duration::from_secs(15);
 
-/// There is no jaxe for macOS, so there the window shows sample data and has no backend. With an install named for
+/// There is no BUNT for macOS, so there the window shows sample data and has no backend. With an install named for
 /// development it works on that one's files, which allows testing them without Windows.
 fn is_preview() -> bool {
     cfg!(target_os = "macos") && std::env::var_os(ROOT_VARIABLE).is_none()

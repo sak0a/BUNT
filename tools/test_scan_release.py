@@ -231,7 +231,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(self.conn.request.call_args.args[0], "GET")
 
     def test_private_file_is_read_only_for_api_calls_and_environment_wins(self):
-        path = self.root / ".config" / "jaxe" / "virustotal.env"
+        path = self.root / ".config" / "bunt" / "virustotal.env"
         path.parent.mkdir(parents=True)
         path.write_text("# local only\nVT_API_KEY=fixture-key\n", encoding="utf-8-sig")
         with patch.dict(os.environ, {"VT_API_KEY": "", "VIRUSTOTAL_API_KEY": ""}):
@@ -248,7 +248,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(scan.VirusTotal().key, "fixture-key")
 
     def test_empty_template_does_not_authorize_requests(self):
-        path = self.root / ".config" / "jaxe" / "virustotal.env"
+        path = self.root / ".config" / "bunt" / "virustotal.env"
         path.parent.mkdir(parents=True)
         path.write_text("# paste below\nVT_API_KEY=\n")
         with patch.dict(os.environ, {"VT_API_KEY": "", "VIRUSTOTAL_API_KEY": ""}):
@@ -312,8 +312,8 @@ class ReleaseTest(unittest.TestCase):
 
     def test_platform_package_names(self):
         self.assertEqual(scan.package_name(TAG), f"BUNT-Setup-{TAG}.exe")
-        self.assertEqual(scan.package_name("linux-" + TAG), f"jaxe-linux-{TAG}.tar.xz")
-        self.assertEqual(scan.package_name("nvidia-" + TAG), f"jaxe-nvidia-4gb-{TAG}.zip")
+        self.assertEqual(scan.package_name("linux-" + TAG), f"bunt-linux-{TAG}.tar.xz")
+        self.assertEqual(scan.package_name("nvidia-" + TAG), f"bunt-nvidia-4gb-{TAG}.zip")
         with self.assertRaises(ValueError):
             scan.package_name("source-" + TAG)
 

@@ -1,4 +1,4 @@
-"""What the threads did while the title loaded: reads the stacks that JAXE_STACKS wrote into the engine's log.
+"""What the threads did while the title loaded: reads the stacks that BUNT_STACKS wrote into the engine's log.
 
   python -I load_stacks.py <engine log with the stacks> [<the title's exe>]
 
@@ -38,7 +38,7 @@ def main():
     with open(sys.argv[1], encoding="utf-8", errors="replace") as file:
         for line in file:
             line = re.sub(r"\x1b\[[0-9;]*m", "", line)
-            if re.match(r"jaxe: stacks of \d+ threads", line):
+            if re.match(r"bunt: stacks of \d+ threads", line):
                 dumps, now = dumps + 1, None
             elif m := re.match(r"  thread (\d+) \"(.*)\" start (\S+) ", line):
                 now = threads[m[1]]
@@ -49,10 +49,10 @@ def main():
             elif line.strip():
                 now = None
     if not dumps:
-        sys.exit("no stacks in this log: was JAXE_STACKS set?")
+        sys.exit("no stacks in this log: was BUNT_STACKS set?")
     # (The engine maps the title as a library named after its hash.)
     frames = (f.partition("+")[0] for t in threads.values() for s in t["stacks"] for f in s)
-    images = collections.Counter(m for m in frames if re.match(r"(?i)jaxe-image-|(?!jaxe|bunt).*\.exe$", m))
+    images = collections.Counter(m for m in frames if re.match(r"(?i)bunt-image-|(?!bunt|bunt).*\.exe$", m))
     title = images.most_common(1)[0][0] if images else "title"
 
     def place(frame):

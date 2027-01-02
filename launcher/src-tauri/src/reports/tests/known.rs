@@ -7,11 +7,11 @@ use crate::reports::{diagnosis, save};
 /// Lines from pieces that matter for the redaction, in every order.
 fn lines(count: usize, folder: &str) -> Vec<String> {
     const PIECES: &[&str] = &[
-        "2026-12-17T20:54:34.120Z  INFO jaxe_gpu::host:",
-        "jaxe: panic on thread main",
+        "2026-12-17T20:54:34.120Z  INFO bunt_gpu::host:",
+        "bunt: panic on thread main",
         "\u{1b}[31m",
         "\u{1b}[0m",
-        "C:\\Users\\ExampleTester\\AppData\\Local\\jaxe",
+        "C:\\Users\\ExampleTester\\AppData\\Local\\BUNT",
         "c:/users/EXAMPLETESTER/x",
         "EXAMPLE-PC",
         "\\\\example-pc\\share",
@@ -29,36 +29,36 @@ fn lines(count: usize, folder: &str) -> Vec<String> {
         "TesterKey=secret",
         "\"password\": \"secret\"",
         "Authorization: Bearer secret",
-        "X-Jaxe-Tester: jxt_x",
+        "X-BUNT-Tester: jxt_x",
         "api_key=1",
         "apikey = 2",
         "client-secret:3",
         "refresh_token=4",
         "mytoken=5",
         "shaderDirectory=C:\\x",
-        "JAXE_MESH_COUNTS=exact",
-        "JAXE_A=1.5;",
-        "JAXE_B = -20",
-        "JAXE_C=on;JAXE_D=C:\\private",
-        "JAXE_E=1.123456789",
-        "jaxe_url=1",
-        "JAXE_COOP_NAME=1",
-        "JAXE_COOP_MODE=1",
-        "JAXE_API_KEY=12345",
-        "'JAXE_F'='auto'",
-        "JAXE_G=\u{e9}\u{e9}",
-        "XJAXE_H=secret",
-        "JAXE_I=trace x",
-        "JAXE_FOG_DEFAULT=title",
-        "JAXE_FOG_DEFAULT=Card;JAXE_J=titles",
-        "JAXE_COOP_NAME=title",
-        "JAXE_RDNA4=tiles,probe,limit,mips,prebuild",
-        "JAXE_RDNA4=DXC;JAXE_J=tiles,private",
-        "JAXE_RDNA4=tiles,,mips",
-        "JAXE_RDNA4=tiles, mips",
-        "JAXE_RDNA4=tiles,mips,",
-        "JAXE_X_TOKEN=tiles,mips",
-        "JAXE_J=",
+        "BUNT_MESH_COUNTS=exact",
+        "BUNT_A=1.5;",
+        "BUNT_B = -20",
+        "BUNT_C=on;BUNT_D=C:\\private",
+        "BUNT_E=1.123456789",
+        "bunt_url=1",
+        "BUNT_COOP_NAME=1",
+        "BUNT_COOP_MODE=1",
+        "BUNT_API_KEY=12345",
+        "'BUNT_F'='auto'",
+        "BUNT_G=\u{e9}\u{e9}",
+        "XBUNT_H=secret",
+        "BUNT_I=trace x",
+        "BUNT_FOG_DEFAULT=title",
+        "BUNT_FOG_DEFAULT=Card;BUNT_J=titles",
+        "BUNT_COOP_NAME=title",
+        "BUNT_RDNA4=tiles,probe,limit,mips,prebuild",
+        "BUNT_RDNA4=DXC;BUNT_J=tiles,private",
+        "BUNT_RDNA4=tiles,,mips",
+        "BUNT_RDNA4=tiles, mips",
+        "BUNT_RDNA4=tiles,mips,",
+        "BUNT_X_TOKEN=tiles,mips",
+        "BUNT_J=",
         "192.168.0.12",
         "10.0.0.1:27015",
         "1.2.3.4.5",
@@ -109,11 +109,11 @@ const STATES: &[&str] = &[
     "Error: no table of the pieces' functions for this build (pieces): streamed buffers cannot be bound (build 0123456789ABCDEF)",
     "Error: no page near the image\r\n\r\nCaused by:\r\n    no memory (os error 1455)",
     "Error: no page near the image\r\n\r\nCaused by:\r\n    not that (os error 87)",
-    "Error: Jaxe requires D3D12 enhanced barriers (0x887A0004).",
-    "Error: Jaxe requires D3D12 enhanced barriers (0x887A0005).",
-    "Error: Jaxe could not initialize Direct3D 12 (0x887A0004).",
-    "Error: Jaxe could not initialize Direct3D 12 (0x887E0003).  ",
-    "jaxe: host GPU failure: no compatible hardware adapter selected; D3D12 returned a software adapter",
+    "Error: BUNT requires D3D12 enhanced barriers (0x887A0004).",
+    "Error: BUNT requires D3D12 enhanced barriers (0x887A0005).",
+    "Error: BUNT could not initialize Direct3D 12 (0x887A0004).",
+    "Error: BUNT could not initialize Direct3D 12 (0x887E0003).  ",
+    "bunt: host GPU failure: no compatible hardware adapter selected; D3D12 returned a software adapter",
     "error: no replacement shaders: none of these folders exists",
     "Error: the replacement shaders' folder custom cannot be read: x",
     " Error: no replacement shaders: indented",
@@ -130,9 +130,9 @@ const STATES: &[&str] = &[
     "win32_error=1455",
     " memory allocation of 3998691 bytes failed",
     "memory allocation of 12 bytes failed badly",
-    "jaxe: unhandled exception",
+    "bunt: unhandled exception",
     "title: suspending (quit)",
-    "Error: creating C:\\Users\\someone\\jaxe\\cache\\images\r\n\r\nCaused by:\r\n    Access is denied. (os error 5)",
+    "Error: creating C:\\Users\\someone\\bunt\\cache\\images\r\n\r\nCaused by:\r\n    Access is denied. (os error 5)",
     "error: creating D:/cache/pipelines: Access is denied. (os error 5)",
     "Error: creating D:\\cache\\shaders\nCaused by:\n    The system cannot find the path specified. (os error 3)",
     "Error: creating D:\\cache\\images\\0123ABCD\\storage: Access is denied. (os error 5)",
@@ -181,7 +181,7 @@ fn the_end_of_an_engine_is_explained_as_known() {
 #[test]
 fn the_record_of_crashes_is_read_as_known() {
     let base = 1_797_000_000;
-    let text: String = ["one", "", "jaxe: two", "three", "four"]
+    let text: String = ["one", "", "bunt: two", "three", "four"]
         .iter()
         .enumerate()
         .map(|(i, line)| record(base + 100 * i as u64, 40 + i as u32 / 2, line))
@@ -243,16 +243,16 @@ const SECRETS: &[&str] = &[
     "_TOKEN=abc123",
     "password: hunter3",
     "TesterKey=oldkeyvalue",
-    "X-Jaxe-Tester: oldkey4",
+    "X-BUNT-Tester: oldkey4",
     "shaderDirectory=C:\\private5",
     "client_secret = value6",
-    "JAXE_",
-    "JAXE_API_KEY=value7",
-    "JAXE_COOP_BIND\"=value8",
-    "JAXE_SESSION_ID: value9",
-    "JAXE_OWN=C:\\private10",
-    "JAXE_A=1;",
-    "JAXE_B = on",
+    "BUNT_",
+    "BUNT_API_KEY=value7",
+    "BUNT_COOP_BIND\"=value8",
+    "BUNT_SESSION_ID: value9",
+    "BUNT_OWN=C:\\private10",
+    "BUNT_A=1;",
+    "BUNT_B = on",
     "=",
     "192.168.1.20",
     "10.0.0.113",
@@ -364,15 +364,15 @@ fn what_hides_a_secret_keeps_doing_so() {
     let shield = Shield::new(&names);
     let mut lines: Vec<String> = [
         "xjxt_aaaaaaaaaaaaaaaa-password=hunter2",
-        "JAXE_jxt_aaaaaaaaaaaaaaaa_TOKEN=abc123",
+        "BUNT_jxt_aaaaaaaaaaaaaaaa_TOKEN=abc123",
         "\u{20000}192.168.1.20",
         "\u{20000}fe80::1",
         "\u{903}TesterKey=oldkeyvalue",
         "\u{24b6}password=hunter2",
         "\u{301}jxt_aaaaaaaaaaaaaaaa-192.168.1.20",
         "jxt_aaaaaaaaaaaaaaaa::1:2:3",
-        "JAXE_x\u{24b6}shaderDirectory=1;private5",
-        "JAXE_OWN=\u{1d7d1}\u{1d7d1}\u{1d7d1}\u{1d7d1}",
+        "BUNT_x\u{24b6}shaderDirectory=1;private5",
+        "BUNT_OWN=\u{1d7d1}\u{1d7d1}\u{1d7d1}\u{1d7d1}",
     ]
     .map(str::to_owned)
     .into();
@@ -405,13 +405,13 @@ fn what_hides_a_secret_keeps_doing_so() {
 fn the_end_of_a_log_is_cut_as_known() {
     let shield = Shield::new(&player());
     let test = testing::ctx("tails");
-    let startup = "2026-12-17T20:54:34.120Z  INFO jaxe::advisor: memory configuration dimms=2 configured_min_mts=Some(6000) firmware_max_at_min_mts=None\n\
-        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::threads: host processor cpu=\"Example CPU 9\" logical_threads=Some(16)\n\
-        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::threads: host GPU pcie_current=Gen4x16 pcie_max=unknown\n\
-        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::drives: storage device role=\"decoded_cache\" same_disk_as_game=true\n\
-        2026-12-17T20:54:34Z  INFO jaxe_gpu::overlay::drives: storage device role=\"game\" info=bus=NVMe media_hint=SSD model=\"Example ExampleTester\" pcie_current=Gen4x4 temperature_c=40\n";
+    let startup = "2026-12-17T20:54:34.120Z  INFO bunt_engine::advisor: memory configuration dimms=2 configured_min_mts=Some(6000) firmware_max_at_min_mts=None\n\
+        2026-12-17T20:54:34Z  INFO bunt_gpu::overlay::threads: host processor cpu=\"Example CPU 9\" logical_threads=Some(16)\n\
+        2026-12-17T20:54:34Z  INFO bunt_gpu::overlay::threads: host GPU pcie_current=Gen4x16 pcie_max=unknown\n\
+        2026-12-17T20:54:34Z  INFO bunt_gpu::overlay::drives: storage device role=\"decoded_cache\" same_disk_as_game=true\n\
+        2026-12-17T20:54:34Z  INFO bunt_gpu::overlay::drives: storage device role=\"game\" info=bus=NVMe media_hint=SSD model=\"Example ExampleTester\" pcie_current=Gen4x4 temperature_c=40\n";
     let line = "2026 line \u{e9} \u{1f600} of ExampleTester at 10.0.0.1\n";
-    let secret = format!("JAXE_TEST_TOKEN={}\n", "synthetic-secret ".repeat(2000));
+    let secret = format!("BUNT_TEST_TOKEN={}\n", "synthetic-secret ".repeat(2000));
     let files = [
         ("short", "a\nb".to_owned()),
         ("empty", String::new()),
@@ -420,11 +420,11 @@ fn the_end_of_a_log_is_cut_as_known() {
             "lines",
             startup.to_owned() + &line.repeat(9000) + DEVICE_REMOVED,
         ),
-        ("masked", secret.repeat(20) + "jaxe: host abort"),
+        ("masked", secret.repeat(20) + "bunt: host abort"),
         ("one-line", "\u{1f600}y".repeat(150_000)),
         (
             "long-secret",
-            format!("JAXE_TEST_TOKEN={}\nend", "s".repeat(180_000)),
+            format!("BUNT_TEST_TOKEN={}\nend", "s".repeat(180_000)),
         ),
         (
             "huge",
@@ -499,12 +499,12 @@ fn the_newest_thirty_starts_stay() {
                 "run-S.log",
                 "run-S.log.err",
                 "settings-S.txt",
-                "launcher/launcher-S.jaxe.ini",
+                "launcher/launcher-S.bunt.ini",
             ] {
                 if i % 7 != 0 || file != "run-S.log" {
                     test.file(
                         &format!(
-                            "jaxe/logs/{}",
+                            "bunt/logs/{}",
                             file.replace('S', &format!("202612{i}-000000"))
                         ),
                         "x",
@@ -516,10 +516,10 @@ fn the_newest_thirty_starts_stay() {
             "run-old.log.err",
             "perf.txt",
             "Run-20200101-000000.log",
-            "launcher/launcher-20200101-000000.jaxe.ini.bak",
+            "launcher/launcher-20200101-000000.bunt.ini.bak",
             "run-20200101-000000.log.err.zip",
         ] {
-            test.file(&format!("jaxe/logs/{file}"), "x");
+            test.file(&format!("bunt/logs/{file}"), "x");
         }
         test
     };

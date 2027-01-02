@@ -139,7 +139,7 @@ mod tests {
             "mods/a:b",
             "mods/CON",
             "mods/x\ty",
-            "b/jaxe.exe",
+            "b/bunt-engine.exe",
             "b/d3d12/x.dll",
             "mods/ViceHook.dll",
             "b/plugins/vise-menu.asi",

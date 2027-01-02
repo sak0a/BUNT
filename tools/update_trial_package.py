@@ -48,7 +48,7 @@ def public(version, folder):
 
 def changed(old, new, root, program, version):
     """`old` with the launcher of the checkout `root`. The engine and everything else stays."""
-    replace = {"BUNT.exe": program, "jaxe.ico": root / "release/jaxe.ico", **from_source(root)}
+    replace = {"BUNT.exe": program, "bunt.ico": root / "release/bunt.ico", **from_source(root)}
     replace |= {name: root / path for name, path in STAND_INS.items()}
     with ZipFile(old) as base, ZipFile(new, "w", ZIP_DEFLATED, compresslevel=1) as out:
         names = set(base.namelist())

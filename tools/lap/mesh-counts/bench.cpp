@@ -259,7 +259,7 @@ int main(int argc, char **argv) {
     fill(rec, numbers.Get(), 1);
     struct Shape { const char *name; U draws, groups; } shapes[] = {{"1,000 draws of 10 groups", 1000, 10}, {"10 draws of 1,000 groups", 10, 1000}};
     std::vector<double> won[FORMS]; // Against `once`, at half of the most, in percent of its time.
-    printf("10,000 groups, us for all. +- : half of the turns lie within. Once is how JAXE_MESH_ONCE=1 writes, which won nothing in a lap.\n");
+    printf("10,000 groups, us for all. +- : half of the turns lie within. Once is how BUNT_MESH_ONCE=1 writes, which won nothing in a lap.\n");
     for (const char *kind : {"6-2", "6-4", "14-2", "14-4"}) {
         ComPtr<ID3D12PipelineState> made[FORMS];
         for (U f = 0; f < FORMS; f++) made[f] = pipeline(dir, f, kind);
@@ -309,7 +309,7 @@ int main(int argc, char **argv) {
         printf("  %-13s %+.1f to %+.1f %% less time\n", NAMES[f], *least, *most);
         if (f > 1 && *least > best) best = *least, which = NAMES[f];
     }
-    if (best >= 5) printf("A LAP IS WORTH IT with JAXE_MESH_ONCE=%s: 5 %% or more in every kind.\n", which);
+    if (best >= 5) printf("A LAP IS WORTH IT with BUNT_MESH_ONCE=%s: 5 %% or more in every kind.\n", which);
     else printf("NO LAP: neither form of own counts wins 5 %% in every kind of draw.\n");
     return 0;
 }

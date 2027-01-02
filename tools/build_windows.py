@@ -37,10 +37,10 @@ SOURCE_FOLDERS = ("optiscaler", "licenses")
 # Licence texts that this checkout has elsewhere, by their path in the package.
 LICENSES = {
     "licenses/amd-fidelityfx/LICENSE.md": "release/optiscaler/Licenses/FidelityFX_v2_LICENSE.md",
-    "licenses/d3d12-memory-allocator/LICENSE.txt": "crates/jaxe-gpu/d3d12ma/LICENSE.txt",
-    "licenses/d3d12-memory-allocator/NOTICES.txt": "crates/jaxe-gpu/d3d12ma/NOTICES.txt",
-    "licenses/nvidia-image-scaling/LICENSE.txt": "crates/jaxe-gpu/src/nis/LICENSE.txt",
-    "licenses/vi-ultrawide/LICENSE.txt": "crates/jaxe-ultrawide/LICENSE-VI-Ultrawide",
+    "licenses/d3d12-memory-allocator/LICENSE.txt": "crates/bunt-gpu/d3d12ma/LICENSE.txt",
+    "licenses/d3d12-memory-allocator/NOTICES.txt": "crates/bunt-gpu/d3d12ma/NOTICES.txt",
+    "licenses/nvidia-image-scaling/LICENSE.txt": "crates/bunt-gpu/src/nis/LICENSE.txt",
+    "licenses/vi-ultrawide/LICENSE.txt": "crates/bunt-ultrawide/LICENSE-VI-Ultrawide",
     "licenses/fluent-icons/LICENSE.txt": "launcher/src/icons/LICENSE.txt",
     "licenses/fluxer-logo/LICENSE.txt": "launcher/src/icons/FLUXER.txt",
 }
@@ -113,7 +113,7 @@ def build_programs(root):
     ui_env = dict(os.environ, CARGO_TARGET_DIR=str(ui_target))
     subprocess.run(["pnpm.cmd", "install", "--frozen-lockfile"], cwd=launcher, check=True)
     subprocess.run(["node", "tools/sync.mjs", "--check"], cwd=launcher, check=True)
-    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "jaxe", *target_args],
+    subprocess.run(["cargo", "build", "--locked", "--release", "-p", "bunt-engine", *target_args],
                    cwd=root, env=engine_env, check=True)
     subprocess.run(["pnpm.cmd", "tauri", "build", "--no-bundle", *target_args, "--", "--locked"],
                    cwd=launcher, env=ui_env, check=True)
@@ -126,7 +126,7 @@ def shader_id(name):
 
 
 def shader_list(sources):
-    """Every file replacements() in apps/jaxe/build.rs writes, from the sources in shaders/replace.
+    """Every file replacements() in apps/bunt-engine/build.rs writes, from the sources in shaders/replace.
 
     KEY stands for a directory named after the compiled base shader. Keep this in step with build.rs.
     A difference stops the package, so a new shader folder can never be left out unnoticed.
@@ -289,8 +289,8 @@ def assemble(root, runtime, engine, launcher, archive, version, commit=""):
     replace = {
         "BUNT.exe": launcher,
         **{name: root / path for name, path in STAND_INS.items()},
-        "jaxe.ico": release / "jaxe.ico",
-        "bin/jaxe.exe": engine / "jaxe.exe",
+        "bunt.ico": release / "bunt.ico",
+        "bin/bunt-engine.exe": engine / "bunt-engine.exe",
         "bin/bindings.ini": root / "bindings.ini",
         "bin/steam_api64.dll": engine / "steam_api64.dll",
         "bin/steam-controller-support/steam-controller-support.vdf":

@@ -137,7 +137,7 @@ pub mod tests {
     use super::*;
 
     pub fn engine() -> String {
-        let path = "../../crates/jaxe-hle/src/modules/gameinput/mnk.rs";
+        let path = "../../crates/bunt-hle/src/modules/gameinput/mnk.rs";
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
         // A checkout on Windows can have its line ends.
         fs::read_to_string(source).unwrap().replace("\r\n", "\n")

@@ -10,13 +10,13 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// The engine's programs.
-pub const ENGINES: [&str; 2] = ["jaxe.exe", "jaxe-rx6000.exe"];
+pub const ENGINES: [&str; 2] = ["bunt-engine.exe", "bunt-rx6000.exe"];
 /// Everything of the engine that can have the install's files open, those of earlier releases included.
 pub const ALL_ENGINES: [&str; 4] = [
-    "jaxe.exe",
-    "jaxe-rx6000.exe",
-    "jaxe-rx6000-auto.exe",
-    "jaxe-irradiance-limit.exe",
+    "bunt-engine.exe",
+    "bunt-rx6000.exe",
+    "bunt-rx6000-auto.exe",
+    "bunt-irradiance-limit.exe",
 ];
 /// How long the launcher's own check of the graphics card may run on. It takes about a second.
 const GPU_CHECK_ENDS: Duration = Duration::from_secs(3);
@@ -65,7 +65,7 @@ pub fn gpu_check() -> Option<u32> {
     *own_check()
 }
 
-/// Other short runs of the engine that are not the game, such as `jaxe.exe nv-profile`.
+/// Other short runs of the engine that are not the game, such as `bunt-engine.exe nv-profile`.
 #[derive(Default)]
 struct Helpers {
     ids: Vec<u32>,
@@ -166,7 +166,7 @@ pub fn none_runs(names: &[&str]) -> bool {
     running(names).is_empty() && wait_gone(&own, GPU_CHECK_ENDS)
 }
 
-/// Whether another launcher is open: Jaxe's, or one of BUNT that is another program than this one, such as BUNT Classic
+/// Whether another launcher is open: BUNT's, or one of BUNT that is another program than this one, such as BUNT Classic
 /// or an older version. Those know where the cache is from when they were opened.
 pub fn other_launcher() -> bool {
     #[cfg(test)]
@@ -186,16 +186,16 @@ fn is_open(
     own: Option<PathBuf>,
     path_of: impl Fn(u32) -> Option<PathBuf>,
 ) -> bool {
-    // The PowerShell launchers show only in the titles of their windows, `BUNT 2026.12.31.1` and `jaxe+ ...`.
+    // The PowerShell launchers show only in the titles of their windows, `BUNT 2026.12.31.1` and `bunt+ ...`.
     let is_script = |title: &str| {
         let (first, rest) = title.split_once(' ').unwrap_or((title, ""));
-        let is_name = ["bunt", "jaxe", "jaxe+"].contains(&&*first.to_ascii_lowercase());
+        let is_name = ["bunt", "bunt", "bunt+"].contains(&&*first.to_ascii_lowercase());
         is_name && rest.starts_with(|c: char| c.is_ascii_digit())
     };
     windows.iter().any(|(id, title)| {
         let name = all.iter().find(|(process, _)| process == id);
         match name.map(|(_, name)| name.to_ascii_lowercase()).as_deref() {
-            Some("jaxe-launcher.exe") => true,
+            Some("bunt-launcher.exe") => true,
             Some("bunt.exe") => own != path_of(*id),
             Some("powershell.exe" | "pwsh.exe") => is_script(title),
             _ => false,
@@ -378,7 +378,7 @@ pub mod tests {
             (1, "BUNT.exe"),
             (2, "BUNT.exe"),
             (3, "powershell.exe"),
-            (4, "jaxe-launcher.exe"),
+            (4, "bunt-launcher.exe"),
             (5, "explorer.exe"),
         ];
         let all = all.map(|(id, name)| (id, name.to_owned()));
@@ -393,9 +393,9 @@ pub mod tests {
             (&[(1, "BUNT 2026.12.31.4")], false),
             (&[(2, "BUNT 2026.12.31.3")], true),
             (&[(3, "BUNT 2026.12.31.3")], true),
-            (&[(3, "jaxe+ 2026.12.31.3 - Game running")], true),
+            (&[(3, "bunt+ 2026.12.31.3 - Game running")], true),
             (&[(3, "BUNT"), (3, "Administrator: PowerShell")], false),
-            (&[(4, "Jaxe")], true),
+            (&[(4, "BUNT")], true),
             (&[(5, "BUNT 2026")], false),
         ] {
             let shown = windows.iter().map(|(id, title)| (*id, (*title).to_owned()));

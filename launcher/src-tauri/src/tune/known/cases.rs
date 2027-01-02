@@ -66,7 +66,7 @@ fn log(at: u32, fps: f64, draws: u32, count: u32) -> String {
         let (day, second) = (19 + second / 86400, second % 86400);
         let (hour, minute, second) = (second / 3600, second / 60 % 60, second % 60);
         format!(
-            "2026-12-{day}T{hour:02}:{minute:02}:{second:02}.123456Z  INFO jaxe_gpu::host: {fps:.1} fps, \
+            "2026-12-{day}T{hour:02}:{minute:02}:{second:02}.123456Z  INFO bunt_gpu::host: {fps:.1} fps, \
              15.0 ms/frame (test), {draws} draws/frame\n"
         )
     };
@@ -97,7 +97,7 @@ pub fn logs() -> Vec<String> {
         // Colours, other line ends, upper case and older engines without the colon.
         plain
             .replace("INFO", "\u{1b}[32mINFO\u{1b}[0m")
-            .replace(" jaxe_gpu", " \u{1b}[2mjaxe_gpu"),
+            .replace(" bunt_gpu", " \u{1b}[2mbunt_gpu"),
         plain.replace('\n', "\r\n"),
         plain.replace('\n', "\r"),
         plain.replace("fps", "FPS").replace("host:", "host"),
@@ -111,7 +111,7 @@ pub fn logs() -> Vec<String> {
         plain.replace("62.5", "0.0"),
         plain.replace(".123456Z", "Z"),
         // Whole numbers, and a last line that is not finished.
-        plain.replace("62.5", "62") + "2026-12-19T12:00:48.1Z  INFO jaxe_gpu::host: 9",
+        plain.replace("62.5", "62") + "2026-12-19T12:00:48.1Z  INFO bunt_gpu::host: 9",
         format!("x\u{fffd}\0\n{plain}panicked at 12 draws/frame\n"),
     ]
 }
@@ -355,7 +355,7 @@ pub fn presets() -> Vec<Preset> {
         "",
         "D_lod_scale= 0.5 ;d_grass_lod=1;Nope=3;FrameRate",
         ";;",
-        " VSync=On;Extra=JAXE_A=1",
+        " VSync=On;Extra=BUNT_A=1",
     ];
     let settings = [
         ("Resolution", "4K"),

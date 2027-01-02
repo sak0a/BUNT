@@ -30,7 +30,7 @@ class FlybyLegs(unittest.TestCase):
             "unix,active\n100.5,0\n101,1\n", encoding="utf-8"
         )
         (logs / "engine.log").write_text(
-            "1970-01-01T00:01:41.500Z  INFO noted lists (JAXE_NOTED_LISTS), a frame: "
+            "1970-01-01T00:01:41.500Z  INFO noted lists (BUNT_NOTED_LISTS), a frame: "
             "20 calls written down and made, 1.0 streams made by the submitting thread, "
             "0.5 ms in submissions until all were made\n",
             encoding="utf-8",

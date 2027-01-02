@@ -154,7 +154,7 @@ float3 denoise_motion_half(float3 center, uint2 pixel, float2 extent, float stre
     return select(isolated, lerp(center, (sum - low - high) / float(count - 2), strength), center);
 }
 
-#ifdef JAXE_SHADE_DENOISE
+#ifdef BUNT_SHADE_DENOISE
 // The outer ring alone can't distinguish a small contact from an outlier.
 // Keep it if the same surface was already this dark in the previous frame.
 float3 keep_diffuse_contact(float3 raw, float3 filtered, float3 previous, bool missing)
@@ -165,7 +165,7 @@ float3 keep_diffuse_contact(float3 raw, float3 filtered, float3 previous, bool m
     return supported && dot(filtered, luma) > y ? raw : filtered;
 }
 
-#ifdef JAXE_MOTION_DENOISE
+#ifdef BUNT_MOTION_DENOISE
 // Isolated-outlier tests miss a group of bright and dark samples that
 // support one another. Look for repeated crossings of the local mean
 // on the same surface. A straight boundary crosses the ring twice.

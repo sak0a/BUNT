@@ -29,7 +29,7 @@ const LARGEST: u64 = 4 << 30;
 
 /// `Assert-LauncherIdle`.
 fn check_idle(root: &Path) -> Done {
-    if root.join("bin").join("jaxe.exe.new").exists() {
+    if root.join("bin").join("bunt-engine.exe.new").exists() {
         return Err(text!("updates.enginePending").into());
     }
     if !process::none_runs(&process::ALL_ENGINES) {
@@ -220,7 +220,7 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::atomic::Ordering;
 
-    const LAUNCHER: [&str; 2] = ["BUNT.exe", "bin/jaxe.exe"];
+    const LAUNCHER: [&str; 2] = ["BUNT.exe", "bin/bunt-engine.exe"];
 
     #[test]
     fn a_release_needs_the_program_once_and_its_engine_and_never_brings_the_starter_back() {
@@ -228,16 +228,16 @@ mod tests {
         let ui = Script::default();
         for (names, error) in [
             (
-                &["bin/jaxe.exe", "jaxe.ps1"][..],
+                &["bin/bunt-engine.exe", "jaxe.ps1"][..],
                 "Expected one launcher in the release ZIP.",
             ),
             (
-                &["BUNT.exe", "x/BUNT.exe", "bin/jaxe.exe"],
+                &["BUNT.exe", "x/BUNT.exe", "bin/bunt-engine.exe"],
                 "Expected one launcher in the release ZIP.",
             ),
             (
                 &["BUNT.exe", "readme.txt"],
-                r"The package is missing bin\jaxe.exe.",
+                r"The package is missing bin\bunt-engine.exe.",
             ),
         ] {
             let zip = zip_of(&test, "", names);
@@ -262,9 +262,9 @@ mod tests {
         ];
         let prone = "preinstalled/AddProne.zip";
         let saved = "addons/AddSpotify/version.txt";
-        let cache = test.file(&format!("jaxe/{saved}"), "old");
+        let cache = test.file(&format!("bunt/{saved}"), "old");
         let names = [&LAUNCHER[..], &retired, &[prone, saved]].concat();
-        let zip = zip_of(&test, "jaxe/", &names);
+        let zip = zip_of(&test, "bunt/", &names);
         put_it(&test, &zip, &Script::default(), &|| Ok(())).unwrap();
         let root = &test.install.root;
         assert!(root.join(prone).is_file());
@@ -315,7 +315,7 @@ mod tests {
             let root = &test.ctx.install.root;
             assert_eq!(fs::read(root.join("BUNT.exe")).unwrap(), b"BUNT.exe");
             assert_eq!(test.ctx.install.version(), "2.0.0");
-            let time = fs::metadata(root.join("bin/jaxe.exe")).unwrap();
+            let time = fs::metadata(root.join("bin/bunt-engine.exe")).unwrap();
             let time = chrono::DateTime::<Local>::from(time.modified().unwrap());
             assert_eq!(time.format("%F %T").to_string(), "2026-07-01 12:30:00");
             assert!(!swap::is_unsettled(root));
@@ -375,8 +375,8 @@ mod tests {
     fn a_new_launcher_that_gives_up_after_its_start_has_not_cleared_the_old_files_away() {
         let test = testing::ctx("install-early-settle");
         let root = &test.ctx.install.root;
-        test.file("jaxe/version.txt", "1.0.0");
-        test.file("jaxe/bin/jaxe.exe", "old");
+        test.file("bunt/version.txt", "1.0.0");
+        test.file("bunt/bin/bunt-engine.exe", "old");
         let zip = zip_of(&test, "", &LAUNCHER);
         let restart = || {
             let ready = Ready::new()?;
@@ -392,7 +392,7 @@ mod tests {
             "The previous version was restored. [launcher restart] The updated launcher exited during startup."
         );
         assert_eq!(test.ctx.install.version(), "1.0.0");
-        assert_eq!(fs::read(root.join("bin/jaxe.exe")).unwrap(), b"old");
+        assert_eq!(fs::read(root.join("bin/bunt-engine.exe")).unwrap(), b"old");
         assert!(!swap::is_unsettled(root));
     }
 
@@ -490,13 +490,13 @@ mod tests {
         let ui = Script::default();
         #[cfg(unix)]
         let (answers, exits, sleeps) = (
-            r#"printf ready > "${TMPDIR:-/tmp}/$(printf %s "$JAXE_LAUNCHER_READY" | tr '\\' '-')"; sleep 3"#,
+            r#"printf ready > "${TMPDIR:-/tmp}/$(printf %s "$BUNT_LAUNCHER_READY" | tr '\\' '-')"; sleep 3"#,
             "exit 0",
             "exec sleep 60",
         );
         #[cfg(windows)]
         let (answers, exits, sleeps) = (
-            r#"EventWaitHandle.OpenExisting(Environment.GetEnvironmentVariable("JAXE_LAUNCHER_READY")).Set();
+            r#"EventWaitHandle.OpenExisting(Environment.GetEnvironmentVariable("BUNT_LAUNCHER_READY")).Set();
                 Thread.Sleep(3000);"#,
             "",
             "Thread.Sleep(60000);",

@@ -1,10 +1,10 @@
-// The settings as the window has them: what jaxe.ini holds, with the edits that are not in the file yet on top. The
+// The settings as the window has them: what bunt.ini holds, with the edits that are not in the file yet on top. The
 // other launcher and the game may change the file at any time; their changes arrive as snapshots.
 import type { Changes, Values } from "./values.ts";
 
 export type FileState = "ready" | "missing" | "unreadable";
 
-/** jaxe.ini at one moment. A later one has a higher serial. */
+/** bunt.ini at one moment. A later one has a higher serial. */
 export interface Snapshot {
   serial: number;
   state: FileState;

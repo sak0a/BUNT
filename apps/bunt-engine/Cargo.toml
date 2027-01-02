@@ -1,0 +1,62 @@
+[package]
+name = "bunt-engine"
+description = "Command-line front end: inspect, census, convert, run."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bunt-names.workspace = true
+bunt-coop.workspace = true
+bunt-coop-shell.workspace = true
+bunt-core.workspace = true
+bunt-pe.workspace = true
+bunt-loader.workspace = true
+bunt-hle.workspace = true
+bunt-gpu.workspace = true
+bunt-shader = { workspace = true, features = ["host"] }
+bunt-game.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+memchr.workspace = true
+clap.workspace = true
+walkdir.workspace = true
+bunt-tracy.workspace = true
+mimalloc.workspace = true
+bunt-ultrawide.workspace = true
+tracing.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
+
+[dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_System_Diagnostics_Debug", "Win32_System_Kernel", "Win32_System_Memory"] }
+
+[build-dependencies]
+bunt-names.workspace = true
+blake3.workspace = true
+
+[features]
+default = ["steam-input"]
+# Debug-level logs and the debugging switches (frame capture, stack dumps,
+# the host debug layer, scripted keys). Off in a plain release build.
+diagnostics = [
+    "bunt-core/diagnostics",
+    "bunt-hle/diagnostics",
+    "bunt-loader/diagnostics",
+    "bunt-shader/diagnostics",
+]
+# A Tracy profiler client (`bunt-tracy`): zones, frame marks, plots and
+# thread names for `tracy-profiler` or `tracy-capture` to read. Off in the
+# release and diag builds.
+tracy = ["bunt-tracy/tracy"]
+# NVIDIA's Aftermath on Windows (`bunt-gpu` `aftermath.rs`, `BUNT_AFTERMATH`): built only
+# when asked for (`--features aftermath`).
+aftermath = ["bunt-hle/aftermath"]
+# The bench build: the performance log and card-time marks (`bunt-gpu` `bench`).
+# The play build leaves it out.
+bench = ["bunt-hle/bench"]
+steam-input = ["bunt-hle/steam-input"]
+
+[lints]
+workspace = true

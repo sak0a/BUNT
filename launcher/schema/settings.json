@@ -3,7 +3,7 @@
     ["NativeFsrExact", "Off"],
     ["GraphicsDriver", "DX12 (Default)"],
     ["NoExcuseMode", "Quality"],
-    ["KeroseneChannel", "Jaxe managed"],
+    ["KeroseneChannel", "BUNT managed"],
     ["ShaderOptimizer", "Auto"],
     ["FlickerProtection", "Auto"],
     ["FlickerSaved", ""],
@@ -896,7 +896,7 @@
               "key": "FsrFgPacing",
               "kind": "seg",
               "base": "Auto",
-              "choices": ["Auto", "AMD driver", "Jaxe"]
+              "choices": ["Auto", "AMD driver", "BUNT"]
             },
             {
               "key": "AntiLag",
@@ -1360,8 +1360,8 @@
             {
               "key": "KeroseneChannel",
               "kind": "combo",
-              "base": "Jaxe managed",
-              "choices": ["Jaxe managed", "Latest upstream"]
+              "base": "BUNT managed",
+              "choices": ["BUNT managed", "Latest upstream"]
             },
             {
               "key": "Multiplayer",
@@ -2132,7 +2132,7 @@
       "key": "reticle9000",
       "icon": "E81D",
       "switches": [
-        ["JAXE_ASTRA_RETICLE_RELAY", "1"]
+        ["BUNT_ASTRA_RETICLE_RELAY", "1"]
       ],
       "settings": []
     },
@@ -2140,7 +2140,7 @@
       "key": "reticleWin10",
       "icon": "E81D",
       "switches": [
-        ["JAXE_AMD_LEAVE_OUT", "06a8af4c912176a2,d36148c34da53e8c"]
+        ["BUNT_AMD_LEAVE_OUT", "06a8af4c912176a2,d36148c34da53e8c"]
       ],
       "settings": []
     },
@@ -2148,7 +2148,7 @@
       "key": "radeonLighting",
       "icon": "E81D",
       "switches": [
-        ["JAXE_RADEON_LIGHTING", "1"]
+        ["BUNT_RADEON_LIGHTING", "1"]
       ],
       "settings": []
     },
@@ -2156,9 +2156,9 @@
       "key": "soundCrackle",
       "icon": "E767",
       "switches": [
-        ["JAXE_APU_WORKERS", "1"],
-        ["JAXE_DSP_THREAD", "1"],
-        ["JAXE_SOUND_PACERS", "16"]
+        ["BUNT_APU_WORKERS", "1"],
+        ["BUNT_DSP_THREAD", "1"],
+        ["BUNT_SOUND_PACERS", "16"]
       ],
       "settings": []
     },
@@ -2166,7 +2166,7 @@
       "key": "damageCrash",
       "icon": "E7BA",
       "switches": [
-        ["JAXE_HEAP_NONUNIFORM", "on"]
+        ["BUNT_HEAP_NONUNIFORM", "on"]
       ],
       "settings": []
     },
@@ -2174,7 +2174,7 @@
       "key": "tearing",
       "icon": "E7BA",
       "switches": [
-        ["JAXE_VSYNC", "1"]
+        ["BUNT_VSYNC", "1"]
       ],
       "settings": []
     },
@@ -2182,7 +2182,7 @@
       "key": "deviceRemoved",
       "icon": "E7BA",
       "switches": [
-        ["JAXE_BARRIER_DEDUP", "0"]
+        ["BUNT_BARRIER_DEDUP", "0"]
       ],
       "settings": []
     },
@@ -2198,7 +2198,7 @@
       "key": "freeze16gb",
       "icon": "E916",
       "switches": [
-        ["JAXE_LAZY_COMPUTE", "0"]
+        ["BUNT_LAZY_COMPUTE", "0"]
       ],
       "settings": []
     },
@@ -2206,7 +2206,7 @@
       "key": "waterTint",
       "icon": "E790",
       "switches": [
-        ["JAXE_ALIAS_SHARE", "0"]
+        ["BUNT_ALIAS_SHARE", "0"]
       ],
       "settings": []
     },
@@ -2214,7 +2214,7 @@
       "key": "waterBlocks",
       "icon": "E790",
       "switches": [
-        ["JAXE_LEAVE_OUT", "11276d0c8bbe180a"]
+        ["BUNT_LEAVE_OUT", "11276d0c8bbe180a"]
       ],
       "settings": []
     },
@@ -2222,7 +2222,7 @@
       "key": "nvidiaMesh",
       "icon": "E945",
       "switches": [
-        ["JAXE_NVIDIA_MESH_GUARD", "1"]
+        ["BUNT_NVIDIA_MESH_GUARD", "1"]
       ],
       "settings": []
     },
@@ -2238,7 +2238,7 @@
       "key": "lowTextures8gb",
       "icon": "E7F4",
       "switches": [
-        ["JAXE_STREAM_FLOOR_MB", "3600"]
+        ["BUNT_STREAM_FLOOR_MB", "3600"]
       ],
       "settings": []
     },
@@ -2246,7 +2246,7 @@
       "key": "noMods",
       "icon": "E943",
       "switches": [
-        ["JAXE_NO_MODS", "1"]
+        ["BUNT_NO_MODS", "1"]
       ],
       "settings": []
     },
@@ -2259,7 +2259,7 @@
       ]
     }
   ],
-  "switchLists": ["JAXE_LEAVE_OUT"],
+  "switchLists": ["BUNT_LEAVE_OUT"],
   "keybinds": [
     {
       "title": "On foot",
@@ -2321,7 +2321,7 @@
       ]
     },
     {
-      "title": "jaxe keys",
+      "title": "BUNT keys",
       "keyWidth": 170,
       "keys": [
         ["F10", "In-game settings and key rebinding"],
@@ -2346,764 +2346,764 @@
   ],
   "switches": [
     {
-      "name": "JAXE_LEGACY_AVX",
+      "name": "BUNT_LEGACY_AVX",
       "example": "auto",
       "unset": "auto"
     },
     {
-      "name": "JAXE_LEGACY_BMI",
+      "name": "BUNT_LEGACY_BMI",
       "example": "auto",
       "unset": "auto"
     },
     {
-      "name": "JAXE_POLARIS_AUTO",
+      "name": "BUNT_POLARIS_AUTO",
       "example": "0",
       "unset": "",
       "generations": ["Polaris"]
     },
     {
-      "name": "JAXE_RDNA1_AUTO",
+      "name": "BUNT_RDNA1_AUTO",
       "example": "0",
       "unset": "",
       "generations": ["RDNA1"]
     },
     {
-      "name": "JAXE_RDNA1_PIXEL_GUARD",
+      "name": "BUNT_RDNA1_PIXEL_GUARD",
       "example": "0",
       "unset": "",
       "generations": ["RDNA1"]
     },
     {
-      "name": "JAXE_RDNA1_BARY",
+      "name": "BUNT_RDNA1_BARY",
       "example": "0",
       "unset": "",
       "generations": ["RDNA1"]
     },
     {
-      "name": "JAXE_RDNA1_FAST_MESH",
+      "name": "BUNT_RDNA1_FAST_MESH",
       "example": "0",
       "unset": "",
       "generations": ["RDNA1"]
     },
     {
-      "name": "JAXE_RDNA1_PAIRS",
+      "name": "BUNT_RDNA1_PAIRS",
       "example": "0",
       "unset": "",
       "generations": ["RDNA1"]
     },
     {
-      "name": "JAXE_RDNA4",
+      "name": "BUNT_RDNA4",
       "example": "all",
       "unset": "",
       "generations": ["RDNA4"]
     },
     {
-      "name": "JAXE_FRAME_RATE",
+      "name": "BUNT_FRAME_RATE",
       "example": "60",
       "unset": ""
     },
     {
-      "name": "JAXE_RESOLUTION",
+      "name": "BUNT_RESOLUTION",
       "example": "2560x1440",
       "unset": ""
     },
     {
-      "name": "JAXE_UPSCALER",
+      "name": "BUNT_UPSCALER",
       "example": "fsr",
       "unset": ""
     },
     {
-      "name": "JAXE_UPSCALER_SCALE",
+      "name": "BUNT_UPSCALER_SCALE",
       "example": "0.6667",
       "unset": ""
     },
     {
-      "name": "JAXE_FSR_VERSION",
+      "name": "BUNT_FSR_VERSION",
       "example": "3.1",
       "unset": ""
     },
     {
-      "name": "JAXE_FRAME_GENERATION",
+      "name": "BUNT_FRAME_GENERATION",
       "example": "2x",
       "unset": ""
     },
     {
-      "name": "JAXE_FRAME_GENERATOR",
+      "name": "BUNT_FRAME_GENERATOR",
       "example": "fsr",
       "unset": ""
     },
     {
-      "name": "JAXE_FSR_FG_VERSION",
+      "name": "BUNT_FSR_FG_VERSION",
       "example": "3.1",
       "unset": ""
     },
     {
-      "name": "JAXE_XESS_FG",
+      "name": "BUNT_XESS_FG",
       "example": "2",
       "unset": ""
     },
     {
-      "name": "JAXE_ANTILAG2",
+      "name": "BUNT_ANTILAG2",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_REFLEX",
+      "name": "BUNT_REFLEX",
       "example": "off",
       "unset": ""
     },
     {
-      "name": "JAXE_EVEN_PACING",
+      "name": "BUNT_EVEN_PACING",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_DISPLAY_MODE",
+      "name": "BUNT_DISPLAY_MODE",
       "example": "borderless",
       "unset": ""
     },
     {
-      "name": "JAXE_BORDERLESS",
+      "name": "BUNT_BORDERLESS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_BORDERLESS_SHORT",
+      "name": "BUNT_BORDERLESS_SHORT",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_NO_TEARING",
+      "name": "BUNT_NO_TEARING",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_PRESENT_CAP",
+      "name": "BUNT_PRESENT_CAP",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_BATCH_SIGNALS",
+      "name": "BUNT_BATCH_SIGNALS",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_PIECES_DIRECT",
+      "name": "BUNT_PIECES_DIRECT",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_PIECES_QUEUE",
+      "name": "BUNT_PIECES_QUEUE",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_NATIVE_TRIALS",
+      "name": "BUNT_NATIVE_TRIALS",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_NATIVE_BINDINGS",
+      "name": "BUNT_NATIVE_BINDINGS",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_NATIVE_SLOTS",
+      "name": "BUNT_NATIVE_SLOTS",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_NATIVE_DYNAMIC",
+      "name": "BUNT_NATIVE_DYNAMIC",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_NATIVE_FIXED",
+      "name": "BUNT_NATIVE_FIXED",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_FED_HEAP_HIGH",
+      "name": "BUNT_FED_HEAP_HIGH",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_SMEM_VEC",
+      "name": "BUNT_SMEM_VEC",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_GROUP_BARRIER_LISTS",
+      "name": "BUNT_GROUP_BARRIER_LISTS",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_RECENT_PIPELINES",
+      "name": "BUNT_RECENT_PIPELINES",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_PRIORITY_BOOST",
+      "name": "BUNT_PRIORITY_BOOST",
       "example": "keep",
       "unset": ""
     },
     {
-      "name": "JAXE_D3D12_BACKGROUND",
+      "name": "BUNT_D3D12_BACKGROUND",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_COLD_SKIP",
+      "name": "BUNT_COLD_SKIP",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_MOTION_DENOISE",
+      "name": "BUNT_MOTION_DENOISE",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FOG_FIX",
+      "name": "BUNT_FOG_FIX",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_RADEON_LIGHTING",
+      "name": "BUNT_RADEON_LIGHTING",
       "example": "0",
       "unset": "0"
     },
     {
-      "name": "JAXE_LIGHTING_MONITOR",
+      "name": "BUNT_LIGHTING_MONITOR",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_LIGHTING_SYNC",
+      "name": "BUNT_LIGHTING_SYNC",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FINAL_GATHER_SYNC",
+      "name": "BUNT_FINAL_GATHER_SYNC",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_LOCAL_SHADOW_ISOLATION",
+      "name": "BUNT_LOCAL_SHADOW_ISOLATION",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_LIGHTING_TAA",
+      "name": "BUNT_LIGHTING_TAA",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FINAL_GATHER_0",
+      "name": "BUNT_FINAL_GATHER_0",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FINAL_GATHER_1",
+      "name": "BUNT_FINAL_GATHER_1",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_REFLECTION_PROBES",
+      "name": "BUNT_REFLECTION_PROBES",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_REFLECTION_RULES",
+      "name": "BUNT_REFLECTION_RULES",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FIXED_PARITY",
+      "name": "BUNT_FIXED_PARITY",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_REFLECTION_SYNC",
+      "name": "BUNT_REFLECTION_SYNC",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_LIGHTING_PROBES",
+      "name": "BUNT_LIGHTING_PROBES",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_LIGHTING_DEEP",
+      "name": "BUNT_LIGHTING_DEEP",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_PROBE_CHAIN",
+      "name": "BUNT_PROBE_CHAIN",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_PROBE_CHAIN_SYNC",
+      "name": "BUNT_PROBE_CHAIN_SYNC",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_KEEP_READBACK",
+      "name": "BUNT_KEEP_READBACK",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_RT_MIN_T",
+      "name": "BUNT_RT_MIN_T",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_BARRIER_RANGE_DEDUP",
+      "name": "BUNT_BARRIER_RANGE_DEDUP",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_RT_FAST_TRACE",
+      "name": "BUNT_RT_FAST_TRACE",
       "example": "blas",
       "unset": ""
     },
     {
-      "name": "JAXE_RT_NO_UPDATE",
+      "name": "BUNT_RT_NO_UPDATE",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_RT_FAST_BUILD",
+      "name": "BUNT_RT_FAST_BUILD",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_ASTRA_RETICLE_RELAY",
+      "name": "BUNT_ASTRA_RETICLE_RELAY",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_CORES",
+      "name": "BUNT_CORES",
       "example": "free",
       "unset": ""
     },
     {
-      "name": "JAXE_DSTORAGE_WORKERS",
+      "name": "BUNT_DSTORAGE_WORKERS",
       "example": "4",
       "unset": ""
     },
     {
-      "name": "JAXE_HELPER_PRIORITY",
+      "name": "BUNT_HELPER_PRIORITY",
       "example": "auto",
       "unset": ""
     },
     {
-      "name": "JAXE_SUBMIT_AHEAD_PRIORITY",
+      "name": "BUNT_SUBMIT_AHEAD_PRIORITY",
       "example": "highest",
       "unset": ""
     },
     {
-      "name": "JAXE_SUBRENDER_ORDER",
+      "name": "BUNT_SUBRENDER_ORDER",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_CPU_BALANCED",
+      "name": "BUNT_CPU_BALANCED",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_APU_WORKERS",
+      "name": "BUNT_APU_WORKERS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_DSP_THREAD",
+      "name": "BUNT_DSP_THREAD",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_SOUND_PACERS",
+      "name": "BUNT_SOUND_PACERS",
       "example": "16",
       "unset": ""
     },
     {
-      "name": "JAXE_XMA_THREADS",
+      "name": "BUNT_XMA_THREADS",
       "example": "2",
       "unset": ""
     },
     {
-      "name": "JAXE_SHADER_OPT",
+      "name": "BUNT_SHADER_OPT",
       "example": "16716031",
       "unset": ""
     },
     {
-      "name": "JAXE_RADIO_SCROLL",
+      "name": "BUNT_RADIO_SCROLL",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_VSYNC",
+      "name": "BUNT_VSYNC",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_CONTROLS",
+      "name": "BUNT_CONTROLS",
       "example": "mnk",
       "unset": ""
     },
     {
-      "name": "JAXE_MNK",
+      "name": "BUNT_MNK",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_PROMPTS",
+      "name": "BUNT_PROMPTS",
       "example": "keys",
       "unset": ""
     },
     {
-      "name": "JAXE_FIRST_PERSON",
+      "name": "BUNT_FIRST_PERSON",
       "example": "on",
       "unset": ""
     },
     {
-      "name": "JAXE_HDR",
+      "name": "BUNT_HDR",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_HDR_PAPER_WHITE",
+      "name": "BUNT_HDR_PAPER_WHITE",
       "example": "200",
       "unset": ""
     },
     {
-      "name": "JAXE_STREAM_AUTO",
+      "name": "BUNT_STREAM_AUTO",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_STREAM_FLOOR_MB",
+      "name": "BUNT_STREAM_FLOOR_MB",
       "example": "3600",
       "unset": ""
     },
     {
-      "name": "JAXE_CARD_BUDGET_MB",
+      "name": "BUNT_CARD_BUDGET_MB",
       "example": "7000",
       "unset": ""
     },
     {
-      "name": "JAXE_SHADER_OPT",
+      "name": "BUNT_SHADER_OPT",
       "example": "200959",
       "unset": ""
     },
     {
-      "name": "JAXE_NATIVE_RENDER",
+      "name": "BUNT_NATIVE_RENDER",
       "example": "workers-callbacks",
       "unset": "workers-callbacks"
     },
     {
-      "name": "JAXE_MIP_TILES",
+      "name": "BUNT_MIP_TILES",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_ALIAS_SHARE",
+      "name": "BUNT_ALIAS_SHARE",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_VRR_HZ",
+      "name": "BUNT_VRR_HZ",
       "example": "auto",
       "unset": ""
     },
     {
-      "name": "JAXE_DYNAMIC_ASYNC",
+      "name": "BUNT_DYNAMIC_ASYNC",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_BC7_DISK",
+      "name": "BUNT_BC7_DISK",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_FOG_DEFAULT",
+      "name": "BUNT_FOG_DEFAULT",
       "example": "75",
       "unset": ""
     },
     {
-      "name": "JAXE_PREPARE_AHEAD",
+      "name": "BUNT_PREPARE_AHEAD",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_TRANSLATE_DEMAND",
+      "name": "BUNT_TRANSLATE_DEMAND",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_TRANSFER_LANES",
+      "name": "BUNT_TRANSFER_LANES",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_COPY_SHARED_BUDGET",
+      "name": "BUNT_COPY_SHARED_BUDGET",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_MIP_SAMPLE_SHADER",
+      "name": "BUNT_MIP_SAMPLE_SHADER",
       "example": "auto",
       "unset": ""
     },
     {
-      "name": "JAXE_SPARSE_UNMAP_BATCH",
+      "name": "BUNT_SPARSE_UNMAP_BATCH",
       "example": "16",
       "unset": ""
     },
     {
-      "name": "JAXE_UPSCALER_BIAS",
+      "name": "BUNT_UPSCALER_BIAS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_ROAD_GRADIENTS",
+      "name": "BUNT_ROAD_GRADIENTS",
       "example": "protected",
       "unset": ""
     },
     {
-      "name": "JAXE_RELAY_COPY_QUEUE",
+      "name": "BUNT_RELAY_COPY_QUEUE",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_GPU_RECOVERY",
+      "name": "BUNT_GPU_RECOVERY",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_RETAIN_GEOMETRY",
+      "name": "BUNT_RETAIN_GEOMETRY",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_WORLD_LIGHTING",
+      "name": "BUNT_WORLD_LIGHTING",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_ADAPTIVE_FSR",
+      "name": "BUNT_ADAPTIVE_FSR",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_GPU_UPLOAD",
+      "name": "BUNT_GPU_UPLOAD",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_UPLOAD_RESERVE_MB",
+      "name": "BUNT_UPLOAD_RESERVE_MB",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_OBJECT_DIRECT",
+      "name": "BUNT_OBJECT_DIRECT",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_PIECES_DIRECT",
+      "name": "BUNT_PIECES_DIRECT",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_FEED_DIRECT",
+      "name": "BUNT_FEED_DIRECT",
       "example": "1",
       "unset": "1"
     },
     {
-      "name": "JAXE_PIPELINE_SMOOTH",
+      "name": "BUNT_PIPELINE_SMOOTH",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_PRELOAD_THREADS",
+      "name": "BUNT_PRELOAD_THREADS",
       "example": "medium",
       "unset": ""
     },
     {
-      "name": "JAXE_LOAD_RESET",
+      "name": "BUNT_LOAD_RESET",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_HEAP_FIRST_LANE",
+      "name": "BUNT_HEAP_FIRST_LANE",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_TITLE_PRIO_CLAMP",
+      "name": "BUNT_TITLE_PRIO_CLAMP",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_SOUND_THREADS",
+      "name": "BUNT_SOUND_THREADS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_XMA_PRIORITY",
+      "name": "BUNT_XMA_PRIORITY",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_OPT_FENCE_WAIT",
+      "name": "BUNT_OPT_FENCE_WAIT",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_RX6000_TUNING",
+      "name": "BUNT_RX6000_TUNING",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_UNIFORM_LOADS",
+      "name": "BUNT_UNIFORM_LOADS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_COHERENT_VIEWS",
+      "name": "BUNT_COHERENT_VIEWS",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_NO_LIVE_QUADS",
+      "name": "BUNT_NO_LIVE_QUADS",
       "example": "auto",
       "unset": ""
     },
     {
-      "name": "JAXE_KILLS_GO_ON",
+      "name": "BUNT_KILLS_GO_ON",
       "example": "auto",
       "unset": ""
     },
     {
-      "name": "JAXE_RDNA_FLOAT",
+      "name": "BUNT_RDNA_FLOAT",
       "example": "13",
       "unset": ""
     },
     {
-      "name": "JAXE_OPT_VIEW_MIRROR",
+      "name": "BUNT_OPT_VIEW_MIRROR",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_DSTORAGE_PRIORITY",
+      "name": "BUNT_DSTORAGE_PRIORITY",
       "example": "-1",
       "unset": "auto"
     },
     {
-      "name": "JAXE_DSTORAGE_PARALLEL_READS",
+      "name": "BUNT_DSTORAGE_PARALLEL_READS",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_DSTORAGE_STORE_ZLIB",
+      "name": "BUNT_DSTORAGE_STORE_ZLIB",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_DSTORAGE_ZLIB_CAP_MB",
+      "name": "BUNT_DSTORAGE_ZLIB_CAP_MB",
       "example": "4096",
       "unset": "8192"
     },
     {
-      "name": "JAXE_DSTORAGE_CACHE_GB",
+      "name": "BUNT_DSTORAGE_CACHE_GB",
       "example": "64",
       "unset": "256"
     },
     {
-      "name": "JAXE_KEEP_MIN_FREE_MB",
+      "name": "BUNT_KEEP_MIN_FREE_MB",
       "example": "8192",
       "unset": "4096"
     },
     {
-      "name": "JAXE_MESH_COUNTS",
+      "name": "BUNT_MESH_COUNTS",
       "example": "exact",
       "unset": ""
     },
     {
-      "name": "JAXE_GUARD_MESH_INDIRECT",
+      "name": "BUNT_GUARD_MESH_INDIRECT",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_MESH_GUARD_LITE",
+      "name": "BUNT_MESH_GUARD_LITE",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_MESH_BARRIER",
+      "name": "BUNT_MESH_BARRIER",
       "example": "reported",
       "unset": "0"
     },
     {
-      "name": "JAXE_CABLE_BARRIER",
+      "name": "BUNT_CABLE_BARRIER",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_OWNED_SLAB",
+      "name": "BUNT_OWNED_SLAB",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_D3D12_DRED",
+      "name": "BUNT_D3D12_DRED",
       "example": "1",
       "unset": ""
     },
     {
-      "name": "JAXE_PERF_OVERLAY",
+      "name": "BUNT_PERF_OVERLAY",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_NO_MODS",
+      "name": "BUNT_NO_MODS",
       "example": "1",
       "unset": "0"
     },
     {
-      "name": "JAXE_OWNED_ADDONS",
+      "name": "BUNT_OWNED_ADDONS",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_VIGNETTE",
+      "name": "BUNT_VIGNETTE",
       "example": "off",
       "unset": "on"
     },
     {
-      "name": "JAXE_DOF",
+      "name": "BUNT_DOF",
       "example": "on",
       "unset": "off"
     },
     {
-      "name": "JAXE_WEATHER_FIX",
+      "name": "BUNT_WEATHER_FIX",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_RAIN_FIX",
+      "name": "BUNT_RAIN_FIX",
       "example": "0",
       "unset": "1"
     },
     {
-      "name": "JAXE_WARM_COMPUTE",
+      "name": "BUNT_WARM_COMPUTE",
       "example": "0",
       "unset": ""
     },
     {
-      "name": "JAXE_THEME",
+      "name": "BUNT_THEME",
       "example": "red",
       "unset": ""
     }

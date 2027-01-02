@@ -57,7 +57,7 @@ fn record(root: &Path) -> Value {
 /// The install without the copies that are being looked at.
 fn whole(root: &Path) -> BTreeMap<String, String> {
     let mut files = content(root);
-    files.retain(|name, _| !name.starts_with("addons/jaxe-mod-add-"));
+    files.retain(|name, _| !name.starts_with("addons/bunt-mod-add-"));
     files
 }
 
@@ -172,7 +172,7 @@ fn a_zip_is_added_from_the_folder_that_has_its_mod() {
 }
 
 #[test]
-fn what_jaxe_or_the_mod_order_needs_is_refused() {
+fn what_bunt_or_the_mod_order_needs_is_refused() {
     let place = Place::new("add-refused");
     let root = place.root();
     tree(
@@ -259,7 +259,7 @@ fn a_zip_that_is_not_what_it_seems_is_refused() {
     let plain = zip::write::SimpleFileOptions::default();
     made.start_file("Foo.dll", plain).unwrap();
     made.write_all(b"mod").unwrap();
-    made.add_symlink("Foo.ini", "../../jaxe.ini", plain)
+    made.add_symlink("Foo.ini", "../../bunt.ini", plain)
         .unwrap();
     made.finish().unwrap();
     assert_eq!(why(look(&place, &link)), "addons.add.zipName");
@@ -535,7 +535,7 @@ fn a_copy_that_a_stopped_launcher_left_goes_after_a_day_and_what_placing_kept_st
     let source = picked(&place, "Foo.dll", "mod");
     let staged = look(&place, &source).unwrap();
     // What `place_all` could not put back is kept in such a folder.
-    tree(&root, &[("mods/jaxe-package-1-1/old0", "the player's")]);
+    tree(&root, &[("mods/bunt-package-1-1/old0", "the player's")]);
     let day = Duration::from_secs(24 * 60 * 60);
     let copies = |root: &Path| content(root).len() - whole(root).len();
     super::super::clean_up(
@@ -550,7 +550,7 @@ fn a_copy_that_a_stopped_launcher_left_goes_after_a_day_and_what_placing_kept_st
         SystemTime::now() + day + Duration::from_secs(60),
     );
     assert_eq!(copies(&root), 0);
-    assert_eq!(names(&root), ["mods/jaxe-package-1-1/old0"]);
+    assert_eq!(names(&root), ["mods/bunt-package-1-1/old0"]);
 }
 
 /// A mod with all that can come with it, added from a zip.
@@ -651,19 +651,19 @@ fn a_record_that_someone_changed_deletes_nothing_else() {
         &root,
         &[
             ("mods/Foo.dll", "mod"),
-            ("mods/Kerosene/settings.ini", "jaxe's"),
-            ("mods/Kerosene.asi", "jaxe's"),
-            ("mods/ViceHook.dll", "jaxe's"),
+            ("mods/Kerosene/settings.ini", "BUNT's"),
+            ("mods/Kerosene.asi", "BUNT's"),
+            ("mods/ViceHook.dll", "BUNT's"),
             ("mods/order.ini", "Foo.dll=on"),
             ("mods/panda/shop.dat", "a community mod's"),
             ("mods/prone-firing.asi", "a community mod's"),
             ("mods/real/file.txt", "a file where a folder is named"),
-            ("mods/plugins/vise-luau.asi", "jaxe's, deeper"),
+            ("mods/plugins/vise-luau.asi", "BUNT's, deeper"),
             ("mods/plugins/own.txt", "beside it"),
             ("mods/outer/inner/own.txt", "beside a link"),
             ("addons/AddPandaMart/files/mods/panda/shop.dat", "theirs"),
-            ("jaxe.ini", "settings"),
-            ("bin/jaxe.exe", "the game"),
+            ("bunt.ini", "settings"),
+            ("bin/bunt-engine.exe", "the game"),
         ],
     );
     tree(&elsewhere, &[("kept.txt", "kept")]);
@@ -671,7 +671,7 @@ fn a_record_that_someone_changed_deletes_nothing_else() {
     testing::link(&elsewhere, &root.join("mods/Foo.link"));
     testing::link(&elsewhere, &root.join("mods/outer/inner/out"));
     let with = json!([
-        "../jaxe.ini",
+        "../bunt.ini",
         "..",
         "",
         "/",
@@ -679,7 +679,7 @@ fn a_record_that_someone_changed_deletes_nothing_else() {
         "../bin/",
         "C:/Windows/",
         "\\\\server\\share\\x",
-        "Foo/../../bin/jaxe.exe",
+        "Foo/../../bin/bunt-engine.exe",
         "Kerosene/",
         "Kerosene/settings.ini",
         "kerosene.ASI",
@@ -699,11 +699,11 @@ fn a_record_that_someone_changed_deletes_nothing_else() {
     ]);
     let mods = json!([
         "Foo.dll",
-        "../bin/jaxe.exe",
+        "../bin/bunt-engine.exe",
         "prone-firing.asi",
         "ViceHook.dll",
         "sub/x.dll",
-        "jaxe.ini"
+        "bunt.ini"
     ]);
     let record = json!({ "added": [{ "mods": mods, "with": with }], "more": 1 });
     fs::write(root.join("addons/added-mods.json"), record.to_string()).unwrap();
@@ -975,7 +975,7 @@ fn a_record_that_cannot_be_read_is_kept_beside_the_new_one() {
 }
 
 #[test]
-fn the_quick_save_mod_of_jaxe_is_left_alone() {
+fn the_quick_save_mod_of_bunt_is_left_alone() {
     let place = Place::new("add-quicksave");
     let (root, base) = (place.root(), place.base());
     let own = picked(&place, "QuickSave.dll", "mine");
@@ -984,7 +984,7 @@ fn the_quick_save_mod_of_jaxe_is_left_alone() {
     tree(
         &root,
         &[
-            ("mods/quicksave.dll", "jaxe's"),
+            ("mods/quicksave.dll", "BUNT's"),
             ("mods/Foo.dll", "mod"),
             ("addons/added-mods.json", named),
         ],

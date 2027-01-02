@@ -23,7 +23,7 @@
 //
 // Every writer of that atlas uses lit_byte, and the tracers' history reads packed_byte: the four tracers,
 // 07c93bfb77fecebb and its variant, b1eb5db361c10621, c07823591d4c66c0 here; e6ac855a4cddb16d and eb9a057a81d18c42 in
-// the translator (crates/jaxe-shader/src/emit/by_hash/lit_shadow_bytes.rs). Change them together.
+// the translator (crates/bunt-shader/src/emit/by_hash/lit_shadow_bytes.rs). Change them together.
 
 // From the title's byte to the lighting's.
 uint lit_byte(uint p)

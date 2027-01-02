@@ -14,10 +14,10 @@ use crate::settings::Settings;
 use crate::store::SaveError;
 use crate::text;
 
-pub const NO_FILE: &str = "There is no jaxe.ini yet, so these are the defaults. The player has to open the launcher once: \
+pub const NO_FILE: &str = "There is no bunt.ini yet, so these are the defaults. The player has to open the launcher once: \
                        it picks settings for this PC and makes the file.";
-const NOT_READABLE: &str = "jaxe.ini cannot be read. The player has to look what keeps it.";
-pub const BUSY: &str = "Another program is using jaxe.ini. Try again in some seconds.";
+const NOT_READABLE: &str = "bunt.ini cannot be read. The player has to look what keeps it.";
+pub const BUSY: &str = "Another program is using bunt.ini. Try again in some seconds.";
 /// How many settings an answer to a wrong name offers.
 const OFFERED: usize = 6;
 

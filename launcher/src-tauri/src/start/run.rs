@@ -119,7 +119,7 @@ pub(super) struct Basis {
     pub addons: Prepared,
     pub engine_hash: String,
     pub recovery: Option<Recovery>,
-    /// The settings F10 changed that `jaxe.ini` could not take.
+    /// The settings F10 changed that `bunt.ini` could not take.
     pub unsaved: Vec<&'static str>,
 }
 
@@ -212,11 +212,11 @@ impl Basis {
             return Err(text!("msg.benchSave").into());
         }
         if let Some(input) = &how.input {
-            plan.env.set("JAXE_INPUT_SCRIPT", input.display());
+            plan.env.set("BUNT_INPUT_SCRIPT", input.display());
         }
         if self.recovery.is_some() {
             // The log has to say that the player came into the world: `Recovery::complete`.
-            plan.env.set("JAXE_PLAY_ENTRY", 1);
+            plan.env.set("BUNT_PLAY_ENTRY", 1);
         }
         addons::set_story_quicksave(
             ctx,
@@ -225,18 +225,18 @@ impl Basis {
             how.run.is_bench(),
             self.addons.menus.vise,
         );
-        if (options.irradiance_limit || plan.env.text("JAXE_RADEON_LIGHTING") == "1")
+        if (options.irradiance_limit || plan.env.text("BUNT_RADEON_LIGHTING") == "1")
             && !has_radeon_lighting(&install.bin().join("shader-replace"))
         {
             ui.say(Kind::Error, vec![text!("start.noLighting")]);
             return Ok(None);
         }
         if !leaves_pads_to_sdl(&settings) && pads::dual_sense() {
-            // SDL keeps out when its folder is empty, and jaxe reads the pad itself.
+            // SDL keeps out when its folder is empty, and BUNT reads the pad itself.
             plan.env
-                .set("JAXE_SDL_PATH", install.bin().join("no-sdl").display());
+                .set("BUNT_SDL_PATH", install.bin().join("no-sdl").display());
         }
-        if has(&plan.env, "JAXE_ULTRAWIDE") {
+        if has(&plan.env, "BUNT_ULTRAWIDE") {
             fs::create_dir_all(install.root.join("ultrawide"))?;
         }
         // Its settings are for one start only, and so is the game's file it gets.
@@ -260,8 +260,8 @@ impl Basis {
             .then(|| fixes::apply_flicker_plan(ctx, &hardware, &settings, &mut plan, how.run))
             .flatten();
         match once {
-            true => plan.env.set("JAXE_RECOVERY_SESSION", "1"),
-            false => drop(plan.env.remove("JAXE_RECOVERY_SESSION")),
+            true => plan.env.set("BUNT_RECOVERY_SESSION", "1"),
+            false => drop(plan.env.remove("BUNT_RECOVERY_SESSION")),
         }
 
         let fsr = neural::fsr_path(ctx, ui, &hardware, &settings, &mut plan, is_own);
@@ -279,7 +279,7 @@ impl Basis {
                 && !once
                 && !options.no_gui
                 && !is_test(ctx)
-                && !has(&plan.env, "JAXE_DATA_DIR"),
+                && !has(&plan.env, "BUNT_DATA_DIR"),
             record: how.is_play(),
             engine: self.engine,
             plan,
@@ -320,7 +320,7 @@ fn only_now(options: &Options) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-/// The settings of a Play with F10's changes, and which of them `jaxe.ini` could not take. F10's settings are read
+/// The settings of a Play with F10's changes, and which of them `bunt.ini` could not take. F10's settings are read
 /// again, as the window takes over its changes too, beside this start. What else the player changed since the start began
 /// is for the next one: the engine and the add-ons are already chosen.
 pub(super) fn after_f10(ctx: &Ctx, before: &Settings) -> (Settings, Vec<&'static str>) {
@@ -354,7 +354,7 @@ pub(super) fn finish_update(engine: &Path) -> Done {
     }
 }
 
-/// `jaxe.exe.new`.
+/// `bunt-engine.exe.new`.
 fn newer(engine: &Path) -> PathBuf {
     let mut name = engine.to_owned().into_os_string();
     name.push(".new");
@@ -365,7 +365,7 @@ fn newer(engine: &Path) -> PathBuf {
 /// chosen: the game would go on in another's saves.
 fn check_profile(ctx: &Ctx, settings: &Settings, how: &How) -> Done {
     static DATA: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)(?:^|;)\s*JAXE_DATA_DIR=").expect("a valid pattern"));
+        LazyLock::new(|| Regex::new(r"(?i)(?:^|;)\s*BUNT_DATA_DIR=").expect("a valid pattern"));
     let active = saves::active_identity(ctx);
     saves::set_identity(ctx, &active, false)?;
     if how.is_play() && active != "default" && DATA.is_match(settings.get("Extra")) {
@@ -377,29 +377,29 @@ fn check_profile(ctx: &Ctx, settings: &Settings, how: &How) -> Done {
 /// The switches about saves, and the saves a start needs. `false` when the benchmark's could not be prepared.
 fn prepare_saves(ctx: &Ctx, plan: &mut Plan, how: &How, skip_intro: bool) -> Done<bool> {
     let bench = how.run.is_bench();
-    plan.env.remove("JAXE_SAVE_IDENTITIES");
-    if how.is_play() && !has(&plan.env, "JAXE_DATA_DIR") {
+    plan.env.remove("BUNT_SAVE_IDENTITIES");
+    if how.is_play() && !has(&plan.env, "BUNT_DATA_DIR") {
         plan.env
-            .set("JAXE_SAVE_IDENTITIES", saves::identity_list(ctx));
+            .set("BUNT_SAVE_IDENTITIES", saves::identity_list(ctx));
     }
     // Two parts of it stand in for a player who has none. The benchmark has a complete profile of its own.
     if skip_intro && !bench {
         let save = ctx.install.root.join("bench").join("save");
-        plan.env.set("JAXE_STARTUP_PROFILE", save.display());
+        plan.env.set("BUNT_STARTUP_PROFILE", save.display());
     } else {
-        plan.env.remove("JAXE_STARTUP_PROFILE");
+        plan.env.remove("BUNT_STARTUP_PROFILE");
     }
     if bench {
         if let Some(bench) = &plan.bench {
             bench.prepare()?;
         }
-        let data = PathBuf::from(plan.env.text("JAXE_DATA_DIR"));
+        let data = PathBuf::from(plan.env.text("BUNT_DATA_DIR"));
         return match saves::initialize_benchmark(ctx, &data) {
             Err(Stop::Cancelled) => Err(Stop::Cancelled),
             result => Ok(result.is_ok()),
         };
     }
-    if !has(&plan.env, "JAXE_DATA_DIR") {
+    if !has(&plan.env, "BUNT_DATA_DIR") {
         // For a player without saves. The game also starts without it.
         let _ = saves::install_bundled(ctx);
     }
@@ -408,7 +408,7 @@ fn prepare_saves(ctx: &Ctx, plan: &mut Plan, how: &How, skip_intro: bool) -> Don
 
 fn leaves_pads_to_sdl(settings: &Settings) -> bool {
     static OFF: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)JAXE_(DS_TRIGGERS|DUALSENSE)\s*=\s*(0|off|false|no)\b")
+        Regex::new(r"(?i)BUNT_(DS_TRIGGERS|DUALSENSE)\s*=\s*(0|off|false|no)\b")
             .expect("a valid pattern")
     });
     OFF.is_match(settings.get("Extra"))

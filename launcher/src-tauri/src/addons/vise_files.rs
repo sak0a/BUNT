@@ -1,5 +1,5 @@
 //! VISE in `bin\`, where the game finds it: its proxy `xinput1_4.dll` lies beside the engine only while the option is on.
-//! Its own keyboard layer (vise-mnk) and sample plugin stay out: jaxe maps the keyboard.
+//! Its own keyboard layer (vise-mnk) and sample plugin stay out: BUNT maps the keyboard.
 
 use std::collections::HashMap;
 use std::fs;

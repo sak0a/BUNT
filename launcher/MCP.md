@@ -6,7 +6,7 @@ assistant's program starts `BUNT.exe -Mcp <level>` and talks to it over standard
 window, no open port and no connection of the server's own to the internet. The launcher's window need not be open. An
 open one shows what an assistant changed.
 
-The assistant entry is now named <code>bunt</code>. An existing <code>jaxe</code> entry stays separate. If you have both, check which launcher each entry starts.
+The assistant entry is now named <code>bunt</code>. An existing <code>bunt</code> entry stays separate. If you have both, check which launcher each entry starts.
 
 ## Play layouts
 
@@ -113,7 +113,7 @@ the answer to `start_game` says so.
 
 What an assistant reads goes to the company that runs its model. So logs and the start preview go through the same
 redaction as reports: the names of you, your PC and your folders, keys and network addresses are taken out. The tester
-login never comes out, and while `jaxe.ini` cannot be read, nothing does. Values of Advanced switches that could be
+login never comes out, and while `bunt.ini` cannot be read, nothing does. Values of Advanced switches that could be
 private are shown as `<redacted>`: words and names the launcher does not know. An assistant can keep those that are
 there, but not see, remove or add any. The rest is what a report has too: settings, the hardware, the log's text.
 

@@ -118,7 +118,7 @@ impl Text {
         self.with(&HashMap::new())
     }
 
-    /// In a language by the name `jaxe.ini` has for it, with English for what that has not. For the system's dialogs.
+    /// In a language by the name `bunt.ini` has for it, with English for what that has not. For the system's dialogs.
     pub fn in_language(&self, name: &str) -> String {
         let mut languages = schema().languages.iter();
         let code = languages.find(|language| language.name.eq_ignore_ascii_case(name));

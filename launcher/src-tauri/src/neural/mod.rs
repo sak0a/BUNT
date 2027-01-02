@@ -103,7 +103,7 @@ pub fn prepare(
     start.prepare(plan)
 }
 
-/// `$env:JAXE_FSR_PATH`. `is_own` is what `prepare` said.
+/// `$env:BUNT_FSR_PATH`. `is_own` is what `prepare` said.
 pub fn fsr_path(
     ctx: &Ctx,
     ui: &dyn Ui,

@@ -1,9 +1,9 @@
-#ifdef JAXE_CONTACT_TIER
+#ifdef BUNT_CONTACT_TIER
 #include "screen_visibility.hlsli"
 #else
-#define JaxeLight(value) (value)
+#define BuntLight(value) (value)
 #endif
-#ifdef JAXE_POLARIS_NO_RT
+#ifdef BUNT_POLARIS_NO_RT
 #include "polaris_miss.hlsli"
 #endif
 
@@ -85,7 +85,7 @@ RaytracingAccelerationStructure scene_p : register(t249, space1);
 RaytracingAccelerationStructure scene_q : register(t250, space1);
 
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (jaxe_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (bunt_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 uint shifted(uint slot, uint off) { uint s = view_shifts.Load<uint>(min(slot, 2097151u) * 4); uint b = off + s; return b < s ? off : b; }
@@ -281,7 +281,7 @@ void comp_main()
             uint _331 = (_275 & 2u) | _276;
             bool _332 = (_241 & 6u) == 6u;
             uint _333 = min(1520u, 2147483584u);
-#ifdef JAXE_CONTACT_TIER
+#ifdef BUNT_CONTACT_TIER
             float contactVisibility = ScreenVisibility(heap_tex2d(_321), uint2(_255, _254));
 #endif
             float4 _340 = heap_tex2d(_321).Load(int3(uint2(_255, _254), 0u));
@@ -2118,7 +2118,7 @@ void comp_main()
                             }
                             precise float _18737 = 0.5f + asfloat(_18733);
                             uint _18742 = uint(_18737);
-                            heap_rwtex2d(min(asuint(asfloat(_39.Load<uint>((_10637 >> 2u) * 4 + 0))), 999999u))[uint2(_253, _250)] = asfloat(((((15u < _18742) ? 15u : _18742) << 8u) | ((_246 && (_247 && (0u != _3837))) ? 8192u : 0u)) | uint(mad(255.0f, sqrt(JaxeLight(asfloat(_18732))), 0.5f))).xxxx;
+                            heap_rwtex2d(min(asuint(asfloat(_39.Load<uint>((_10637 >> 2u) * 4 + 0))), 999999u))[uint2(_253, _250)] = asfloat(((((15u < _18742) ? 15u : _18742) << 8u) | ((_246 && (_247 && (0u != _3837))) ? 8192u : 0u)) | uint(mad(255.0f, sqrt(BuntLight(asfloat(_18732))), 0.5f))).xxxx;
                         }
                         _20085 = _20084;
                     }
@@ -2142,7 +2142,7 @@ void comp_main()
     }
 }
 
-#ifndef JAXE_POLARIS_NO_RT
+#ifndef BUNT_POLARIS_NO_RT
 [WaveSize(32)]
 #endif
 [numthreads(32, 1, 1)]

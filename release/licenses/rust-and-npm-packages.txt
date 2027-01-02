@@ -1,9 +1,9 @@
-Rust and npm packages in jaxe.exe and BUNT.exe
+Rust and npm packages in bunt-engine.exe and BUNT.exe
 
 Made by tools/third_party_licenses.py from the packages themselves. The numbers lead to the texts at the end,
 where equal texts are once. Texts for other files of BUNT are beside this one.
 
-== jaxe.exe
+== bunt-engine.exe
 
 anstream 1.0.0 | MIT OR Apache-2.0 | [1] [2]
 anstyle 1.0.14 | MIT OR Apache-2.0 | [1] [2]

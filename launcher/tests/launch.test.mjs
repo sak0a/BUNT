@@ -12,21 +12,21 @@ const launch = (stock, active) => ({ summary: "", stock, active, hardware: [] })
 const entry = (name) => schema.switches.find((entry) => entry.name === name);
 
 test("a switch the launcher leaves out shows what the engine does without it", () => {
-  const antiLag = entry("JAXE_ANTILAG2");
+  const antiLag = entry("BUNT_ANTILAG2");
   assert.equal(antiLag.unset, "0");
-  assert.deepEqual(switchValues(antiLag, launch({ JAXE_ANTILAG2: "1" }, {})), { stock: "1", active: "0", changed: true });
-  assert.deepEqual(switchValues(antiLag, launch({}, { JAXE_ANTILAG2: "0" })), { stock: "0", active: "0", changed: false });
+  assert.deepEqual(switchValues(antiLag, launch({ BUNT_ANTILAG2: "1" }, {})), { stock: "1", active: "0", changed: true });
+  assert.deepEqual(switchValues(antiLag, launch({}, { BUNT_ANTILAG2: "0" })), { stock: "0", active: "0", changed: false });
 });
 
 test("a switch whose default depends on the card shows as not set", () => {
-  const scale = entry("JAXE_UPSCALER_SCALE");
+  const scale = entry("BUNT_UPSCALER_SCALE");
   assert.deepEqual(switchValues(scale, launch({}, {})), { stock: undefined, active: undefined, changed: false });
-  assert.deepEqual(switchValues(scale, launch({}, { JAXE_UPSCALER_SCALE: "0.5" })), { stock: undefined, active: "0.5", changed: true });
+  assert.deepEqual(switchValues(scale, launch({}, { BUNT_UPSCALER_SCALE: "0.5" })), { stock: undefined, active: "0.5", changed: true });
 });
 
 test("the guide lists the switches of one series only for its cards, at their place", () => {
   const names = (generation) => switchesFor(generation).map(({ name }) => name);
-  const own = { Polaris: ["JAXE_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `JAXE_RDNA1_${name}`), RDNA4: ["JAXE_RDNA4"] };
+  const own = { Polaris: ["BUNT_POLARIS_AUTO"], RDNA1: ["AUTO", "PIXEL_GUARD", "BARY", "FAST_MESH", "PAIRS"].map((name) => `BUNT_RDNA1_${name}`), RDNA4: ["BUNT_RDNA4"] };
   const all = Object.values(own).flat();
   const common = names(undefined);
   assert.equal(common.length, schema.switches.length - all.length);
@@ -35,21 +35,21 @@ test("the guide lists the switches of one series only for its cards, at their pl
     assert.deepEqual(names(card).filter((name) => !all.includes(name)), common, card);
   }
   // After the two for older processors, which every PC has.
-  assert.deepEqual(names("Polaris").slice(0, 3), ["JAXE_LEGACY_AVX", "JAXE_LEGACY_BMI", "JAXE_POLARIS_AUTO"]);
+  assert.deepEqual(names("Polaris").slice(0, 3), ["BUNT_LEGACY_AVX", "BUNT_LEGACY_BMI", "BUNT_POLARIS_AUTO"]);
 });
 
 test("another case of the same value is no change", () => {
-  const theme = entry("JAXE_THEME");
-  assert.equal(switchValues(theme, launch({ JAXE_THEME: "red" }, { JAXE_THEME: "Red" })).changed, false);
+  const theme = entry("BUNT_THEME");
+  assert.equal(switchValues(theme, launch({ BUNT_THEME: "red" }, { BUNT_THEME: "Red" })).changed, false);
 });
 
 test("the preview's guide shows a switch once it is inserted", () => {
   let shown;
-  preview.refresh({ values: { Extra: "JAXE_FEED_DIRECT=0; JAXE_CORES=free;" }, fact: (name, value) => (shown = { name, value }) });
+  preview.refresh({ values: { Extra: "BUNT_FEED_DIRECT=0; BUNT_CORES=free;" }, fact: (name, value) => (shown = { name, value }) });
   assert.equal(shown.name, "launch");
-  assert.equal(shown.value.active.JAXE_FEED_DIRECT, "0");
-  assert.equal(shown.value.active.JAXE_CORES, "free");
-  assert.equal(shown.value.stock.JAXE_FEED_DIRECT, "1");
+  assert.equal(shown.value.active.BUNT_FEED_DIRECT, "0");
+  assert.equal(shown.value.active.BUNT_CORES, "free");
+  assert.equal(shown.value.stock.BUNT_FEED_DIRECT, "1");
   const known = new Set(schema.switches.map(({ name }) => name));
   const names = [...Object.keys(shown.value.stock), ...Object.keys(shown.value.active), ...shown.value.hardware];
   assert.deepEqual(names.filter((name) => !known.has(name)), []);

@@ -157,7 +157,7 @@ test("a setting changed from outside shows in the group at the next look", () =>
   assert.equal(shown(rows.get("Resolution").row, app.world()), schema.ultrawide.at(-1));
 });
 
-test("Upscale quality is off without an upscaler of jaxe and says why, in the group and on its page", () => {
+test("Upscale quality is off without an upscaler of BUNT and says why, in the group and on its page", () => {
   for (const upscaler of ["Off", "Game"]) {
     const { inGroup, onPage } = open({ values: { Upscaler: upscaler } });
     for (const row of [inGroup("UpscaleQuality"), onPage("UpscaleQuality")]) {

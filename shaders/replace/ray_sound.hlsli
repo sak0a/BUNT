@@ -1,5 +1,5 @@
 // ray_sound.hlsli: a ray with an infinity or a NaN in its origin or direction, or without a direction, meets
-// nothing (JAXE_RAY_SOUND=1). apps/jaxe/build.rs compiles each replacement that traces once more behind this
+// nothing (BUNT_RAY_SOUND=1). apps/bunt-engine/build.rs compiles each replacement that traces once more behind this
 // text, into ray-sound/. No source includes it. The translator's own queries do the same (emit/rayquery.rs).
 //
 // The idea and the macro are Mandy's (shaders/replace/sound_rays.hlsli, 271c2fbd, GPL-3.0-or-later).

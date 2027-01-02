@@ -11,28 +11,28 @@ each/0/GraphicsDriver=RADV (Experimental) on 0-4
 each/0/NoExcuseMode=Quality on 0-4
 each/0/NoExcuseMode=Balanced on 0-4
 each/0/NoExcuseMode=Performance on 0-4
-each/0/KeroseneChannel=Jaxe managed on 0-4
+each/0/KeroseneChannel=BUNT managed on 0-4
 each/0/KeroseneChannel=Latest upstream on 0-4
 each/0/ShaderOptimizer=Auto on 0-4
 each/0/ShaderOptimizer=Original on 0-4
-  + env: JAXE_PROBE_OPT=base
+  + env: BUNT_PROBE_OPT=base
 each/0/ShaderOptimizer=Split Joins on 0-4
-  + env: JAXE_PROBE_OPT=split
+  + env: BUNT_PROBE_OPT=split
 each/0/ShaderOptimizer=PLACE on 0-4
-  + env: JAXE_PROBE_OPT=place
+  + env: BUNT_PROBE_OPT=place
 each/0/ShaderOptimizer=Combined on 0-4
-  + env: JAXE_PROBE_OPT=both
+  + env: BUNT_PROBE_OPT=both
 each/0/FlickerProtection=Auto on 0-4
 each/0/FlickerProtection=Off on 0-4
 each/0/FlickerProtection=Aggressive on 0-4
 each/0/FlickerSaved=1 on 0-4
 each/0/FastSimulation=Off on 0-4
 each/0/FastSimulation=Work batches on 0-4
-  + env: JAXE_FAST_SIM=jobs
+  + env: BUNT_FAST_SIM=jobs
 each/0/FastSimulation=Background updates on 0-4
-  + env: JAXE_FAST_SIM=background
+  + env: BUNT_FAST_SIM=background
 each/0/FastSimulation=Combined on 0-4
-  + env: JAXE_FAST_SIM=1
+  + env: BUNT_FAST_SIM=1
 each/0/CameraFov=Default on 0-4
 each/0/CameraFov=0.8 on 0-4
   + game: fov_scale=0.8
@@ -86,32 +86,32 @@ each/0/CameraFov=2.0 on 0-4
   + game: fov_scale=2.0
 each/0/UploadMode=Auto on 0-4
 each/0/UploadMode=Staged on 0-4
-  + env: JAXE_FEED_DIRECT=0
+  + env: BUNT_FEED_DIRECT=0
 each/0/UploadMode=Off on 0-4
-  + env: JAXE_FEED_DIRECT=0
-  + env: JAXE_GPU_UPLOAD=0
-  - env: JAXE_RX6000_UPLOAD_RANGES (2)
-  - env: JAXE_STAGED_UPLOAD_BATCH (1-3)
+  + env: BUNT_FEED_DIRECT=0
+  + env: BUNT_GPU_UPLOAD=0
+  - env: BUNT_RX6000_UPLOAD_RANGES (2)
+  - env: BUNT_STAGED_UPLOAD_BATCH (1-3)
 each/0/DirectObjects=Auto on 0-4
 each/0/DirectObjects=Off on 0-4
-  + env: JAXE_OBJECT_DIRECT=0
+  + env: BUNT_OBJECT_DIRECT=0
 each/0/DirectObjects=On on 0-4
-  + env: JAXE_OBJECT_DIRECT=1 (4)
+  + env: BUNT_OBJECT_DIRECT=1 (4)
 each/0/DirectPieces=Off on 0-4
 each/0/DirectPieces=On on 0-4
-  + env: JAXE_PIECES_DIRECT=1
+  + env: BUNT_PIECES_DIRECT=1
 each/0/UploadReserve=Off on 0-4
 each/0/UploadReserve=512 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=512
+  + env: BUNT_UPLOAD_RESERVE_MB=512
 each/0/UploadReserve=1024 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=1024
+  + env: BUNT_UPLOAD_RESERVE_MB=1024
 each/0/UploadReserve=2048 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=2048
+  + env: BUNT_UPLOAD_RESERVE_MB=2048
 each/0/LensEffects=Native on 0-4
 each/0/LensEffects=Soft on 0-4
-  + env: JAXE_LENS_GHOSTS=50
-  + env: JAXE_SOFT_BLOOM=1
-  + env: JAXE_STARBURST=65
+  + env: BUNT_LENS_GHOSTS=50
+  + env: BUNT_SOFT_BLOOM=1
+  + env: BUNT_STARBURST=65
 each/0/LensEffects=Custom on 0-4
 each/0/StarburstStrength=0% on 0-4
 each/0/StarburstStrength=5% on 0-4
@@ -165,20 +165,20 @@ each/0/LensExposure=Default on 0-4
 each/0/LensExposure=Upscaler auto exposure on 0-4
 each/0/ShadowDistance=Auto on 0-4
 each/0/ShadowDistance=low on 0-4
-  + env: JAXE_SHADOW_DISTANCE=low
+  + env: BUNT_SHADOW_DISTANCE=low
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/ShadowCascades=Auto on 0-4
 each/0/ShadowCascades=1 on 0-4
-  + env: JAXE_SHADOW_CASCADES=1
+  + env: BUNT_SHADOW_CASCADES=1
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/ShadowCascades=2 on 0-4
-  + env: JAXE_SHADOW_CASCADES=2
+  + env: BUNT_SHADOW_CASCADES=2
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/ShadowCascades=3 on 0-4
-  + env: JAXE_SHADOW_CASCADES=3
+  + env: BUNT_SHADOW_CASCADES=3
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/ProfileRules=Classic on 0-4
@@ -197,31 +197,31 @@ each/0/Profile=Ultra on 0-4
 each/0/Profile=Auto on 0-4
 each/0/GenericProfile=Off on 0-4
 each/0/GenericProfile=On on 0-4
-  + env: JAXE_GPU_PROFILE_SHOWN=Other
+  + env: BUNT_GPU_PROFILE_SHOWN=Other
   + summary: Other  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
   + summary: Other  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0-1)
   + summary: Other  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
   + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
-  - env: JAXE_RT_EXACT_PACKED_REUSE (1-3)
-  - env: JAXE_RT_PACKED_INDICES (1-3)
-  - env: JAXE_RX6000_GATHER_OPT (2)
-  - env: JAXE_RX6000_RENDER_AUTO (2)
-  - env: JAXE_RX6000_TUNING (2)
-  - env: JAXE_RX6000_UPLOAD_RANGES (2)
-  - env: JAXE_RX7000_AUTO (1 3)
-  - env: JAXE_STAGED_UPLOAD_BATCH (1-3)
+  - env: BUNT_RT_EXACT_PACKED_REUSE (1-3)
+  - env: BUNT_RT_PACKED_INDICES (1-3)
+  - env: BUNT_RX6000_GATHER_OPT (2)
+  - env: BUNT_RX6000_RENDER_AUTO (2)
+  - env: BUNT_RX6000_TUNING (2)
+  - env: BUNT_RX6000_UPLOAD_RANGES (2)
+  - env: BUNT_RX7000_AUTO (1 3)
+  - env: BUNT_STAGED_UPLOAD_BATCH (1-3)
 each/0/LegacyGpu=Auto on 0-4
 each/0/LegacyGpu=Experimental on 0-4
-  + env: JAXE_LEGACY_GPU=experimental
+  + env: BUNT_LEGACY_GPU=experimental
 each/0/LegacyGpu=Off on 0-4
-  + env: JAXE_LEGACY_GPU=off
+  + env: BUNT_LEGACY_GPU=off
 each/0/SupportPack=Auto on 0-4
 each/0/SupportPack=Custom on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/0/SupportPack=Off on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/0/PackStorage=Off on 0-4
 each/0/PackStorage=On on 0-4
 each/0/PackTextures=Off on 0-4
@@ -293,7 +293,7 @@ each/0/Quality=High on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures), quality High (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, quality High (0)
 each/0/Quality=Ultra on 0-4
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1
   + game: directional_shadow_quality=high (0 4)
   + game: full_size_reflections=on
   + game: full_size_water=on
@@ -329,9 +329,9 @@ each/0/Console=Series S on 0-4
   - cmd: series-x
 each/0/Console=PS5 Pro on 0-4
   + cmd: ps5-pro
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1 (0-1)
-  + env: JAXE_PRO_DETAIL=0 (2-4)
-  + env: JAXE_PRO_DETAIL=1 (0-1)
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1 (0-1)
+  + env: BUNT_PRO_DETAIL=0 (2-4)
+  + env: BUNT_PRO_DETAIL=1 (0-1)
   + game: directional_shadow_quality=default
   + game: full_size_reflections=on (0-1)
   + game: global_illumination_quality=default (3)
@@ -410,9 +410,9 @@ each/0/Resolution=Auto (this monitor) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, Auto (this monitor), FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, Auto (this monitor), FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=2560x1080 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=2560x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=2560x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=2560x1080
   + headline: Auto · 2560x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -423,9 +423,9 @@ each/0/Resolution=2560x1080 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=3440x1440 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3440x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3440x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3440x1440
   + headline: Auto · 3440x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -436,9 +436,9 @@ each/0/Resolution=3440x1440 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=3840x1600 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1600
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1600
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1600
   + headline: Auto · 3840x1600 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -449,9 +449,9 @@ each/0/Resolution=3840x1600 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=5120x2160 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x2160
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x2160
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x2160
   + headline: Auto · 5120x2160 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -462,9 +462,9 @@ each/0/Resolution=5120x2160 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=3840x1080 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1080
   + headline: Auto · 3840x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -475,9 +475,9 @@ each/0/Resolution=3840x1080 (32:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Resolution=5120x1440 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x1440
   + headline: Auto · 5120x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -489,7 +489,7 @@ each/0/Resolution=5120x1440 (32:9) on 0-4
   + summary: RX 9000  |  Series X, 5120x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Upscaler=Profile on 0-4
 each/0/Upscaler=Game on 0-4
-  + env: JAXE_UPSCALER=off
+  + env: BUNT_UPSCALER=off
   + game: fsr_version=off
   + headline: Auto · 1440p · game's FSR · 60 fps
   + summary: RTX 40xx  |  Series X, 1440p, game's FSR, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
@@ -523,7 +523,7 @@ each/0/Upscaler=NoExcuse-SR on 0-4
 each/0/Upscaler=FSR 4 INT8 Exact (RX 6000/7000) on 0-4
 each/0/Upscaler=FSR 4 FP8 Exact (RX 9000) on 0-4
 each/0/Upscaler=XeSS on 0-4
-  + env: JAXE_UPSCALER=xess
+  + env: BUNT_UPSCALER=xess
   + game: fsr_version=default
   + headline: Auto · 1440p · XeSS Monitor · 60 fps (0-1 3-4)
   + headline: Auto · 1440p · XeSS Quality · 60 fps (2)
@@ -533,7 +533,7 @@ each/0/Upscaler=XeSS on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, XeSS Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, XeSS Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Upscaler=Off on 0-4
-  + env: JAXE_UPSCALER=off
+  + env: BUNT_UPSCALER=off
   + game: fsr_version=off
   + game: scaling_mode=1/1
   + headline: Auto · 1440p · native TAA · 60 fps
@@ -592,7 +592,7 @@ each/0/UpscaleQuality=Ultra Performance on 0-4
   + summary: RX 9000  |  Series X, 1440p, FSR Ultra Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Taa=Default on 0-4
 each/0/Taa=Native TAA (no upscaler) on 0-4
-  + env: JAXE_UPSCALER=off
+  + env: BUNT_UPSCALER=off
   + game: fsr_version=off
   + game: scaling_mode=1/1
   + game: taa=1
@@ -617,7 +617,7 @@ each/0/Taa=On (TAA 2) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, TAA 2, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, TAA 2, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Taa=Off on 0-4
-  + env: JAXE_UPSCALER=off
+  + env: BUNT_UPSCALER=off
   + game: fsr_version=off
   + game: scaling_mode=1/1
   + game: taa=0
@@ -729,7 +729,7 @@ each/0/FrameRate=Uncapped on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, no frame limit, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, no frame limit, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/FrameRate=30 game, 60 shown on 0-4
-  + env: JAXE_XESS_FG=2
+  + env: BUNT_XESS_FG=2
   + game: anti_lag=off
   + game: frame_gen=xess 2x
   + game: frame_rate=30
@@ -740,14 +740,14 @@ each/0/FrameRate=30 game, 60 shown on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 30 game, 60 shown fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 30 game, 60 shown fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 30 game, 60 shown fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=Off on 0-4
 each/0/FrameGen=FSR 2x on 0-4
-  + env: JAXE_EVEN_PACING=1
-  + env: JAXE_FRAME_GENERATION=2x
-  + env: JAXE_FRAME_GENERATOR=fsr
-  + env: JAXE_FSR_FG_SWAPCHAIN=1 (0)
-  + env: JAXE_FSR_FG_VERSION=3.1 (1-4)
+  + env: BUNT_EVEN_PACING=1
+  + env: BUNT_FRAME_GENERATION=2x
+  + env: BUNT_FRAME_GENERATOR=fsr
+  + env: BUNT_FSR_FG_SWAPCHAIN=1 (0)
+  + env: BUNT_FSR_FG_VERSION=3.1 (1-4)
   + game: frame_gen=fsr 3.1 2x
   + game: frame_generation=2x
   + game: frame_generator=fsr
@@ -757,7 +757,7 @@ each/0/FrameGen=FSR 2x on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/FrameGen=XeSS 2x on 0-4
-  + env: JAXE_XESS_FG=2
+  + env: BUNT_XESS_FG=2
   + game: anti_lag=off
   + game: frame_gen=xess 2x
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles (4)
@@ -765,9 +765,9 @@ each/0/FrameGen=XeSS 2x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 3x on 0-4
-  + env: JAXE_XESS_FG=3
+  + env: BUNT_XESS_FG=3
   + game: anti_lag=off
   + game: frame_gen=default
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, CPU balancing Ryzen on, smooth compiles (4)
@@ -775,9 +775,9 @@ each/0/FrameGen=XeSS 3x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 4x on 0-4
-  + env: JAXE_XESS_FG=4
+  + env: BUNT_XESS_FG=4
   + game: anti_lag=off
   + game: frame_gen=default
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, CPU balancing Ryzen on, smooth compiles (4)
@@ -785,10 +785,10 @@ each/0/FrameGen=XeSS 4x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 3x (OptiScaler) on 0-4
-  + env: JAXE_XESS_FG=3
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=3
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_gen=default
   + opti: xefg|3|fsr|False|
@@ -797,10 +797,10 @@ each/0/FrameGen=XeSS 3x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 4x (OptiScaler) on 0-4
-  + env: JAXE_XESS_FG=4
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=4
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_gen=default
   + opti: xefg|4|fsr|False|
@@ -809,7 +809,7 @@ each/0/FrameGen=XeSS 4x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 5x (AMD-NR) on 0-4
   + amdnr: ChainedHist=Auto
   + amdnr: Count=5
@@ -851,8 +851,8 @@ each/0/FrameGen=XeSS 5x (AMD-NR) on 0-4
   + amdnr: Temporal=0.65
   + amdnr: Upscaler=fsr
   + amdnr: WorkingScale=Auto
-  + env: JAXE_XESS_FG=5
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=5
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_gen=default
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles (4)
@@ -860,7 +860,7 @@ each/0/FrameGen=XeSS 5x (AMD-NR) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=XeSS 6x (AMD-NR) on 0-4
   + amdnr: ChainedHist=Auto
   + amdnr: Count=6
@@ -902,8 +902,8 @@ each/0/FrameGen=XeSS 6x (AMD-NR) on 0-4
   + amdnr: Temporal=0.65
   + amdnr: Upscaler=fsr
   + amdnr: WorkingScale=Auto
-  + env: JAXE_XESS_FG=6
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=6
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_gen=default
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles (4)
@@ -911,13 +911,13 @@ each/0/FrameGen=XeSS 6x (AMD-NR) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=ANR 2x (OptiScaler) on 0-4
-  + env: JAXE_EVEN_PACING=1
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATION=2x
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_EVEN_PACING=1
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATION=2x
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_gen=default
   + game: frame_generation=2x
@@ -928,13 +928,13 @@ each/0/FrameGen=ANR 2x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 2x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 2x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 2x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=ANR 3x (OptiScaler) on 0-4
-  + env: JAXE_EVEN_PACING=1
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATION=3x
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_EVEN_PACING=1
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATION=3x
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_gen=default
   + game: frame_generation=3x
@@ -945,13 +945,13 @@ each/0/FrameGen=ANR 3x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 3x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/FrameGen=ANR 4x (OptiScaler) on 0-4
-  + env: JAXE_EVEN_PACING=1
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATION=4x
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_EVEN_PACING=1
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATION=4x
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_gen=default
   + game: frame_generation=4x
@@ -962,32 +962,32 @@ each/0/FrameGen=ANR 4x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + ANR 4x (OptiScaler) frame gen, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/AntiLag=Off on 0-4
   + game: anti_lag=off
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/0/AntiLag=On on 0-4
 each/0/CrashFix=Auto on 0-4
 each/0/CrashFix=On (all AMD cards) on 0-4
-  + env: JAXE_HEAP_FIRST_LANE=1 (0-1 3-4)
-  + env: JAXE_MESH_COUNTS=exact (0-1 3-4)
+  + env: BUNT_HEAP_FIRST_LANE=1 (0-1 3-4)
+  + env: BUNT_MESH_COUNTS=exact (0-1 3-4)
 each/0/CrashFix=Off on 0-4
-  + env: JAXE_HEAP_FIRST_LANE=0
-  - env: JAXE_MESH_COUNTS (2)
-  - env: JAXE_RX6000_GATHER_OPT (2)
-  - env: JAXE_RX6000_GLASS_OPT (2)
-  - env: JAXE_RX6000_LIVE_LANES (2)
-  - env: JAXE_RX6000_QUAD_EDGES (2)
+  + env: BUNT_HEAP_FIRST_LANE=0
+  - env: BUNT_MESH_COUNTS (2)
+  - env: BUNT_RX6000_GATHER_OPT (2)
+  - env: BUNT_RX6000_GLASS_OPT (2)
+  - env: BUNT_RX6000_LIVE_LANES (2)
+  - env: BUNT_RX6000_QUAD_EDGES (2)
 each/0/MeshGuard=Profile on 0-4
 each/0/MeshGuard=Auto on 0-4
-  + env: JAXE_GUARD_MESH_INDIRECT=1 (2)
-  - env: JAXE_GUARD_MESH_INDIRECT (0-1 3-4)
+  + env: BUNT_GUARD_MESH_INDIRECT=1 (2)
+  - env: BUNT_GUARD_MESH_INDIRECT (0-1 3-4)
 each/0/MeshGuard=On on 0-4
-  + env: JAXE_GUARD_MESH_INDIRECT=1
+  + env: BUNT_GUARD_MESH_INDIRECT=1
 each/0/MeshGuard=Off on 0-4
 each/0/Compile=Complete on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on (4)
@@ -995,7 +995,7 @@ each/0/Compile=Complete on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, Anti-Lag 2 (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, Anti-Lag 2 (0)
-  - env: JAXE_PIPELINE_SMOOTH
+  - env: BUNT_PIPELINE_SMOOTH
 each/0/Compile=Smooth on 0-4
 each/0/ModMenu=Off on 0-4
 each/0/ModMenu=On on 0-4
@@ -1006,14 +1006,14 @@ each/0/ModMenu=On on 0-4
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Anti-Lag 2 (0)
 each/0/Window=Borderless on 0-4
 each/0/Window=Fullscreen on 0-4
-  + env: JAXE_DISPLAY_MODE=fullscreen
+  + env: BUNT_DISPLAY_MODE=fullscreen
   + game: display_mode=fullscreen
 each/0/Window=Windowed on 0-4
-  + env: JAXE_DISPLAY_MODE=windowed
+  + env: BUNT_DISPLAY_MODE=windowed
   + game: display_mode=windowed
 each/0/Window=Borderless (No Signal fix) on 0-4
-  + env: JAXE_BORDERLESS_SHORT=1
-  + env: JAXE_NO_TEARING=1
+  + env: BUNT_BORDERLESS_SHORT=1
+  + env: BUNT_NO_TEARING=1
 each/0/D_full_size_glass=Profile on 0-4
 each/0/D_full_size_glass=off on 0-4
 each/0/D_full_size_glass=on on 0-4
@@ -1150,22 +1150,22 @@ each/0/DrawDistance=50% on 0-4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/CrowdDensity=100% on 0-4
 each/0/CrowdDensity=75% on 0-4
-  + env: JAXE_CROWD_DENSITY=75
+  + env: BUNT_CROWD_DENSITY=75
 each/0/CrowdDensity=50% on 0-4
-  + env: JAXE_CROWD_DENSITY=50
+  + env: BUNT_CROWD_DENSITY=50
 each/0/CrowdDensity=25% on 0-4
-  + env: JAXE_CROWD_DENSITY=25
+  + env: BUNT_CROWD_DENSITY=25
 each/0/CrowdDensity=0% on 0-4
-  + env: JAXE_CROWD_DENSITY=0
+  + env: BUNT_CROWD_DENSITY=0
 each/0/TrafficDensity=100% on 0-4
 each/0/TrafficDensity=75% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=75
+  + env: BUNT_TRAFFIC_DENSITY=75
 each/0/TrafficDensity=50% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=50
+  + env: BUNT_TRAFFIC_DENSITY=50
 each/0/TrafficDensity=25% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=25
+  + env: BUNT_TRAFFIC_DENSITY=25
 each/0/TrafficDensity=0% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=0
+  + env: BUNT_TRAFFIC_DENSITY=0
 each/0/D_directional_shadow_quality=Profile on 0-4
 each/0/D_directional_shadow_quality=low on 0-4
   + game: directional_shadow_quality=low
@@ -1191,7 +1191,7 @@ each/0/D_reflection_quality=high on 0-4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/D_reflection_quality=ultra on 0-4
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1
   + game: full_size_reflections=on
   + game: global_illumination_quality=high (3)
   + game: reflection_quality=ultra
@@ -1352,219 +1352,219 @@ each/0/D_exposure=+1.0 on 0-4
   + game: exposure=+1.0
 each/0/DsNative=Auto on 0-4
 each/0/DsNative=On on 0-4
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DUALSENSE=1
 each/0/DsStrength=Strong on 0-4
 each/0/DsStrength=Medium on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=medium
+  + env: BUNT_DS_TRIGGER_STRENGTH=medium
 each/0/DsStrength=Weak on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=weak
+  + env: BUNT_DS_TRIGGER_STRENGTH=weak
 each/0/DsStrength=Off on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=off
+  + env: BUNT_DS_TRIGGER_STRENGTH=off
 each/0/DsLight=Dynamic on 0-4
 each/0/DsLight=Blue on 0-4
-  + env: JAXE_DS_LIGHTBAR=blue
+  + env: BUNT_DS_LIGHTBAR=blue
 each/0/DsLight=Red on 0-4
-  + env: JAXE_DS_LIGHTBAR=red
+  + env: BUNT_DS_LIGHTBAR=red
 each/0/DsLight=Amber on 0-4
-  + env: JAXE_DS_LIGHTBAR=amber
+  + env: BUNT_DS_LIGHTBAR=amber
 each/0/DsLight=Magenta on 0-4
-  + env: JAXE_DS_LIGHTBAR=magenta
+  + env: BUNT_DS_LIGHTBAR=magenta
 each/0/DsLight=Off on 0-4
-  + env: JAXE_DS_LIGHTBAR=off
+  + env: BUNT_DS_LIGHTBAR=off
 each/0/DsHaptics=Auto on 0-4
 each/0/DsHaptics=Off on 0-4
-  + env: JAXE_DS_HAPTICS=off
+  + env: BUNT_DS_HAPTICS=off
 each/0/DsGain=8 on 0-4
 each/0/DsGain=0 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=0
+  + env: BUNT_HAPTICS_GAIN_DB=0
 each/0/DsGain=4 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=4
+  + env: BUNT_HAPTICS_GAIN_DB=4
 each/0/DsGain=12 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=12
+  + env: BUNT_HAPTICS_GAIN_DB=12
 each/0/DsGain=16 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=16
+  + env: BUNT_HAPTICS_GAIN_DB=16
 each/0/DsWireless=Off on 0-4
 each/0/DsWireless=On on 0-4
-  + env: JAXE_DS_BT_AUDIO=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_BT_AUDIO=1
+  + env: BUNT_DUALSENSE=1
 each/0/DsSpeaker=On on 0-4
 each/0/DsSpeaker=Off on 0-4
-  + env: JAXE_DUALSENSE_SPEAKER=off
+  + env: BUNT_DUALSENSE_SPEAKER=off
 each/0/DsRoute=Off on 0-4
 each/0/DsRoute=On on 0-4
-  + env: JAXE_PAD_ROUTE=1
+  + env: BUNT_PAD_ROUTE=1
 each/0/DsGyro=Off on 0-4
 each/0/DsGyro=0.5 on 0-4
-  + env: JAXE_DS_GYRO=0.5
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=0.5
+  + env: BUNT_DUALSENSE=1
 each/0/DsGyro=1 on 0-4
-  + env: JAXE_DS_GYRO=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=1
+  + env: BUNT_DUALSENSE=1
 each/0/DsGyro=1.5 on 0-4
-  + env: JAXE_DS_GYRO=1.5
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=1.5
+  + env: BUNT_DUALSENSE=1
 each/0/DsGyro=2 on 0-4
-  + env: JAXE_DS_GYRO=2
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=2
+  + env: BUNT_DUALSENSE=1
 each/0/DsGyro=3 on 0-4
-  + env: JAXE_DS_GYRO=3
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=3
+  + env: BUNT_DUALSENSE=1
 each/0/DsGyro=4 on 0-4
-  + env: JAXE_DS_GYRO=4
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=4
+  + env: BUNT_DUALSENSE=1
 each/0/DsTouch=Off on 0-4
 each/0/DsTouch=Map on 0-4
-  + env: JAXE_DS_TOUCHPAD=map
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=map
+  + env: BUNT_DUALSENSE=1
 each/0/DsTouch=On on 0-4
-  + env: JAXE_DS_TOUCHPAD=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=1
+  + env: BUNT_DUALSENSE=1
 each/0/DsTouch=Split on 0-4
-  + env: JAXE_DS_TOUCHPAD=split
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=split
+  + env: BUNT_DUALSENSE=1
 each/0/DsSwipeUp=Up on 0-4
 each/0/DsSwipeUp=Off on 0-4
-  + env: JAXE_DS_SWIPE_UP=off
+  + env: BUNT_DS_SWIPE_UP=off
 each/0/DsSwipeUp=Down on 0-4
-  + env: JAXE_DS_SWIPE_UP=down
+  + env: BUNT_DS_SWIPE_UP=down
 each/0/DsSwipeUp=Left on 0-4
-  + env: JAXE_DS_SWIPE_UP=left
+  + env: BUNT_DS_SWIPE_UP=left
 each/0/DsSwipeUp=Right on 0-4
-  + env: JAXE_DS_SWIPE_UP=right
+  + env: BUNT_DS_SWIPE_UP=right
 each/0/DsSwipeUp=Cross on 0-4
-  + env: JAXE_DS_SWIPE_UP=cross
+  + env: BUNT_DS_SWIPE_UP=cross
 each/0/DsSwipeUp=Circle on 0-4
-  + env: JAXE_DS_SWIPE_UP=circle
+  + env: BUNT_DS_SWIPE_UP=circle
 each/0/DsSwipeUp=Square on 0-4
-  + env: JAXE_DS_SWIPE_UP=square
+  + env: BUNT_DS_SWIPE_UP=square
 each/0/DsSwipeUp=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_UP=triangle
+  + env: BUNT_DS_SWIPE_UP=triangle
 each/0/DsSwipeUp=L1 on 0-4
-  + env: JAXE_DS_SWIPE_UP=l1
+  + env: BUNT_DS_SWIPE_UP=l1
 each/0/DsSwipeUp=R1 on 0-4
-  + env: JAXE_DS_SWIPE_UP=r1
+  + env: BUNT_DS_SWIPE_UP=r1
 each/0/DsSwipeUp=L3 on 0-4
-  + env: JAXE_DS_SWIPE_UP=l3
+  + env: BUNT_DS_SWIPE_UP=l3
 each/0/DsSwipeUp=R3 on 0-4
-  + env: JAXE_DS_SWIPE_UP=r3
+  + env: BUNT_DS_SWIPE_UP=r3
 each/0/DsSwipeUp=View on 0-4
-  + env: JAXE_DS_SWIPE_UP=view
+  + env: BUNT_DS_SWIPE_UP=view
 each/0/DsSwipeUp=Menu on 0-4
-  + env: JAXE_DS_SWIPE_UP=menu
+  + env: BUNT_DS_SWIPE_UP=menu
 each/0/DsSwipeDown=Down on 0-4
 each/0/DsSwipeDown=Off on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=off
+  + env: BUNT_DS_SWIPE_DOWN=off
 each/0/DsSwipeDown=Up on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=up
+  + env: BUNT_DS_SWIPE_DOWN=up
 each/0/DsSwipeDown=Left on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=left
+  + env: BUNT_DS_SWIPE_DOWN=left
 each/0/DsSwipeDown=Right on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=right
+  + env: BUNT_DS_SWIPE_DOWN=right
 each/0/DsSwipeDown=Cross on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=cross
+  + env: BUNT_DS_SWIPE_DOWN=cross
 each/0/DsSwipeDown=Circle on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=circle
+  + env: BUNT_DS_SWIPE_DOWN=circle
 each/0/DsSwipeDown=Square on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=square
+  + env: BUNT_DS_SWIPE_DOWN=square
 each/0/DsSwipeDown=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=triangle
+  + env: BUNT_DS_SWIPE_DOWN=triangle
 each/0/DsSwipeDown=L1 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=l1
+  + env: BUNT_DS_SWIPE_DOWN=l1
 each/0/DsSwipeDown=R1 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=r1
+  + env: BUNT_DS_SWIPE_DOWN=r1
 each/0/DsSwipeDown=L3 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=l3
+  + env: BUNT_DS_SWIPE_DOWN=l3
 each/0/DsSwipeDown=R3 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=r3
+  + env: BUNT_DS_SWIPE_DOWN=r3
 each/0/DsSwipeDown=View on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=view
+  + env: BUNT_DS_SWIPE_DOWN=view
 each/0/DsSwipeDown=Menu on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=menu
+  + env: BUNT_DS_SWIPE_DOWN=menu
 each/0/DsSwipeLeft=Left on 0-4
 each/0/DsSwipeLeft=Off on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=off
+  + env: BUNT_DS_SWIPE_LEFT=off
 each/0/DsSwipeLeft=Up on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=up
+  + env: BUNT_DS_SWIPE_LEFT=up
 each/0/DsSwipeLeft=Down on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=down
+  + env: BUNT_DS_SWIPE_LEFT=down
 each/0/DsSwipeLeft=Right on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=right
+  + env: BUNT_DS_SWIPE_LEFT=right
 each/0/DsSwipeLeft=Cross on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=cross
+  + env: BUNT_DS_SWIPE_LEFT=cross
 each/0/DsSwipeLeft=Circle on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=circle
+  + env: BUNT_DS_SWIPE_LEFT=circle
 each/0/DsSwipeLeft=Square on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=square
+  + env: BUNT_DS_SWIPE_LEFT=square
 each/0/DsSwipeLeft=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=triangle
+  + env: BUNT_DS_SWIPE_LEFT=triangle
 each/0/DsSwipeLeft=L1 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=l1
+  + env: BUNT_DS_SWIPE_LEFT=l1
 each/0/DsSwipeLeft=R1 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=r1
+  + env: BUNT_DS_SWIPE_LEFT=r1
 each/0/DsSwipeLeft=L3 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=l3
+  + env: BUNT_DS_SWIPE_LEFT=l3
 each/0/DsSwipeLeft=R3 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=r3
+  + env: BUNT_DS_SWIPE_LEFT=r3
 each/0/DsSwipeLeft=View on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=view
+  + env: BUNT_DS_SWIPE_LEFT=view
 each/0/DsSwipeLeft=Menu on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=menu
+  + env: BUNT_DS_SWIPE_LEFT=menu
 each/0/DsSwipeRight=Right on 0-4
 each/0/DsSwipeRight=Off on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=off
+  + env: BUNT_DS_SWIPE_RIGHT=off
 each/0/DsSwipeRight=Up on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=up
+  + env: BUNT_DS_SWIPE_RIGHT=up
 each/0/DsSwipeRight=Down on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=down
+  + env: BUNT_DS_SWIPE_RIGHT=down
 each/0/DsSwipeRight=Left on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=left
+  + env: BUNT_DS_SWIPE_RIGHT=left
 each/0/DsSwipeRight=Cross on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=cross
+  + env: BUNT_DS_SWIPE_RIGHT=cross
 each/0/DsSwipeRight=Circle on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=circle
+  + env: BUNT_DS_SWIPE_RIGHT=circle
 each/0/DsSwipeRight=Square on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=square
+  + env: BUNT_DS_SWIPE_RIGHT=square
 each/0/DsSwipeRight=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=triangle
+  + env: BUNT_DS_SWIPE_RIGHT=triangle
 each/0/DsSwipeRight=L1 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=l1
+  + env: BUNT_DS_SWIPE_RIGHT=l1
 each/0/DsSwipeRight=R1 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=r1
+  + env: BUNT_DS_SWIPE_RIGHT=r1
 each/0/DsSwipeRight=L3 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=l3
+  + env: BUNT_DS_SWIPE_RIGHT=l3
 each/0/DsSwipeRight=R3 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=r3
+  + env: BUNT_DS_SWIPE_RIGHT=r3
 each/0/DsSwipeRight=View on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=view
+  + env: BUNT_DS_SWIPE_RIGHT=view
 each/0/DsSwipeRight=Menu on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=menu
+  + env: BUNT_DS_SWIPE_RIGHT=menu
 each/0/CrashReports=Ask on 0-4
 each/0/CrashReports=Always on 0-4
 each/0/CrashReports=Never on 0-4
 each/0/Anisotropy=Profile on 0-4
 each/0/Anisotropy=Game on 0-4
 each/0/Anisotropy=4x on 0-4
-  + env: JAXE_ANISOTROPY=4
+  + env: BUNT_ANISOTROPY=4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/Anisotropy=8x on 0-4
-  + env: JAXE_ANISOTROPY=8
+  + env: BUNT_ANISOTROPY=8
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/Anisotropy=16x on 0-4
-  + env: JAXE_ANISOTROPY=16
+  + env: BUNT_ANISOTROPY=16
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/Anisotropy=16x (all textures) on 0-4
-  + env: JAXE_ANISOTROPY=16
-  + env: JAXE_ANISOTROPY_ALL=1
+  + env: BUNT_ANISOTROPY=16
+  + env: BUNT_ANISOTROPY_ALL=1
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/0/TextureSharpness=Profile on 0-4
 each/0/TextureSharpness=Soft on 0-4
 each/0/TextureSharpness=As on the console on 0-4
-  + env: JAXE_ROAD_GRADIENTS=protected
-  + env: JAXE_UPSCALER_BIAS=1
+  + env: BUNT_ROAD_GRADIENTS=protected
+  + env: BUNT_UPSCALER_BIAS=1
   + game: upscaler_sharpening=0.4
 each/0/HdrPaperWhite=100 on 0-4
 each/0/HdrPaperWhite=150 on 0-4
@@ -1574,42 +1574,42 @@ each/0/HdrPaperWhite=300 on 0-4
 each/0/HdrPaperWhite=400 on 0-4
 each/0/HdrPaperWhite=500 on 0-4
 each/0/BackgroundFps=Off on 0-4
-  - env: JAXE_BACKGROUND_FPS
+  - env: BUNT_BACKGROUND_FPS
 each/0/BackgroundFps=5 on 0-4
-  + env: JAXE_BACKGROUND_FPS=5
+  + env: BUNT_BACKGROUND_FPS=5
 each/0/BackgroundFps=15 on 0-4
-  + env: JAXE_BACKGROUND_FPS=15
+  + env: BUNT_BACKGROUND_FPS=15
 each/0/BackgroundFps=30 on 0-4
 each/0/BackgroundFps=60 on 0-4
-  + env: JAXE_BACKGROUND_FPS=60
+  + env: BUNT_BACKGROUND_FPS=60
 each/0/PauseFps=Off on 0-4
-  + env: JAXE_PAUSE_FPS=0
+  + env: BUNT_PAUSE_FPS=0
 each/0/PauseFps=15 on 0-4
-  + env: JAXE_PAUSE_FPS=15
+  + env: BUNT_PAUSE_FPS=15
 each/0/PauseFps=30 on 0-4
-  + env: JAXE_PAUSE_FPS=30
+  + env: BUNT_PAUSE_FPS=30
 each/0/PauseFps=60 on 0-4
 each/0/PauseFps=90 on 0-4
-  + env: JAXE_PAUSE_FPS=90
+  + env: BUNT_PAUSE_FPS=90
 each/0/PauseFps=120 on 0-4
-  + env: JAXE_PAUSE_FPS=120
+  + env: BUNT_PAUSE_FPS=120
 each/0/LoadingFps=Off on 0-4
-  + env: JAXE_LOADING_FPS=0
+  + env: BUNT_LOADING_FPS=0
 each/0/LoadingFps=15 on 0-4
-  + env: JAXE_LOADING_FPS=15
+  + env: BUNT_LOADING_FPS=15
 each/0/LoadingFps=30 on 0-4
-  + env: JAXE_LOADING_FPS=30
+  + env: BUNT_LOADING_FPS=30
 each/0/LoadingFps=60 on 0-4
 each/0/LoadingFps=90 on 0-4
-  + env: JAXE_LOADING_FPS=90
+  + env: BUNT_LOADING_FPS=90
 each/0/LoadingFps=120 on 0-4
-  + env: JAXE_LOADING_FPS=120
+  + env: BUNT_LOADING_FPS=120
 each/0/FsrFgPacing=Auto on 0-4
 each/0/FsrFgPacing=AMD driver on 0-4
-each/0/FsrFgPacing=Jaxe on 0-4
+each/0/FsrFgPacing=BUNT on 0-4
 each/0/VSync=Off on 0-4
 each/0/VSync=On on 0-4
-  + env: JAXE_VSYNC=1
+  + env: BUNT_VSYNC=1
 each/0/FixOwnOpti=On on 0-4
 each/0/FixOwnOpti=Off on 0-4
 each/0/CheckUpdatesOnPlay=On on 0-4
@@ -1620,31 +1620,31 @@ each/0/ShowUltraPill=On on 0-4
 each/0/ShowUltraPill=Off on 0-4
 each/0/Controls=Auto on 0-4
 each/0/Controls=Mouse and keyboard on 0-4
-  + env: JAXE_CONTROLS=mnk
-  + env: JAXE_PROMPTS=keys
+  + env: BUNT_CONTROLS=mnk
+  + env: BUNT_PROMPTS=keys
 each/0/Controls=Controller only on 0-4
-  + env: JAXE_CONTROLS=pad
-  + env: JAXE_MNK=0
+  + env: BUNT_CONTROLS=pad
+  + env: BUNT_MNK=0
 each/0/Controls=Steam Controller Support on 0-4
-  + env: JAXE_INPUT_BACKEND=steam-controller-support
+  + env: BUNT_INPUT_BACKEND=steam-controller-support
 each/0/Overlay=Off on 0-4
 each/0/Overlay=On on 0-4
-  + env: JAXE_PERF_OVERLAY=1
+  + env: BUNT_PERF_OVERLAY=1
 each/0/OverlayCorner=Top left on 0-4
 each/0/OverlayCorner=Top right on 0-4
-  + env: JAXE_PERF_CORNER=top-right
+  + env: BUNT_PERF_CORNER=top-right
 each/0/OverlayCorner=Bottom left on 0-4
-  + env: JAXE_PERF_CORNER=bottom-left
+  + env: BUNT_PERF_CORNER=bottom-left
 each/0/OverlayCorner=Bottom right on 0-4
-  + env: JAXE_PERF_CORNER=bottom-right
+  + env: BUNT_PERF_CORNER=bottom-right
 each/0/Intro=Skip on 0-4
 each/0/Intro=Play on 0-4
 each/0/Ultrawide=Auto (this monitor) on 0-4
   + game: ultrawide=auto
 each/0/Ultrawide=2560x1080 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=2560x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=2560x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=2560x1080
   + headline: Auto · 2560x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1655,9 +1655,9 @@ each/0/Ultrawide=2560x1080 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Ultrawide=3440x1440 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3440x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3440x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3440x1440
   + headline: Auto · 3440x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1668,9 +1668,9 @@ each/0/Ultrawide=3440x1440 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Ultrawide=3840x1600 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1600
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1600
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1600
   + headline: Auto · 3840x1600 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1681,9 +1681,9 @@ each/0/Ultrawide=3840x1600 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Ultrawide=5120x2160 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x2160
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x2160
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x2160
   + headline: Auto · 5120x2160 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1694,9 +1694,9 @@ each/0/Ultrawide=5120x2160 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Ultrawide=3840x1080 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1080
   + headline: Auto · 3840x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1707,9 +1707,9 @@ each/0/Ultrawide=3840x1080 (32:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Ultrawide=5120x1440 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x1440
   + headline: Auto · 5120x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -1721,19 +1721,19 @@ each/0/Ultrawide=5120x1440 (32:9) on 0-4
   + summary: RX 9000  |  Series X, 5120x1440 ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
 each/0/Prompts=Auto on 0-4
 each/0/Prompts=Keyboard on 0-4
-  + env: JAXE_PROMPTS=keys
+  + env: BUNT_PROMPTS=keys
 each/0/Prompts=PlayStation on 0-4
-  + env: JAXE_PROMPTS=playstation
+  + env: BUNT_PROMPTS=playstation
 each/0/Prompts=Xbox on 0-4
-  + env: JAXE_PROMPTS=xbox
+  + env: BUNT_PROMPTS=xbox
 each/0/FirstPerson=Off on 0-4
 each/0/FirstPerson=On on 0-4
-  + env: JAXE_FIRST_PERSON=on
+  + env: BUNT_FIRST_PERSON=on
 each/0/Hdr=Auto on 0-4
 each/0/Hdr=Off on 0-4
 each/0/Hdr=On on 0-4
-  + env: JAXE_HDR=1
-  + env: JAXE_HDR_PAPER_WHITE=200
+  + env: BUNT_HDR=1
+  + env: BUNT_HDR_PAPER_WHITE=200
 each/0/FsrVersion=Auto on 0-4
 each/0/FsrVersion=4.1 (FSR 4) on 0-4
 each/0/FsrVersion=3.1 (FSR 3) on 0-4
@@ -1744,7 +1744,7 @@ each/0/RayTracing=High on 0-4
 each/0/CrashData=Off on 0-4
 each/0/CrashData=Next game on 0-4
 each/0/CrashData=On on 0-4
-  + env: JAXE_D3D12_DRED=1
+  + env: BUNT_D3D12_DRED=1
 each/0/Shortcut=1 on 0-4
 each/0/CacheDir=/somewhere/else on 0-4
 each/0/SmoothOnce= on 0-4
@@ -1753,28 +1753,28 @@ each/0/SmoothOnce=6 on 0-4
 each/0/SmoothOnce=7 on 0-4
 each/0/Theme=Windows on 0-4
 each/0/Theme=Purple on 0-4
-  + env: JAXE_THEME_ACCENT=#FFA846
-  + env: JAXE_THEME_BG=#3A1A5C
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#FFA846
+  + env: BUNT_THEME_BG=#3A1A5C
+  - env: BUNT_THEME
 each/0/Theme=Red on 0-4
 each/0/Theme=Midnight on 0-4
-  + env: JAXE_THEME_ACCENT=#38BDF8
-  + env: JAXE_THEME_BG=#131A24
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#38BDF8
+  + env: BUNT_THEME_BG=#131A24
+  - env: BUNT_THEME
 each/0/Theme=Santos on 0-4
-  + env: JAXE_THEME_ACCENT=#34D399
-  + env: JAXE_THEME_BG=#161B19
+  + env: BUNT_THEME_ACCENT=#34D399
+  + env: BUNT_THEME_BG=#161B19
 each/0/Theme=Gold on 0-4
-  + env: JAXE_THEME_ACCENT=#EAB308
-  + env: JAXE_THEME_BG=#121216
+  + env: BUNT_THEME_ACCENT=#EAB308
+  + env: BUNT_THEME_BG=#121216
 each/0/Theme=Synth on 0-4
-  + env: JAXE_THEME_ACCENT=#EC4899
-  + env: JAXE_THEME_BG=#180E26
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#EC4899
+  + env: BUNT_THEME_BG=#180E26
+  - env: BUNT_THEME
 each/0/Theme=Slate on 0-4
-  + env: JAXE_THEME_ACCENT=#CBD5E1
-  + env: JAXE_THEME_BG=#1C1D21
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#CBD5E1
+  + env: BUNT_THEME_BG=#1C1D21
+  - env: BUNT_THEME
 each/0/Language=English on 0-4
 each/0/Language=Español (Spanish) on 0-4
 each/0/Language=Português (Portuguese) on 0-4
@@ -1798,267 +1798,267 @@ each/0/StreamBudget=Auto on 0-4
 each/0/StreamBudget=1600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=2900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=3900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=4900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=5900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=6000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 6000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=Game's own (6236 MB) on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1650 on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1650 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=0 MB on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=1650 mb on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/StreamBudget=MB on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/0/Vignette=Off on 0-4
-  + env: JAXE_VIGNETTE=off
+  + env: BUNT_VIGNETTE=off
 each/0/Vignette=On on 0-4
 each/0/CompileThreads=Auto on 0-4
 each/0/CompileThreads=Max on 0-4
-  + env: JAXE_PRELOAD_THREADS=max
+  + env: BUNT_PRELOAD_THREADS=max
 each/0/CompileThreads=Fewer on 0-4
-  + env: JAXE_PRELOAD_THREADS=medium
+  + env: BUNT_PRELOAD_THREADS=medium
 each/0/CompileThreads=Few on 0-4
-  + env: JAXE_PRELOAD_THREADS=low
+  + env: BUNT_PRELOAD_THREADS=low
 each/0/WaveWidth=Auto on 0-4
 each/0/WaveWidth=32 on 0-4
-  + env: JAXE_HOST_MAX_WAVE=32
+  + env: BUNT_HOST_MAX_WAVE=32
 each/0/WaveWidth=64 on 0-4
-  + env: JAXE_HOST_MAX_WAVE=64
+  + env: BUNT_HOST_MAX_WAVE=64
 each/0/Multiplayer=Off on 0-4
 each/0/Multiplayer=On on 0-4
 each/0/AddProne=Off on 0-4
@@ -2083,33 +2083,33 @@ each/0/AddAutoUpdate=Off on 0-4
 each/0/AddAutoUpdate=On on 0-4
 each/0/DepthOfField=Off on 0-4
 each/0/DepthOfField=On on 0-4
-  + env: JAXE_DOF=on
+  + env: BUNT_DOF=on
 each/0/SpeckleFilter=Profile on 0-4
 each/0/SpeckleFilter=Off on 0-4
 each/0/SpeckleFilter=On on 0-4
-  + env: JAXE_MOTION_DENOISE=1
+  + env: BUNT_MOTION_DENOISE=1
 each/0/HeatHaze=On on 0-4
-  - env: JAXE_HEAT_HAZE
+  - env: BUNT_HEAT_HAZE
 each/0/HeatHaze=Off on 0-4
 each/0/WeatherFix=Off on 0-4
-  + env: JAXE_WEATHER_FIX=0
+  + env: BUNT_WEATHER_FIX=0
 each/0/WeatherFix=On on 0-4
 each/0/RainFix=Off on 0-4
-  + env: JAXE_RAIN_FIX=0
+  + env: BUNT_RAIN_FIX=0
 each/0/RainFix=On on 0-4
 each/0/Ultimate=Off on 0-4
-  + env: JAXE_OWNED_ADDONS=0
+  + env: BUNT_OWNED_ADDONS=0
 each/0/Ultimate=On on 0-4
 each/0/Mods=Off on 0-4
-  + env: JAXE_NO_MODS=1
+  + env: BUNT_NO_MODS=1
 each/0/Mods=On on 0-4
 each/0/ShaderOptSeen=1 on 0-4
 each/0/MemoryManagement=Auto on 0-4
 each/0/MemoryManagement=Off on 0-4
-  + env: JAXE_MEMORY_AUTO=0
+  + env: BUNT_MEMORY_AUTO=0
   + game: texture_detail=1 level down (3)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/0/Kerosene=Off on 0-4
 each/0/Kerosene=On on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Kerosene (4)
@@ -2119,11 +2119,11 @@ each/0/Kerosene=On on 0-4
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Kerosene, Anti-Lag 2 (0)
 each/0/DebugMode=Off on 0-4
 each/0/DebugMode=On on 0-4
-  + env: JAXE_CARD_TIMES=1
-  + env: JAXE_D3D12_DRED=1
-  + env: JAXE_LOG=info,jaxe_gpu=debug,jaxe_hle=debug,jaxe=debug
-  + env: JAXE_PERF_LOG=1
-  + env: JAXE_STACKS=120,600,1800
+  + env: BUNT_CARD_TIMES=1
+  + env: BUNT_D3D12_DRED=1
+  + env: BUNT_LOG=info,bunt_gpu=debug,bunt_hle=debug,bunt=debug
+  + env: BUNT_PERF_LOG=1
+  + env: BUNT_STACKS=120,600,1800
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower) (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower), Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower), Anti-Lag 2 (1)
@@ -2133,7 +2133,7 @@ each/0/Engine=Auto on 0-4
 each/0/Engine=Newest on 0-4
   + flicker engine: newest (2)
   + lighting available: True (2)
-  - env: JAXE_SHADER_REPLACE (2)
+  - env: BUNT_SHADER_REPLACE (2)
   - flicker engine: newest-rx6000 (2)
   - lighting available: False (2)
 each/0/AmdNrEnabled=Off on 0-4
@@ -2314,14 +2314,14 @@ each/0/AmdNrOtterRR=On on 0-4
 each/0/AmdNrOtterRR=Off on 0-4
 each/0/FwOn=Off on 0-4
 each/0/FwOn=On on 0-4
-  + env: JAXE_FRAME_WARP=1
-  + env: JAXE_FRAME_WARP_EDGE=inpaint
-  + env: JAXE_FRAME_WARP_FOV=70
-  + env: JAXE_FRAME_WARP_MAX_DEG=6
-  + env: JAXE_FRAME_WARP_OVERSCAN=4
-  + env: JAXE_FRAME_WARP_PAD_DPS=200
-  + env: JAXE_FRAME_WARP_SMOOTH=35
-  + env: JAXE_FRAME_WARP_STRENGTH=100
+  + env: BUNT_FRAME_WARP=1
+  + env: BUNT_FRAME_WARP_EDGE=inpaint
+  + env: BUNT_FRAME_WARP_FOV=70
+  + env: BUNT_FRAME_WARP_MAX_DEG=6
+  + env: BUNT_FRAME_WARP_OVERSCAN=4
+  + env: BUNT_FRAME_WARP_PAD_DPS=200
+  + env: BUNT_FRAME_WARP_SMOOTH=35
+  + env: BUNT_FRAME_WARP_STRENGTH=100
 each/0/FwWithFg=Off on 0-4
 each/0/FwWithFg=On on 0-4
 each/0/FwStrength=50% on 0-4
@@ -2435,17 +2435,17 @@ each/1/GraphicsDriver=RADV (Experimental) on 0-4
 each/1/NoExcuseMode=Quality on 0-4
 each/1/NoExcuseMode=Balanced on 0-4
 each/1/NoExcuseMode=Performance on 0-4
-each/1/KeroseneChannel=Jaxe managed on 0-4
+each/1/KeroseneChannel=BUNT managed on 0-4
 each/1/KeroseneChannel=Latest upstream on 0-4
 each/1/ShaderOptimizer=Auto on 0-4
 each/1/ShaderOptimizer=Original on 0-4
-  + env: JAXE_PROBE_OPT=base
+  + env: BUNT_PROBE_OPT=base
 each/1/ShaderOptimizer=Split Joins on 0-4
-  + env: JAXE_PROBE_OPT=split
+  + env: BUNT_PROBE_OPT=split
 each/1/ShaderOptimizer=PLACE on 0-4
-  + env: JAXE_PROBE_OPT=place
+  + env: BUNT_PROBE_OPT=place
 each/1/ShaderOptimizer=Combined on 0-4
-  + env: JAXE_PROBE_OPT=both
+  + env: BUNT_PROBE_OPT=both
 each/1/FlickerProtection=Auto on 0-4
 each/1/FlickerProtection=Off on 0-4
 each/1/FlickerProtection=Aggressive on 0-4
@@ -2507,145 +2507,145 @@ each/1/CameraFov=2.0 on 0-4
   + game: fov_scale=2.0
 each/1/UploadMode=Auto on 0-4
 each/1/UploadMode=Staged on 0-4
-  + env: JAXE_FEED_DIRECT=0
+  + env: BUNT_FEED_DIRECT=0
 each/1/UploadMode=Off on 0-4
-  + env: JAXE_FEED_DIRECT=0
-  + env: JAXE_GPU_UPLOAD=0
-  - env: JAXE_RX6000_UPLOAD_RANGES (2)
-  - env: JAXE_STAGED_UPLOAD_BATCH (1-3)
+  + env: BUNT_FEED_DIRECT=0
+  + env: BUNT_GPU_UPLOAD=0
+  - env: BUNT_RX6000_UPLOAD_RANGES (2)
+  - env: BUNT_STAGED_UPLOAD_BATCH (1-3)
 each/1/DirectObjects=Auto on 0-4
 each/1/DirectObjects=Off on 0-4
-  + env: JAXE_OBJECT_DIRECT=0
+  + env: BUNT_OBJECT_DIRECT=0
 each/1/DirectObjects=On on 0-4
-  + env: JAXE_OBJECT_DIRECT=1 (4)
+  + env: BUNT_OBJECT_DIRECT=1 (4)
 each/1/DirectPieces=Off on 0-4
 each/1/DirectPieces=On on 0-4
-  + env: JAXE_PIECES_DIRECT=1
+  + env: BUNT_PIECES_DIRECT=1
 each/1/UploadReserve=Off on 0-4
 each/1/UploadReserve=512 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=512
+  + env: BUNT_UPLOAD_RESERVE_MB=512
 each/1/UploadReserve=1024 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=1024
+  + env: BUNT_UPLOAD_RESERVE_MB=1024
 each/1/UploadReserve=2048 MB on 0-4
-  + env: JAXE_UPLOAD_RESERVE_MB=2048
+  + env: BUNT_UPLOAD_RESERVE_MB=2048
 each/1/LensEffects=Native on 0-4
 each/1/LensEffects=Soft on 0-4
-  + env: JAXE_LENS_GHOSTS=50
-  + env: JAXE_SOFT_BLOOM=1
-  + env: JAXE_STARBURST=65
+  + env: BUNT_LENS_GHOSTS=50
+  + env: BUNT_SOFT_BLOOM=1
+  + env: BUNT_STARBURST=65
 each/1/LensEffects=Custom on 0-4
 each/1/StarburstStrength=0% on 0-4
-  + env: JAXE_STARBURST=0
+  + env: BUNT_STARBURST=0
 each/1/StarburstStrength=5% on 0-4
-  + env: JAXE_STARBURST=5
+  + env: BUNT_STARBURST=5
 each/1/StarburstStrength=10% on 0-4
-  + env: JAXE_STARBURST=10
+  + env: BUNT_STARBURST=10
 each/1/StarburstStrength=15% on 0-4
-  + env: JAXE_STARBURST=15
+  + env: BUNT_STARBURST=15
 each/1/StarburstStrength=20% on 0-4
-  + env: JAXE_STARBURST=20
+  + env: BUNT_STARBURST=20
 each/1/StarburstStrength=25% on 0-4
-  + env: JAXE_STARBURST=25
+  + env: BUNT_STARBURST=25
 each/1/StarburstStrength=30% on 0-4
-  + env: JAXE_STARBURST=30
+  + env: BUNT_STARBURST=30
 each/1/StarburstStrength=35% on 0-4
-  + env: JAXE_STARBURST=35
+  + env: BUNT_STARBURST=35
 each/1/StarburstStrength=40% on 0-4
-  + env: JAXE_STARBURST=40
+  + env: BUNT_STARBURST=40
 each/1/StarburstStrength=45% on 0-4
-  + env: JAXE_STARBURST=45
+  + env: BUNT_STARBURST=45
 each/1/StarburstStrength=50% on 0-4
-  + env: JAXE_STARBURST=50
+  + env: BUNT_STARBURST=50
 each/1/StarburstStrength=55% on 0-4
-  + env: JAXE_STARBURST=55
+  + env: BUNT_STARBURST=55
 each/1/StarburstStrength=60% on 0-4
-  + env: JAXE_STARBURST=60
+  + env: BUNT_STARBURST=60
 each/1/StarburstStrength=65% on 0-4
-  + env: JAXE_STARBURST=65
+  + env: BUNT_STARBURST=65
 each/1/StarburstStrength=70% on 0-4
-  + env: JAXE_STARBURST=70
+  + env: BUNT_STARBURST=70
 each/1/StarburstStrength=75% on 0-4
-  + env: JAXE_STARBURST=75
+  + env: BUNT_STARBURST=75
 each/1/StarburstStrength=80% on 0-4
-  + env: JAXE_STARBURST=80
+  + env: BUNT_STARBURST=80
 each/1/StarburstStrength=85% on 0-4
-  + env: JAXE_STARBURST=85
+  + env: BUNT_STARBURST=85
 each/1/StarburstStrength=90% on 0-4
-  + env: JAXE_STARBURST=90
+  + env: BUNT_STARBURST=90
 each/1/StarburstStrength=95% on 0-4
-  + env: JAXE_STARBURST=95
+  + env: BUNT_STARBURST=95
 each/1/StarburstStrength=100% on 0-4
 each/1/GhostStrength=0% on 0-4
-  + env: JAXE_LENS_GHOSTS=0
+  + env: BUNT_LENS_GHOSTS=0
 each/1/GhostStrength=5% on 0-4
-  + env: JAXE_LENS_GHOSTS=5
+  + env: BUNT_LENS_GHOSTS=5
 each/1/GhostStrength=10% on 0-4
-  + env: JAXE_LENS_GHOSTS=10
+  + env: BUNT_LENS_GHOSTS=10
 each/1/GhostStrength=15% on 0-4
-  + env: JAXE_LENS_GHOSTS=15
+  + env: BUNT_LENS_GHOSTS=15
 each/1/GhostStrength=20% on 0-4
-  + env: JAXE_LENS_GHOSTS=20
+  + env: BUNT_LENS_GHOSTS=20
 each/1/GhostStrength=25% on 0-4
-  + env: JAXE_LENS_GHOSTS=25
+  + env: BUNT_LENS_GHOSTS=25
 each/1/GhostStrength=30% on 0-4
-  + env: JAXE_LENS_GHOSTS=30
+  + env: BUNT_LENS_GHOSTS=30
 each/1/GhostStrength=35% on 0-4
-  + env: JAXE_LENS_GHOSTS=35
+  + env: BUNT_LENS_GHOSTS=35
 each/1/GhostStrength=40% on 0-4
-  + env: JAXE_LENS_GHOSTS=40
+  + env: BUNT_LENS_GHOSTS=40
 each/1/GhostStrength=45% on 0-4
-  + env: JAXE_LENS_GHOSTS=45
+  + env: BUNT_LENS_GHOSTS=45
 each/1/GhostStrength=50% on 0-4
-  + env: JAXE_LENS_GHOSTS=50
+  + env: BUNT_LENS_GHOSTS=50
 each/1/GhostStrength=55% on 0-4
-  + env: JAXE_LENS_GHOSTS=55
+  + env: BUNT_LENS_GHOSTS=55
 each/1/GhostStrength=60% on 0-4
-  + env: JAXE_LENS_GHOSTS=60
+  + env: BUNT_LENS_GHOSTS=60
 each/1/GhostStrength=65% on 0-4
-  + env: JAXE_LENS_GHOSTS=65
+  + env: BUNT_LENS_GHOSTS=65
 each/1/GhostStrength=70% on 0-4
-  + env: JAXE_LENS_GHOSTS=70
+  + env: BUNT_LENS_GHOSTS=70
 each/1/GhostStrength=75% on 0-4
-  + env: JAXE_LENS_GHOSTS=75
+  + env: BUNT_LENS_GHOSTS=75
 each/1/GhostStrength=80% on 0-4
-  + env: JAXE_LENS_GHOSTS=80
+  + env: BUNT_LENS_GHOSTS=80
 each/1/GhostStrength=85% on 0-4
-  + env: JAXE_LENS_GHOSTS=85
+  + env: BUNT_LENS_GHOSTS=85
 each/1/GhostStrength=90% on 0-4
-  + env: JAXE_LENS_GHOSTS=90
+  + env: BUNT_LENS_GHOSTS=90
 each/1/GhostStrength=95% on 0-4
-  + env: JAXE_LENS_GHOSTS=95
+  + env: BUNT_LENS_GHOSTS=95
 each/1/GhostStrength=100% on 0-4
 each/1/LensBloom=Native on 0-4
 each/1/LensBloom=Soft on 0-4
-  + env: JAXE_SOFT_BLOOM=1
+  + env: BUNT_SOFT_BLOOM=1
 each/1/LensPrecision=Default on 0-4
 each/1/LensPrecision=Glare on 0-4
-  + env: JAXE_GLARE_PRECISION=1
+  + env: BUNT_GLARE_PRECISION=1
 each/1/LensPrecision=Bloom on 0-4
-  + env: JAXE_BLOOM_PRECISION=1
+  + env: BUNT_BLOOM_PRECISION=1
 each/1/LensPrecision=Both on 0-4
-  + env: JAXE_BLOOM_PRECISION=1
-  + env: JAXE_GLARE_PRECISION=1
+  + env: BUNT_BLOOM_PRECISION=1
+  + env: BUNT_GLARE_PRECISION=1
 each/1/LensExposure=Default on 0-4
 each/1/LensExposure=Upscaler auto exposure on 0-4
-  + env: JAXE_UPSCALER_AUTO_EXPOSURE=1
+  + env: BUNT_UPSCALER_AUTO_EXPOSURE=1
 each/1/ShadowDistance=Auto on 0-4
 each/1/ShadowDistance=low on 0-4
-  + env: JAXE_SHADOW_DISTANCE=low
+  + env: BUNT_SHADOW_DISTANCE=low
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/ShadowCascades=Auto on 0-4
 each/1/ShadowCascades=1 on 0-4
-  + env: JAXE_SHADOW_CASCADES=1
+  + env: BUNT_SHADOW_CASCADES=1
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/ShadowCascades=2 on 0-4
-  + env: JAXE_SHADOW_CASCADES=2
+  + env: BUNT_SHADOW_CASCADES=2
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/ShadowCascades=3 on 0-4
-  + env: JAXE_SHADOW_CASCADES=3
+  + env: BUNT_SHADOW_CASCADES=3
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/ProfileRules=Classic on 0-4
@@ -2664,31 +2664,31 @@ each/1/Profile=Ultra on 0-4
 each/1/Profile=Auto on 0-4
 each/1/GenericProfile=Off on 0-4
 each/1/GenericProfile=On on 0-4
-  + env: JAXE_GPU_PROFILE_SHOWN=Other
+  + env: BUNT_GPU_PROFILE_SHOWN=Other
   + summary: Other  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
   + summary: Other  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0-1)
   + summary: Other  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene, Anti-Lag 2 (2)
   + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
-  - env: JAXE_RT_EXACT_PACKED_REUSE (1-3)
-  - env: JAXE_RT_PACKED_INDICES (1-3)
-  - env: JAXE_RX6000_GATHER_OPT (2)
-  - env: JAXE_RX6000_RENDER_AUTO (2)
-  - env: JAXE_RX6000_TUNING (2)
-  - env: JAXE_RX6000_UPLOAD_RANGES (2)
-  - env: JAXE_RX7000_AUTO (1 3)
-  - env: JAXE_STAGED_UPLOAD_BATCH (1-3)
+  - env: BUNT_RT_EXACT_PACKED_REUSE (1-3)
+  - env: BUNT_RT_PACKED_INDICES (1-3)
+  - env: BUNT_RX6000_GATHER_OPT (2)
+  - env: BUNT_RX6000_RENDER_AUTO (2)
+  - env: BUNT_RX6000_TUNING (2)
+  - env: BUNT_RX6000_UPLOAD_RANGES (2)
+  - env: BUNT_RX7000_AUTO (1 3)
+  - env: BUNT_STAGED_UPLOAD_BATCH (1-3)
 each/1/LegacyGpu=Auto on 0-4
 each/1/LegacyGpu=Experimental on 0-4
-  + env: JAXE_LEGACY_GPU=experimental
+  + env: BUNT_LEGACY_GPU=experimental
 each/1/LegacyGpu=Off on 0-4
-  + env: JAXE_LEGACY_GPU=off
+  + env: BUNT_LEGACY_GPU=off
 each/1/SupportPack=Auto on 0-4
 each/1/SupportPack=Custom on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/1/SupportPack=Off on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/1/PackStorage=Off on 0-4
 each/1/PackStorage=On on 0-4
 each/1/PackTextures=Off on 0-4
@@ -2760,7 +2760,7 @@ each/1/Quality=High on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures), quality High (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, quality High (0)
 each/1/Quality=Ultra on 0-4
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1
   + game: directional_shadow_quality=high (0 4)
   + game: full_size_reflections=on
   + game: full_size_water=on
@@ -2796,9 +2796,9 @@ each/1/Console=Series S on 0-4
   - cmd: series-x
 each/1/Console=PS5 Pro on 0-4
   + cmd: ps5-pro
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1 (0-1)
-  + env: JAXE_PRO_DETAIL=0 (2-4)
-  + env: JAXE_PRO_DETAIL=1 (0-1)
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1 (0-1)
+  + env: BUNT_PRO_DETAIL=0 (2-4)
+  + env: BUNT_PRO_DETAIL=1 (0-1)
   + game: directional_shadow_quality=default
   + game: full_size_reflections=on (0-1)
   + game: global_illumination_quality=default (3)
@@ -2877,9 +2877,9 @@ each/1/Resolution=Auto (this monitor) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, Auto (this monitor), FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, Auto (this monitor), FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=2560x1080 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=2560x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=2560x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=2560x1080
   + headline: Auto · 2560x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2890,9 +2890,9 @@ each/1/Resolution=2560x1080 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=3440x1440 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3440x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3440x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3440x1440
   + headline: Auto · 3440x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2903,9 +2903,9 @@ each/1/Resolution=3440x1440 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=3840x1600 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1600
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1600
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1600
   + headline: Auto · 3840x1600 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2916,9 +2916,9 @@ each/1/Resolution=3840x1600 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=5120x2160 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x2160
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x2160
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x2160
   + headline: Auto · 5120x2160 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2929,9 +2929,9 @@ each/1/Resolution=5120x2160 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=3840x1080 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1080
   + headline: Auto · 3840x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2942,9 +2942,9 @@ each/1/Resolution=3840x1080 (32:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Resolution=5120x1440 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x1440
   + headline: Auto · 5120x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -2979,7 +2979,7 @@ each/1/Upscaler=FSR 4 INT8 Exact (RX 6000/7000) on 0-4
 each/1/Upscaler=FSR 4 FP8 Exact (RX 9000) on 0-4
 each/1/Upscaler=XeSS on 0-4
   + amdnr: Upscaler=xess
-  + env: JAXE_UPSCALER=xess
+  + env: BUNT_UPSCALER=xess
   + game: fsr_version=default
   + headline: Auto · 1440p · XeSS Monitor · 60 fps (0-1 3-4)
   + headline: Auto · 1440p · XeSS Quality · 60 fps (2)
@@ -3185,15 +3185,15 @@ each/1/FrameGen=Off on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=FSR 2x on 0-4
 each/1/FrameGen=XeSS 2x on 0-4
-  + env: JAXE_XESS_FG=2
+  + env: BUNT_XESS_FG=2
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3201,15 +3201,15 @@ each/1/FrameGen=XeSS 2x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 3x on 0-4
-  + env: JAXE_XESS_FG=3
+  + env: BUNT_XESS_FG=3
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3217,15 +3217,15 @@ each/1/FrameGen=XeSS 3x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 4x on 0-4
-  + env: JAXE_XESS_FG=4
+  + env: BUNT_XESS_FG=4
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3233,18 +3233,18 @@ each/1/FrameGen=XeSS 4x on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 3x (OptiScaler) on 0-4
   + amdnr: Count=3
   + amdnr: FgMode=XeFG 3x
-  + env: JAXE_XESS_FG=3
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=3
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3252,18 +3252,18 @@ each/1/FrameGen=XeSS 3x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 4x (OptiScaler) on 0-4
   + amdnr: Count=4
   + amdnr: FgMode=XeFG 4x
-  + env: JAXE_XESS_FG=4
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=4
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3271,18 +3271,18 @@ each/1/FrameGen=XeSS 4x (OptiScaler) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 5x (AMD-NR) on 0-4
   + amdnr: Count=5
   + amdnr: FgMode=XeFG 5x
-  + env: JAXE_XESS_FG=5
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=5
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3290,18 +3290,18 @@ each/1/FrameGen=XeSS 5x (AMD-NR) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=XeSS 6x (AMD-NR) on 0-4
   + amdnr: Count=6
   + amdnr: FgMode=XeFG 6x
-  + env: JAXE_XESS_FG=6
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=6
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + game: frame_generation=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3309,17 +3309,17 @@ each/1/FrameGen=XeSS 6x (AMD-NR) on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
-  - env: JAXE_EVEN_PACING
-  - env: JAXE_FRAME_GENERATION
-  - env: JAXE_FRAME_GENERATOR
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_EVEN_PACING
+  - env: BUNT_FRAME_GENERATION
+  - env: BUNT_FRAME_GENERATOR
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
   - game: frame_generator
 each/1/FrameGen=ANR 2x (OptiScaler) on 0-4
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_generator=dlss
   + opti: anr|2|fsr|False|
@@ -3365,14 +3365,14 @@ each/1/FrameGen=ANR 2x (OptiScaler) on 0-4
   - amdnr: Temporal
   - amdnr: Upscaler
   - amdnr: WorkingScale
-  - env: JAXE_ANTILAG2
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
 each/1/FrameGen=ANR 3x (OptiScaler) on 0-4
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATION=3x
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATION=3x
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_generation=3x
   + game: frame_generator=dlss
@@ -3419,14 +3419,14 @@ each/1/FrameGen=ANR 3x (OptiScaler) on 0-4
   - amdnr: Temporal
   - amdnr: Upscaler
   - amdnr: WorkingScale
-  - env: JAXE_ANTILAG2
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
 each/1/FrameGen=ANR 4x (OptiScaler) on 0-4
-  + env: JAXE_FG_LABEL=ANR
-  + env: JAXE_FRAME_GENERATION=4x
-  + env: JAXE_FRAME_GENERATOR=dlss
-  + env: JAXE_REFLEX=off
+  + env: BUNT_FG_LABEL=ANR
+  + env: BUNT_FRAME_GENERATION=4x
+  + env: BUNT_FRAME_GENERATOR=dlss
+  + env: BUNT_REFLEX=off
   + game: anti_lag=off
   + game: frame_generation=4x
   + game: frame_generator=dlss
@@ -3473,34 +3473,34 @@ each/1/FrameGen=ANR 4x (OptiScaler) on 0-4
   - amdnr: Temporal
   - amdnr: Upscaler
   - amdnr: WorkingScale
-  - env: JAXE_ANTILAG2
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
-  - env: JAXE_FSR_FG_VERSION (1-4)
+  - env: BUNT_ANTILAG2
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
+  - env: BUNT_FSR_FG_VERSION (1-4)
 each/1/AntiLag=Off on 0-4
   + game: anti_lag=off
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/1/AntiLag=On on 0-4
 each/1/CrashFix=Auto on 0-4
 each/1/CrashFix=On (all AMD cards) on 0-4
-  + env: JAXE_HEAP_FIRST_LANE=1 (0-1 3-4)
-  + env: JAXE_MESH_COUNTS=exact (0-1 3-4)
+  + env: BUNT_HEAP_FIRST_LANE=1 (0-1 3-4)
+  + env: BUNT_MESH_COUNTS=exact (0-1 3-4)
 each/1/CrashFix=Off on 0-4
-  + env: JAXE_HEAP_FIRST_LANE=0
-  - env: JAXE_MESH_COUNTS (2)
-  - env: JAXE_RX6000_GATHER_OPT (2)
-  - env: JAXE_RX6000_GLASS_OPT (2)
-  - env: JAXE_RX6000_LIVE_LANES (2)
-  - env: JAXE_RX6000_QUAD_EDGES (2)
+  + env: BUNT_HEAP_FIRST_LANE=0
+  - env: BUNT_MESH_COUNTS (2)
+  - env: BUNT_RX6000_GATHER_OPT (2)
+  - env: BUNT_RX6000_GLASS_OPT (2)
+  - env: BUNT_RX6000_LIVE_LANES (2)
+  - env: BUNT_RX6000_QUAD_EDGES (2)
 each/1/MeshGuard=Profile on 0-4
 each/1/MeshGuard=Auto on 0-4
-  + env: JAXE_GUARD_MESH_INDIRECT=1 (2)
-  - env: JAXE_GUARD_MESH_INDIRECT (0-1 3-4)
+  + env: BUNT_GUARD_MESH_INDIRECT=1 (2)
+  - env: BUNT_GUARD_MESH_INDIRECT (0-1 3-4)
 each/1/MeshGuard=On on 0-4
-  + env: JAXE_GUARD_MESH_INDIRECT=1
+  + env: BUNT_GUARD_MESH_INDIRECT=1
 each/1/MeshGuard=Off on 0-4
 each/1/Compile=Complete on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3508,7 +3508,7 @@ each/1/Compile=Complete on 0-4
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
-  - env: JAXE_PIPELINE_SMOOTH
+  - env: BUNT_PIPELINE_SMOOTH
 each/1/Compile=Smooth on 0-4
 each/1/ModMenu=Off on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Kerosene OFF (multiplayer compatibility file is missing) (4)
@@ -3519,14 +3519,14 @@ each/1/ModMenu=Off on 0-4
 each/1/ModMenu=On on 0-4
 each/1/Window=Borderless on 0-4
 each/1/Window=Fullscreen on 0-4
-  + env: JAXE_DISPLAY_MODE=fullscreen
+  + env: BUNT_DISPLAY_MODE=fullscreen
   + game: display_mode=fullscreen
 each/1/Window=Windowed on 0-4
-  + env: JAXE_DISPLAY_MODE=windowed
+  + env: BUNT_DISPLAY_MODE=windowed
   + game: display_mode=windowed
 each/1/Window=Borderless (No Signal fix) on 0-4
-  + env: JAXE_BORDERLESS_SHORT=1
-  + env: JAXE_NO_TEARING=1
+  + env: BUNT_BORDERLESS_SHORT=1
+  + env: BUNT_NO_TEARING=1
 each/1/D_full_size_glass=Profile on 0-4
 each/1/D_full_size_glass=off on 0-4
 each/1/D_full_size_glass=on on 0-4
@@ -3663,22 +3663,22 @@ each/1/DrawDistance=50% on 0-4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/CrowdDensity=100% on 0-4
 each/1/CrowdDensity=75% on 0-4
-  + env: JAXE_CROWD_DENSITY=75
+  + env: BUNT_CROWD_DENSITY=75
 each/1/CrowdDensity=50% on 0-4
-  + env: JAXE_CROWD_DENSITY=50
+  + env: BUNT_CROWD_DENSITY=50
 each/1/CrowdDensity=25% on 0-4
-  + env: JAXE_CROWD_DENSITY=25
+  + env: BUNT_CROWD_DENSITY=25
 each/1/CrowdDensity=0% on 0-4
-  + env: JAXE_CROWD_DENSITY=0
+  + env: BUNT_CROWD_DENSITY=0
 each/1/TrafficDensity=100% on 0-4
 each/1/TrafficDensity=75% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=75
+  + env: BUNT_TRAFFIC_DENSITY=75
 each/1/TrafficDensity=50% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=50
+  + env: BUNT_TRAFFIC_DENSITY=50
 each/1/TrafficDensity=25% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=25
+  + env: BUNT_TRAFFIC_DENSITY=25
 each/1/TrafficDensity=0% on 0-4
-  + env: JAXE_TRAFFIC_DENSITY=0
+  + env: BUNT_TRAFFIC_DENSITY=0
 each/1/D_directional_shadow_quality=Profile on 0-4
 each/1/D_directional_shadow_quality=low on 0-4
   + game: directional_shadow_quality=low
@@ -3704,7 +3704,7 @@ each/1/D_reflection_quality=high on 0-4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/D_reflection_quality=ultra on 0-4
-  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: BUNT_FULL_SIZE_REFLECTIONS=1
   + game: full_size_reflections=on
   + game: global_illumination_quality=high (3)
   + game: reflection_quality=ultra
@@ -3865,272 +3865,272 @@ each/1/D_exposure=+1.0 on 0-4
   + game: exposure=+1.0
 each/1/DsNative=Auto on 0-4
 each/1/DsNative=On on 0-4
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DUALSENSE=1
 each/1/DsStrength=Strong on 0-4
 each/1/DsStrength=Medium on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=medium
+  + env: BUNT_DS_TRIGGER_STRENGTH=medium
 each/1/DsStrength=Weak on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=weak
+  + env: BUNT_DS_TRIGGER_STRENGTH=weak
 each/1/DsStrength=Off on 0-4
-  + env: JAXE_DS_TRIGGER_STRENGTH=off
+  + env: BUNT_DS_TRIGGER_STRENGTH=off
 each/1/DsLight=Dynamic on 0-4
 each/1/DsLight=Blue on 0-4
-  + env: JAXE_DS_LIGHTBAR=blue
+  + env: BUNT_DS_LIGHTBAR=blue
 each/1/DsLight=Red on 0-4
-  + env: JAXE_DS_LIGHTBAR=red
+  + env: BUNT_DS_LIGHTBAR=red
 each/1/DsLight=Amber on 0-4
-  + env: JAXE_DS_LIGHTBAR=amber
+  + env: BUNT_DS_LIGHTBAR=amber
 each/1/DsLight=Magenta on 0-4
-  + env: JAXE_DS_LIGHTBAR=magenta
+  + env: BUNT_DS_LIGHTBAR=magenta
 each/1/DsLight=Off on 0-4
-  + env: JAXE_DS_LIGHTBAR=off
+  + env: BUNT_DS_LIGHTBAR=off
 each/1/DsHaptics=Auto on 0-4
 each/1/DsHaptics=Off on 0-4
-  + env: JAXE_DS_HAPTICS=off
+  + env: BUNT_DS_HAPTICS=off
 each/1/DsGain=8 on 0-4
 each/1/DsGain=0 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=0
+  + env: BUNT_HAPTICS_GAIN_DB=0
 each/1/DsGain=4 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=4
+  + env: BUNT_HAPTICS_GAIN_DB=4
 each/1/DsGain=12 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=12
+  + env: BUNT_HAPTICS_GAIN_DB=12
 each/1/DsGain=16 on 0-4
-  + env: JAXE_HAPTICS_GAIN_DB=16
+  + env: BUNT_HAPTICS_GAIN_DB=16
 each/1/DsWireless=Off on 0-4
 each/1/DsWireless=On on 0-4
-  + env: JAXE_DS_BT_AUDIO=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_BT_AUDIO=1
+  + env: BUNT_DUALSENSE=1
 each/1/DsSpeaker=On on 0-4
 each/1/DsSpeaker=Off on 0-4
-  + env: JAXE_DUALSENSE_SPEAKER=off
+  + env: BUNT_DUALSENSE_SPEAKER=off
 each/1/DsRoute=Off on 0-4
 each/1/DsRoute=On on 0-4
-  + env: JAXE_PAD_ROUTE=1
+  + env: BUNT_PAD_ROUTE=1
 each/1/DsGyro=Off on 0-4
 each/1/DsGyro=0.5 on 0-4
-  + env: JAXE_DS_GYRO=0.5
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=0.5
+  + env: BUNT_DUALSENSE=1
 each/1/DsGyro=1 on 0-4
-  + env: JAXE_DS_GYRO=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=1
+  + env: BUNT_DUALSENSE=1
 each/1/DsGyro=1.5 on 0-4
-  + env: JAXE_DS_GYRO=1.5
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=1.5
+  + env: BUNT_DUALSENSE=1
 each/1/DsGyro=2 on 0-4
-  + env: JAXE_DS_GYRO=2
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=2
+  + env: BUNT_DUALSENSE=1
 each/1/DsGyro=3 on 0-4
-  + env: JAXE_DS_GYRO=3
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=3
+  + env: BUNT_DUALSENSE=1
 each/1/DsGyro=4 on 0-4
-  + env: JAXE_DS_GYRO=4
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_GYRO=4
+  + env: BUNT_DUALSENSE=1
 each/1/DsTouch=Off on 0-4
 each/1/DsTouch=Map on 0-4
-  + env: JAXE_DS_TOUCHPAD=map
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=map
+  + env: BUNT_DUALSENSE=1
 each/1/DsTouch=On on 0-4
-  + env: JAXE_DS_TOUCHPAD=1
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=1
+  + env: BUNT_DUALSENSE=1
 each/1/DsTouch=Split on 0-4
-  + env: JAXE_DS_TOUCHPAD=split
-  + env: JAXE_DUALSENSE=1
+  + env: BUNT_DS_TOUCHPAD=split
+  + env: BUNT_DUALSENSE=1
 each/1/DsSwipeUp=Up on 0-4
 each/1/DsSwipeUp=Off on 0-4
-  + env: JAXE_DS_SWIPE_UP=off
+  + env: BUNT_DS_SWIPE_UP=off
 each/1/DsSwipeUp=Down on 0-4
-  + env: JAXE_DS_SWIPE_UP=down
+  + env: BUNT_DS_SWIPE_UP=down
 each/1/DsSwipeUp=Left on 0-4
-  + env: JAXE_DS_SWIPE_UP=left
+  + env: BUNT_DS_SWIPE_UP=left
 each/1/DsSwipeUp=Right on 0-4
-  + env: JAXE_DS_SWIPE_UP=right
+  + env: BUNT_DS_SWIPE_UP=right
 each/1/DsSwipeUp=Cross on 0-4
-  + env: JAXE_DS_SWIPE_UP=cross
+  + env: BUNT_DS_SWIPE_UP=cross
 each/1/DsSwipeUp=Circle on 0-4
-  + env: JAXE_DS_SWIPE_UP=circle
+  + env: BUNT_DS_SWIPE_UP=circle
 each/1/DsSwipeUp=Square on 0-4
-  + env: JAXE_DS_SWIPE_UP=square
+  + env: BUNT_DS_SWIPE_UP=square
 each/1/DsSwipeUp=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_UP=triangle
+  + env: BUNT_DS_SWIPE_UP=triangle
 each/1/DsSwipeUp=L1 on 0-4
-  + env: JAXE_DS_SWIPE_UP=l1
+  + env: BUNT_DS_SWIPE_UP=l1
 each/1/DsSwipeUp=R1 on 0-4
-  + env: JAXE_DS_SWIPE_UP=r1
+  + env: BUNT_DS_SWIPE_UP=r1
 each/1/DsSwipeUp=L3 on 0-4
-  + env: JAXE_DS_SWIPE_UP=l3
+  + env: BUNT_DS_SWIPE_UP=l3
 each/1/DsSwipeUp=R3 on 0-4
-  + env: JAXE_DS_SWIPE_UP=r3
+  + env: BUNT_DS_SWIPE_UP=r3
 each/1/DsSwipeUp=View on 0-4
-  + env: JAXE_DS_SWIPE_UP=view
+  + env: BUNT_DS_SWIPE_UP=view
 each/1/DsSwipeUp=Menu on 0-4
-  + env: JAXE_DS_SWIPE_UP=menu
+  + env: BUNT_DS_SWIPE_UP=menu
 each/1/DsSwipeDown=Down on 0-4
 each/1/DsSwipeDown=Off on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=off
+  + env: BUNT_DS_SWIPE_DOWN=off
 each/1/DsSwipeDown=Up on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=up
+  + env: BUNT_DS_SWIPE_DOWN=up
 each/1/DsSwipeDown=Left on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=left
+  + env: BUNT_DS_SWIPE_DOWN=left
 each/1/DsSwipeDown=Right on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=right
+  + env: BUNT_DS_SWIPE_DOWN=right
 each/1/DsSwipeDown=Cross on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=cross
+  + env: BUNT_DS_SWIPE_DOWN=cross
 each/1/DsSwipeDown=Circle on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=circle
+  + env: BUNT_DS_SWIPE_DOWN=circle
 each/1/DsSwipeDown=Square on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=square
+  + env: BUNT_DS_SWIPE_DOWN=square
 each/1/DsSwipeDown=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=triangle
+  + env: BUNT_DS_SWIPE_DOWN=triangle
 each/1/DsSwipeDown=L1 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=l1
+  + env: BUNT_DS_SWIPE_DOWN=l1
 each/1/DsSwipeDown=R1 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=r1
+  + env: BUNT_DS_SWIPE_DOWN=r1
 each/1/DsSwipeDown=L3 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=l3
+  + env: BUNT_DS_SWIPE_DOWN=l3
 each/1/DsSwipeDown=R3 on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=r3
+  + env: BUNT_DS_SWIPE_DOWN=r3
 each/1/DsSwipeDown=View on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=view
+  + env: BUNT_DS_SWIPE_DOWN=view
 each/1/DsSwipeDown=Menu on 0-4
-  + env: JAXE_DS_SWIPE_DOWN=menu
+  + env: BUNT_DS_SWIPE_DOWN=menu
 each/1/DsSwipeLeft=Left on 0-4
 each/1/DsSwipeLeft=Off on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=off
+  + env: BUNT_DS_SWIPE_LEFT=off
 each/1/DsSwipeLeft=Up on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=up
+  + env: BUNT_DS_SWIPE_LEFT=up
 each/1/DsSwipeLeft=Down on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=down
+  + env: BUNT_DS_SWIPE_LEFT=down
 each/1/DsSwipeLeft=Right on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=right
+  + env: BUNT_DS_SWIPE_LEFT=right
 each/1/DsSwipeLeft=Cross on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=cross
+  + env: BUNT_DS_SWIPE_LEFT=cross
 each/1/DsSwipeLeft=Circle on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=circle
+  + env: BUNT_DS_SWIPE_LEFT=circle
 each/1/DsSwipeLeft=Square on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=square
+  + env: BUNT_DS_SWIPE_LEFT=square
 each/1/DsSwipeLeft=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=triangle
+  + env: BUNT_DS_SWIPE_LEFT=triangle
 each/1/DsSwipeLeft=L1 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=l1
+  + env: BUNT_DS_SWIPE_LEFT=l1
 each/1/DsSwipeLeft=R1 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=r1
+  + env: BUNT_DS_SWIPE_LEFT=r1
 each/1/DsSwipeLeft=L3 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=l3
+  + env: BUNT_DS_SWIPE_LEFT=l3
 each/1/DsSwipeLeft=R3 on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=r3
+  + env: BUNT_DS_SWIPE_LEFT=r3
 each/1/DsSwipeLeft=View on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=view
+  + env: BUNT_DS_SWIPE_LEFT=view
 each/1/DsSwipeLeft=Menu on 0-4
-  + env: JAXE_DS_SWIPE_LEFT=menu
+  + env: BUNT_DS_SWIPE_LEFT=menu
 each/1/DsSwipeRight=Right on 0-4
 each/1/DsSwipeRight=Off on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=off
+  + env: BUNT_DS_SWIPE_RIGHT=off
 each/1/DsSwipeRight=Up on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=up
+  + env: BUNT_DS_SWIPE_RIGHT=up
 each/1/DsSwipeRight=Down on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=down
+  + env: BUNT_DS_SWIPE_RIGHT=down
 each/1/DsSwipeRight=Left on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=left
+  + env: BUNT_DS_SWIPE_RIGHT=left
 each/1/DsSwipeRight=Cross on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=cross
+  + env: BUNT_DS_SWIPE_RIGHT=cross
 each/1/DsSwipeRight=Circle on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=circle
+  + env: BUNT_DS_SWIPE_RIGHT=circle
 each/1/DsSwipeRight=Square on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=square
+  + env: BUNT_DS_SWIPE_RIGHT=square
 each/1/DsSwipeRight=Triangle on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=triangle
+  + env: BUNT_DS_SWIPE_RIGHT=triangle
 each/1/DsSwipeRight=L1 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=l1
+  + env: BUNT_DS_SWIPE_RIGHT=l1
 each/1/DsSwipeRight=R1 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=r1
+  + env: BUNT_DS_SWIPE_RIGHT=r1
 each/1/DsSwipeRight=L3 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=l3
+  + env: BUNT_DS_SWIPE_RIGHT=l3
 each/1/DsSwipeRight=R3 on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=r3
+  + env: BUNT_DS_SWIPE_RIGHT=r3
 each/1/DsSwipeRight=View on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=view
+  + env: BUNT_DS_SWIPE_RIGHT=view
 each/1/DsSwipeRight=Menu on 0-4
-  + env: JAXE_DS_SWIPE_RIGHT=menu
+  + env: BUNT_DS_SWIPE_RIGHT=menu
 each/1/CrashReports=Ask on 0-4
 each/1/CrashReports=Always on 0-4
 each/1/CrashReports=Never on 0-4
 each/1/Anisotropy=Profile on 0-4
 each/1/Anisotropy=Game on 0-4
 each/1/Anisotropy=4x on 0-4
-  + env: JAXE_ANISOTROPY=4
+  + env: BUNT_ANISOTROPY=4
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/Anisotropy=8x on 0-4
-  + env: JAXE_ANISOTROPY=8
+  + env: BUNT_ANISOTROPY=8
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/Anisotropy=16x on 0-4
-  + env: JAXE_ANISOTROPY=16
+  + env: BUNT_ANISOTROPY=16
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/Anisotropy=16x (all textures) on 0-4
-  + env: JAXE_ANISOTROPY=16
-  + env: JAXE_ANISOTROPY_ALL=1
+  + env: BUNT_ANISOTROPY=16
+  + env: BUNT_ANISOTROPY_ALL=1
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps (0-1 3-4)
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Quality · 60 fps (2)
 each/1/TextureSharpness=Profile on 0-4
 each/1/TextureSharpness=Soft on 0-4
 each/1/TextureSharpness=As on the console on 0-4
-  + env: JAXE_ROAD_GRADIENTS=protected
-  + env: JAXE_UPSCALER_BIAS=1
+  + env: BUNT_ROAD_GRADIENTS=protected
+  + env: BUNT_UPSCALER_BIAS=1
   + game: upscaler_sharpening=0.4
 each/1/HdrPaperWhite=100 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=100
+  + env: BUNT_HDR_PAPER_WHITE=100
 each/1/HdrPaperWhite=150 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=150
+  + env: BUNT_HDR_PAPER_WHITE=150
 each/1/HdrPaperWhite=200 on 0-4
 each/1/HdrPaperWhite=250 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=250
+  + env: BUNT_HDR_PAPER_WHITE=250
 each/1/HdrPaperWhite=300 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=300
+  + env: BUNT_HDR_PAPER_WHITE=300
 each/1/HdrPaperWhite=400 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=400
+  + env: BUNT_HDR_PAPER_WHITE=400
 each/1/HdrPaperWhite=500 on 0-4
-  + env: JAXE_HDR_PAPER_WHITE=500
+  + env: BUNT_HDR_PAPER_WHITE=500
 each/1/BackgroundFps=Off on 0-4
-  - env: JAXE_BACKGROUND_FPS
+  - env: BUNT_BACKGROUND_FPS
 each/1/BackgroundFps=5 on 0-4
-  + env: JAXE_BACKGROUND_FPS=5
+  + env: BUNT_BACKGROUND_FPS=5
 each/1/BackgroundFps=15 on 0-4
-  + env: JAXE_BACKGROUND_FPS=15
+  + env: BUNT_BACKGROUND_FPS=15
 each/1/BackgroundFps=30 on 0-4
 each/1/BackgroundFps=60 on 0-4
-  + env: JAXE_BACKGROUND_FPS=60
+  + env: BUNT_BACKGROUND_FPS=60
 each/1/PauseFps=Off on 0-4
-  + env: JAXE_PAUSE_FPS=0
+  + env: BUNT_PAUSE_FPS=0
 each/1/PauseFps=15 on 0-4
-  + env: JAXE_PAUSE_FPS=15
+  + env: BUNT_PAUSE_FPS=15
 each/1/PauseFps=30 on 0-4
-  + env: JAXE_PAUSE_FPS=30
+  + env: BUNT_PAUSE_FPS=30
 each/1/PauseFps=60 on 0-4
 each/1/PauseFps=90 on 0-4
-  + env: JAXE_PAUSE_FPS=90
+  + env: BUNT_PAUSE_FPS=90
 each/1/PauseFps=120 on 0-4
-  + env: JAXE_PAUSE_FPS=120
+  + env: BUNT_PAUSE_FPS=120
 each/1/LoadingFps=Off on 0-4
-  + env: JAXE_LOADING_FPS=0
+  + env: BUNT_LOADING_FPS=0
 each/1/LoadingFps=15 on 0-4
-  + env: JAXE_LOADING_FPS=15
+  + env: BUNT_LOADING_FPS=15
 each/1/LoadingFps=30 on 0-4
-  + env: JAXE_LOADING_FPS=30
+  + env: BUNT_LOADING_FPS=30
 each/1/LoadingFps=60 on 0-4
 each/1/LoadingFps=90 on 0-4
-  + env: JAXE_LOADING_FPS=90
+  + env: BUNT_LOADING_FPS=90
 each/1/LoadingFps=120 on 0-4
-  + env: JAXE_LOADING_FPS=120
+  + env: BUNT_LOADING_FPS=120
 each/1/FsrFgPacing=Auto on 0-4
 each/1/FsrFgPacing=AMD driver on 0-4
-  + env: JAXE_FSR_FG_SWAPCHAIN=1 (1-4)
-each/1/FsrFgPacing=Jaxe on 0-4
-  - env: JAXE_FSR_FG_SWAPCHAIN (0)
+  + env: BUNT_FSR_FG_SWAPCHAIN=1 (1-4)
+each/1/FsrFgPacing=BUNT on 0-4
+  - env: BUNT_FSR_FG_SWAPCHAIN (0)
 each/1/VSync=Off on 0-4
 each/1/VSync=On on 0-4
-  + env: JAXE_VSYNC=1
+  + env: BUNT_VSYNC=1
 each/1/FixOwnOpti=On on 0-4
 each/1/FixOwnOpti=Off on 0-4
 each/1/CheckUpdatesOnPlay=On on 0-4
@@ -4141,31 +4141,31 @@ each/1/ShowUltraPill=On on 0-4
 each/1/ShowUltraPill=Off on 0-4
 each/1/Controls=Auto on 0-4
 each/1/Controls=Mouse and keyboard on 0-4
-  + env: JAXE_CONTROLS=mnk
-  + env: JAXE_PROMPTS=keys
+  + env: BUNT_CONTROLS=mnk
+  + env: BUNT_PROMPTS=keys
 each/1/Controls=Controller only on 0-4
-  + env: JAXE_CONTROLS=pad
-  + env: JAXE_MNK=0
+  + env: BUNT_CONTROLS=pad
+  + env: BUNT_MNK=0
 each/1/Controls=Steam Controller Support on 0-4
-  + env: JAXE_INPUT_BACKEND=steam-controller-support
+  + env: BUNT_INPUT_BACKEND=steam-controller-support
 each/1/Overlay=Off on 0-4
-  - env: JAXE_PERF_OVERLAY
+  - env: BUNT_PERF_OVERLAY
 each/1/Overlay=On on 0-4
 each/1/OverlayCorner=Top left on 0-4
 each/1/OverlayCorner=Top right on 0-4
-  + env: JAXE_PERF_CORNER=top-right
+  + env: BUNT_PERF_CORNER=top-right
 each/1/OverlayCorner=Bottom left on 0-4
-  + env: JAXE_PERF_CORNER=bottom-left
+  + env: BUNT_PERF_CORNER=bottom-left
 each/1/OverlayCorner=Bottom right on 0-4
-  + env: JAXE_PERF_CORNER=bottom-right
+  + env: BUNT_PERF_CORNER=bottom-right
 each/1/Intro=Skip on 0-4
 each/1/Intro=Play on 0-4
 each/1/Ultrawide=Auto (this monitor) on 0-4
   + game: ultrawide=auto
 each/1/Ultrawide=2560x1080 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=2560x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=2560x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=2560x1080
   + headline: Auto · 2560x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4176,9 +4176,9 @@ each/1/Ultrawide=2560x1080 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 2560x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Ultrawide=3440x1440 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3440x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3440x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3440x1440
   + headline: Auto · 3440x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4189,9 +4189,9 @@ each/1/Ultrawide=3440x1440 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3440x1440 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Ultrawide=3840x1600 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1600
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1600
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1600
   + headline: Auto · 3840x1600 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4202,9 +4202,9 @@ each/1/Ultrawide=3840x1600 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1600 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Ultrawide=5120x2160 (21:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x2160
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x2160
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x2160
   + headline: Auto · 5120x2160 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4215,9 +4215,9 @@ each/1/Ultrawide=5120x2160 (21:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 5120x2160 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Ultrawide=3840x1080 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=3840x1080
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=3840x1080
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=3840x1080
   + headline: Auto · 3840x1080 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4228,9 +4228,9 @@ each/1/Ultrawide=3840x1080 (32:9) on 0-4
   + summary: RX 7000 (lighter)  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2, Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 3840x1080 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Ultrawide=5120x1440 (32:9) on 0-4
-  + env: JAXE_ULTRAWIDE=5120x1440
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini (0-1 3-4)
-  + env: JAXE_ULTRAWIDE_OPTIONS=@/1/jaxe/ultrawide/uw-options.ini (2)
+  + env: BUNT_ULTRAWIDE=5120x1440
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/0/bunt/ultrawide/uw-options.ini (0-1 3-4)
+  + env: BUNT_ULTRAWIDE_OPTIONS=@/1/bunt/ultrawide/uw-options.ini (2)
   + game: resolution=default
   + game: ultrawide=5120x1440
   + headline: Auto · 5120x1440 ultrawide · FSR Monitor · 60 fps (0-1 3-4)
@@ -4242,26 +4242,26 @@ each/1/Ultrawide=5120x1440 (32:9) on 0-4
   + summary: RX 9000  |  Series X, 5120x1440 ultrawide, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (0)
 each/1/Prompts=Auto on 0-4
 each/1/Prompts=Keyboard on 0-4
-  + env: JAXE_PROMPTS=keys
+  + env: BUNT_PROMPTS=keys
 each/1/Prompts=PlayStation on 0-4
-  + env: JAXE_PROMPTS=playstation
+  + env: BUNT_PROMPTS=playstation
 each/1/Prompts=Xbox on 0-4
-  + env: JAXE_PROMPTS=xbox
+  + env: BUNT_PROMPTS=xbox
 each/1/FirstPerson=Off on 0-4
 each/1/FirstPerson=On on 0-4
-  + env: JAXE_FIRST_PERSON=on
+  + env: BUNT_FIRST_PERSON=on
 each/1/Hdr=Auto on 0-4
-  - env: JAXE_HDR
-  - env: JAXE_HDR_PAPER_WHITE
+  - env: BUNT_HDR
+  - env: BUNT_HDR_PAPER_WHITE
 each/1/Hdr=Off on 0-4
-  - env: JAXE_HDR
-  - env: JAXE_HDR_PAPER_WHITE
+  - env: BUNT_HDR
+  - env: BUNT_HDR_PAPER_WHITE
 each/1/Hdr=On on 0-4
 each/1/FsrVersion=Auto on 0-4
 each/1/FsrVersion=4.1 (FSR 4) on 0-4
 each/1/FsrVersion=3.1 (FSR 3) on 0-4
   + amdnr: Fsr31=True (0)
-  + env: JAXE_FSR_FG_VERSION=3.1 (0)
+  + env: BUNT_FSR_FG_VERSION=3.1 (0)
   + game: fsr_version=3.1
 each/1/RayTracing=Profile on 0-4
 each/1/RayTracing=Off on 0-4
@@ -4269,10 +4269,10 @@ each/1/RayTracing=High on 0-4
 each/1/CrashData=Off on 0-4
 each/1/CrashData=Next game on 0-4
   + capture once: True
-  + env: JAXE_D3D12_DRED=1
+  + env: BUNT_D3D12_DRED=1
   - capture once: False
 each/1/CrashData=On on 0-4
-  + env: JAXE_D3D12_DRED=1
+  + env: BUNT_D3D12_DRED=1
 each/1/Shortcut=1 on 0-4
 each/1/CacheDir=/somewhere/else on 0-4
 each/1/SmoothOnce= on 0-4
@@ -4281,28 +4281,28 @@ each/1/SmoothOnce=6 on 0-4
 each/1/SmoothOnce=7 on 0-4
 each/1/Theme=Windows on 0-4
 each/1/Theme=Purple on 0-4
-  + env: JAXE_THEME_ACCENT=#FFA846
-  + env: JAXE_THEME_BG=#3A1A5C
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#FFA846
+  + env: BUNT_THEME_BG=#3A1A5C
+  - env: BUNT_THEME
 each/1/Theme=Red on 0-4
 each/1/Theme=Midnight on 0-4
-  + env: JAXE_THEME_ACCENT=#38BDF8
-  + env: JAXE_THEME_BG=#131A24
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#38BDF8
+  + env: BUNT_THEME_BG=#131A24
+  - env: BUNT_THEME
 each/1/Theme=Santos on 0-4
-  + env: JAXE_THEME_ACCENT=#34D399
-  + env: JAXE_THEME_BG=#161B19
+  + env: BUNT_THEME_ACCENT=#34D399
+  + env: BUNT_THEME_BG=#161B19
 each/1/Theme=Gold on 0-4
-  + env: JAXE_THEME_ACCENT=#EAB308
-  + env: JAXE_THEME_BG=#121216
+  + env: BUNT_THEME_ACCENT=#EAB308
+  + env: BUNT_THEME_BG=#121216
 each/1/Theme=Synth on 0-4
-  + env: JAXE_THEME_ACCENT=#EC4899
-  + env: JAXE_THEME_BG=#180E26
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#EC4899
+  + env: BUNT_THEME_BG=#180E26
+  - env: BUNT_THEME
 each/1/Theme=Slate on 0-4
-  + env: JAXE_THEME_ACCENT=#CBD5E1
-  + env: JAXE_THEME_BG=#1C1D21
-  - env: JAXE_THEME
+  + env: BUNT_THEME_ACCENT=#CBD5E1
+  + env: BUNT_THEME_BG=#1C1D21
+  - env: BUNT_THEME
 each/1/Language=English on 0-4
 each/1/Language=Español (Spanish) on 0-4
 each/1/Language=Português (Portuguese) on 0-4
@@ -4326,267 +4326,267 @@ each/1/StreamBudget=Auto on 0-4
 each/1/StreamBudget=1600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=2900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 2900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=3900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 3900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=4900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 4900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5100 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5100
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5200 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5200
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5300 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5300
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5400 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5400
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5500 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5500
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5600 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5600
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5700 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5700
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5800 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5800
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=5900 MB on 0-4
   + cmd: --stream-budget
   + cmd: 5900
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=6000 MB on 0-4
   + cmd: --stream-budget
   + cmd: 6000
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=Game's own (6236 MB) on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1650 on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1650 MB on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=0 MB on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=1650 mb on 0-4
   + cmd: --stream-budget
   + cmd: 1650
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/StreamBudget=MB on 0-4
-  + env: JAXE_STREAM_AUTO=0
-  - env: JAXE_STREAM_KEEP_TOTAL (0-3)
+  + env: BUNT_STREAM_AUTO=0
+  - env: BUNT_STREAM_KEEP_TOTAL (0-3)
 each/1/Vignette=Off on 0-4
-  + env: JAXE_VIGNETTE=off
+  + env: BUNT_VIGNETTE=off
 each/1/Vignette=On on 0-4
 each/1/CompileThreads=Auto on 0-4
 each/1/CompileThreads=Max on 0-4
-  + env: JAXE_PRELOAD_THREADS=max
+  + env: BUNT_PRELOAD_THREADS=max
 each/1/CompileThreads=Fewer on 0-4
-  + env: JAXE_PRELOAD_THREADS=medium
+  + env: BUNT_PRELOAD_THREADS=medium
 each/1/CompileThreads=Few on 0-4
-  + env: JAXE_PRELOAD_THREADS=low
+  + env: BUNT_PRELOAD_THREADS=low
 each/1/WaveWidth=Auto on 0-4
 each/1/WaveWidth=32 on 0-4
-  + env: JAXE_HOST_MAX_WAVE=32
+  + env: BUNT_HOST_MAX_WAVE=32
 each/1/WaveWidth=64 on 0-4
-  + env: JAXE_HOST_MAX_WAVE=64
+  + env: BUNT_HOST_MAX_WAVE=64
 each/1/Multiplayer=Off on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene (4)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene, Anti-Lag 2 (1)
@@ -4615,25 +4615,25 @@ each/1/AddAutoUpdate=Off on 0-4
 each/1/AddAutoUpdate=On on 0-4
 each/1/DepthOfField=Off on 0-4
 each/1/DepthOfField=On on 0-4
-  + env: JAXE_DOF=on
+  + env: BUNT_DOF=on
 each/1/SpeckleFilter=Profile on 0-4
 each/1/SpeckleFilter=Off on 0-4
 each/1/SpeckleFilter=On on 0-4
-  + env: JAXE_MOTION_DENOISE=1
+  + env: BUNT_MOTION_DENOISE=1
 each/1/HeatHaze=On on 0-4
-  - env: JAXE_HEAT_HAZE
+  - env: BUNT_HEAT_HAZE
 each/1/HeatHaze=Off on 0-4
 each/1/WeatherFix=Off on 0-4
-  + env: JAXE_WEATHER_FIX=0
+  + env: BUNT_WEATHER_FIX=0
 each/1/WeatherFix=On on 0-4
 each/1/RainFix=Off on 0-4
-  + env: JAXE_RAIN_FIX=0
+  + env: BUNT_RAIN_FIX=0
 each/1/RainFix=On on 0-4
 each/1/Ultimate=Off on 0-4
-  + env: JAXE_OWNED_ADDONS=0
+  + env: BUNT_OWNED_ADDONS=0
 each/1/Ultimate=On on 0-4
 each/1/Mods=Off on 0-4
-  + env: JAXE_NO_MODS=1
+  + env: BUNT_NO_MODS=1
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (Mods is off) (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (Mods is off), Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (Mods is off), Anti-Lag 2 (1)
@@ -4643,10 +4643,10 @@ each/1/Mods=On on 0-4
 each/1/ShaderOptSeen=1 on 0-4
 each/1/MemoryManagement=Auto on 0-4
 each/1/MemoryManagement=Off on 0-4
-  + env: JAXE_MEMORY_AUTO=0
+  + env: BUNT_MEMORY_AUTO=0
   + game: texture_detail=1 level down (3)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (3)
-  - env: JAXE_SUPPORT_PACK (3)
+  - env: BUNT_SUPPORT_PACK (3)
 each/1/Kerosene=Off on 0-4
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing) (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu, Anti-Lag 2 (2)
@@ -4656,11 +4656,11 @@ each/1/Kerosene=Off on 0-4
 each/1/Kerosene=On on 0-4
 each/1/DebugMode=Off on 0-4
 each/1/DebugMode=On on 0-4
-  + env: JAXE_CARD_TIMES=1
-  + env: JAXE_D3D12_DRED=1
-  + env: JAXE_LOG=info,jaxe_gpu=debug,jaxe_hle=debug,jaxe=debug
-  + env: JAXE_PERF_LOG=1
-  + env: JAXE_STACKS=120,600,1800
+  + env: BUNT_CARD_TIMES=1
+  + env: BUNT_D3D12_DRED=1
+  + env: BUNT_LOG=info,bunt_gpu=debug,bunt_hle=debug,bunt=debug
+  + env: BUNT_PERF_LOG=1
+  + env: BUNT_STACKS=120,600,1800
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower), mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing) (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower), mod menu, Kerosene, Anti-Lag 2 (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, DEBUG MODE (slower), mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2 (1)
@@ -4670,7 +4670,7 @@ each/1/Engine=Auto on 0-4
 each/1/Engine=Newest on 0-4
   + flicker engine: newest (2)
   + lighting available: True (2)
-  - env: JAXE_SHADER_REPLACE (2)
+  - env: BUNT_SHADER_REPLACE (2)
   - flicker engine: newest-rx6000 (2)
   - lighting available: False (2)
 each/1/AmdNrEnabled=Off on 0-4
@@ -4974,91 +4974,91 @@ each/1/AmdNrNeuralLight=Off on 0-4
 each/1/AmdNrOtterRR=On on 0-4
 each/1/AmdNrOtterRR=Off on 0-4
 each/1/FwOn=Off on 0-4
-  - env: JAXE_FRAME_WARP
-  - env: JAXE_FRAME_WARP_EDGE
-  - env: JAXE_FRAME_WARP_FOV
-  - env: JAXE_FRAME_WARP_MAX_DEG
-  - env: JAXE_FRAME_WARP_OVERSCAN
-  - env: JAXE_FRAME_WARP_PAD_DPS
-  - env: JAXE_FRAME_WARP_SMOOTH
-  - env: JAXE_FRAME_WARP_STRENGTH
+  - env: BUNT_FRAME_WARP
+  - env: BUNT_FRAME_WARP_EDGE
+  - env: BUNT_FRAME_WARP_FOV
+  - env: BUNT_FRAME_WARP_MAX_DEG
+  - env: BUNT_FRAME_WARP_OVERSCAN
+  - env: BUNT_FRAME_WARP_PAD_DPS
+  - env: BUNT_FRAME_WARP_SMOOTH
+  - env: BUNT_FRAME_WARP_STRENGTH
 each/1/FwOn=On on 0-4
 each/1/FwWithFg=Off on 0-4
 each/1/FwWithFg=On on 0-4
-  + env: JAXE_FRAME_WARP_WITH_FG=1
+  + env: BUNT_FRAME_WARP_WITH_FG=1
 each/1/FwStrength=50% on 0-4
-  + env: JAXE_FRAME_WARP_STRENGTH=50
+  + env: BUNT_FRAME_WARP_STRENGTH=50
 each/1/FwStrength=75% on 0-4
-  + env: JAXE_FRAME_WARP_STRENGTH=75
+  + env: BUNT_FRAME_WARP_STRENGTH=75
 each/1/FwStrength=90% on 0-4
-  + env: JAXE_FRAME_WARP_STRENGTH=90
+  + env: BUNT_FRAME_WARP_STRENGTH=90
 each/1/FwStrength=100% on 0-4
 each/1/FwStrength=110% on 0-4
-  + env: JAXE_FRAME_WARP_STRENGTH=110
+  + env: BUNT_FRAME_WARP_STRENGTH=110
 each/1/FwStrength=125% on 0-4
-  + env: JAXE_FRAME_WARP_STRENGTH=125
+  + env: BUNT_FRAME_WARP_STRENGTH=125
 each/1/FwMaxDeg=2 on 0-4
-  + env: JAXE_FRAME_WARP_MAX_DEG=2
+  + env: BUNT_FRAME_WARP_MAX_DEG=2
 each/1/FwMaxDeg=4 on 0-4
-  + env: JAXE_FRAME_WARP_MAX_DEG=4
+  + env: BUNT_FRAME_WARP_MAX_DEG=4
 each/1/FwMaxDeg=6 on 0-4
 each/1/FwMaxDeg=10 on 0-4
-  + env: JAXE_FRAME_WARP_MAX_DEG=10
+  + env: BUNT_FRAME_WARP_MAX_DEG=10
 each/1/FwMaxDeg=15 on 0-4
-  + env: JAXE_FRAME_WARP_MAX_DEG=15
+  + env: BUNT_FRAME_WARP_MAX_DEG=15
 each/1/FwFov=55 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=55
+  + env: BUNT_FRAME_WARP_FOV=55
 each/1/FwFov=60 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=60
+  + env: BUNT_FRAME_WARP_FOV=60
 each/1/FwFov=65 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=65
+  + env: BUNT_FRAME_WARP_FOV=65
 each/1/FwFov=70 on 0-4
 each/1/FwFov=75 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=75
+  + env: BUNT_FRAME_WARP_FOV=75
 each/1/FwFov=80 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=80
+  + env: BUNT_FRAME_WARP_FOV=80
 each/1/FwFov=90 on 0-4
-  + env: JAXE_FRAME_WARP_FOV=90
+  + env: BUNT_FRAME_WARP_FOV=90
 each/1/FwEdge=Inpaint on 0-4
 each/1/FwEdge=Stretch on 0-4
-  + env: JAXE_FRAME_WARP_EDGE=stretch
+  + env: BUNT_FRAME_WARP_EDGE=stretch
 each/1/FwEdge=Mirror on 0-4
-  + env: JAXE_FRAME_WARP_EDGE=mirror
+  + env: BUNT_FRAME_WARP_EDGE=mirror
 each/1/FwEdge=Fade on 0-4
-  + env: JAXE_FRAME_WARP_EDGE=fade
+  + env: BUNT_FRAME_WARP_EDGE=fade
 each/1/FwEdge=Black on 0-4
-  + env: JAXE_FRAME_WARP_EDGE=black
+  + env: BUNT_FRAME_WARP_EDGE=black
 each/1/FwOverscan=0% on 0-4
-  + env: JAXE_FRAME_WARP_OVERSCAN=0
+  + env: BUNT_FRAME_WARP_OVERSCAN=0
 each/1/FwOverscan=2% on 0-4
-  + env: JAXE_FRAME_WARP_OVERSCAN=2
+  + env: BUNT_FRAME_WARP_OVERSCAN=2
 each/1/FwOverscan=4% on 0-4
 each/1/FwOverscan=6% on 0-4
-  + env: JAXE_FRAME_WARP_OVERSCAN=6
+  + env: BUNT_FRAME_WARP_OVERSCAN=6
 each/1/FwOverscan=8% on 0-4
-  + env: JAXE_FRAME_WARP_OVERSCAN=8
+  + env: BUNT_FRAME_WARP_OVERSCAN=8
 each/1/FwOverscan=10% on 0-4
-  + env: JAXE_FRAME_WARP_OVERSCAN=10
+  + env: BUNT_FRAME_WARP_OVERSCAN=10
 each/1/FwSmooth=0% on 0-4
-  + env: JAXE_FRAME_WARP_SMOOTH=0
+  + env: BUNT_FRAME_WARP_SMOOTH=0
 each/1/FwSmooth=20% on 0-4
-  + env: JAXE_FRAME_WARP_SMOOTH=20
+  + env: BUNT_FRAME_WARP_SMOOTH=20
 each/1/FwSmooth=35% on 0-4
 each/1/FwSmooth=50% on 0-4
-  + env: JAXE_FRAME_WARP_SMOOTH=50
+  + env: BUNT_FRAME_WARP_SMOOTH=50
 each/1/FwSmooth=70% on 0-4
-  + env: JAXE_FRAME_WARP_SMOOTH=70
+  + env: BUNT_FRAME_WARP_SMOOTH=70
 each/1/FwPad=Off on 0-4
-  + env: JAXE_FRAME_WARP_PAD_DPS=0
+  + env: BUNT_FRAME_WARP_PAD_DPS=0
 each/1/FwPad=120 on 0-4
-  + env: JAXE_FRAME_WARP_PAD_DPS=120
+  + env: BUNT_FRAME_WARP_PAD_DPS=120
 each/1/FwPad=160 on 0-4
-  + env: JAXE_FRAME_WARP_PAD_DPS=160
+  + env: BUNT_FRAME_WARP_PAD_DPS=160
 each/1/FwPad=200 on 0-4
 each/1/FwPad=260 on 0-4
-  + env: JAXE_FRAME_WARP_PAD_DPS=260
+  + env: BUNT_FRAME_WARP_PAD_DPS=260
 each/1/FwPad=320 on 0-4
-  + env: JAXE_FRAME_WARP_PAD_DPS=320
+  + env: BUNT_FRAME_WARP_PAD_DPS=320
 each/1/AmdNrQuickNr=Off on 0-4
 each/1/AmdNrQuickNr=On on 0-4
   + amdnr: Passes=2
@@ -5106,70 +5106,70 @@ each/2/AmdNrFgMode=Off on 0-4
 each/2/AmdNrFgMode=XeFG 2x on 0-4
   + amdnr: Count=2
   + amdnr: FgMode=XeFG 2x
-  + env: JAXE_XESS_FG=2
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=2
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + XeSS 2x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 2x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/2/AmdNrFgMode=XeFG 3x on 0-4
   + amdnr: Count=3
   + amdnr: FgMode=XeFG 3x
-  + env: JAXE_XESS_FG=3
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=3
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 3x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/2/AmdNrFgMode=XeFG 4x on 0-4
   + amdnr: Count=4
   + amdnr: FgMode=XeFG 4x
-  + env: JAXE_XESS_FG=4
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=4
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 4x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/2/AmdNrFgMode=XeFG 5x on 0-4
   + amdnr: Count=5
   + amdnr: FgMode=XeFG 5x
-  + env: JAXE_XESS_FG=5
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=5
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 5x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/2/AmdNrFgMode=XeFG 6x on 0-4
   + amdnr: Count=6
   + amdnr: FgMode=XeFG 6x
-  + env: JAXE_XESS_FG=6
-  + env: JAXE_XESS_FG_UNCAPPED=1
+  + env: BUNT_XESS_FG=6
+  + env: BUNT_XESS_FG_UNCAPPED=1
   + game: anti_lag=off
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
   + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (2)
   + summary: RX 7000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (1)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only), Hardware support (textures) (3)
   + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps + XeSS 6x (AMD-NR) frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only) (0)
-  - env: JAXE_ANTILAG2
+  - env: BUNT_ANTILAG2
 each/2/AmdNrFgMode=FSR-FG 2x on 0-4
   + amdnr: Count=2
   + amdnr: FgMode=FSR-FG 2x
-  + env: JAXE_FRAME_GENERATION=2x
-  + env: JAXE_FRAME_GENERATOR=fsr
-  + env: JAXE_FSR_FG_SWAPCHAIN=1 (0)
-  + env: JAXE_FSR_FG_VERSION=3.1 (1-4)
+  + env: BUNT_FRAME_GENERATION=2x
+  + env: BUNT_FRAME_GENERATOR=fsr
+  + env: BUNT_FSR_FG_SWAPCHAIN=1 (0)
+  + env: BUNT_FSR_FG_VERSION=3.1 (1-4)
   + game: frame_generation=2x
   + game: frame_generator=fsr
   + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles (4)
@@ -5408,44 +5408,44 @@ each/2/AmdNrQuickPreset=Custom on 0-4
   + amdnr: Passes=1
   + amdnr: WorkingScale=Auto
 each/3/SupportPack=Auto on 48 53
-  + env: JAXE_SUPPORT_PACK=storage,textures,ram,apu,dsp (53)
-  + env: JAXE_SUPPORT_PACK=storage,textures,ram,dsp (48)
+  + env: BUNT_SUPPORT_PACK=storage,textures,ram,apu,dsp (53)
+  + env: BUNT_SUPPORT_PACK=storage,textures,ram,dsp (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (storage, textures, ram, dsp) (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (storage, textures, ram, apu, dsp) (53)
 each/3/SupportPack=Custom on 48 53
 each/3/SupportPack=Off on 48 53
 each/3/PackStorage=Off on 48 53
 each/3/PackStorage=On on 48 53
-  + env: JAXE_SUPPORT_PACK=storage
+  + env: BUNT_SUPPORT_PACK=storage
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (storage) (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (storage) (53)
 each/3/PackTextures=Off on 48 53
 each/3/PackTextures=On on 48 53
-  + env: JAXE_SUPPORT_PACK=textures
+  + env: BUNT_SUPPORT_PACK=textures
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (textures) (53)
 each/3/PackRam=Off on 48 53
 each/3/PackRam=On on 48 53
-  + env: JAXE_SUPPORT_PACK=ram
+  + env: BUNT_SUPPORT_PACK=ram
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (ram) (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (ram) (53)
 each/3/PackApu=Off on 48 53
 each/3/PackApu=On on 48 53
-  + env: JAXE_SUPPORT_PACK=apu (53)
+  + env: BUNT_SUPPORT_PACK=apu (53)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (apu) (53)
 each/3/PackDsp=Off on 48 53
 each/3/PackDsp=On on 48 53
-  + env: JAXE_SUPPORT_PACK=dsp
+  + env: BUNT_SUPPORT_PACK=dsp
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (dsp) (48)
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, smooth compiles, Anti-Lag 2, Hardware support (dsp) (53)
 each/4/Profile=RX 9000 on 23
-  + env: JAXE_GPU_PROFILE_SHOWN=RX 9000
+  + env: BUNT_GPU_PROFILE_SHOWN=RX 9000
   + summary: RX 9000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles
 each/4/Profile=RX 7000 on 23
-  + env: JAXE_GPU_PROFILE_SHOWN=RX 7000
+  + env: BUNT_GPU_PROFILE_SHOWN=RX 7000
   + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles
 each/4/Profile=RX 6000 on 23
-  + env: JAXE_GPU_PROFILE_SHOWN=RX 6000
+  + env: BUNT_GPU_PROFILE_SHOWN=RX 6000
   + summary: RX 6000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles
 each/4/Profile=Other on 23
 each/4/Profile=Ultra on 23

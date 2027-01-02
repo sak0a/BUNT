@@ -95,8 +95,8 @@ impl Place {
     fn new(name: &str) -> Self {
         let dir = TempDir::new(name).unwrap();
         let place = Self { dir };
-        place.file("jaxe/jaxe.ini", "Theme=Red\r\n");
-        place.file("jaxe/bin/jaxe.exe", "engine lens_flare_intensity");
+        place.file("bunt/bunt.ini", "Theme=Red\r\n");
+        place.file("bunt/bin/bunt-engine.exe", "engine lens_flare_intensity");
         place.file("game/Game.exe", "game");
         place.file(
             "game/MicrosoftGame.Config",
@@ -116,7 +116,7 @@ impl Place {
     }
 
     fn ctx(&self, options: Options) -> Arc<Ctx> {
-        let install = Install::new(self.at("jaxe"), self.at("local"));
+        let install = Install::new(self.at("bunt"), self.at("local"));
         let ctx = Ctx::new(install, options, Box::new(NoWindow));
         ctx.machine.set(hardware("Test GPU", Gen::Other, 16, 32));
         ctx.change(&[("GameDir", self.at("game").to_str().unwrap())])

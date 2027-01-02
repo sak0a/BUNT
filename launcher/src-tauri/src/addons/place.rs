@@ -231,7 +231,7 @@ pub fn remove_left(folder: &Path, name: &str, now: SystemTime) {
     let is_number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
     let is_ours = |file: &str| {
         let rest = file
-            .strip_prefix("jaxe-")
+            .strip_prefix("bunt-")
             .and_then(|f| f.strip_prefix(name));
         let numbers = rest.and_then(|rest| rest.strip_prefix('-')?.split_once('-'));
         numbers.is_some_and(|(process, count)| is_number(process) && is_number(count))

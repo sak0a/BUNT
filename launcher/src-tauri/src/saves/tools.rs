@@ -57,7 +57,7 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
         })?,
         "file" => job::start(ctx, "saves.file", |ctx, ui| {
             has_game(ctx)?;
-            let filter: Filter = ("Save zip or another install (jaxe.exe)", &["zip", "exe"]);
+            let filter: Filter = ("Save zip or another install (bunt-engine.exe)", &["zip", "exe"]);
             let what = (Picked::Open, text!("saves.pickFile"), Some(filter));
             picked(ctx, ui, what, None, |_, _| None)
         })?,
@@ -196,7 +196,7 @@ pub fn from_list(ctx: &Ctx, ui: &dyn Ui, choice: &Choice) -> Done {
     Ok(())
 }
 
-/// With several save profiles, here and in Jaxe, nobody can tell from a path alone what comes from where and what goes.
+/// With several save profiles, here and in BUNT, nobody can tell from a path alone what comes from where and what goes.
 fn import_question(place: &Place, from: &dyn Display) -> Text {
     text!("save.importInto", &place.name, &from)
 }

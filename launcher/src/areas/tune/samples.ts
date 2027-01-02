@@ -4,9 +4,9 @@ import type { Second } from "./chart.ts";
 import type { Figures, Report, Run } from "./runs.ts";
 
 const preset = { Console: "Series X", FrameRate: "60", FsrVersion: "4.1 (FSR 4)", RayTracing: "Profile", Resolution: "1080p", UpscaleQuality: "Native", Upscaler: "FSR" };
-const switches = { JAXE_CPU_BALANCED: "1", JAXE_SHADER_WORKERS: "6" };
+const switches = { BUNT_CPU_BALANCED: "1", BUNT_SHADER_WORKERS: "6" };
 /** Every start has some of these: folders are not for a report. */
-const withheld = ["JAXE_CACHE_DIR", "JAXE_GAME_DIR"];
+const withheld = ["BUNT_CACHE_DIR", "BUNT_GAME_DIR"];
 const route = "5d0c9a7e41b2f3886a17c0de94b5a2f1e3c7d8091a2b3c4d5e6f708192a3b4c5";
 
 const figures = (change: Partial<Figures>): Figures => ({
@@ -84,7 +84,7 @@ export const samples: readonly Run[] = [
     exit: "0x887A0006",
     release: "2026.12.18.1",
     engine: "b81e07aa93c4d2f15e6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0",
-    switches: { ...switches, JAXE_CPU_BALANCED: "0" },
+    switches: { ...switches, BUNT_CPU_BALANCED: "0" },
     figures: figures({ frames: 2380, seconds: 41.2, fpsAverage: 57.77, low1: 44.1, low01: 30.2, msLongest: 46.9, vramPeak: 10890, vramLeft: -120 }),
     summary: ["Unscored drive. The camera check failed or was missing.", "Discard this lap and check tp-log.txt.", "perf log: perf-20261223-210500.csv"],
   }),
@@ -146,4 +146,4 @@ export function frames({ id, figures }: Run): Second[] {
 }
 
 /** What the report of a run says as text. The backend writes more. */
-export const report = (run: Run): Report => ({ ...run, text: ["jaxe benchmark report", `run: ${run.id}`, ...run.summary].join("\r\n") + "\r\n" });
+export const report = (run: Run): Report => ({ ...run, text: ["BUNT benchmark report", `run: ${run.id}`, ...run.summary].join("\r\n") + "\r\n" });

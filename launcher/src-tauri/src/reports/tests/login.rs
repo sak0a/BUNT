@@ -147,7 +147,7 @@ fn a_tester_logs_in_and_the_key_stays_in_rust() {
     );
     for request in &asked {
         let request = request.to_lowercase();
-        assert!(request.contains("user-agent: jaxe-launcher/") && !request.contains("origin:"));
+        assert!(request.contains("user-agent: bunt-launcher/") && !request.contains("origin:"));
     }
     // Neither the window nor the browser got what only the relay and the launcher may know.
     let told = all_told(&test) + page + &last;
@@ -401,7 +401,7 @@ fn a_login_that_cannot_be_kept_is_told_without_the_key() {
     assert_eq!(
         lines,
         [
-            "The login worked, but the launcher could not keep it: jaxe.ini could not be written. Try again."
+            "The login worked, but the launcher could not keep it: bunt.ini could not be written. Try again."
         ]
     );
     assert!(!all_told(&test).contains("jxt_"));
@@ -459,7 +459,7 @@ fn a_key_typed_into_an_earlier_launcher_is_no_login_and_can_be_removed() {
         "TesterKey=  mistyped \r\n",
         "TesterKey=jxt_typed_by_hand_000001\r\nTesterName=ExampleTester\r\n",
     ] {
-        test.file("jaxe/jaxe.ini", ini);
+        test.file("bunt/bunt.ini", ini);
         assert_eq!(fact(&test), earlier, "{ini}");
     }
     // It is not one of the login's keys, so there is nothing to end at the relay.
@@ -472,12 +472,12 @@ fn a_key_typed_into_an_earlier_launcher_is_no_login_and_can_be_removed() {
     assert_eq!(fact(&test), nobody());
     // A name that stayed without its key, and one that somebody wrote into the file.
     test.file(
-        "jaxe/jaxe.ini",
+        "bunt/bunt.ini",
         "TesterKey=\r\nTesterName=ExampleTester\r\n",
     );
     assert_eq!(fact(&test), nobody());
     let ini = format!("TesterKey={KEY}\r\nTesterName=<b>\r\n");
-    test.file("jaxe/jaxe.ini", ini);
+    test.file("bunt/bunt.ini", ini);
     assert_eq!(
         fact(&test),
         json!({ "loggedIn": true, "earlier": false, "name": "b" })

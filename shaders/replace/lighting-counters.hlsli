@@ -1,6 +1,6 @@
 // Compiled only in the separate diagnostic variants. The host reserves the
 // third dynamic slot on every portable AMD view heap before using this code.
-#ifdef JAXE_LIGHTING_STATS
+#ifdef BUNT_LIGHTING_STATS
 void lightingCount(uint index, uint n)
 {
     uint sum = WaveActiveSum(n);

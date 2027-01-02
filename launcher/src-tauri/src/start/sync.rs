@@ -260,7 +260,7 @@ pub fn noted_as(own: &str) -> [String; 2] {
     [key.to_owned(), format!("pick_{own}")]
 }
 
-/// Saves what F10 changed. Returns it when `jaxe.ini` could not take it: a start has to use it all the same.
+/// Saves what F10 changed. Returns it when `bunt.ini` could not take it: a start has to use it all the same.
 pub fn sync(ctx: &Ctx) -> io::Result<Vec<(&'static str, &'static str)>> {
     let _files = game_settings::hold();
     // There is nothing to compare with when the player's own are not known.

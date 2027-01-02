@@ -156,7 +156,7 @@ fn saves_that_cannot_be_put_back_can_be_restored_from_the_backup() {
 fn a_restore_brings_everything_back_after_a_launcher_ended_in_the_middle_and_another_start() {
     for at in 1.. {
         let world = World::new("ended");
-        let start = world.test.dir().join("jaxe/saves");
+        let start = world.test.dir().join("bunt/saves");
         fs::create_dir_all(&start).unwrap();
         zip_of(&world.other, &start.join("start.zip"));
         let before = world.mine();
@@ -274,7 +274,7 @@ fn data_of_an_older_install_that_cannot_be_brought_over_leaves_the_shared_folder
             |world| {
                 let (at, harm) = harm::pause();
                 let here = world.place.here();
-                let legacy = world.test.dir().join("jaxe/data").join(TITLE);
+                let legacy = world.test.dir().join("bunt/data").join(TITLE);
                 fs::create_dir_all(legacy.parent().unwrap()).unwrap();
                 fs::rename(&here, &legacy).unwrap();
                 if before != "nothing" {
@@ -288,7 +288,7 @@ fn data_of_an_older_install_that_cannot_be_brought_over_leaves_the_shared_folder
                 migrate::bring(&legacy, &here)
             },
             |world, harm, result, all| {
-                let legacy = world.test.dir().join("jaxe/data").join(TITLE);
+                let legacy = world.test.dir().join("bunt/data").join(TITLE);
                 assert_eq!(&content(&legacy), all);
                 let here = world.place.here();
                 let done = slots::has_saves(&here.join("saves")).unwrap();

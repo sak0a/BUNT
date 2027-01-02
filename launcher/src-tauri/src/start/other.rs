@@ -213,14 +213,14 @@ mod tests {
     #[test]
     fn only_a_run_is_the_game() {
         assert!(is_game(
-            r#""C:\jaxe\bin\jaxe.exe" run "D:\Game\game.exe" --execute --console series-x --"#
+            r#""C:\bunt\bin\bunt-engine.exe" run "D:\Game\game.exe" --execute --console series-x --"#
         ));
-        assert!(is_game("jaxe.exe RUN x"));
+        assert!(is_game("bunt-engine.exe RUN x"));
         for other in [
-            r#""C:\jaxe\bin\jaxe.exe" precompile"#,
-            "jaxe.exe gpu-probe",
-            r"jaxe.exe precompile C:\run it\run",
-            r"C:\run\jaxe.exe",
+            r#""C:\bunt\bin\bunt-engine.exe" precompile"#,
+            "bunt-engine.exe gpu-probe",
+            r"bunt-engine.exe precompile C:\run it\run",
+            r"C:\run\bunt-engine.exe",
             "",
         ] {
             assert!(!is_game(other), "{other}");

@@ -380,10 +380,10 @@ mod tests {
     #[test]
     fn a_switch_is_a_gap_and_the_choices_of_this_pc_or_of_taste_are_none() {
         let mut s = matched();
-        s.set("Extra", "JAXE_A=1");
+        s.set("Extra", "BUNT_A=1");
         assert_eq!(gaps(&s)[0].key, EXTRA);
         assert_ne!(quality::level_text(&s), NAME);
-        s.set("Extra", "JAXE_INPUT_SCRIPT=x");
+        s.set("Extra", "BUNT_INPUT_SCRIPT=x");
         assert!(is_whole(&s), "a script of the launcher's own for one start");
         for (key, value) in [
             ("Resolution", "4K"),
@@ -406,7 +406,7 @@ mod tests {
             assert!(schema().choices(key).is_empty(), "{key} has a row");
             assert!(!schema().console_match.iter().any(|(own, _)| own == key));
         }
-        test.file("jaxe/jaxe.ini", "Quality=High\r\nD_grass_lod=1.5\r\n");
+        test.file("bunt/bunt.ini", "Quality=High\r\nD_grass_lod=1.5\r\n");
         let grass = || {
             let settings = test.settings();
             let hw = test.machine.for_rules(&settings);
@@ -602,7 +602,7 @@ mod tests {
         );
         s.set("D_reflection_quality", "medium");
         s.set("Mods", "On");
-        s.set("Extra", r"JAXE_A=C:\Users\someone\x;JAXE_B=2");
+        s.set("Extra", r"BUNT_A=C:\Users\someone\x;BUNT_B=2");
         let about = About {
             commit: "85f77af3".to_owned(),
             picks: vec!["fur_display_quality = high".to_owned()],
@@ -617,7 +617,7 @@ mod tests {
         );
         for part in [
             "; Mods are on; ",
-            "; Advanced switches JAXE_A=...;JAXE_B=2; ",
+            "; Advanced switches BUNT_A=...;BUNT_B=2; ",
             "; in F10 fur_display_quality = high",
         ] {
             assert!(last.contains(part), "{part} in {last}");
@@ -636,7 +636,7 @@ mod tests {
         test.ctx.change(&changes).unwrap();
         let hash = "85f77af3c0de85f77af3c0de85f77af3c0de85f7";
         let text = format!("{} {hash}+", test.install.version());
-        test.file("jaxe/commit.txt", &text);
+        test.file("bunt/commit.txt", &text);
         let text = test_info(&test);
         assert!(text.contains(", commit 85f77af3+"), "{text}");
         assert!(

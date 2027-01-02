@@ -138,13 +138,13 @@ bool slice_lit(Buffer<float4> cells, uint first)
 {
     uint bits = cell_word(cells, first);
     if (bits == 0u) return false;
-#if JAXE_VOLUME_WORK
+#if BUNT_VOLUME_WORK
     // Any missing low bit guarantees the loop returns true, regardless of
     // the preceding cell values. Preserve the special zero and bit-12 cases.
     if ((bits & 0xfffu) != 0xfffu) return true;
 #endif
     for (uint i = 0u; i < 12u; i++) {
-#if JAXE_VOLUME_WORK
+#if BUNT_VOLUME_WORK
         uint w = cell_word(cells, first + i + 1u);
 #else
         uint w = ((bits >> i) & 1u) != 0u ? cell_word(cells, first + i + 1u) : 0u;

@@ -28,7 +28,7 @@ fn the_known_cards_get_their_shaders() {
 fn a_start_says_once_that_the_picked_engine_is_gone() {
     let place = Place::new("start-engine-gone");
     let ctx = place.ctx(Options::default());
-    place.file("jaxe/jaxe.ini", "Theme=Gold\r\nEngine=rx 6000 build\r\n");
+    place.file("bunt/bunt.ini", "Theme=Gold\r\nEngine=rx 6000 build\r\n");
     assert_eq!(ctx.settings().get("Engine"), "Auto");
     for told in [1, 0, 0] {
         let ui = Script::default();
@@ -39,12 +39,12 @@ fn a_start_says_once_that_the_picked_engine_is_gone() {
     }
     assert_eq!(ctx.settings().get("Theme"), "Gold");
     // Nobody who picked another one hears of it, and nothing is written.
-    place.file("jaxe/jaxe.ini", "Engine=Newest\r\n");
-    let before = fs::read(place.at("jaxe/jaxe.ini")).unwrap();
+    place.file("bunt/bunt.ini", "Engine=Newest\r\n");
+    let before = fs::read(place.at("bunt/bunt.ini")).unwrap();
     let ui = Script::default();
     check_engine(&ctx, &ui).unwrap();
     assert!(ui.told().is_empty());
-    assert_eq!(fs::read(place.at("jaxe/jaxe.ini")).unwrap(), before);
+    assert_eq!(fs::read(place.at("bunt/bunt.ini")).unwrap(), before);
 }
 
 #[test]
@@ -140,7 +140,7 @@ fn radv_files_beside_the_engine_stop_every_start() {
     for (n, files) in [&both[..], &both[..1], &both[1..], &[]].iter().enumerate() {
         let place = Place::new(&format!("start-radv-{n}"));
         for file in *files {
-            place.file(&format!("jaxe/bin/{file}"), "somebody's");
+            place.file(&format!("bunt/bin/{file}"), "somebody's");
         }
         let ctx = place.ctx(Options::default());
         match check_engine(&ctx, &Script::default()) {

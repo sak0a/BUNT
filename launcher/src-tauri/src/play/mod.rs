@@ -124,7 +124,7 @@ fn told(kind: Kind, line: Text) -> Reply {
     })
 }
 
-/// What to say when `jaxe.ini` could not be changed.
+/// What to say when `bunt.ini` could not be changed.
 fn not_saved(error: &SaveError) -> Text {
     match error {
         SaveError::Refused => text!("app.saveRefused"),

@@ -10,19 +10,19 @@ use crate::start::{history, recipe, recovery};
 use crate::ui::{Script, Stop};
 
 const BOOT: &str =
-    "2026-01-01T10:00:00.1Z  INFO jaxe_gpu::session: boot stage=device elapsed_ms=1200\n";
+    "2026-01-01T10:00:00.1Z  INFO bunt_gpu::session: boot stage=device elapsed_ms=1200\n";
 
 /// The engine saw the player in the world.
-const WORLD: &str = "2026-01-01T10:00:00.4Z  INFO jaxe_hle::benchfly: play world confirmed\n";
+const WORLD: &str = "2026-01-01T10:00:00.4Z  INFO bunt_hle::benchfly: play world confirmed\n";
 
 /// What the engine says at its end when the card hung.
-const HANG: &str = "2026-01-01T10:00:09Z ERROR jaxe_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n";
+const HANG: &str = "2026-01-01T10:00:09Z ERROR bunt_gpu::host: queue failed; device removed: GPU hung (0x887A0006); guard: 0\n";
 
 /// A log of a player in the world, with a full picture drawn at so many different times.
 fn drew(times: usize) -> String {
     let line = |n| {
         format!(
-            "2026-01-01T10:00:0{n}.5Z  INFO jaxe_gpu::host: 61.5 fps, 16.2 ms, x, 2100 draws/frame\n"
+            "2026-01-01T10:00:0{n}.5Z  INFO bunt_gpu::host: 61.5 fps, 16.2 ms, x, 2100 draws/frame\n"
         )
     };
     BOOT.to_owned() + WORLD + &(0..times).map(line).collect::<String>()
@@ -34,7 +34,7 @@ fn read_json(path: &Path) -> Option<Value> {
 
 /// The only file of this kind, which is the one of these settings.
 fn play_file(place: &Place) -> Option<PathBuf> {
-    let logs = fs::read_dir(place.at("jaxe/logs/launcher")).ok()?;
+    let logs = fs::read_dir(place.at("bunt/logs/launcher")).ok()?;
     let mut found = logs.map(|e| e.unwrap().path()).filter(|path| {
         let name = path.file_name().unwrap().to_str().unwrap();
         name.starts_with("play-") && name.ends_with(".json")
@@ -112,7 +112,7 @@ fn a_failed_start_is_offered_the_known_settings() {
         (drew(3).replace(WORLD, ""), Some(1)),
         (drew(3).replace("confirmed\n", "confirmed\r\n"), Some(0)),
         (drew(3).replace("confirmed", "confirmed soon"), Some(0)),
-        (drew(3).replace("jaxe_hle::benchfly", "jaxe_hle"), Some(0)),
+        (drew(3).replace("bunt_hle::benchfly", "bunt_hle"), Some(0)),
         (BOOT.to_owned() + WORLD, Some(1)),
         (drew(3) + HANG, Some(1)),
         (drew(3) + HANG, Some(0)),
@@ -172,18 +172,18 @@ fn a_failed_start_is_offered_the_known_settings() {
 fn a_calm_start_takes_the_known_switches_out_of_advanced() {
     let extras = [
         "",
-        "JAXE_LOG=debug; JAXE_RDNA4 = 0 ;JAXE_NATIVE_RENDER=1",
-        "JAXE_RDNA4=off;JAXE_ALIAS_SHARE=0;JAXE_BC7_DISK=1",
-        "jaxe_rdna4=Tiles, DXC,mips",
-        "JAXE_RDNA4=dxc,mesh",
-        "JAXE_RDNA4=tiles,none",
-        "JAXE_RDNA4=tiles,,dxc",
-        "JAXE_RDNA4=tiles,1",
-        "JAXE_RDNA4=all;JAXE_RDNA4=0",
-        "JAXE_RDNA4=;JAXE_VRR_HZ= ;;JAXE_RDNA4",
-        "JAXE_RDNA4=auto;JAXE_GPU_RECOVERY=1",
-        "JAXE_NATIVE_RENDER=1;JAXE_GPU_RECOVERY=Off",
-        "JAXE_FRAME_RATE=90",
+        "BUNT_LOG=debug; BUNT_RDNA4 = 0 ;BUNT_NATIVE_RENDER=1",
+        "BUNT_RDNA4=off;BUNT_ALIAS_SHARE=0;BUNT_BC7_DISK=1",
+        "bunt_rdna4=Tiles, DXC,mips",
+        "BUNT_RDNA4=dxc,mesh",
+        "BUNT_RDNA4=tiles,none",
+        "BUNT_RDNA4=tiles,,dxc",
+        "BUNT_RDNA4=tiles,1",
+        "BUNT_RDNA4=all;BUNT_RDNA4=0",
+        "BUNT_RDNA4=;BUNT_VRR_HZ= ;;BUNT_RDNA4",
+        "BUNT_RDNA4=auto;BUNT_GPU_RECOVERY=1",
+        "BUNT_NATIVE_RENDER=1;BUNT_GPU_RECOVERY=Off",
+        "BUNT_FRAME_RATE=90",
     ];
     let mut all: Vec<(String, Value)> = vec![];
     for (n, extra) in extras.iter().enumerate() {
@@ -221,11 +221,11 @@ fn a_previous_launch_is_resumed_as_known() {
     let cases: [(&[(&str, &str)], Edit); 12] = [
         (&[], |_| {}),
         (&[("Upscaler", "FSR"), ("Resolution", "1920x1080")], |_| {}),
-        (&[("Extra", "JAXE_LOG=debug")], |_| {}),
+        (&[("Extra", "BUNT_LOG=debug")], |_| {}),
         (&[("AddEmotes", "Off")], |_| {}),
         (&[("Multiplayer", "On")], |_| {}),
         (&[], |r| r["Values"]["Upscaler"] = "Odd".into()),
-        (&[], |r| r["Values"]["Extra"] = "JAXE_LOG=debug".into()),
+        (&[], |r| r["Values"]["Extra"] = "BUNT_LOG=debug".into()),
         (&[], |r| r["Values"]["FrameRate"] = 60.into()),
         (&[], |r| r["Values"] = json!({})),
         (&[], |r| r["Version"] = 2.into()),
@@ -242,7 +242,7 @@ fn a_previous_launch_is_resumed_as_known() {
         fs::create_dir_all(ctx.install.cache(&before)).unwrap();
         let hash = files::sha256(&ctx.install.engine()).unwrap();
         recipe::save(&ctx, &before, &hw, &hash).unwrap();
-        let path = place.at("jaxe/logs/launcher/last-play.json");
+        let path = place.at("bunt/logs/launcher/last-play.json");
         let mut record = read_json(&path).unwrap();
         edit(&mut record);
         fs::write(&path, record.to_string()).unwrap();
@@ -264,13 +264,13 @@ fn the_history_of_starts_is_the_known_one() {
     let ours = Place::new("start-history");
     let ctx = ours.ctx(Options::default());
     let mut dice = Dice(3);
-    let noise = "2026-01-01T10:00:00.1Z  INFO jaxe_gpu::device: a report about a device\n";
+    let noise = "2026-01-01T10:00:00.1Z  INFO bunt_gpu::device: a report about a device\n";
     let logs = [
         BOOT.to_owned(),
-        drew(4) + "jaxe_gpu::host: hitch totals ge100_ms=12 ge500_ms=3\n",
+        drew(4) + "bunt_gpu::host: hitch totals ge100_ms=12 ge500_ms=3\n",
         format!("{BOOT}{}{}", noise.repeat(9000), drew(5)),
         format!(
-            "\u{1b}[32m{}\u{1b}[0mjaxe_gpu::session: boot stage=first_scene elapsed_ms=\u{1b}[1m9000",
+            "\u{1b}[32m{}\u{1b}[0mbunt_gpu::session: boot stage=first_scene elapsed_ms=\u{1b}[1m9000",
             noise.repeat(9000)
         ),
         "nothing \"quoted\", here".to_owned(),
@@ -278,16 +278,16 @@ fn the_history_of_starts_is_the_known_one() {
     let env = |dice: &mut Dice| {
         [
             (
-                "JAXE_UPSCALER",
+                "BUNT_UPSCALER",
                 dice.one(&["fsr", "FSR", "xess", "off", "dlss", "own", ""]),
             ),
-            ("JAXE_XESS_FG", dice.one(&["", "", "", "2", "4", "10"])),
+            ("BUNT_XESS_FG", dice.one(&["", "", "", "2", "4", "10"])),
             (
-                "JAXE_FRAME_GENERATOR",
+                "BUNT_FRAME_GENERATOR",
                 dice.one(&["", "fsr", "dlss", "own"]),
             ),
             (
-                "JAXE_FRAME_GENERATION",
+                "BUNT_FRAME_GENERATION",
                 dice.one(&["", "2x", "4x", "4X", "auto"]),
             ),
         ]
@@ -300,13 +300,13 @@ fn the_history_of_starts_is_the_known_one() {
         };
         // Each run keeps its one log.
         if let Some(text) = logs.get(run % (logs.len() + 1)) {
-            ours.file(&format!("jaxe/logs/{name}"), text);
+            ours.file(&format!("bunt/logs/{name}"), text);
         }
         let env = env(&mut dice);
         let game = [("frame_rate", dice.one(&["60", "0", "", "12345", "x"]))];
         let state = dice.one(&["started", "started", "failed", "exited", "exited"]);
         let code = [None, Some(0), Some(-1_073_741_819), Some(3)][dice.next(4)];
-        let log = ours.at(&format!("jaxe/logs/{name}"));
+        let log = ours.at(&format!("bunt/logs/{name}"));
         match state {
             "exited" => history::ended(&ctx.install, &log, code, None),
             _ => {
@@ -319,7 +319,7 @@ fn the_history_of_starts_is_the_known_one() {
             }
         }
     }
-    let found = text(&ours.at("jaxe/logs/launcher/play-history.csv")).unwrap();
+    let found = text(&ours.at("bunt/logs/launcher/play-history.csv")).unwrap();
     assert_eq!(found.lines().count(), 21, "{found}");
     testing::known("start-history", &found);
 }
@@ -331,14 +331,14 @@ fn second(at: u32, draws: u32, rate: usize) -> String {
         format!("2026-01-01T{h:02}:{m:02}:{s:02}.{ms:03}Z")
     };
     let mut text = format!(
-        "{}  INFO jaxe_gpu::host: 61.5 fps, 16.2 ms, x, {draws} draws/frame\n",
+        "{}  INFO bunt_gpu::host: 61.5 fps, 16.2 ms, x, {draws} draws/frame\n",
         time(100)
     );
     let mut n = 0;
     while text.len() < rate {
         n += 1;
         text += &format!(
-            "{}  INFO jaxe_gpu::host: queue {n} {}\n",
+            "{}  INFO bunt_gpu::host: queue {n} {}\n",
             time(200 + n),
             "x".repeat(180)
         );
@@ -346,7 +346,7 @@ fn second(at: u32, draws: u32, rate: usize) -> String {
     text
 }
 
-/// A run as the engine logs it with `JAXE_PLAY_ENTRY=1`: `(seconds, draws a frame, in the world)` one after the other.
+/// A run as the engine logs it with `BUNT_PLAY_ENTRY=1`: `(seconds, draws a frame, in the world)` one after the other.
 fn session(parts: &[(u32, u32, bool)], rate: usize) -> String {
     let mut log = BOOT.to_owned();
     let mut at = 0;
@@ -418,11 +418,11 @@ fn a_long_run_keeps_its_settings_wherever_its_log_says_that_they_worked() {
     let mut wrong = vec![];
     for (name, log, code, works) in &cases {
         let place = Place::new(&format!("start-ended-{name}"));
-        place.file("jaxe/logs/run-20260101-100000.log.err", log);
+        place.file("bunt/logs/run-20260101-100000.log.err", log);
         let ctx = place.ctx(Options::default());
         let settings = at_game(&place, &[]);
         let hash = files::sha256(&ctx.install.engine()).unwrap();
-        let log = place.at("jaxe/logs/run-20260101-100000.log.err");
+        let log = place.at("bunt/logs/run-20260101-100000.log.err");
         history::began(&ctx.install, &log, "started", &Plan::default());
         let (engine, hw) = (ctx.install.engine(), ctx.machine.get());
         let found = recovery::look(&ctx, &Script::default(), &settings, &hw, &engine, &hash);

@@ -1,4 +1,4 @@
-"""Puts a burst of the lamp recorder (JAXE_LAMP_TRACE_DIR, Shift+2) into numbers: how much each lamp's light jumps from
+"""Puts a burst of the lamp recorder (BUNT_LAMP_TRACE_DIR, Shift+2) into numbers: how much each lamp's light jumps from
 one frame to the next, in the scene, in the glow as the title made it ("before"), in the glow as it is used and on the
 screen.
 

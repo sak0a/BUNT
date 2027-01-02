@@ -39,7 +39,7 @@ Both sessions finished with no logged lap errors, warnings, freezes or respawns.
 - The first launch built a snapshot. A separate 256-recipe precompile fixture checked 97 migrated hits and then 97 mapped hits with the loose entries removed from the test cache. Both comparisons had zero mismatches. The initial repacker could lose other packed entries after repairing a single one. The final implementation keeps valid mapped entries and gives repaired loose entries precedence.
 - All 25,692 emitted DXIL files were byte-identical across the two drive engines on the local shader corpus. The updated engine loaded an independently installed pack, refused an incomplete pack and rolled back. This test used the same pack contents in both builds.
 - All 62 calls to the BC7 row cache had another format. The GPU BC1 decoder rejected 5,280 requests for size or alignment, found the engine busy 286 times and rejected 629 inputs during residual preparation. Its separate D3D12 reconstruction test passed. Hardware compute ran, with 12,131,794 dispatches outside the recognized lighting set. No asynchronous lighting match was observed.
-- Two synthetic Direct3D captures replayed offline. The changed draw was correctly reported as draw 2. Pixel history showed black, red and green. The equal-capture control reported no difference. Full Jaxe capture replay remains unverified.
+- Two synthetic Direct3D captures replayed offline. The changed draw was correctly reported as draw 2. Pixel history showed black, red and green. The equal-capture control reported no difference. Full BUNT capture replay remains unverified.
 - A real Windows minidump passed header and rotation checks. Actual crash and hang recovery remains untested.
 
 ## Integrated branch checks

@@ -11,7 +11,7 @@ use crate::ui::{Script, Stop};
 /// One that was typed into an earlier launcher, and one of a login.
 const KEY: &str = "jxt_made-up_key_for_a_test_0001";
 const LOGIN: &str = "jxt_fx_made-up_key_for_a_test_0001";
-const SECRETS: &str = "2026 INFO JAXE_PRIVATE_TOKEN=hunter2 TesterKey=jxt_made-up_key_for_a_test_0001\r\n\
+const SECRETS: &str = "2026 INFO BUNT_PRIVATE_TOKEN=hunter2 TesterKey=jxt_made-up_key_for_a_test_0001\r\n\
     TesterName=Example Tester\r\nhttps://example.org/%3Djxt_made-up_key_for_a_test_0001 at 192.168.0.7 fe80::1\r\n";
 
 fn accepted() -> String {
@@ -60,52 +60,52 @@ fn private_install(name: &str) -> Test {
     let test = install(name);
     put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         format!("{SECRETS}{DEVICE_REMOVED}\r\n"),
         at(100),
     );
-    put(&test, "jaxe/logs/run-20261217-205432.log", SECRETS, at(99));
+    put(&test, "bunt/logs/run-20261217-205432.log", SECRETS, at(99));
     put(
         &test,
-        "jaxe/logs/settings-20261217-205432.txt",
+        "bunt/logs/settings-20261217-205432.txt",
         format!("a | b | c GB RAM | d\r\n{SECRETS}"),
         at(98),
     );
     put(
         &test,
-        "jaxe/logs/launcher/launcher-20261217-205432.jaxe.ini",
+        "bunt/logs/launcher/launcher-20261217-205432.bunt.ini",
         SECRETS,
         at(97),
     );
     put(
         &test,
-        "jaxe/logs/launcher/crash-prompt.log",
+        "bunt/logs/launcher/crash-prompt.log",
         SECRETS,
         at(97),
     );
     put(
         &test,
-        "jaxe/logs/compile/precompile-20261217-200000-1.err",
+        "bunt/logs/compile/precompile-20261217-200000-1.err",
         SECRETS,
         at(96),
     );
     put(
         &test,
-        "local/jaxe/data/ABCD/crashes.log",
+        "local/BUNT/data/ABCD/crashes.log",
         format!("unix time 1797000100, process 4\r\n{SECRETS}"),
         at(100),
     );
-    put(&test, "local/jaxe/data/ABCD/settings.ini", SECRETS, at(90));
+    put(&test, "local/BUNT/data/ABCD/settings.ini", SECRETS, at(90));
     put(
         &test,
-        "local/jaxe/data/ABCD/temp/game.crash.log",
+        "local/BUNT/data/ABCD/temp/game.crash.log",
         SECRETS,
         at(100),
     );
     let ini = format!(
         "Theme=Red\r\nTesterKey={KEY}\r\nTesterName=Example Tester\r\nCrashReports=Ask\r\n"
     );
-    test.file("jaxe/jaxe.ini", ini);
+    test.file("bunt/bunt.ini", ini);
     test
 }
 
@@ -141,10 +141,10 @@ fn feedback_goes_out_whole_with_the_key_in_its_header_only() {
         assert!(
             head.to_lowercase()
                 .lines()
-                .any(|line| line == format!("x-jaxe-tester: {KEY}"))
+                .any(|line| line == format!("x-bunt-tester: {KEY}"))
         );
         let head = head.to_lowercase();
-        assert!(head.contains("jaxe-launcher/") && !head.contains("origin:"));
+        assert!(head.contains("bunt-launcher/") && !head.contains("origin:"));
         // The relay reads how long a report is from here.
         assert!(head.contains("content-length: ") && !head.contains("transfer-encoding"));
         assert_eq!(meta["kind"], "feedback");
@@ -158,7 +158,7 @@ fn feedback_goes_out_whole_with_the_key_in_its_header_only() {
         for (name, text) in zip.unwrap_or_default() {
             assert_clean(&name, &text, true);
             assert!(
-                !name.starts_with("launcher") && !name.contains("jaxe.ini"),
+                !name.starts_with("launcher") && !name.contains("bunt.ini"),
                 "{name}"
             );
         }
@@ -358,20 +358,20 @@ fn a_crash_report_names_the_run_and_a_long_log_is_cut_until_it_fits() {
     for i in 0..4 {
         put(
             &test,
-            &format!("jaxe/logs/perf-{i}.txt"),
+            &format!("bunt/logs/perf-{i}.txt"),
             &noise,
             at(200 + i),
         );
     }
     let log = put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         format!("{noise}\r\n{SECRETS}{DEVICE_REMOVED}\r\n"),
         at(100),
     );
     put(
         &test,
-        "jaxe/logs/settings-20261217-205432.txt",
+        "bunt/logs/settings-20261217-205432.txt",
         "Example CPU | 16 threads | 32 GB RAM | Example GPU RDNA3 16 GB\r\nOther  | x\r\nx\r\nx\r\nrelease=2026.12.17.1 mode=play startedUtc=2026-12-17T20:54:32Z\r\n",
         at(98),
     );
@@ -450,7 +450,7 @@ fn saved_logs_have_no_secrets_and_leave_nothing_else_behind() {
     let name = name_of(&files[0]);
     assert_eq!(files.len(), 1);
     assert!(
-        regex::Regex::new(r"^jaxe-logs-\d{8}-\d{6}.*\.zip$")
+        regex::Regex::new(r"^bunt-logs-\d{8}-\d{6}.*\.zip$")
             .unwrap()
             .is_match(&name),
         "{name}"
@@ -476,7 +476,7 @@ fn a_large_report_gets_a_small_one_beside_it() {
     let bundle = crate::reports::bundle(&test.ctx, &settings);
     put(
         &test,
-        "jaxe/logs/cull-20261217-205432.bin",
+        "bunt/logs/cull-20261217-205432.bin",
         vec![7; 9000],
         at(100),
     );
@@ -493,7 +493,7 @@ fn a_large_report_gets_a_small_one_beside_it() {
     let (share, size) = both.share.unwrap();
     assert_eq!(
         name_of(&share),
-        name_of(&both.full).replace("jaxe-logs-", "jaxe-share-")
+        name_of(&both.full).replace("bunt-logs-", "bunt-share-")
     );
     assert!(size < full && fs::metadata(&share).unwrap().len() == size);
     let small = entries(&share);

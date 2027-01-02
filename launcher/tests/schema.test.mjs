@@ -8,7 +8,7 @@ import { rustSources, sources } from "./sources.mjs";
 
 const src = new URL("../src/", import.meta.url);
 
-test("every row is a setting jaxe.ini has, on one page only", () => {
+test("every row is a setting bunt.ini has, on one page only", () => {
   const keys = schema.pages.flatMap((page) => page.sections.flatMap((section) => section.rows.map((row) => row.key)));
   assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), []);
   assert.deepEqual(keys.filter((key) => !(key in defaults)), []);
@@ -16,7 +16,7 @@ test("every row is a setting jaxe.ini has, on one page only", () => {
 });
 
 test("a new installation tells nobody what the player does", () => {
-  // Discord would show the application of Jaxe, not of BUNT.
+  // Discord would show the application of BUNT, not of BUNT.
   assert.deepEqual([defaults.DiscordPresence, rows.get("DiscordPresence").row.base], ["Off", "Off"]);
 });
 

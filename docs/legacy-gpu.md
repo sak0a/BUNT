@@ -8,7 +8,7 @@ Open **Graphics → Expert → Older graphics cards** on a supported PC. Start w
 | Experimental | Also tries updated Polaris shaders, a GTX 16 lighting fallback, adaptive streaming on eligible small cards and combined copies when GPU upload heaps are unavailable. |
 | Off | Restores the behavior before this change. Previous Polaris and RX 5000 controls still work. Missing geometry or failure to start can return on hardware without native mesh support. |
 
-Restart after changing the setting. The choice is saved on this PC and excluded from saved setups and portable settings. To override it for one run use `JAXE_LEGACY_GPU=auto`, `experimental` or `off`. The current engine also checks the hardware on direct launches. The generic profile bypasses the new automatic display choices. Hardware safety checks still run.
+Restart after changing the setting. The choice is saved on this PC and excluded from saved setups and portable settings. To override it for one run use `BUNT_LEGACY_GPU=auto`, `experimental` or `off`. The current engine also checks the hardware on direct launches. The generic profile bypasses the new automatic display choices. Hardware safety checks still run.
 
 ## NVIDIA 4 GB on Windows
 
@@ -38,14 +38,14 @@ Mesh output begins at 64, 128 or 256 MiB according to capacity. The new mesh pro
 
 Except for the NVIDIA 4 GB pool described above, with **Experimental** and automatic memory management, eligible discrete cards up to 8 GiB start world streaming at up to 300 MiB per GiB, subject to the console and current memory budget. The existing controller can recover detail as space becomes available. The map and interface keep their small category budgets. This covers the legacy profiles above, RX 5000, qualifying RX 6000/7000 cards and the RTX 2060 and 3050. A manual streaming budget takes priority.
 
-On eligible hardware that reports no D3D12 GPU upload heaps, Experimental can combine independent staged copies on the copy queue. The driver query is distinct from a BIOS ReBAR label. A failed query cannot enable this path. Overlapping copies stay separate. Use **GPU uploads → Off** or `JAXE_STAGED_UPLOAD_BATCH=0` to opt out.
+On eligible hardware that reports no D3D12 GPU upload heaps, Experimental can combine independent staged copies on the copy queue. The driver query is distinct from a BIOS ReBAR label. A failed query cannot enable this path. Overlapping copies stay separate. Use **GPU uploads → Off** or `BUNT_STAGED_UPLOAD_BATCH=0` to opt out.
 
 ## Hardware checks still needed
 
 1. Confirm the green model and F1 family on the same physical GPU. Check the engine log for `experimental GPU compatibility` and the selected barrier, mesh, barycentric, wave and RT settings. With Experimental, check `experimental GPU memory and transfer policy` as well.
-2. Finish shader preparation. Check a moving scene for missing cars, pedestrians and terrain, then inspect shadows, reflective surfaces and the map. Report any hang, crash or missing geometry with the GPU, VRAM, driver and Jaxe revision.
+2. Finish shader preparation. Check a moving scene for missing cars, pedestrians and terrain, then inspect shadows, reflective surfaces and the map. Report any hang, crash or missing geometry with the GPU, VRAM, driver and BUNT revision.
 3. For comparisons use the same scene, route, warmed cache state, effective resolution and RT settings. Run uncapped with frame generation off and record rendered FPS, p95/p99 frame times, hitches and memory use. Compare Auto and Experimental independently. Do not equate reported GPU names or synthetic capability tests with physical hardware results.
 
 ## Design references
 
-This extends Jaxe’s [Polaris](amd/polaris.md) and [RDNA1](amd/rdna1.md) backends, including the existing [Vodka-Legacy](https://github.com/cgz12345/vodka-legacy) translation work. [Coroq’s capability checks](https://git.gtahub.st/InternalEXE/coroq/src/tag/v1.5.1/engine/crates/coroq-gpu/src/pipeline/host/emulated.rs) and [AMER’s low-memory profiles](https://github.com/MorizBrasco/amer) informed the design. The memory limits and compute implementation are specific to Jaxe.
+This extends BUNT’s [Polaris](amd/polaris.md) and [RDNA1](amd/rdna1.md) backends, including the existing [Vodka-Legacy](https://github.com/cgz12345/vodka-legacy) translation work. [Coroq’s capability checks](https://git.gtahub.st/InternalEXE/coroq/src/tag/v1.5.1/engine/crates/coroq-gpu/src/pipeline/host/emulated.rs) and [AMER’s low-memory profiles](https://github.com/MorizBrasco/amer) informed the design. The memory limits and compute implementation are specific to BUNT.

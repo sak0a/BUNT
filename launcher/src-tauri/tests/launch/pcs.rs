@@ -1,7 +1,7 @@
 //! The PCs the plans are made for.
 
-use jaxe_launcher::hardware::{CpuLayout, Gen, Hardware};
-use jaxe_launcher::launch::intel;
+use bunt_launcher::hardware::{CpuLayout, Gen, Hardware};
+use bunt_launcher::launch::intel;
 
 /// Cores, threads, fast cores, their threads, classes, cores of the middle class.
 type Layout = [u32; 6];

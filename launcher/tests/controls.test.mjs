@@ -134,7 +134,7 @@ test("every action has one place on the page and its texts", () => {
 });
 
 test("only a key that keeps its own function in the game is announced", () => {
-  const source = readFileSync(new URL("../../crates/jaxe-hle/src/modules/lifecycle.rs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../crates/bunt-hle/src/modules/lifecycle.rs", import.meta.url), "utf8");
   const [, given] = /WM_KEYDOWN if [^\n]+\n(?:\s*\/\/[^\n]*\n)*\s*(0x[^\n]+) if super::gameinput::key_is_bound\(/.exec(source);
   assert.deepEqual(given.split(" | "), ["0x77", "0x7A", "0xDB", "0xDD"]);
   assert.deepEqual(reserved, ["F1"]);
@@ -183,7 +183,7 @@ test("nothing can be changed while the game runs or cannot read its file", () =>
 
 test("sync.mjs notices when the engine lists its controls in another way", () => {
   assert.equal(controls().controls.length, actions.length);
-  const [mnk, padcfg] = ["mnk", "padcfg"].map((name) => readFileSync(new URL(`../../crates/jaxe-hle/src/modules/gameinput/${name}.rs`, import.meta.url), "utf8").replace(/\r?\n/g, "\r\n"));
+  const [mnk, padcfg] = ["mnk", "padcfg"].map((name) => readFileSync(new URL(`../../crates/bunt-hle/src/modules/gameinput/${name}.rs`, import.meta.url), "utf8").replace(/\r?\n/g, "\r\n"));
   assert.deepEqual(controls(mnk, padcfg), controls(), "with the line ends of Windows");
   assert.throws(() => controls("const OTHER: u8 = 1;"), /has no "const CONTROLS/);
   assert.throws(() => controls(undefined, "pub const BUTTONS: [u8; 0] = [\n];"), /in another way now/);

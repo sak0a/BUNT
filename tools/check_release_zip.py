@@ -1,4 +1,4 @@
-"""Check a local Jaxe release ZIP before publishing it. Never run its contents."""
+"""Check a local BUNT release ZIP before publishing it. Never run its contents."""
 
 import argparse
 import hashlib
@@ -67,25 +67,25 @@ def bundle_problems(pins, read):
         # Check Windows resource strings without loading the ASI, including on Linux.
         menu = read("kerosene-patched/Kerosene.asi")
         if menu and (not tag or b"MZ" != menu[:2]
-                     or "Kerosene for Jaxe (F12)".encode("utf-16le") not in menu
+                     or "Kerosene for BUNT (F12)".encode("utf-16le") not in menu
                      or ("\0" + tag[1] + "\0").encode("utf-16le") not in menu):
             version = tag[0] if tag else "a pinned version"
             problems.append("managed Kerosene build does not match the launcher: "
-                            f"kerosene-patched/Kerosene.asi is not the {version} rebuild for Jaxe (F12)")
+                            f"kerosene-patched/Kerosene.asi is not the {version} rebuild for BUNT (F12)")
     return problems
 
 
 def check_release(path, *, tag=None, root=ROOT):
     path, source = Path(path), root
-    nvidia = path.name.startswith("jaxe-nvidia-4gb-")
-    prefix = "jaxe-nvidia-4gb-v" if nvidia else "jaxe-v"
+    nvidia = path.name.startswith("bunt-nvidia-4gb-")
+    prefix = "bunt-nvidia-4gb-v" if nvidia else "bunt-v"
     if path.name.startswith("BUNT-v"):
         prefix = "BUNT-v"
     asset = re.fullmatch(prefix + r"([0-9]+(?:\.[0-9]+){1,3})\.zip", path.name)
     if not asset and (tag is not None or nvidia or path.name.startswith(prefix)):
         raise ValueError(f"expected package name {prefix}<version>.zip")
     if tag is not None:
-        tags = (f"nvidia-v{asset[1]}",) if nvidia else (f"v{asset[1]}", f"jaxe-v{asset[1]}")
+        tags = (f"nvidia-v{asset[1]}",) if nvidia else (f"v{asset[1]}", f"bunt-v{asset[1]}")
         if tag not in tags:
             raise ValueError(f"release tag {tag!r} does not match {path.name}")
     with ZipFile(path) as archive, TemporaryDirectory() as temp:
@@ -116,7 +116,7 @@ def check_release(path, *, tag=None, root=ROOT):
         # checks decompression and CRCs, including files outside bin/.
         archive.extractall(temp)
         root = Path(temp)
-        for required in ("BUNT.exe", "bin/jaxe.exe", "bin/D3D12/D3D12Core.dll", *STAND_INS):
+        for required in ("BUNT.exe", "bin/bunt-engine.exe", "bin/D3D12/D3D12Core.dll", *STAND_INS):
             if required not in names or not (root / required).is_file():
                 raise ValueError(f"missing extracted file {required}")
         with (root / "BUNT.exe").open("rb") as program:

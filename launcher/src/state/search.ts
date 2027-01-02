@@ -1,4 +1,4 @@
-// Search over every setting, tool and fix. A hit has every typed word somewhere: in its name, its key in jaxe.ini, the
+// Search over every setting, tool and fix. A hit has every typed word somewhere: in its name, its key in bunt.ini, the
 // switches it sets, its other names, its choices, its help or its section. The best hit comes first. Accents and
 // punctuation do not matter, and when nothing matches, one typo is forgiven.
 // `normalize` and `near` come from the vicity launcher's search.ts (GPL-3.0-or-later), and so does the way of ranking:
@@ -10,7 +10,7 @@ export interface Entry {
   name: string;
   /** The help and the section. */
   text: string;
-  /** What it is called in files: its key in jaxe.ini and the engine's switches it sets. */
+  /** What it is called in files: its key in bunt.ini and the engine's switches it sets. */
   keys?: readonly string[];
   /** Other names players have for it. A query that is one of them as a whole finds it first. */
   alias?: readonly string[];

@@ -91,23 +91,23 @@ fn row(fix: &'static Fix, now: &Now) -> Row {
             unavailable = !plan.lighting_available;
             can_disable = on && plan.lighting_default;
             ignored = plan.lighting_conflicts.clone();
-            saved = switches::mentions(extra, "JAXE_RADEON_LIGHTING");
+            saved = switches::mentions(extra, "BUNT_RADEON_LIGHTING");
         }
         "nvidiaMesh" => {
             unavailable = !plan.nvidia_mesh_available;
             can_disable = on && !unavailable;
             // A saved off switch must also be resettable after changing cards.
-            saved = switches::mentions(extra, "JAXE_NVIDIA_MESH_GUARD");
+            saved = switches::mentions(extra, "BUNT_NVIDIA_MESH_GUARD");
             own = saved;
             hidden = unavailable && !saved;
         }
         "reticle9000" => {
             // Shows the expected Auto state without pinning a switch to this adapter.
-            saved = switches::mentions(extra, "JAXE_ASTRA_RETICLE_RELAY");
+            saved = switches::mentions(extra, "BUNT_ASTRA_RETICLE_RELAY");
             own = saved;
             unavailable = !relay_fits(now);
             let mode = if saved {
-                plan.env.text("JAXE_ASTRA_RETICLE_RELAY")
+                plan.env.text("BUNT_ASTRA_RETICLE_RELAY")
             } else {
                 now.relay
             };
@@ -138,9 +138,9 @@ fn row(fix: &'static Fix, now: &Now) -> Row {
 /// Whether the engine can try the known sights by itself.
 fn relay_fits(now: &Now) -> bool {
     let env = &now.plan.env;
-    let leave_out = env.text("JAXE_AMD_LEAVE_OUT").trim();
+    let leave_out = env.text("BUNT_AMD_LEAVE_OUT").trim();
     // The engine tries them on an RX 5000 as a part of its compatibility for that card.
-    let compatible = env.text("JAXE_RDNA1_AUTO").trim();
+    let compatible = env.text("BUNT_RDNA1_AUTO").trim();
     let is_kept = !["0", "off", "false"]
         .iter()
         .any(|off| compatible.eq_ignore_ascii_case(off));
@@ -149,7 +149,7 @@ fn relay_fits(now: &Now) -> bool {
             Gen::Rdna1 => is_kept,
             generation => matches!(generation, Gen::Rdna2 | Gen::Rdna3 | Gen::Rdna4),
         }
-        && env.text("JAXE_HOST_MAX_WAVE") != "32"
+        && env.text("BUNT_HOST_MAX_WAVE") != "32"
         && (leave_out.is_empty() || leave_out.eq_ignore_ascii_case("default"))
 }
 
@@ -184,7 +184,7 @@ pub fn apply(fix: &'static Fix, s: &Settings, plan: &Plan) -> Edit {
         on.then(|| vec![("Extra", switches::with(s.get("Extra"), name, "0"))])
     };
     if fix.key == "nvidiaMesh"
-        && let Some(changes) = turn_off("JAXE_NVIDIA_MESH_GUARD")
+        && let Some(changes) = turn_off("BUNT_NVIDIA_MESH_GUARD")
     {
         return Edit {
             changes,
@@ -192,7 +192,7 @@ pub fn apply(fix: &'static Fix, s: &Settings, plan: &Plan) -> Edit {
         };
     }
     if fix.key == "radeonLighting"
-        && let Some(changes) = turn_off("JAXE_RADEON_LIGHTING")
+        && let Some(changes) = turn_off("BUNT_RADEON_LIGHTING")
     {
         return Edit {
             changes,

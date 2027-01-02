@@ -53,7 +53,7 @@ struct Install {
 impl Install {
     /// `engine`: the shell script that stands in for the engine, or the steps of the stand-in on Windows.
     fn new(name: &str, engine: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("jaxe-mcp-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bunt-mcp-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let install = Self {
             dir: dir.join("PlantedHome"),
@@ -64,7 +64,7 @@ impl Install {
             "game/MicrosoftGame.Config",
             r#"<Game><Executable Name="Game.exe"/><TitleId>AB12</TitleId></Game>"#,
         );
-        install.put("jaxe/version.txt", "2026.12.24.1");
+        install.put("bunt/version.txt", "2026.12.24.1");
         let ini = [
             "Theme=Red".to_owned(),
             format!("GameDir={}", game.display()),
@@ -73,22 +73,22 @@ impl Install {
             // Nothing that has to be downloaded.
             "ModMenu=Off".to_owned(),
             "Mods=Off".to_owned(),
-            format!("Extra=JAXE_VSYNC=1;JAXE_DATA_DIR={}", install.dir.display()),
+            format!("Extra=BUNT_VSYNC=1;BUNT_DATA_DIR={}", install.dir.display()),
         ];
-        install.put("jaxe/jaxe.ini", ini.join("\r\n") + "\r\n");
+        install.put("bunt/bunt.ini", ini.join("\r\n") + "\r\n");
         let log = format!(
             "start {}\nPlantedUser on PLANTED-PC as Planted Tester, 203.0.113.7\nTesterKey={TESTER_KEY}\n\
              see https://example.com/?k={TESTER_KEY}\nthe end\n",
             game.display()
         );
-        install.put("jaxe/logs/run-20261224-101010-000.log.err", log);
+        install.put("bunt/logs/run-20261224-101010-000.log.err", log);
         // The DirectX files, or on Windows a box says that they are missing.
         for file in ["D3D12Core.dll", "d3d12SDKLayers.dll"] {
-            install.put(&format!("jaxe/bin/D3D12/{file}"), directx());
+            install.put(&format!("bunt/bin/D3D12/{file}"), directx());
         }
-        let program = install.dir.join("jaxe/bin/jaxe.exe");
+        let program = install.dir.join("bunt/bin/bunt-engine.exe");
         #[cfg(unix)]
-        jaxe_launcher::testing::program(&program, engine);
+        bunt_launcher::testing::program(&program, engine);
         #[cfg(windows)]
         stand_in::put(&program, engine);
         install
@@ -101,7 +101,7 @@ impl Install {
     }
 
     fn ini(&self) -> String {
-        fs::read_to_string(self.dir.join("jaxe/jaxe.ini")).unwrap()
+        fs::read_to_string(self.dir.join("bunt/bunt.ini")).unwrap()
     }
 
     /// The program with only the variables it is told.
@@ -114,8 +114,8 @@ impl Install {
             }
         }
         command
-            .env("JAXE_LAUNCHER_ROOT", self.dir.join("jaxe"))
-            .env("LOCALAPPDATA", self.dir.join("jaxe/LocalAppData"))
+            .env("BUNT_LAUNCHER_ROOT", self.dir.join("bunt"))
+            .env("LOCALAPPDATA", self.dir.join("bunt/LocalAppData"))
             .env("HOME", &self.dir)
             .env("USERPROFILE", &self.dir)
             .env("USERNAME", "PlantedUser")
@@ -312,7 +312,7 @@ fn layout_scope_only_reads_layouts_and_queues_a_draft() {
     }
     assert!(server.call("get_play_layout", json!({})).is_err());
     let file = if cfg!(windows) {
-        "jaxe/LocalAppData/BUNT/play-layouts/layouts.json"
+        "bunt/LocalAppData/BUNT/play-layouts/layouts.json"
     } else {
         "Library/Application Support/BUNT/play-layouts/layouts.json"
     };
@@ -381,7 +381,7 @@ fn a_client_without_sessions_is_served_from_start_to_end() {
     assert_eq!(list["result"]["cacheScope"], "private");
     assert!(list["result"]["ttlMs"].is_u64());
     let status = server.data("status", json!({}));
-    assert_eq!(status["jaxe"], "2026.12.24.1");
+    assert_eq!(status["bunt"], "2026.12.24.1");
     assert_eq!(status["game"], "Game.exe");
     assert_eq!(
         (&status["running"], &status["can_start"]),
@@ -442,7 +442,7 @@ fn a_client_with_a_session_is_served_from_start_to_end() {
 fn every_tool_answers_at_its_level_and_is_refused_below_it() {
     // At Play level stop_game would also stop a different test's stand-in.
     let _alone = with_an_engine::alone();
-    let probe = r#"[ "$1" = gpu-probe ] && printf 'JAXE_DXGI\tdiscrete\t1002:7550\t16311\tyes\tAMD Radeon RX 9070 XT\nJAXE_VK\tdiscrete\t1.4.309\tAMD 25.9.1\nJAXE_GPU\tfull\t16368\t16311\tyes\tAMD Radeon RX 9070 XT\n'"#;
+    let probe = r#"[ "$1" = gpu-probe ] && printf 'BUNT_DXGI\tdiscrete\t1002:7550\t16311\tyes\tAMD Radeon RX 9070 XT\nBUNT_VK\tdiscrete\t1.4.309\tAMD 25.9.1\nBUNT_GPU\tfull\t16368\t16311\tyes\tAMD Radeon RX 9070 XT\n'"#;
     let install = Install::new("levels", probe);
     let before = install.ini();
     let change = json!({ "changes": [{ "key": "FrameRate", "value": "60" }] });
@@ -457,8 +457,8 @@ fn every_tool_answers_at_its_level_and_is_refused_below_it() {
             let has = match name {
                 "status" => level,
                 "list_settings" => r#""key":"FrameRate""#,
-                "get_setting" => "JAXE_VSYNC=1;JAXE_DATA_DIR=<redacted>",
-                "preview_launch" => "[advanced] JAXE_VSYNC=1",
+                "get_setting" => "BUNT_VSYNC=1;BUNT_DATA_DIR=<redacted>",
+                "preview_launch" => "[advanced] BUNT_VSYNC=1",
                 "hardware" if cfg!(unix) => "ReBAR: Full access",
                 "fixes" => "CrashFix",
                 "mods" => "ModMenu",
@@ -492,7 +492,7 @@ fn every_tool_answers_at_its_level_and_is_refused_below_it() {
             let _ = may("start_game", &json!({}), 2);
         }
         server.end();
-        fs::write(install.dir.join("jaxe/jaxe.ini"), &before).unwrap();
+        fs::write(install.dir.join("bunt/bunt.ini"), &before).unwrap();
     }
 }
 
@@ -569,7 +569,7 @@ fn whatever_arrives_the_server_goes_on() {
         ),
         ("reset_settings", json!({ "keys": [1] })),
         ("read_log", json!({ "lines": 1e30 })),
-        ("read_log", json!({ "skip": "../jaxe.ini" })),
+        ("read_log", json!({ "skip": "../bunt.ini" })),
     ] {
         let why = server.call(name, arguments).unwrap_err();
         assert!(why.len() < 1200 && !why.contains('\0'), "{why}");
@@ -618,8 +618,8 @@ fn a_wrong_level_ends_with_code_2_and_says_nothing_on_the_output() {
 #[test]
 fn without_an_install_every_tool_says_so() {
     let install = Install::new("no-install", "exit 1");
-    for file in ["version.txt", "jaxe.ini", "bin/jaxe.exe"] {
-        fs::remove_file(install.dir.join("jaxe").join(file)).unwrap();
+    for file in ["version.txt", "bunt.ini", "bin/bunt-engine.exe"] {
+        fs::remove_file(install.dir.join("bunt").join(file)).unwrap();
     }
     let mut server = install.server("Play");
     for name in ["status", "change_settings", "start_game"] {
@@ -675,7 +675,7 @@ mod with_an_engine {
             .output();
         let list = String::from_utf8_lossy(&output.unwrap().stdout).to_lowercase();
         let is_one = |line: &&str| {
-            line.starts_with("\"jaxe.exe\"") || line.starts_with("\"jaxe-rx6000.exe\"")
+            line.starts_with("\"bunt-engine.exe\"") || line.starts_with("\"bunt-rx6000.exe\"")
         };
         list.lines().filter(is_one).count()
     }
@@ -697,7 +697,7 @@ mod with_an_engine {
         let _alone = alone();
         let install = Install::new("slow", does("exec sleep 47", "sleep 47000"));
         let mut server = install.server("Read");
-        let engine = install.dir.join("jaxe/bin/jaxe.exe");
+        let engine = install.dir.join("bunt/bin/bunt-engine.exe");
         let slow = server.request("tools/call", json!({ "name": "hardware" }));
         let since = Instant::now();
         server.send(&json!({ "jsonrpc": "2.0", "id": 900, "method": "ping" }));
@@ -732,8 +732,8 @@ mod with_an_engine {
         let steps = "run: write ../started\nrun: pipes ../pipes\nrun: sleep 120000";
         let _alone = alone();
         let install = Install::new("play", does(engine, steps));
-        let root = install.dir.join("jaxe");
-        let game = root.join("bin/jaxe.exe");
+        let root = install.dir.join("bunt");
+        let game = root.join("bin/bunt-engine.exe");
         wait_for_no_game();
         let mut server = install.server("Play");
         let started = server.data("start_game", json!({}));
@@ -777,7 +777,7 @@ mod with_an_engine {
         let steps = "run: write ../started\ngpu-probe: write ../checking\ngpu-probe: sleep 2000";
         let _alone = alone();
         let install = Install::new("cancelled", does(engine, steps));
-        let root = install.dir.join("jaxe");
+        let root = install.dir.join("bunt");
         let mut server = install.server("Play");
         let check = server.request("tools/call", json!({ "name": "hardware" }));
         wait_for("the check", || root.join("checking").is_file());
@@ -803,7 +803,7 @@ mod with_an_engine {
         let mut server = install.server("Play");
         let why = server.call("start_game", json!({})).unwrap_err();
         assert!(why.contains("Pick the game folder first"), "{why}");
-        fs::remove_file(install.dir.join("jaxe/bin/jaxe.exe")).unwrap();
+        fs::remove_file(install.dir.join("bunt/bin/bunt-engine.exe")).unwrap();
         let status = server.data("status", json!({}));
         assert_eq!(status["can_start"], false);
         assert_eq!(status["missing"].as_array().unwrap().len(), 2);

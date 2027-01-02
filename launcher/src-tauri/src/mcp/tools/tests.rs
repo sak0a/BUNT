@@ -7,11 +7,11 @@ use crate::testing::{self, Test};
 
 const KEY: &str = "jxt_0123456789abcdef0123";
 
-/// An install with these lines in `jaxe.ini`, on a PC with a Radeon card.
+/// An install with these lines in `bunt.ini`, on a PC with a Radeon card.
 fn install(name: &str, lines: &str) -> Test {
     let test = testing::ctx(name);
     let private = format!("TesterKey={KEY}\r\nTesterName=PlantedName\r\n");
-    test.file("jaxe/jaxe.ini", format!("{private}{lines}"));
+    test.file("bunt/bunt.ini", format!("{private}{lines}"));
     test.machine.set(Hardware {
         is_amd: true,
         generation: Gen::Rdna4,
@@ -82,9 +82,9 @@ fn what_the_window_asks_about_stays_on_with_other_changes_and_can_be_turned_off(
     let channel = |value| ("KeroseneChannel", value);
     change(&test, &[channel("Latest upstream"), ("FrameRate", "60")]).unwrap();
     assert!(test.settings().is("KeroseneChannel", "Latest upstream"));
-    change(&test, &[channel("Jaxe managed")]).unwrap();
+    change(&test, &[channel("BUNT managed")]).unwrap();
     change(&test, &[channel("Latest upstream")]).unwrap_err();
-    assert!(test.settings().is("KeroseneChannel", "Jaxe managed"));
+    assert!(test.settings().is("KeroseneChannel", "BUNT managed"));
 }
 
 #[test]
@@ -117,13 +117,13 @@ fn one_change_that_cannot_be_keeps_all_of_them_out() {
         (("GameDir", "x"), "There is no setting"),
         (("StreamBudget", "0 MB"), "2050 MB"),
         (("FrameRate", "90"), "twice"),
-        (("Extra", "JAXE_LOG=c:log.txt"), "consent"),
-        (("Extra", r"JAXE_A=\\host\x"), "consent"),
-        (("Extra", "JAXE_A=<redacted>"), "There is no entry"),
-        (("Extra", "JAXE_COOP_PEER=203.0.113.9"), "consent"),
-        (("Extra", "jaxe_coop=1"), "co-op"),
-        (("Extra", "JAXE_OWN=Word"), "does not know"),
-        (("Extra", "JAXE_A=1\nJAXE_B=2"), "one line"),
+        (("Extra", "BUNT_LOG=c:log.txt"), "consent"),
+        (("Extra", r"BUNT_A=\\host\x"), "consent"),
+        (("Extra", "BUNT_A=<redacted>"), "There is no entry"),
+        (("Extra", "BUNT_COOP_PEER=203.0.113.9"), "consent"),
+        (("Extra", "bunt_coop=1"), "co-op"),
+        (("Extra", "BUNT_OWN=Word"), "does not know"),
+        (("Extra", "BUNT_A=1\nBUNT_B=2"), "one line"),
         (("Theme", "Red\r\nTesterKey=x"), "cannot be"),
         (("KeroseneChannel", "latest upstream"), "asks"),
     ] {
@@ -146,13 +146,13 @@ fn one_change_that_cannot_be_keeps_all_of_them_out() {
 
 #[test]
 fn what_an_assistant_added_it_can_see_and_take_out_again() {
-    let test = install("mcp-own", "Extra=JAXE_VSYNC=1\r\n");
-    for own in ["JAXE_FRAME_RATE=60", "JAXE_NOBODY_KNOWS=1"] {
-        change(&test, &[("Extra", &format!("JAXE_VSYNC=1;{own}"))]).unwrap();
+    let test = install("mcp-own", "Extra=BUNT_VSYNC=1\r\n");
+    for own in ["BUNT_FRAME_RATE=60", "BUNT_NOBODY_KNOWS=1"] {
+        change(&test, &[("Extra", &format!("BUNT_VSYNC=1;{own}"))]).unwrap();
         let shown = call(&test, "get_setting", json!({ "key": "Extra" })).unwrap();
-        assert_eq!(shown["value"], format!("JAXE_VSYNC=1;{own}"));
-        change(&test, &[("Extra", "JAXE_VSYNC=1")]).unwrap();
-        assert_eq!(test.settings().get("Extra"), "JAXE_VSYNC=1");
+        assert_eq!(shown["value"], format!("BUNT_VSYNC=1;{own}"));
+        change(&test, &[("Extra", "BUNT_VSYNC=1")]).unwrap();
+        assert_eq!(test.settings().get("Extra"), "BUNT_VSYNC=1");
     }
 }
 
@@ -161,7 +161,7 @@ fn what_an_assistant_added_it_can_see_and_take_out_again() {
 fn nothing_is_read_while_the_testers_name_is_not_known() {
     let test = install("mcp-locked", "TesterName=Zed Testperson\r\n");
     let log = "Zed Testperson was here\n";
-    test.file("jaxe/logs/run-20261220-200000.log.err", log);
+    test.file("bunt/logs/run-20261220-200000.log.err", log);
     let read = || {
         let tools = ["read_log", "status", "preview_launch", "list_settings"];
         tools.map(|tool| call(&test, tool, json!({})))
@@ -187,7 +187,7 @@ fn nothing_is_read_while_the_testers_name_is_not_known() {
     #[cfg(windows)]
     drop(held.unwrap());
     for answer in locked {
-        assert!(answer.unwrap_err().contains("jaxe.ini"));
+        assert!(answer.unwrap_err().contains("bunt.ini"));
     }
     for answer in read() {
         assert!(!answer.unwrap().to_string().contains("Zed"));
@@ -197,38 +197,38 @@ fn nothing_is_read_while_the_testers_name_is_not_known() {
 #[test]
 fn a_private_switch_is_never_shown_and_never_lost() {
     const SAVED: &str = concat!(
-        r"Extra=JAXE_VSYNC=1; JAXE_DATA_DIR=D:\PlantedFolder ;JAXE_OWN=PlantedWord;",
-        "JAXE_LEAVE_OUT=11276d0c8bbe180a;MY_PASS=Planted1;Planted2",
+        r"Extra=BUNT_VSYNC=1; BUNT_DATA_DIR=D:\PlantedFolder ;BUNT_OWN=PlantedWord;",
+        "BUNT_LEAVE_OUT=11276d0c8bbe180a;MY_PASS=Planted1;Planted2",
     );
     let test = install("mcp-private", SAVED);
     let shown = concat!(
-        "JAXE_VSYNC=1;JAXE_DATA_DIR=<redacted>;JAXE_OWN=<redacted>;",
-        "JAXE_LEAVE_OUT=11276d0c8bbe180a;MY_PASS=<redacted>;<redacted>",
+        "BUNT_VSYNC=1;BUNT_DATA_DIR=<redacted>;BUNT_OWN=<redacted>;",
+        "BUNT_LEAVE_OUT=11276d0c8bbe180a;MY_PASS=<redacted>;<redacted>",
     );
     let setting = call(&test, "get_setting", json!({ "key": "Extra" })).unwrap();
     assert_eq!(setting["value"], shown);
     let list = call(&test, "list_settings", json!({})).unwrap();
     assert!(!list.to_string().contains("Planted"), "{list}");
 
-    let less = change(&test, &[("Extra", "JAXE_VSYNC=0;JAXE_OWN=<redacted>")]);
-    assert!(less.unwrap_err().contains("JAXE_DATA_DIR=<redacted>"));
+    let less = change(&test, &[("Extra", "BUNT_VSYNC=0;BUNT_OWN=<redacted>")]);
+    assert!(less.unwrap_err().contains("BUNT_DATA_DIR=<redacted>"));
     call(&test, "reset_settings", json!({ "keys": ["Extra"] })).unwrap_err();
 
     let new =
-        "JAXE_OWN=<redacted>;<redacted>;JAXE_DATA_DIR=<redacted>;MY_PASS=<redacted>;JAXE_VSYNC=0";
+        "BUNT_OWN=<redacted>;<redacted>;BUNT_DATA_DIR=<redacted>;MY_PASS=<redacted>;BUNT_VSYNC=0";
     let answer = change(&test, &[("Extra", new)]).unwrap();
     assert_eq!(answer["changed"][0]["old"], shown);
     assert_eq!(answer["changed"][0]["new"], new);
     assert_eq!(
         test.settings().get("Extra"),
-        r"JAXE_OWN=PlantedWord;Planted2;JAXE_DATA_DIR=D:\PlantedFolder;MY_PASS=Planted1;JAXE_VSYNC=0"
+        r"BUNT_OWN=PlantedWord;Planted2;BUNT_DATA_DIR=D:\PlantedFolder;MY_PASS=Planted1;BUNT_VSYNC=0"
     );
     // What a player took from a report has no value behind it, and stays as it is.
-    let pasted = install("mcp-pasted", "Extra=JAXE_OWN=<redacted>\r\n");
-    change(&pasted, &[("Extra", "JAXE_OWN=<redacted>;JAXE_VSYNC=0")]).unwrap();
+    let pasted = install("mcp-pasted", "Extra=BUNT_OWN=<redacted>\r\n");
+    change(&pasted, &[("Extra", "BUNT_OWN=<redacted>;BUNT_VSYNC=0")]).unwrap();
     assert_eq!(
         pasted.settings().get("Extra"),
-        "JAXE_OWN=<redacted>;JAXE_VSYNC=0"
+        "BUNT_OWN=<redacted>;BUNT_VSYNC=0"
     );
 }
 
@@ -236,7 +236,7 @@ fn a_private_switch_is_never_shown_and_never_lost() {
 fn named_settings_go_back_to_their_defaults_and_others_stay() {
     let test = install(
         "mcp-reset",
-        "Upscaler=XeSS\r\nUltrawide=3440x1440 (21:9)\r\nVignette=On\r\nExtra=JAXE_VSYNC=1\r\n",
+        "Upscaler=XeSS\r\nUltrawide=3440x1440 (21:9)\r\nVignette=On\r\nExtra=BUNT_VSYNC=1\r\n",
     );
     let keys = json!({ "keys": ["Upscaler", "resolution", "Extra", "FrameRate"] });
     let answer = call(&test, "reset_settings", keys).unwrap();
@@ -401,8 +401,8 @@ fn a_long_log_is_read_from_its_end() {
         "{}\r\nwho PlantedName is\r\nTesterKey={KEY}\r\n",
         "x".repeat(5000)
     );
-    log += "Error: Jaxe requires D3D12 enhanced barriers (0x887A0004).\r\n";
-    test.file("jaxe/logs/run-20261224-101010-000.log.err", log);
+    log += "Error: BUNT requires D3D12 enhanced barriers (0x887A0004).\r\n";
+    test.file("bunt/logs/run-20261224-101010-000.log.err", log);
     let read = |arguments| {
         call(&test, "read_log", arguments)
             .unwrap()
@@ -431,7 +431,7 @@ fn a_long_log_is_read_from_its_end() {
     }
     let long = "y".repeat(500) + "\n";
     test.file(
-        "jaxe/logs/run-20261224-101010-000.log.err",
+        "bunt/logs/run-20261224-101010-000.log.err",
         long.repeat(400),
     );
     assert!(read(json!({ "lines": 500 })).len() < 50_000);

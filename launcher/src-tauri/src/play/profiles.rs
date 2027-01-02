@@ -284,7 +284,7 @@ mod tests {
         ("D_reflection_quality", "ultra"),
         ("Upscaler", "XeSS"),
         ("Overlay", "On"),
-        ("Extra", "JAXE_A=1"),
+        ("Extra", "BUNT_A=1"),
     ];
 
     #[test]

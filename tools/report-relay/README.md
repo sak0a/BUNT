@@ -49,7 +49,7 @@ Needs Node.js and a Cloudflare account (free).
    ```
 
 The BUNT Worker serves `https://bunt-report-relay.jaxe-reports.workers.dev/v1/report`. The launcher uses this
-endpoint for reporting and derives the login and logout URLs from it. `JAXE_REPORT_URL` can override ordinary report
+endpoint for reporting and derives the login and logout URLs from it. `BUNT_REPORT_URL` can override ordinary report
 delivery. Fluxer sign-in still uses the built-in Worker, and tester keys are only attached to reports to that Worker.
 
 Keep the webhook, IP salt and OAuth credentials in Cloudflare Secrets. `ADMIN_PASSWORD` is optional and enables the

@@ -1,5 +1,5 @@
 //! Mods to the Recycle Bin: a file the player picks in Delete Mod, with what was added with it, and a community mod that
-//! Jaxe installed. Nothing goes without a Yes, and not while the game runs.
+//! BUNT installed. Nothing goes without a Yes, and not while the game runs.
 
 use std::fs;
 use std::io;
@@ -86,7 +86,7 @@ struct Added {
 }
 
 /// What is still there of the things that were added with a mod: the other mods of its package, its files and the
-/// folders that were made for it. Never what another added mod has too, nor what a link leads to, nor anything that Jaxe
+/// folders that were made for it. Never what another added mod has too, nor what a link leads to, nor anything that BUNT
 /// or a community mod puts there: the record is a file that anyone can change. `None` for a mod that was not added.
 fn added_with(base: &Base, file: &Path) -> Option<Added> {
     let mods = base.mods();
@@ -114,7 +114,7 @@ fn added_with(base: &Base, file: &Path) -> Option<Added> {
             continue;
         }
         let full = mods.join(&path);
-        let theirs = |file: &Path| taken.of_catalogue(file).is_some() || Taken::is_jaxes(file);
+        let theirs = |file: &Path| taken.of_catalogue(file).is_some() || Taken::is_bunts(file);
         let is_theirs = match is_folder {
             // Nor a folder with a link or something of theirs in it.
             true => {
@@ -127,7 +127,7 @@ fn added_with(base: &Base, file: &Path) -> Option<Added> {
             false => theirs(&path),
         };
         let through_link = full.parent().is_some_and(|p| passes_link(&base.root, p));
-        if through_link || is_theirs || Taken::is_jaxes(&path) || found.contains(&full) {
+        if through_link || is_theirs || Taken::is_bunts(&path) || found.contains(&full) {
             continue;
         }
         let is_there = match fs::symlink_metadata(&full) {
@@ -192,7 +192,7 @@ pub fn delete_file(base: &Base, ui: &dyn Ui, file: &Path) -> Done {
 }
 
 /// `Remove-Addon`: a community mod out of the game, and what was downloaded of it to the Recycle Bin. A file it had
-/// replaced stays in `yours`, and the copy that comes with Jaxe in `preinstalled`. `turn_off` sets its switch to Off. What
+/// replaced stays in `yours`, and the copy that comes with BUNT in `preinstalled`. `turn_off` sets its switch to Off. What
 /// fails half way can be tried again: the mod counts as installed for as long as its files are there.
 pub fn delete_mod(base: &Base, ui: &dyn Ui, m: &Mod, turn_off: impl FnOnce() -> Done) -> Done {
     if !catalog::is_there(base, m) {

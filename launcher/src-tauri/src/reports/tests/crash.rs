@@ -27,12 +27,12 @@ fn crashed_with(name: &str, ini: &str, relay: Relay) -> (Test, PathBuf) {
     test.machine.set(Hardware::default());
     let log = put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         format!("{DEVICE_REMOVED}\r\n"),
         at(100),
     );
     test.file(
-        "jaxe/jaxe.ini",
+        "bunt/bunt.ini",
         format!("TesterKey=jxt_made_up_key_0000001\r\nCrashSeen=5\r\n{ini}"),
     );
     outside(&test, |outside| {
@@ -58,9 +58,9 @@ const LOGIN: &str = "jxt_fx_made_up_login_0000001";
 fn next_start(test: &Test, name: &str) -> (Test, bool) {
     let next = install(name);
     next.machine.set(Hardware::default());
-    let log = "jaxe/logs/run-20261217-205432.log.err";
+    let log = "bunt/logs/run-20261217-205432.log.err";
     put(&next, log, format!("{DEVICE_REMOVED}\r\n"), at(100));
-    next.file("jaxe/jaxe.ini", fs::read(test.install.ini()).unwrap());
+    next.file("bunt/bunt.ini", fs::read(test.install.ini()).unwrap());
     outside(&next, |_| {});
     let asks = start(&next).starts_with("detected");
     (next, asks)
@@ -405,26 +405,26 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
         ),
         (
             "cache",
-            "Error: writing jaxe-image-0123456789abcdef.tmp\r\n\r\nCaused by:\r\n    no space (os error 112)",
+            "Error: writing bunt-image-0123456789abcdef.tmp\r\n\r\nCaused by:\r\n    no space (os error 112)",
             "Game image cache drive full (Windows error 112)",
         ),
         (
             "denied",
-            "Error: creating C:\\Users\\jaxe-image-owner\\cache\\dstorage\r\n\r\nCaused by:\r\n    Zugriff verweigert (os error 5)",
+            "Error: creating C:\\Users\\bunt-image-owner\\cache\\dstorage\r\n\r\nCaused by:\r\n    Zugriff verweigert (os error 5)",
             "Cache folder dstorage could not be created (Windows error 5)",
         ),
     ] {
         let (test, server, _) = crashed_install(name, "CrashReports=Always\r\n", sent());
         let log = put(
             &test,
-            "jaxe/logs/run-20261217-205432.log.err",
+            "bunt/logs/run-20261217-205432.log.err",
             tail,
             at(100),
         );
         after_run(&test.ctx, run_of(&log, None));
         let message = press(&test, 1, "OK");
         assert_eq!(message.len(), 1);
-        assert!(!message[0].contains("jaxe-image-"));
+        assert!(!message[0].contains("bunt-image-"));
         until("report", || server.asked().len() == 1);
         idle(&test);
         assert!(server.texts()[0].contains(summary), "{name}");
@@ -434,7 +434,7 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
         "Error: writing other.tmp: full (os error 112)",
         "Error: no free page near the image",
         "Error: no page near the image\r\n\r\nCaused by:\r\n    not that (os error 87)\nwarning: (os error 1455)",
-        "Error: writing jaxe-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
+        "Error: writing bunt-image-0123456789abcdef.tmp\nWarning: unrelated (os error 112)",
         "Error: creating C:\\data\\0123ABCD\\storage: denied (os error 5)",
         "Error: creating C:\\cache\\images: not there (os error 3)",
         "Error: creating C:\\cache\\images: not there (os error 3)\nwarning: (os error 5)",
@@ -452,7 +452,7 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
 fn a_start_that_windows_blocked_says_so_with_and_without_a_log() {
     for (name, with_log) in [("blocked-log", true), ("blocked-alone", false)] {
         let (test, server, log) = crashed_install(name, "CrashReports=Always\r\n", sent());
-        put(&test, "jaxe/logs/run-20261217-205432.log.err", "", at(100));
+        put(&test, "bunt/logs/run-20261217-205432.log.err", "", at(100));
         after_run(
             &test.ctx,
             Ended {
@@ -491,7 +491,7 @@ fn a_report_of_an_exit_code_alone_has_no_logs() {
         let log = with_log.then_some(log);
         let seconds = if with_log { 90 } else { 5000 };
         // Saved while the game ran. It must not go out by itself.
-        let settings = "local/jaxe/data/ABCD/settings.ini";
+        let settings = "local/BUNT/data/ABCD/settings.ini";
         put(&test, settings, "x=1", at(seconds + 5));
         after_run(&test.ctx, started(log, seconds));
         until("report", || server.asked().len() == 1);
@@ -536,7 +536,7 @@ fn nvidia_install(name: &str) -> (Test, Server, PathBuf, std::sync::MutexGuard<'
         gpu: "NVIDIA GeForce RTX 3060".into(),
         ..Hardware::default()
     });
-    let line = "jaxe.exe: in no profile, shader heap not set (the driver's 512 MiB)";
+    let line = "bunt-engine.exe: in no profile, shader heap not set (the driver's 512 MiB)";
     #[cfg(unix)]
     testing::program(&test.install.engine(), &format!("echo \"{line}\""));
     #[cfg(windows)]
@@ -615,9 +615,9 @@ fn a_shader_heap_that_needs_nothing_is_not_offered() {
     assert!(test.facts()["shaderHeap"].is_null());
 }
 
-/// What the engine ends the failure with on an RTX 50, `jaxe-gpu` `rtx50.rs`.
+/// What the engine ends the failure with on an RTX 50, `bunt-gpu` `rtx50.rs`.
 const LOST_WITH: &str = "; rtx 50: mesh program 6ce785f9a3e65af2 was among the work on the card (its corners held). It is not \
-    known to be the cause. Leaving it out may help (JAXE_LEAVE_OUT=6ce785f9a3e65af2)";
+    known to be the cause. Leaving it out may help (BUNT_LEAVE_OUT=6ce785f9a3e65af2)";
 
 /// An install whose shader heap needs nothing, after a crash whose failure ends with `words`.
 fn lost_install(name: &str, ini: &str, words: &str) -> (Test, Server, PathBuf) {
@@ -625,7 +625,7 @@ fn lost_install(name: &str, ini: &str, words: &str) -> (Test, Server, PathBuf) {
         crashed_install(name, &format!("CrashData=Next game\r\n{ini}"), sent());
     put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         format!("{DEVICE_REMOVED}{words}\r\n"),
         at(100),
     );
@@ -642,11 +642,11 @@ fn a_program_a_card_was_lost_with_is_left_out_by_the_players_yes_alone() {
     for (answer, extra) in [
         (
             "Yes",
-            "JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a,6ce785f9a3e65af2",
+            "BUNT_MINE=1;BUNT_LEAVE_OUT=11276d0c8bbe180a,6ce785f9a3e65af2",
         ),
-        ("No", "JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a"),
+        ("No", "BUNT_MINE=1;BUNT_LEAVE_OUT=11276d0c8bbe180a"),
     ] {
-        let ini = "Extra=JAXE_MINE=1;JAXE_LEAVE_OUT=11276d0c8bbe180a\r\n";
+        let ini = "Extra=BUNT_MINE=1;BUNT_LEAVE_OUT=11276d0c8bbe180a\r\n";
         let (test, _server, log) = lost_install(&format!("crash-lost-{answer}"), ini, LOST_WITH);
         after_run(&test.ctx, run_of(&log, None));
         press(&test, 1, "Send report");
@@ -658,7 +658,7 @@ fn a_program_a_card_was_lost_with_is_left_out_by_the_players_yes_alone() {
             "may help",
             "not known to be the cause",
             "will be missing",
-            "remove JAXE_LEAVE_OUT=6ce785f9a3e65af2 to undo",
+            "remove BUNT_LEAVE_OUT=6ce785f9a3e65af2 to undo",
         ] {
             assert!(all.contains(part), "{part}: {all}");
         }
@@ -676,7 +676,7 @@ fn a_program_a_card_was_lost_with_is_left_out_by_the_players_yes_alone() {
 
 #[test]
 fn nothing_is_said_of_leaving_out_what_the_engine_does_not_name_or_what_is_out_already() {
-    let out = "Extra=JAXE_LEAVE_OUT=6CE785F9A3E65AF2\r\n";
+    let out = "Extra=BUNT_LEAVE_OUT=6CE785F9A3E65AF2\r\n";
     let trail = "; its pipelines {\"[mesh 6ce785f9a3e65af2]\"}";
     for (name, ini, words) in [
         ("none", "", ""),
@@ -731,7 +731,7 @@ fn the_question_waits_for_other_work_and_belongs_to_the_older_game() {
     next_run(&test.ctx, at(200));
     put(
         &test,
-        "jaxe/logs/run-20261218-000000.log.err",
+        "bunt/logs/run-20261218-000000.log.err",
         "INFO started",
         at(300),
     );
@@ -753,12 +753,12 @@ fn the_question_waits_for_other_work_and_belongs_to_the_older_game() {
 #[test]
 fn a_log_that_comes_late_is_waited_for_and_a_quiet_end_is_not_asked_about() {
     let (test, _server, log) = crashed_install("crash-late", "CrashData=Next game\r\n", vec![]);
-    put(&test, "jaxe/logs/run-20261217-205432.log.err", "", at(100));
+    put(&test, "bunt/logs/run-20261217-205432.log.err", "", at(100));
     after_run(&test.ctx, run_of(&log, None));
     until("first look", || !notes(&test).is_empty());
     put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         "INFO title: suspending (window closed)\r\n",
         at(101),
     );
@@ -770,13 +770,13 @@ fn a_log_that_comes_late_is_waited_for_and_a_quiet_end_is_not_asked_about() {
     // Two games that end one after the other are both looked at.
     put(
         &test,
-        "jaxe/logs/run-20261217-205432.log.err",
+        "bunt/logs/run-20261217-205432.log.err",
         DEVICE_REMOVED,
         at(102),
     );
     let other = put(
         &test,
-        "jaxe/logs/run-20261217-215432.log.err",
+        "bunt/logs/run-20261217-215432.log.err",
         DEVICE_REMOVED,
         at(202),
     );
@@ -811,7 +811,7 @@ fn the_note_starts_anew_when_it_is_long() {
     note(&test.ctx, "one");
     note(&test.ctx, "two");
     assert_eq!(notes(&test), ["one", "two"]);
-    test.file("jaxe/logs/launcher/crash-prompt.log", "x".repeat(70 << 10));
+    test.file("bunt/logs/launcher/crash-prompt.log", "x".repeat(70 << 10));
     note(&test.ctx, "three");
     assert_eq!(notes(&test), ["three"]);
 }

@@ -10,13 +10,13 @@ use serde_json::json;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use jaxe_launcher::files::{copy_tree, sha256};
-use jaxe_launcher::hardware::Hardware;
-use jaxe_launcher::shaders::{
+use bunt_launcher::files::{copy_tree, sha256};
+use bunt_launcher::hardware::Hardware;
+use bunt_launcher::shaders::{
     archive_tag, check_pack, engine_archive, groups, initialize_cache, read_archive, write_archive,
 };
-use jaxe_launcher::testing::{self, Test};
-use jaxe_launcher::ui::{Script, Stop};
+use bunt_launcher::testing::{self, Test};
+use bunt_launcher::ui::{Script, Stop};
 
 const TAG: &str = "1A2B3C4D|Sample GPU ®|32.0.1|ABC";
 
@@ -86,7 +86,7 @@ fn prepare_inventory(t: &Test) {
         put(format!("shaders/FF/{}", hex("A", 62)), 9);
         put("dstorage/data.bin".into(), 5);
         put("dstorage/index.bin".into(), 6);
-        put(format!("images/jaxe-image-{}.dll", hex("0", 16)), 3);
+        put(format!("images/bunt-image-{}.dll", hex("0", 16)), 3);
     };
     full("good");
     full("odd");
@@ -118,14 +118,14 @@ fn prepare_engine(t: &Test) {
     );
     #[cfg(windows)]
     t.file(path, testing::compiled(ASKS));
-    t.file("cases/archive/new.jaxeshaders", "JaxeShaders2\nand more");
+    t.file("cases/archive/new.buntshaders", "BuntShaders2\nand more");
 }
 
 /// An install that knows its game, card and driver.
 fn prepare_tag(t: &Test) {
     let (title, gpu, driver) = ("1A2B3C4D", "Sample GPU ®", "32.0.1");
     let engine = "synthetic engine";
-    t.file("jaxe/bin/jaxe.exe", engine);
+    t.file("bunt/bin/bunt-engine.exe", engine);
     let config = format!("<Executable Name=\"Game.exe\"/><TitleId>{title}</TitleId>");
     t.file("game/MicrosoftGame.Config", config);
     let game = t.dir().join("game");
@@ -143,21 +143,21 @@ fn prepare_tag(t: &Test) {
 fn prepare_moves(t: &Test) {
     let old = |case: &str| {
         t.file(
-            &format!("cases/move/{case}/jaxe/cache/pipelines/created-pipelines.bin"),
+            &format!("cases/move/{case}/bunt/cache/pipelines/created-pipelines.bin"),
             "old",
         );
         t.file(
-            &format!("cases/move/{case}/jaxe/cache/shaders/0a/one"),
+            &format!("cases/move/{case}/bunt/cache/shaders/0a/one"),
             "old",
         );
         t.file(
-            &format!("cases/move/{case}/jaxe/cache/shaders/0b/two"),
+            &format!("cases/move/{case}/bunt/cache/shaders/0b/two"),
             "old",
         );
     };
     old("new");
     old("both");
-    let shared = "cases/move/both/local/jaxe/cache";
+    let shared = "cases/move/both/local/BUNT/cache";
     t.file(
         &format!("{shared}/pipelines/created-pipelines.bin"),
         "shared",
@@ -167,15 +167,15 @@ fn prepare_moves(t: &Test) {
     // A file where the shared cache has a folder of that name, and the other way round: nothing of either goes.
     old("clash");
     for (path, text) in [
-        ("jaxe/cache/shaders/0d", "old"),
-        ("jaxe/cache/shaders/0e/five", "old"),
-        ("local/jaxe/cache/shaders/0d/four", "shared"),
-        ("local/jaxe/cache/shaders/0e", "shared"),
+        ("bunt/cache/shaders/0d", "old"),
+        ("bunt/cache/shaders/0e/five", "old"),
+        ("local/BUNT/cache/shaders/0d/four", "shared"),
+        ("local/BUNT/cache/shaders/0e", "shared"),
     ] {
         t.file(&format!("cases/move/clash/{path}"), text);
     }
-    t.file("cases/move/none/jaxe/jaxe.ini", "");
-    fs::create_dir_all(t.dir().join("cases/move/empty/jaxe/cache")).unwrap();
+    t.file("cases/move/none/bunt/bunt.ini", "");
+    fs::create_dir_all(t.dir().join("cases/move/empty/bunt/cache")).unwrap();
 }
 
 /// A zip with these entries, as any tool may write it: also with odd names, and with one twice. The writer refuses a name
@@ -255,7 +255,7 @@ fn archives_are_written_and_read_as_known() {
     prepare_tag(&t);
     let archive = t.dir().join("cases/archive");
     let ui = Script::default();
-    let file = archive.join("launcher.jaxeshaders");
+    let file = archive.join("launcher.buntshaders");
     assert_eq!(
         write_archive(&archive.join("cache"), &file, TAG, &ui),
         Ok(3)
@@ -284,7 +284,7 @@ fn archives_are_written_and_read_as_known() {
 
     let asks = archive.join("asks.exe");
     let mut asked = vec![];
-    for (name, restores) in [("out.jaxeshaders", false), ("new.jaxeshaders", true)] {
+    for (name, restores) in [("out.buntshaders", false), ("new.buntshaders", true)] {
         let (cache, file) = (archive.join("cache"), archive.join(name));
         assert_eq!(
             engine_archive(&asks, &cache, &file, TAG, restores, &ui),
@@ -316,14 +316,14 @@ fn the_cache_is_counted_and_moved_as_known() {
     let mut all = vec![];
     for case in ["new", "both", "clash", "none", "empty"] {
         let t = testing::ctx(&format!("shaders-move-{case}"));
-        for part in ["jaxe", "local"] {
+        for part in ["bunt", "local"] {
             let from = cases.join("move").join(case).join(part);
             if from.is_dir() {
                 copy_tree(&from, &t.dir().join(part)).unwrap();
             }
         }
         initialize_cache(&t, &Script::default()).unwrap();
-        for part in ["jaxe/cache", "local"] {
+        for part in ["bunt/cache", "local"] {
             let folder = t.dir().join(part);
             let left = files(&folder).into_iter();
             let left: BTreeMap<_, _> = left

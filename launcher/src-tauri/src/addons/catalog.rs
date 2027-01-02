@@ -192,7 +192,7 @@ fn newest(web: &dyn Web, m: &Mod) -> Result<Offer, Text> {
         .ok_or_else(|| text!("addons.why.modFile"))
 }
 
-const PAUSED: &str = "jaxe-blocked-download.txt";
+const PAUSED: &str = "bunt-blocked-download.txt";
 
 /// Whether a copy an older launcher installed lacks the license that belongs to it.
 fn misses_license(base: &Base, m: &Mod) -> bool {

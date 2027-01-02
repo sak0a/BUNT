@@ -29,7 +29,7 @@ use crate::ui::{Done, Kind, Stop, Ui};
 /// The engine's exit code when it knows no shaders yet.
 const NOTHING_YET: i32 = 3;
 /// Has the engine create every pipeline it lists. The player's own word wins.
-const EVERY: &str = "JAXE_PRECOMPILE_ALL";
+const EVERY: &str = "BUNT_PRECOMPILE_ALL";
 /// How much of a log is looked at for what went wrong.
 const TAIL: u64 = 1 << 20;
 
@@ -132,7 +132,7 @@ fn command(ctx: &Ctx, hardware: &Hardware, settings: &Settings, engine: &Path) -
     // Switches of whatever started the launcher are not the player's.
     for (name, _) in std::env::vars_os() {
         let is_switch = name.to_string_lossy().get(..5).map(str::to_uppercase);
-        if is_switch.as_deref() == Some("JAXE_") {
+        if is_switch.as_deref() == Some("BUNT_") {
             command.env_remove(name);
         }
     }
@@ -141,15 +141,15 @@ fn command(ctx: &Ctx, hardware: &Hardware, settings: &Settings, engine: &Path) -
     let game = title::current(&ctx.install, settings)
         .map_or_else(|| PathBuf::from(settings.get("GameDir")), |(dir, _)| dir);
     command
-        .env("JAXE_LAUNCHER_DIR", root)
+        .env("BUNT_LAUNCHER_DIR", root)
         // Read again: an old install's cache on another drive may just have become the one to use.
-        .env("JAXE_CACHE_DIR", ctx.install.cache(&ctx.settings()))
-        .env("JAXE_DATA_DIR", saves::data_root(ctx))
-        .env("JAXE_GAME_DIR", game);
+        .env("BUNT_CACHE_DIR", ctx.install.cache(&ctx.settings()))
+        .env("BUNT_DATA_DIR", saves::data_root(ctx))
+        .env("BUNT_GAME_DIR", game);
     // Nobody plays meanwhile, so the few threads that the processor's profile leaves for play are no limit here. How many
     // the player chose is.
     if !launch::has_own_compilers(settings) {
-        command.env("JAXE_PRELOAD_THREADS_HELD", "auto");
+        command.env("BUNT_PRELOAD_THREADS_HELD", "auto");
     }
     command
 }
@@ -488,8 +488,8 @@ mod tests {
     #[test]
     fn radv_files_beside_the_engine_stop_the_compiler_too() {
         let t = testing::ctx("compile-radv");
-        t.file("jaxe/bin/jaxe.exe", "engine");
-        t.file("jaxe/bin/d3d12.dll", "somebody's");
+        t.file("bunt/bin/bunt-engine.exe", "engine");
+        t.file("bunt/bin/d3d12.dll", "somebody's");
         let begins = |ui: &Script| {
             let mut asked = false;
             let result = compile_with(&t.ctx, ui, false, |_| {
@@ -502,7 +502,7 @@ mod tests {
             begins(&Script::default()).0,
             "one of them alone can be something else"
         );
-        t.file("jaxe/bin/vulkan_radeon.dll", "somebody's");
+        t.file("bunt/bin/vulkan_radeon.dll", "somebody's");
         let (asked, result) = begins(&Script::default());
         assert!(
             !asked && matches!(result, Err(Stop::Failed(_))),
@@ -536,11 +536,11 @@ mod tests {
         // The texts are the engine's own.
         for (file, text) in [
             (
-                "apps/jaxe/src/main.rs",
+                "apps/bunt-engine/src/main.rs",
                 r#""done: {n} pipeline jobs processed in {:.1}s including cache writes""#,
             ),
             (
-                "crates/jaxe-gpu/src/pipeline/make.rs",
+                "crates/bunt-gpu/src/pipeline/make.rs",
                 r#""precompile: {} {} in {:.1}s""#,
             ),
         ] {
@@ -573,7 +573,7 @@ mod tests {
     fn download_marker_and_cancellation_survive_a_refused_compiler_start() {
         use crate::ui::Script;
         let t = testing::ctx("marked-compiler");
-        let engine = t.file("jaxe/bin/jaxe.exe", "inert");
+        let engine = t.file("bunt/bin/bunt-engine.exe", "inert");
         testing::marker::mark(&engine);
         for code in [5, 1223, 0x8007_04c7_u32 as i32] {
             let ui = Script::default();
@@ -615,7 +615,7 @@ mod tests {
         #[cfg(unix)]
         fn engine(script: &str, _: &str) -> Vec<u8> {
             const REMEMBER: &str =
-                "env | grep -E '^(JAXE_|SAMPLE)' | sort > \"$0.env\"; echo \"$*\" >> \"$0.env\"";
+                "env | grep -E '^(BUNT_|SAMPLE)' | sort > \"$0.env\"; echo \"$*\" >> \"$0.env\"";
             format!("#!/bin/sh\n{REMEMBER}\n{script}\n").into()
         }
 
@@ -629,7 +629,7 @@ mod tests {
                     static int Main(string[] a) {{
                         var own = System.Reflection.Assembly.GetExecutingAssembly().Location;
                         var all = Environment.GetEnvironmentVariables();
-                        var ours = all.Keys.Cast<string>().Where(k => k.StartsWith("JAXE_") || k.StartsWith("SAMPLE"));
+                        var ours = all.Keys.Cast<string>().Where(k => k.StartsWith("BUNT_") || k.StartsWith("SAMPLE"));
                         var lines = ours.Select(k => k + "=" + all[k]).ToList();
                         lines.Add(string.Join(" ", a));
                         File.WriteAllLines(own + ".env", lines);
@@ -643,7 +643,7 @@ mod tests {
         /// An install whose engine does this: a shell script, and C# for Windows.
         fn install(name: &str, script: &str, source: &str) -> Test {
             let t = testing::ctx(name);
-            t.file("jaxe/bin/jaxe.exe", engine(script, source));
+            t.file("bunt/bin/bunt-engine.exe", engine(script, source));
             #[cfg(unix)]
             testing::set_mode(&t.ctx.install.engine(), 0o755);
             t
@@ -667,11 +667,11 @@ mod tests {
                 "echo 'precompile: 1 / 1'; echo problem >&2",
                 r#"Console.WriteLine("precompile: 1 / 1"); Console.Error.WriteLine("problem");"#,
             );
-            t.file("jaxe/version.txt", "2026.12.24.1");
-            t.file("jaxe/bin/jaxe.exe.new", "");
+            t.file("bunt/version.txt", "2026.12.24.1");
+            t.file("bunt/bin/bunt-engine.exe.new", "");
             fs::copy(
                 t.ctx.install.engine(),
-                t.dir().join("jaxe/bin/jaxe.exe.new"),
+                t.dir().join("bunt/bin/bunt-engine.exe.new"),
             )
             .unwrap();
             fs::write(
@@ -682,14 +682,14 @@ mod tests {
             let ui = Script::default();
             compile(&t.ctx, &ui).unwrap();
             assert_eq!(ui.told(), [text!("msg.shaderReady").english()]);
-            assert!(!t.dir().join("jaxe/bin/jaxe.exe.new").exists());
+            assert!(!t.dir().join("bunt/bin/bunt-engine.exe.new").exists());
 
-            let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
+            let env = fs::read_to_string(t.dir().join("bunt/bin/bunt-engine.exe.env")).unwrap();
             let shared = t.ctx.install.shared();
             for line in [
-                format!("JAXE_LAUNCHER_DIR={}", t.ctx.install.root.display()),
-                format!("JAXE_CACHE_DIR={}", shared.join("cache").display()),
-                format!("JAXE_DATA_DIR={}", shared.join("data").display()),
+                format!("BUNT_LAUNCHER_DIR={}", t.ctx.install.root.display()),
+                format!("BUNT_CACHE_DIR={}", shared.join("cache").display()),
+                format!("BUNT_DATA_DIR={}", shared.join("data").display()),
                 "precompile".to_owned(),
             ] {
                 assert!(env.lines().any(|l| l == line), "{line} in {env}");
@@ -736,26 +736,26 @@ mod tests {
                 (
                     "Auto",
                     "",
-                    &["JAXE_PRELOAD_THREADS=5", "JAXE_PRELOAD_THREADS_HELD=auto"][..],
+                    &["BUNT_PRELOAD_THREADS=5", "BUNT_PRELOAD_THREADS_HELD=auto"][..],
                 ),
-                ("Few", "", &["JAXE_PRELOAD_THREADS=low"]),
-                ("Max", "", &["JAXE_PRELOAD_THREADS=max"]),
+                ("Few", "", &["BUNT_PRELOAD_THREADS=low"]),
+                ("Max", "", &["BUNT_PRELOAD_THREADS=max"]),
                 (
                     "Auto",
-                    "JAXE_PRELOAD_THREADS=3",
-                    &["JAXE_PRELOAD_THREADS=3"],
+                    "BUNT_PRELOAD_THREADS=3",
+                    &["BUNT_PRELOAD_THREADS=3"],
                 ),
                 (
                     "Auto",
-                    "JAXE_PRELOAD_THREADS_HELD=0",
-                    &["JAXE_PRELOAD_THREADS=5", "JAXE_PRELOAD_THREADS_HELD=0"],
+                    "BUNT_PRELOAD_THREADS_HELD=0",
+                    &["BUNT_PRELOAD_THREADS=5", "BUNT_PRELOAD_THREADS_HELD=0"],
                 ),
             ] {
                 t.ctx
                     .change(&[("CompileThreads", threads), ("Extra", extra)])
                     .unwrap();
                 compile(&t.ctx, &Script::default()).unwrap();
-                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
+                let env = fs::read_to_string(t.dir().join("bunt/bin/bunt-engine.exe.env")).unwrap();
                 let told: Vec<_> = env
                     .lines()
                     .filter(|l| l.contains("PRELOAD_THREADS"))
@@ -769,8 +769,8 @@ mod tests {
             let settings = t.ctx.settings();
             let hardware = t.ctx.machine.for_rules(&settings);
             let plan = launch::plan(&t.ctx, &hardware, &settings, Run::Play, None);
-            assert_eq!(plan.env.text("JAXE_PRELOAD_THREADS"), "5");
-            assert!(!plan.env.contains("JAXE_PRELOAD_THREADS_HELD"));
+            assert_eq!(plan.env.text("BUNT_PRELOAD_THREADS"), "5");
+            assert!(!plan.env.contains("BUNT_PRELOAD_THREADS_HELD"));
         }
 
         #[test]
@@ -780,13 +780,13 @@ mod tests {
                 ("compile-new-done", "exit 0", "Environment.Exit(0);", false),
             ] {
                 let t = install(name, script, source);
-                t.ctx.change(&[("Extra", "JAXE_PREPARE_NEW=1")]).unwrap();
+                t.ctx.change(&[("Extra", "BUNT_PREPARE_NEW=1")]).unwrap();
                 let is_new = || crate::shaders::is_new(&t.ctx, &t.ctx.settings());
                 assert!(is_new());
                 compile(&t.ctx, &Script::default()).unwrap();
                 assert_eq!(is_new(), offered, "{name}");
-                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
-                assert!(env.lines().any(|l| l == "JAXE_PREPARE_NEW=1"), "{env}");
+                let env = fs::read_to_string(t.dir().join("bunt/bin/bunt-engine.exe.env")).unwrap();
+                assert!(env.lines().any(|l| l == "BUNT_PREPARE_NEW=1"), "{env}");
             }
         }
 
@@ -827,7 +827,7 @@ mod tests {
             assert_eq!(logs(&t, "txt"), Vec::<String>::new());
 
             t.ctx.jobs.close();
-            let id = t.dir().join("jaxe/bin/jaxe.exe.id");
+            let id = t.dir().join("bunt/bin/bunt-engine.exe.id");
             let _ = fs::remove_file(&id);
             assert_eq!(compile(&t.ctx, &ui), Err(Stop::Cancelled));
             while fs::read_to_string(&id).is_ok_and(|id| id.is_empty()) || !id.exists() {
@@ -842,7 +842,7 @@ mod tests {
         #[test]
         fn without_a_log_folder_it_still_compiles() {
             let t = install("compile-no-log", "", "");
-            t.file("jaxe/logs", "a file in the way");
+            t.file("bunt/logs", "a file in the way");
             let ui = Script::default();
             compile_with(&t.ctx, &ui, false, |command| {
                 // Keep the console fallback invisible during tests.
@@ -866,14 +866,14 @@ mod tests {
             let t = install("compile-every", "", "");
             let env = |every: bool| {
                 compile_for(&t.ctx, &Script::default(), every).unwrap();
-                let env = fs::read_to_string(t.dir().join("jaxe/bin/jaxe.exe.env")).unwrap();
-                let of = env.lines().find(|l| l.starts_with("JAXE_PRECOMPILE_ALL="));
+                let env = fs::read_to_string(t.dir().join("bunt/bin/bunt-engine.exe.env")).unwrap();
+                let of = env.lines().find(|l| l.starts_with("BUNT_PRECOMPILE_ALL="));
                 of.map(str::to_owned)
             };
             assert_eq!(env(false), None);
-            assert_eq!(env(true).as_deref(), Some("JAXE_PRECOMPILE_ALL=1"));
-            t.change(&[("Extra", "JAXE_PRECOMPILE_ALL=0")]).unwrap();
-            assert_eq!(env(true).as_deref(), Some("JAXE_PRECOMPILE_ALL=0"));
+            assert_eq!(env(true).as_deref(), Some("BUNT_PRECOMPILE_ALL=1"));
+            t.change(&[("Extra", "BUNT_PRECOMPILE_ALL=0")]).unwrap();
+            assert_eq!(env(true).as_deref(), Some("BUNT_PRECOMPILE_ALL=0"));
         }
 
         #[test]

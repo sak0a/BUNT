@@ -34,7 +34,7 @@ export const languageCode = () => code;
 /** For the page's lang attribute and for upper case. */
 export const languageTag = () => ({ zhs: "zh-Hans", zht: "zh-Hant" })[code] ?? code;
 
-/** Switches to a language by the name jaxe.ini has for it. An unknown name is English. */
+/** Switches to a language by the name bunt.ini has for it. An unknown name is English. */
 export async function setLanguage(name: string): Promise<void> {
   const next = schema.languages.find((l) => l.name.toLowerCase() === name.toLowerCase())?.code ?? "en";
   const [own, texts] = await Promise.all([translations, files].map(async (all) => (await all[next]?.())?.default));

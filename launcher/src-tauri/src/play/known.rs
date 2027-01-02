@@ -34,21 +34,21 @@ fn at(second: u32) -> String {
 fn fps(second: u32, fps: f64, draws: u32) -> String {
     let at = at(second);
     format!(
-        "\u{1b}[2m{at}Z\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m \u{1b}[2mjaxe_gpu::host\u{1b}[0m: {fps:.1} fps, 16.6 ms, {draws} draws/frame\n"
+        "\u{1b}[2m{at}Z\u{1b}[0m \u{1b}[32m INFO\u{1b}[0m \u{1b}[2mbunt_gpu::host\u{1b}[0m: {fps:.1} fps, 16.6 ms, {draws} draws/frame\n"
     )
 }
 
 fn gap(second: u32, longest: f64) -> String {
     let at = at(second);
     format!(
-        "{at}Z  INFO jaxe_gpu::host: times between presents: usual 16.6, longest {longest:.1}\n"
+        "{at}Z  INFO bunt_gpu::host: times between presents: usual 16.6, longest {longest:.1}\n"
     )
 }
 
 fn sessions(test: &Test) -> Vec<String> {
     let steady: String = (0..60).map(|i| fps(i * 5, 59.5, 3000 + i * 100)).collect();
     let totals =
-        "2026-12-24T18:05:00.0Z  INFO jaxe_gpu::host: hitch totals ge100_ms=12 ge500_ms=3\n";
+        "2026-12-24T18:05:00.0Z  INFO bunt_gpu::host: hitch totals ge100_ms=12 ge500_ms=3\n";
     let cases: Vec<(&str, String)> = vec![
         ("steady", steady.clone()),
         ("counted", gap(40, 900.0) + &steady + totals),
@@ -74,7 +74,7 @@ fn sessions(test: &Test) -> Vec<String> {
         ("menu", fps(5, 240.0, 40) + &fps(10, 238.0, 999)),
         (
             "quiet",
-            "2026-12-24T18:00:00.1Z  INFO jaxe: started\n".into(),
+            "2026-12-24T18:00:00.1Z  INFO bunt: started\n".into(),
         ),
         ("empty", String::new()),
         (
@@ -360,11 +360,11 @@ fn the_cache_is_measured_and_mods_are_counted() {
 
 const PICKED: &str = "Theme=Gold\r\nProfile=RX 7000\r\nProfileRules=Updated\r\nResolution=1440P\r\nConsole=Series X\r\n\
     D_texture_detail=full\r\nD_lod_scale=\u{2605} 1.5\r\nStreamBudget=1650\r\nUpscaler=Nonsense\r\nCrashData=Next game\r\n\
-    Extra=JAXE_A=1;;JAXE_INPUT_SCRIPT=x;JAXE_B=2\r\nFrameGen=xess 2x\r\nOverlay=On\r\nShaderOptimizer=PLACE\r\n\
+    Extra=BUNT_A=1;;BUNT_INPUT_SCRIPT=x;BUNT_B=2\r\nFrameGen=xess 2x\r\nOverlay=On\r\nShaderOptimizer=PLACE\r\n\
     AmdNrQuickNr=native mochi\r\nAmdNrEnabled=On\r\nLensExposure=Upscaler auto exposure\r\n";
 
 const STORED: &str = r#"{
-    "Slot1": { "Profile": "RX 6000", "Extra": "JAXE_C=3;;JAXE_INPUT_SCRIPT=y", "Saved": "2026-11-01T10:00:00",
+    "Slot1": { "Profile": "RX 6000", "Extra": "BUNT_C=3;;BUNT_INPUT_SCRIPT=y", "Saved": "2026-11-01T10:00:00",
         "Settings": { "Resolution": "4K", "Theme": "Synth", "Language": "Deutsch", "AutoHideHelp": "On", "console": "\u2605 Series S",
             "D_texture_detail": "FULL", "StreamBudget": "1750 mb", "Upscaler": "DLSS", "Overlay": "Off", "Newer": "1", "ProfileRules": "Updated" } },
     "slot2": { "Profile": "Ultra", "Settings": { "StreamBudget": "0", "ShaderOptimizer": "Combined", "AmdNrQuickNr": "On", "LensExposure": "both" }, "Name": "Old one" },
@@ -395,13 +395,13 @@ const STORED_WIDE: &str = r#"{
 /// Play then downloads and runs what others release. Only the player's yes to a question turns that on.
 const STORED_CHANNEL: &str = r#"{
     "Slot1": { "Settings": { "Kerosene": "On", "KeroseneChannel": "Latest upstream" } },
-    "Slot2": { "Settings": { "Kerosene": "Off", "KeroseneChannel": "Jaxe managed" } }
+    "Slot2": { "Settings": { "Kerosene": "Off", "KeroseneChannel": "BUNT managed" } }
 }"#;
 
 /// What a player had before Console match.
 const STORED_BEFORE: &str = r#"{
     "Slot1": { "Profile": "Auto", "Settings": { "Console": "PS5 Pro" }, "Name": "Evening" },
-    "SlotBefore": { "Profile": "RX 7000", "Extra": "JAXE_MINE=1", "Saved": "2026-11-01T10:00:00",
+    "SlotBefore": { "Profile": "RX 7000", "Extra": "BUNT_MINE=1", "Saved": "2026-11-01T10:00:00",
         "Settings": { "Quality": "Ultra", "ProfileRules": "Updated", "Mods": "On", "ModMenu": "On", "Multiplayer": "On", "FrameRate": "60", "Resolution": "4K",
             "Upscaler": "FSR", "FsrVersion": "Auto", "D_reflection_quality": "ultra", "CrashData": "Next game", "ShaderOptimizer": "Auto" } }
 }"#;
@@ -410,7 +410,7 @@ const STORED_BEFORE: &str = r#"{
 fn install(test: &Test, name: &str, setups: Option<&str>) -> Arc<Ctx> {
     let more = if name.contains("wide") { WIDE } else { "" };
     test.file(
-        &format!("installs/{name}/jaxe.ini"),
+        &format!("installs/{name}/bunt.ini"),
         format!("\u{feff}{PICKED}{more}"),
     );
     if let Some(setups) = setups {
@@ -467,7 +467,7 @@ const SETUPS: [(&str, Option<&str>, &str, u8); 34] = [
 ];
 
 fn ini(root: &Path) -> Document {
-    Document::decode(&fs::read(root.join("jaxe.ini")).unwrap())
+    Document::decode(&fs::read(root.join("bunt.ini")).unwrap())
 }
 
 /// What is different in the file, to the letter.
@@ -562,7 +562,7 @@ fn what_console_match_took_the_place_of_comes_back() {
                 "{name}: {key}"
             );
         }
-        assert_eq!(now.get("Extra"), "JAXE_A=1;JAXE_B=2");
+        assert_eq!(now.get("Extra"), "BUNT_A=1;BUNT_B=2");
     }
 }
 
@@ -597,7 +597,7 @@ fn infos() -> Vec<Value> {
     ];
     let case = |settings: Vec<(&str, &str)>, gpu: &str, commit: &str, text: &str| {
         json!({
-            "wrote": wrote, "game": game, "own": if commit.is_empty() { json!([]) } else { json!([["JAXE_RDNA4", "all"], ["JAXE_BC7_DISK", r"C:\Users\someone"]]) },
+            "wrote": wrote, "game": game, "own": if commit.is_empty() { json!([]) } else { json!([["BUNT_RDNA4", "all"], ["BUNT_BC7_DISK", r"C:\Users\someone"]]) },
             "settings": settings, "version": "2027.01.02.1", "commit": commit, "engine": "0A1B2C3D",
             "headline": "High", "size": "2560x1440", "screen": "3840x2160", "console": "Xbox Series X",
             "text": text,
@@ -628,7 +628,7 @@ fn infos() -> Vec<Value> {
             with(&[
                 (
                     "Extra",
-                    r"JAXE_A=C:\Users\someone;;JAXE_INPUT_SCRIPT=y;JAXE_B=2",
+                    r"BUNT_A=C:\Users\someone;;BUNT_INPUT_SCRIPT=y;BUNT_B=2",
                 ),
                 ("Mods", "On"),
             ]),
@@ -737,7 +737,7 @@ fn picking_a_card_changes_the_known_settings() {
 fn an_install_from_before_this_launcher_has_its_settings_setups_theme_and_window_here() {
     let test = testing::ctx("former-install");
     for (name, text) in [
-        ("jaxe.ini", include_str!("../../tests/former/jaxe.ini")),
+        ("bunt.ini", include_str!("../../tests/former/bunt.ini")),
         (
             "profiles.json",
             include_str!("../../tests/former/profiles.json"),
@@ -749,13 +749,13 @@ fn an_install_from_before_this_launcher_has_its_settings_setups_theme_and_window
     ] {
         // As that launcher writes on Windows.
         test.file(
-            &format!("jaxe/{name}"),
+            &format!("bunt/{name}"),
             text.replace("\r\n", "\n").replace('\n', "\r\n"),
         );
     }
-    test.file("jaxe/version.txt", "2027.01.02.2");
+    test.file("bunt/version.txt", "2027.01.02.2");
     let root = test.install.root.clone();
-    let before = fs::read(root.join("jaxe.ini")).unwrap();
+    let before = fs::read(root.join("bunt.ini")).unwrap();
 
     let settings = test.settings();
     for (key, value) in [
@@ -781,14 +781,14 @@ fn an_install_from_before_this_launcher_has_its_settings_setups_theme_and_window
     );
     assert!(place.maximized);
     // Looking at it all changes nothing.
-    assert_eq!(fs::read(root.join("jaxe.ini")).unwrap(), before);
+    assert_eq!(fs::read(root.join("bunt.ini")).unwrap(), before);
 
     // Back from Console match, and the setup: what was set in the other window.
     before::stop(&test, false).unwrap();
     let settings = test.settings();
     assert_eq!(
         (settings.get("VSync"), settings.get("Extra")),
-        ("On", "JAXE_ANISO=8")
+        ("On", "BUNT_ANISO=8")
     );
     assert_eq!(settings.get("Theme"), "Santos");
     test.change(&[("VSync", "Off"), ("Extra", "")]).unwrap();
@@ -796,6 +796,6 @@ fn an_install_from_before_this_launcher_has_its_settings_setups_theme_and_window
     let settings = test.settings();
     assert_eq!(
         (settings.get("VSync"), settings.get("Extra")),
-        ("On", "JAXE_ANISO=8")
+        ("On", "BUNT_ANISO=8")
     );
 }

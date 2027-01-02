@@ -73,8 +73,8 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, _: Value) -> Reply {
 fn export_settings(ctx: &Ctx) -> Reply {
     let picked = ctx.pick(Pick {
         what: Picked::Save,
-        filter: Some(("jaxe settings", &["jaxe.ini"])),
-        name: Some("my-settings.jaxe.ini".to_owned()),
+        filter: Some(("BUNT settings", &["bunt.ini"])),
+        name: Some("my-settings.bunt.ini".to_owned()),
         ..Pick::default()
     });
     let Some(path) = picked else {
@@ -88,7 +88,7 @@ fn export_settings(ctx: &Ctx) -> Reply {
 fn import_settings(ctx: &Ctx, ui: &dyn Ui) -> Done<Text> {
     let path = ui
         .pick(Pick {
-            filter: Some(("jaxe settings", &["jaxe.ini", "ini"])),
+            filter: Some(("BUNT settings", &["bunt.ini", "ini"])),
             ..Pick::default()
         })
         .ok_or(Stop::Cancelled)?;
@@ -131,7 +131,7 @@ fn make_shortcut(ctx: &Ctx) -> Reply {
 pub(crate) fn transfer_profile(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let label = text!("tool.Portable Profile");
     let about = text!("tooldesc.Portable Profile");
-    let told = match way(ui, &label, about, ("Portable Profile", &["jaxeprofile"]))? {
+    let told = match way(ui, &label, about, ("Portable Profile", &["buntprofile"]))? {
         Way::Out(path) => {
             export_profile(ctx, &path)?;
             path
@@ -247,7 +247,7 @@ pub(crate) fn plain(output: &[u8]) -> Text {
     text!("transfer.engine", String::from_utf8_lossy(output).trim())
 }
 
-/// What a job says when `jaxe.ini` could not be written.
+/// What a job says when `bunt.ini` could not be written.
 pub(crate) fn saved(result: Result<Snapshot, SaveError>) -> Done {
     match result {
         Ok(_) => Ok(()),
@@ -268,9 +268,9 @@ mod tests {
     fn a_reset_puts_back_everything_but_folders_and_taste() {
         let t = testing::ctx("transfer-reset");
         t.file(
-            "jaxe/jaxe.ini",
-            "Theme=Gold\r\nLanguage=Deutsch\r\nGameDir=C:\\Games\\Title\r\nCacheDir=D:\\jaxe-cache\r\n\
-             Shortcut=Made\r\nTesterKey=synthetic\r\nExtra=JAXE_A=1\r\nResolution=4K\r\nUltrawide=3440x1440 (21:9)\r\n",
+            "bunt/bunt.ini",
+            "Theme=Gold\r\nLanguage=Deutsch\r\nGameDir=C:\\Games\\Title\r\nCacheDir=D:\\bunt-cache\r\n\
+             Shortcut=Made\r\nTesterKey=synthetic\r\nExtra=BUNT_A=1\r\nResolution=4K\r\nUltrawide=3440x1440 (21:9)\r\n",
         );
         let told = reset_settings(&t, &Script::answering(&[Some(0)])).unwrap();
         assert_eq!(told, text!("msg.resetAllDone"));
@@ -279,7 +279,7 @@ mod tests {
             ("Theme", "Gold"),
             ("Language", "Deutsch"),
             ("GameDir", "C:\\Games\\Title"),
-            ("CacheDir", "D:\\jaxe-cache"),
+            ("CacheDir", "D:\\bunt-cache"),
             ("Shortcut", "Made"),
         ] {
             assert_eq!(s.get(key), value, "{key}");
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn a_reset_that_is_not_confirmed_changes_nothing() {
         let t = testing::ctx("transfer-no-reset");
-        let ini = t.file("jaxe/jaxe.ini", "Theme=Gold\r\nResolution=4K\r\n");
+        let ini = t.file("bunt/bunt.ini", "Theme=Gold\r\nResolution=4K\r\n");
         for answer in [Some(1), None] {
             let end = reset_settings(&t, &Script::answering(&[answer]));
             assert_eq!(end, Err(Stop::Cancelled));
@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn an_export_never_goes_over_a_file_and_an_import_asks_first() {
         let t = testing::ctx("transfer-way");
-        let there = t.file("own.jaxeprofile", "mine");
+        let there = t.file("own.buntprofile", "mine");
         let ask = |answers: &[Option<usize>]| {
             let ui = Script::answering(answers);
             ui.files.lock().unwrap().push(there.clone());

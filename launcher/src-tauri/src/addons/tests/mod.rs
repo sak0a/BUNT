@@ -239,7 +239,7 @@ impl Place {
     }
 
     fn root(&self) -> PathBuf {
-        self.dir.path().join("jaxe")
+        self.dir.path().join("bunt")
     }
 
     fn base(&self) -> Base {

@@ -42,7 +42,7 @@ pub fn is_hash(text: &str) -> bool {
     text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// `$value -in $choices[$key]`. A size for the streaming memory that was typed into `jaxe.ini` is one of its choices.
+/// `$value -in $choices[$key]`. A size for the streaming memory that was typed into `bunt.ini` is one of its choices.
 pub fn is_offered(settings: &Settings, key: &str, value: &str) -> bool {
     let list = schema().choices(key);
     let own = || {

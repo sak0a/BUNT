@@ -17,20 +17,20 @@ import os
 import sys
 assert sys.argv[sys.argv.index("--") + 1:] == ["-skipToIIS"]
 e = os.environ
-assert e["JAXE_PRELOAD_THREADS"] == "24"
-assert e["JAXE_DRIVE_AUTO_EXIT"] == "1"
-assert e["JAXE_DRIVE_SETTLE"] == "0"
-assert e["JAXE_FRAME_RATE"] == "0"
-for key in ("JAXE_VSYNC", "JAXE_BACKGROUND_FPS", "JAXE_LOADING_FPS", "JAXE_PAUSE_FPS"):
+assert e["BUNT_PRELOAD_THREADS"] == "24"
+assert e["BUNT_DRIVE_AUTO_EXIT"] == "1"
+assert e["BUNT_DRIVE_SETTLE"] == "0"
+assert e["BUNT_FRAME_RATE"] == "0"
+for key in ("BUNT_VSYNC", "BUNT_BACKGROUND_FPS", "BUNT_LOADING_FPS", "BUNT_PAUSE_FPS"):
     assert e[key] == "0"
-assert Path(e["JAXE_DATA_DIR"]).parent == Path.cwd()
-assert "JAXE_ROTATE" not in e and "JAXE_TURNS" not in e
-seed = Path(e["JAXE_CACHE_DIR"])/"seed"
+assert Path(e["BUNT_DATA_DIR"]).parent == Path.cwd()
+assert "BUNT_ROTATE" not in e and "BUNT_TURNS" not in e
+seed = Path(e["BUNT_CACHE_DIR"])/"seed"
 assert seed.read_text() == "clean"
 seed.write_text("changed")
 log = ["viewport check pass tracked=500 samples=500 missing=0 stalled=false",
        "detached=true camera mismatches=0"]
-laps = int(e["JAXE_DRIVE_LAPS"])
+laps = int(e["BUNT_DRIVE_LAPS"])
 with Path("logs/perf-one.csv").open("w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["unix_ms","present_us","fps","shader_cache_misses","pipelines_making","ram_private_mb","vram_used_mb","window_foreground"])
@@ -40,7 +40,7 @@ with Path("logs/perf-one.csv").open("w", newline="") as f:
                 f"lap {i+1} end unix={start+15}"]
         for n in range(start, start+15):
             w.writerow([n * 1000, " ".join(["20000"]*50), 50, 34, 0, 1000+i*70, 8000, 1])
-Path(e["JAXE_DRIVE_DONE"]).write_text("drive benchmark done")
+Path(e["BUNT_DRIVE_DONE"]).write_text("drive benchmark done")
 Path("tp-log.txt").write_text(chr(10).join(log))
 print("frame rate: patched kind=SimRate rate=1000", file=sys.stderr)
 print("frame interval: asked by the title asked=16.667ms interval=1ms", file=sys.stderr)
@@ -68,8 +68,8 @@ class GameplayRuns(unittest.TestCase):
         (args.seed_cache/"seed").write_text("clean")
         args.game.touch()
         args.config.write_text(json.dumps({
-            "JAXE_ROTATE": "30,overlay", "JAXE_TURNS": "wc", "JAXE_FRAME_RATE": "60", "JAXE_VSYNC": "1",
-            "JAXE_BACKGROUND_FPS": "30", "JAXE_LOADING_FPS": "60", "JAXE_PAUSE_FPS": "30",
+            "BUNT_ROTATE": "30,overlay", "BUNT_TURNS": "wc", "BUNT_FRAME_RATE": "60", "BUNT_VSYNC": "1",
+            "BUNT_BACKGROUND_FPS": "30", "BUNT_LOADING_FPS": "60", "BUNT_PAUSE_FPS": "30",
         }))
         args.route.write_text("0 10 5\n15 20 5\n30 25 5")
         args.eval_route.write_text("0 10 5\n15 30 5\n30 40 5")

@@ -142,7 +142,7 @@ def analyze(root):
     rows = read_rows(paths[0])
     groups = split_rows(rows, start, end, edges)
     report = re.compile(
-        r"^([\d:T.\-]+Z) .*?noted lists \(JAXE_NOTED_LISTS\), a frame: "
+        r"^([\d:T.\-]+Z) .*?noted lists \(BUNT_NOTED_LISTS\), a frame: "
         r"(\d+) calls written down and made, ([\d.]+) streams made by "
         r"the submitting thread, ([\d.]+) ms in submissions"
     )

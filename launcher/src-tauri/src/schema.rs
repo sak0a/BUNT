@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct Schema {
-    /// Every key of `jaxe.ini` with its default, in the order `Save-Settings` writes them.
+    /// Every key of `bunt.ini` with its default, in the order `Save-Settings` writes them.
     pub defaults: Vec<(String, String)>,
     /// The choices of the Resolution row that are saved under `Ultrawide`.
     pub ultrawide: Vec<String>,
@@ -239,7 +239,7 @@ pub fn user_switches(value: &str) -> String {
         entry
             .trim_start()
             .get(..18)
-            .is_some_and(|start| start.eq_ignore_ascii_case("JAXE_INPUT_SCRIPT="))
+            .is_some_and(|start| start.eq_ignore_ascii_case("BUNT_INPUT_SCRIPT="))
     };
     value
         .split(';')
@@ -288,41 +288,41 @@ mod tests {
 
     #[test]
     fn new_switches_that_name_a_place_are_found() {
-        const BEFORE: &str = r"JAXE_VSYNC=1; JAXE_DATA_DIR=D:\jaxe";
+        const BEFORE: &str = r"BUNT_VSYNC=1; BUNT_DATA_DIR=D:\bunt";
         for plain in [
             "",
-            "JAXE_FRAME_RATE=60;JAXE_VSYNC=0",
-            r"JAXE_DATA_DIR=D:\jaxe;JAXE_A=x.y",
-            "JAXE_RECORD_FIRST=4;JAXE_MINIDUMPS=0;JAXE_CAPTURE_FRAMES=1,2",
-            "JAXE_FRAME_RATE=60.;JAXE_A=ı",
+            "BUNT_FRAME_RATE=60;BUNT_VSYNC=0",
+            r"BUNT_DATA_DIR=D:\bunt;BUNT_A=x.y",
+            "BUNT_RECORD_FIRST=4;BUNT_MINIDUMPS=0;BUNT_CAPTURE_FRAMES=1,2",
+            "BUNT_FRAME_RATE=60.;BUNT_A=ı",
         ] {
             assert!(new_places(BEFORE, plain).is_empty(), "{plain}");
         }
         for place in [
-            r"JAXE_ULTRAWIDE_DLL=\\host\share\x.dll",
-            "jaxe_coop_dll = near.dll",
-            "JAXE_X=near.DLL",
-            "JAXE_LOG=c:log.txt",
-            "JAXE_CACHE_DIR=near",
-            r"JAXE_DATA_DIR=D:\other",
+            r"BUNT_ULTRAWIDE_DLL=\\host\share\x.dll",
+            "bunt_coop_dll = near.dll",
+            "BUNT_X=near.DLL",
+            "BUNT_LOG=c:log.txt",
+            "BUNT_CACHE_DIR=near",
+            r"BUNT_DATA_DIR=D:\other",
             // `read_switches` makes the names upper case.
-            "JAXE_COOP_DıR=mods",
-            "JAXE_SCREENſHOTS=mods",
-            "JAXE_ULTRAWIDE_OPTıONS=mods",
-            "JAXE_X_ﬁLE=mods",
-            "JAXE_A=..",
-            "JAXE_A= . ",
-            "jaxe_shader_replace=near",
-            "JAXE_SHADER_SAVE=near",
-            "JAXE_SCREENSHOTS=near",
-            "JAXE_CAPTURE=near",
-            "JAXE_EMIT_DUMP=near",
-            "JAXE_UPLOAD_JOURNAL=near.bin",
-            "JAXE_COOP_PEER=203.0.113.9",
-            "jaxe_coop_peer=example",
-            "JAXE_COOP_BIND=0.0.0.0",
+            "BUNT_COOP_DıR=mods",
+            "BUNT_SCREENſHOTS=mods",
+            "BUNT_ULTRAWIDE_OPTıONS=mods",
+            "BUNT_X_ﬁLE=mods",
+            "BUNT_A=..",
+            "BUNT_A= . ",
+            "bunt_shader_replace=near",
+            "BUNT_SHADER_SAVE=near",
+            "BUNT_SCREENSHOTS=near",
+            "BUNT_CAPTURE=near",
+            "BUNT_EMIT_DUMP=near",
+            "BUNT_UPLOAD_JOURNAL=near.bin",
+            "BUNT_COOP_PEER=203.0.113.9",
+            "bunt_coop_peer=example",
+            "BUNT_COOP_BIND=0.0.0.0",
         ] {
-            let now = format!(r"JAXE_VSYNC=1; {place} ;JAXE_DATA_DIR=D:\jaxe");
+            let now = format!(r"BUNT_VSYNC=1; {place} ;BUNT_DATA_DIR=D:\bunt");
             assert_eq!(new_places(BEFORE, &now), [place.trim()], "{place}");
         }
     }
@@ -381,10 +381,10 @@ mod tests {
     fn advanced_switches_stay_one_line_without_scripted_input() {
         let accept = |v| schema().accept("Extra", v);
         assert_eq!(
-            accept(" JAXE_A=1;;jaxe_input_script=a;JAXE_B=2 ").as_deref(),
-            Some("JAXE_A=1;JAXE_B=2")
+            accept(" BUNT_A=1;;bunt_input_script=a;BUNT_B=2 ").as_deref(),
+            Some("BUNT_A=1;BUNT_B=2")
         );
-        assert_eq!(accept("JAXE_A=1\r\nTesterKey=x"), None);
+        assert_eq!(accept("BUNT_A=1\r\nTesterKey=x"), None);
         assert_eq!(
             schema().accept("Extra", &"x".repeat(LONGEST_SWITCHES + 1)),
             None

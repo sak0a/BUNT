@@ -1,5 +1,5 @@
 //! OptiScaler beside the engine, for the frame generation picks that need it. Its proxy DLL is in `bin\` only while such
-//! a pick is on. `OptiScaler.jaxe` marks what a launcher wrote: the SHA-256 of `OptiScaler.ini`, and after a `|` the
+//! a pick is on. `OptiScaler.bunt` marks what a launcher wrote: the SHA-256 of `OptiScaler.ini`, and after a `|` the
 //! name of the proxy when AMD-NR put it there. Without the mark the files are the player's own and stay. A second line,
 //! which the PowerShell launcher neither writes nor reads, has the SHA-256 of the proxy: the player can put another DLL
 //! there.
@@ -45,12 +45,12 @@ impl Kit {
     }
 
     pub fn opti_mark(&self) -> PathBuf {
-        self.bin.join("OptiScaler.jaxe")
+        self.bin.join("OptiScaler.bunt")
     }
 
     /// Where the proxy waits while the ini changes. Nothing loads it from there.
     fn opti_spare(&self) -> PathBuf {
-        self.bin.join("OptiScaler").join("proxy.jaxe")
+        self.bin.join("OptiScaler").join("proxy.bunt")
     }
 
     /// The launcher's own build, for the frame generation picks.
@@ -70,7 +70,7 @@ impl Kit {
 
 /// `Repair-OwnOptiScaler`: a player's own OptiScaler mostly broke XeSS and the upscalers through its defaults: GPU
 /// spoofing (the layer then takes the AMD card for another and drops its fixes for AMD) and XeSS looked for in `bin\`
-/// instead of `bin\xess\`. Says what it changed. The player's file is kept once as `OptiScaler.ini.before-jaxe`.
+/// instead of `bin\xess\`. Says what it changed. The player's file is kept once as `OptiScaler.ini.before-bunt`.
 pub fn repair_own(kit: &Kit, settings: &Settings) -> io::Result<Vec<String>> {
     if settings.is("FixOwnOpti", "Off") || !kit.has_own_opti() {
         return Ok(vec![]);
@@ -104,7 +104,7 @@ pub fn repair_own(kit: &Kit, settings: &Settings) -> io::Result<Vec<String>> {
         return Ok(changed);
     }
     let mut before = ini.clone().into_os_string();
-    before.push(".before-jaxe");
+    before.push(".before-bunt");
     if !Path::new(&before).exists() {
         place::copy(&ini, Path::new(&before))?;
     }
@@ -320,7 +320,7 @@ fn files_for(kit: &Kit, ui: &dyn Ui, opti: &Opti, first: &dyn Fn() -> Done) -> D
     fs::create_dir_all(own.join("plugins"))?;
     if Mode::of(opti) == Mode::Xefg {
         // The MFG Unlocker (MIT) for 3x and 4x on any card. OptiScaler loads its own XeSS files from bin\OptiScaler\,
-        // or the unlocker's hooks never see jaxe's calls and the limit of 2x holds.
+        // or the unlocker's hooks never see BUNT's calls and the limit of 2x holds.
         let unlocker = from.join("plugins").join("MFGUnlocker.asi");
         if unlocker.exists() {
             let target = own.join("plugins").join("MFGUnlocker.asi");
@@ -677,7 +677,7 @@ pub fn complete_mark(kit: &Kit, ui: &dyn Ui) -> Done {
     Ok(())
 }
 
-/// What `OptiScaler.jaxe` says.
+/// What `OptiScaler.bunt` says.
 pub struct Mark {
     /// Of the ini as it was written.
     pub hash: String,
@@ -711,7 +711,7 @@ pub fn read_mark(kit: &Kit) -> Option<Mark> {
 fn clean(kit: &Kit, ui: &dyn Ui) -> Done {
     // What a launcher that was killed did not finish. Nothing loads it.
     let _ = place::remove(&kit.opti_spare());
-    for name in PROXIES.iter().chain(&["OptiScaler.ini", "OptiScaler.jaxe"]) {
+    for name in PROXIES.iter().chain(&["OptiScaler.ini", "OptiScaler.bunt"]) {
         let _ = place::remove(&place::part_of(&kit.bin.join(name)));
     }
     let Some(mark) = read_mark(kit) else {

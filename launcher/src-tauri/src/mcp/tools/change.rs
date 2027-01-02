@@ -301,7 +301,7 @@ impl Edit {
                 SaveError::Missing => NO_FILE,
                 SaveError::Busy => BUSY,
                 SaveError::Refused => "The launcher does not accept one of the values.",
-                SaveError::Failed => "jaxe.ini could not be written.",
+                SaveError::Failed => "bunt.ini could not be written.",
             };
             format!("Nothing was changed. {why}")
         })?;

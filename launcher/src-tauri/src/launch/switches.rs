@@ -14,11 +14,11 @@ impl Draft<'_> {
         // The No Signal fix, for monitors that go black when the game takes the screen: a window one pixel short and
         // no tearing keep Windows composing.
         if starts_with(s.get("Window"), "Borderless (") {
-            e.set("JAXE_DISPLAY_MODE", "borderless");
-            e.set("JAXE_BORDERLESS_SHORT", 1);
-            e.set("JAXE_NO_TEARING", 1);
+            e.set("BUNT_DISPLAY_MODE", "borderless");
+            e.set("BUNT_BORDERLESS_SHORT", 1);
+            e.set("BUNT_NO_TEARING", 1);
         } else {
-            e.set("JAXE_DISPLAY_MODE", s.get("Window").to_lowercase());
+            e.set("BUNT_DISPLAY_MODE", s.get("Window").to_lowercase());
         }
         self.game
             .set("display_mode", links::game_display(s.get("Window")));
@@ -29,22 +29,22 @@ impl Draft<'_> {
             (_, true) => "pad",
             _ => "auto",
         };
-        e.set("JAXE_CONTROLS", controls);
+        e.set("BUNT_CONTROLS", controls);
         // Preserve the engine defaults and apply Extra last, like Classic.
         for (key, base, name) in [
-            ("DsStrength", "Strong", "JAXE_DS_TRIGGER_STRENGTH"),
-            ("DsLight", "Dynamic", "JAXE_DS_LIGHTBAR"),
-            ("DsHaptics", "Auto", "JAXE_DS_HAPTICS"),
-            ("DsGain", "8", "JAXE_HAPTICS_GAIN_DB"),
-            ("DsWireless", "Off", "JAXE_DS_BT_AUDIO"),
-            ("DsSpeaker", "On", "JAXE_DUALSENSE_SPEAKER"),
-            ("DsRoute", "Off", "JAXE_PAD_ROUTE"),
-            ("DsGyro", "Off", "JAXE_DS_GYRO"),
-            ("DsTouch", "Off", "JAXE_DS_TOUCHPAD"),
-            ("DsSwipeUp", "Up", "JAXE_DS_SWIPE_UP"),
-            ("DsSwipeDown", "Down", "JAXE_DS_SWIPE_DOWN"),
-            ("DsSwipeLeft", "Left", "JAXE_DS_SWIPE_LEFT"),
-            ("DsSwipeRight", "Right", "JAXE_DS_SWIPE_RIGHT"),
+            ("DsStrength", "Strong", "BUNT_DS_TRIGGER_STRENGTH"),
+            ("DsLight", "Dynamic", "BUNT_DS_LIGHTBAR"),
+            ("DsHaptics", "Auto", "BUNT_DS_HAPTICS"),
+            ("DsGain", "8", "BUNT_HAPTICS_GAIN_DB"),
+            ("DsWireless", "Off", "BUNT_DS_BT_AUDIO"),
+            ("DsSpeaker", "On", "BUNT_DUALSENSE_SPEAKER"),
+            ("DsRoute", "Off", "BUNT_PAD_ROUTE"),
+            ("DsGyro", "Off", "BUNT_DS_GYRO"),
+            ("DsTouch", "Off", "BUNT_DS_TOUCHPAD"),
+            ("DsSwipeUp", "Up", "BUNT_DS_SWIPE_UP"),
+            ("DsSwipeDown", "Down", "BUNT_DS_SWIPE_DOWN"),
+            ("DsSwipeLeft", "Left", "BUNT_DS_SWIPE_LEFT"),
+            ("DsSwipeRight", "Right", "BUNT_DS_SWIPE_RIGHT"),
         ] {
             let value = s.get(key).to_ascii_lowercase();
             if !value.is_empty() && !value.eq_ignore_ascii_case(base) {
@@ -59,14 +59,14 @@ impl Draft<'_> {
         }
         if s.on("DsNative")
             || s.on("DsWireless")
-            || e.contains("JAXE_DS_GYRO")
-            || e.contains("JAXE_DS_TOUCHPAD")
+            || e.contains("BUNT_DS_GYRO")
+            || e.contains("BUNT_DS_TOUCHPAD")
         {
-            e.set("JAXE_DUALSENSE", 1);
+            e.set("BUNT_DUALSENSE", 1);
         }
         // The engine's own mouse and keyboard (aim, map, menus, prompts) as well.
         if pad {
-            e.set("JAXE_MNK", 0);
+            e.set("BUNT_MNK", 0);
         }
         let prompts = match s.get("Prompts").to_ascii_lowercase().as_str() {
             "keyboard" => "keys",
@@ -76,13 +76,13 @@ impl Draft<'_> {
             _ => "",
         };
         if !prompts.is_empty() {
-            e.set("JAXE_PROMPTS", prompts);
+            e.set("BUNT_PROMPTS", prompts);
         }
         // With our FSR frame generation too, which tells the driver about each picture. The swap chains of XeSS and
         // OptiScaler do not.
         let anti_lag = s.on("AntiLag") && is_one_of(&self.frame_gen, &["Off", "FSR 2x"]);
         if anti_lag {
-            e.set("JAXE_ANTILAG2", 1);
+            e.set("BUNT_ANTILAG2", 1);
         }
         self.game
             .set("anti_lag", if anti_lag { "on" } else { "off" });
@@ -98,50 +98,50 @@ impl Draft<'_> {
         let auto = s.is("CrashFix", "Auto");
         let all = s.is("CrashFix", "On (all AMD cards)");
         if all || (auto && rdna2) {
-            e.set("JAXE_HEAP_FIRST_LANE", 1);
-            e.set("JAXE_MESH_COUNTS", "exact");
+            e.set("BUNT_HEAP_FIRST_LANE", 1);
+            e.set("BUNT_MESH_COUNTS", "exact");
         } else if s.is("CrashFix", "Off") {
-            e.set("JAXE_HEAP_FIRST_LANE", 0);
+            e.set("BUNT_HEAP_FIRST_LANE", 0);
         }
         if rdna2 && self.hw.is_amd && (auto || all) {
-            e.set("JAXE_RX6000_LIVE_LANES", 1);
-            e.set("JAXE_RX6000_QUAD_EDGES", 1);
-            e.set("JAXE_RX6000_GLASS_OPT", "both");
+            e.set("BUNT_RX6000_LIVE_LANES", 1);
+            e.set("BUNT_RX6000_QUAD_EDGES", 1);
+            e.set("BUNT_RX6000_GLASS_OPT", "both");
         }
         if s.is("MeshGuard", "Profile") {
             let guard = if self.card.mesh { "reported" } else { "0" };
-            e.set("JAXE_GUARD_MESH_INDIRECT", guard);
+            e.set("BUNT_GUARD_MESH_INDIRECT", guard);
         } else if s.on("MeshGuard") || (s.is("MeshGuard", "Auto") && is_mesh_guard_gpu(self.hw)) {
-            e.set("JAXE_GUARD_MESH_INDIRECT", 1);
+            e.set("BUNT_GUARD_MESH_INDIRECT", 1);
         } else if s.is("MeshGuard", "Off") {
-            e.set("JAXE_GUARD_MESH_INDIRECT", 0);
+            e.set("BUNT_GUARD_MESH_INDIRECT", 0);
         }
         // The title's threads at above normal at most: the ones it lifts to the highest crowd out the ones they wait
         // for, which cost 13 to 28 % of the frames over 50 ms on a PC with 6 cores.
-        e.set("JAXE_TITLE_PRIO_CLAMP", 1);
+        e.set("BUNT_TITLE_PRIO_CLAMP", 1);
         // Every barrier sent as the game asks. Merging duplicates is only known to be safe on RX 9000.
         if older {
-            e.set("JAXE_BARRIER_DEDUP", 0);
+            e.set("BUNT_BARRIER_DEDUP", 0);
         }
     }
 
     /// The current engine's defaults, and the shader package of RX 6000 cards.
     pub fn engine_defaults(&mut self) {
         for name in [
-            "JAXE_SUBMIT_AHEAD",
-            "JAXE_SEND_AS_PREPARED",
-            "JAXE_FOLD_SENDS",
-            "JAXE_ASYNC_RESIDENT",
+            "BUNT_SUBMIT_AHEAD",
+            "BUNT_SEND_AS_PREPARED",
+            "BUNT_FOLD_SENDS",
+            "BUNT_ASYNC_RESIDENT",
         ] {
             self.e.set(name, 1);
         }
         // Steam Input's action layout. Steam must run.
         if self.s.is("Controls", "Steam Controller Support") {
-            self.e.set("JAXE_INPUT_BACKEND", "steam-controller-support");
+            self.e.set("BUNT_INPUT_BACKEND", "steam-controller-support");
         }
         if self.rx_package {
             self.e
-                .set("JAXE_SHADER_REPLACE", text(&self.install.rx6000_shaders()));
+                .set("BUNT_SHADER_REPLACE", text(&self.install.rx6000_shaders()));
         }
     }
 
@@ -152,19 +152,19 @@ impl Draft<'_> {
             return;
         }
         let share = |key: &str| s.get(key).trim_end_matches('%');
-        e.set("JAXE_FRAME_WARP", 1);
+        e.set("BUNT_FRAME_WARP", 1);
         if s.on("FwWithFg") {
-            e.set("JAXE_FRAME_WARP_WITH_FG", 1);
+            e.set("BUNT_FRAME_WARP_WITH_FG", 1);
         }
-        e.set("JAXE_FRAME_WARP_STRENGTH", share("FwStrength"));
-        e.set("JAXE_FRAME_WARP_MAX_DEG", s.get("FwMaxDeg"));
-        e.set("JAXE_FRAME_WARP_FOV", s.get("FwFov"));
-        e.set("JAXE_FRAME_WARP_EDGE", s.get("FwEdge").to_lowercase());
-        e.set("JAXE_FRAME_WARP_OVERSCAN", share("FwOverscan"));
-        e.set("JAXE_FRAME_WARP_SMOOTH", share("FwSmooth"));
+        e.set("BUNT_FRAME_WARP_STRENGTH", share("FwStrength"));
+        e.set("BUNT_FRAME_WARP_MAX_DEG", s.get("FwMaxDeg"));
+        e.set("BUNT_FRAME_WARP_FOV", s.get("FwFov"));
+        e.set("BUNT_FRAME_WARP_EDGE", s.get("FwEdge").to_lowercase());
+        e.set("BUNT_FRAME_WARP_OVERSCAN", share("FwOverscan"));
+        e.set("BUNT_FRAME_WARP_SMOOTH", share("FwSmooth"));
         let pad = s.get("FwPad");
         let pad = if s.is("FwPad", "Off") { "0" } else { pad };
-        e.set("JAXE_FRAME_WARP_PAD_DPS", pad);
+        e.set("BUNT_FRAME_WARP_PAD_DPS", pad);
     }
 
     /// Measured on RX 9000 and on for every RDNA card since 2026-12-17: memory shared between render targets where
@@ -173,12 +173,12 @@ impl Draft<'_> {
         let (rdna, e) = (self.rdna, &mut self.e);
         if rdna {
             for name in [
-                "JAXE_SMART_TRIM",
-                "JAXE_COMPACT_HEAPS",
-                "JAXE_VIEW_RESIDENCY",
-                "JAXE_OBJECT_DIRECT",
-                "JAXE_FAST_COMPUTE_SHADERS",
-                "JAXE_COPY_ON_GRAPHICS",
+                "BUNT_SMART_TRIM",
+                "BUNT_COMPACT_HEAPS",
+                "BUNT_VIEW_RESIDENCY",
+                "BUNT_OBJECT_DIRECT",
+                "BUNT_FAST_COMPUTE_SHADERS",
+                "BUNT_COPY_ON_GRAPHICS",
             ] {
                 e.set(name, 1);
             }
@@ -186,30 +186,30 @@ impl Draft<'_> {
         self.hold();
         let e = &mut self.e;
         if rdna {
-            e.set("JAXE_ASYNC_COMPUTE", 1);
-            e.set("JAXE_MESH_WAVE32", 1);
-            e.set("JAXE_RT_FAST_TRACE", 1);
+            e.set("BUNT_ASYNC_COMPUTE", 1);
+            e.set("BUNT_MESH_WAVE32", 1);
+            e.set("BUNT_RT_FAST_TRACE", 1);
         }
         // Buffers no bigger than the monitor. The console's interface is 4K, so every PC presented that size and
         // Windows scaled it down, which pushed 8 GB cards over their budget.
-        e.set("JAXE_PRESENT_CAP", 1);
+        e.set("BUNT_PRESENT_CAP", 1);
     }
 
     pub fn memory_and_threads(&mut self) {
         let (threads, e) = (self.hw.threads, &mut self.e);
-        e.set("JAXE_MEMORY_ORPHANS", 1);
+        e.set("BUNT_MEMORY_ORPHANS", 1);
         if threads >= 12 {
-            e.set("JAXE_WAIT_SPIN_US", 50);
-            e.set("JAXE_JOIN_WAKE", 1);
+            e.set("BUNT_WAIT_SPIN_US", 50);
+            e.set("BUNT_JOIN_WAKE", 1);
         }
         // The current engine budgets storage itself up to 16 logical processors.
         if threads > 16 {
-            e.set("JAXE_DSTORAGE_WORKERS", 8);
+            e.set("BUNT_DSTORAGE_WORKERS", 8);
         }
         // Every compute pipeline made while loading and none in play, where that meant freezes of seconds. It costs RAM,
         // so PCs with 16 GB keep making them when needed.
         if self.hw.ram_gb >= 23 {
-            e.set("JAXE_LAZY_COMPUTE", 0);
+            e.set("BUNT_LAZY_COMPUTE", 0);
         }
     }
 
@@ -220,22 +220,22 @@ impl Draft<'_> {
         let (s, e) = (&self.s, &mut self.e);
         let once = self.run == Run::Play && s.is("CrashData", "Next game");
         if once || s.on("CrashData") {
-            e.set("JAXE_D3D12_DRED", 1);
+            e.set("BUNT_D3D12_DRED", 1);
         }
         if s.on("DebugMode") {
-            e.set("JAXE_LOG", "info,jaxe_gpu=debug,jaxe_hle=debug,jaxe=debug");
-            e.set("JAXE_D3D12_DRED", 1);
-            e.set("JAXE_CARD_TIMES", 1);
-            e.set("JAXE_PERF_LOG", 1);
-            e.set("JAXE_STACKS", "120,600,1800");
+            e.set("BUNT_LOG", "info,bunt_gpu=debug,bunt_hle=debug,bunt=debug");
+            e.set("BUNT_D3D12_DRED", 1);
+            e.set("BUNT_CARD_TIMES", 1);
+            e.set("BUNT_PERF_LOG", 1);
+            e.set("BUNT_STACKS", "120,600,1800");
         }
         if s.on("Overlay") {
-            e.set("JAXE_PERF_OVERLAY", 1);
+            e.set("BUNT_PERF_OVERLAY", 1);
         }
         // The top left is the game's default.
         let corner = s.get("OverlayCorner").to_ascii_lowercase();
         if let "top right" | "bottom left" | "bottom right" = corner.as_str() {
-            e.set("JAXE_PERF_CORNER", corner.replace(' ', "-"));
+            e.set("BUNT_PERF_CORNER", corner.replace(' ', "-"));
         }
         once
     }
@@ -248,24 +248,24 @@ impl Draft<'_> {
         let filter = level.unwrap_or(s.get("Anisotropy")).to_ascii_lowercase();
         let level = filter.split('x').next().unwrap_or_default();
         if filter.contains('x') && is_number(level) {
-            e.set("JAXE_ANISOTROPY", level);
+            e.set("BUNT_ANISOTROPY", level);
             if filter.contains("all") {
-                e.set("JAXE_ANISOTROPY_ALL", 1);
+                e.set("BUNT_ANISOTROPY_ALL", 1);
             }
         }
         if s.on("VSync") {
-            e.set("JAXE_VSYNC", 1);
+            e.set("BUNT_VSYNC", 1);
         }
         // AMD's own swap chain makes and paces the generated frame.
         let paced = s.is("FsrFgPacing", "AMD driver")
             || (s.is("FsrFgPacing", "Auto") && self.hw.generation == Gen::Rdna4);
-        if paced && e.text("JAXE_FRAME_GENERATOR") == "fsr" {
-            e.set("JAXE_FSR_FG_SWAPCHAIN", 1);
+        if paced && e.text("BUNT_FRAME_GENERATOR") == "fsr" {
+            e.set("BUNT_FSR_FG_SWAPCHAIN", 1);
         }
         for (key, name) in [
-            ("PauseFps", "JAXE_PAUSE_FPS"),
-            ("LoadingFps", "JAXE_LOADING_FPS"),
-            ("BackgroundFps", "JAXE_BACKGROUND_FPS"),
+            ("PauseFps", "BUNT_PAUSE_FPS"),
+            ("LoadingFps", "BUNT_LOADING_FPS"),
+            ("BackgroundFps", "BUNT_BACKGROUND_FPS"),
         ] {
             let rate = s.get(key);
             if is_number(rate) {
@@ -277,14 +277,14 @@ impl Draft<'_> {
         // A frame begun early to catch up shows as judder with frame generation. Intel's swap chain paces its own.
         let pick = s.get("FrameGen");
         if !pick.is_empty() && !s.is("FrameGen", "Off") && !starts_with(pick, "XeSS") {
-            e.set("JAXE_EVEN_PACING", 1);
+            e.set("BUNT_EVEN_PACING", 1);
         }
         if s.is("Compile", "Smooth") {
-            e.set("JAXE_PIPELINE_SMOOTH", 1);
+            e.set("BUNT_PIPELINE_SMOOTH", 1);
         }
         // An RX 6000 under load draws some surfaces at half the resolution.
         if self.hw.generation == Gen::Rdna2 && self.matched {
-            e.set("JAXE_VRS", 0);
+            e.set("BUNT_VRS", 0);
         }
     }
 
@@ -310,7 +310,7 @@ impl Draft<'_> {
             Gen::Rdna4 => RADEON | OWN_MULTIPLY,
             _ => RADEON,
         };
-        self.e.set("JAXE_SHADER_OPT", passes);
+        self.e.set("BUNT_SHADER_OPT", passes);
         // Only for the shader of the screen probes.
         let probe = match self.s.get("ShaderOptimizer").to_ascii_lowercase().as_str() {
             "original" => "base",
@@ -319,7 +319,7 @@ impl Draft<'_> {
             "combined" => "both",
             _ => "auto",
         };
-        self.e.set("JAXE_PROBE_OPT", probe);
+        self.e.set("BUNT_PROBE_OPT", probe);
     }
 
     /// Uploads, add-ons, the overlay's colours, the looks and shader preparation. Returns the package version.
@@ -329,52 +329,52 @@ impl Draft<'_> {
         let (s, e) = (&self.s, &mut self.e);
         // The frame reset after loads makes the renderer's resources again. Afterwards the frame rate fell on 8 GB cards.
         if card_gb < 12 {
-            e.set("JAXE_LOAD_RESET", 0);
+            e.set("BUNT_LOAD_RESET", 0);
         }
         if s.on("FirstPerson") {
-            e.set("JAXE_FIRST_PERSON", "on");
+            e.set("BUNT_FIRST_PERSON", "on");
         }
         // Owned unless switched off: saves made with their items need them.
         if s.is("Ultimate", "Off") {
-            e.set("JAXE_OWNED_ADDONS", 0);
+            e.set("BUNT_OWNED_ADDONS", 0);
         }
         if s.is("Mods", "Off") {
-            e.set("JAXE_NO_MODS", 1);
+            e.set("BUNT_NO_MODS", 1);
         }
         // The dark look of the game's F1 and F10 overlays instead of the bright purple one.
         if is_one_of(s.get("Theme"), &["Red", "Santos", "Gold", "Windows"]) {
-            e.set("JAXE_THEME", "red");
+            e.set("BUNT_THEME", "red");
         }
         let (accent, back) = profile::theme_colors(s.get("Theme"));
         // The player's own theme, where it has these.
         let own = &self.overlay;
-        e.set("JAXE_THEME_ACCENT", own.accent.as_deref().unwrap_or(accent));
-        e.set("JAXE_THEME_BG", own.back.as_deref().unwrap_or(back));
+        e.set("BUNT_THEME_ACCENT", own.accent.as_deref().unwrap_or(accent));
+        e.set("BUNT_THEME_BG", own.back.as_deref().unwrap_or(back));
         // Apart from what an Advanced switch makes of it later. Empty without the file, unlike `Install::version`.
         let release = fs::read_to_string(self.install.root.join("version.txt")).unwrap_or_default();
         let release = release.trim_start_matches('\u{feff}').trim().to_owned();
-        e.set("JAXE_RELEASE", &release);
+        e.set("BUNT_RELEASE", &release);
         // Both sent both ways: the engine keeps the title's when one is missing.
         let vignette = if s.on("Vignette") { "on" } else { "off" };
-        e.set("JAXE_VIGNETTE", vignette);
+        e.set("BUNT_VIGNETTE", vignette);
         let depth = if s.on("DepthOfField") { "on" } else { "off" };
-        e.set("JAXE_DOF", depth);
-        if self.card.rx5000_auto && !self.extra.contains("JAXE_SHADER_REPLACE") {
+        e.set("BUNT_DOF", depth);
+        if self.card.rx5000_auto && !self.extra.contains("BUNT_SHADER_REPLACE") {
             // Missing light probes are repaired from matching surfaces beside them.
             if s.is("SpeckleFilter", "Profile") {
-                e.set("JAXE_MOTION_DENOISE", "spatial");
+                e.set("BUNT_MOTION_DENOISE", "spatial");
             }
-            e.set("JAXE_RDNA_REFLECTIONS", 1);
+            e.set("BUNT_RDNA_REFLECTIONS", 1);
         }
         if s.on("SpeckleFilter") {
-            e.set("JAXE_MOTION_DENOISE", 1);
+            e.set("BUNT_MOTION_DENOISE", 1);
         }
         if s.is("HeatHaze", "Off") {
-            e.set("JAXE_HEAT_HAZE", 0);
+            e.set("BUNT_HEAT_HAZE", 0);
         }
         for (key, name) in [
-            ("WeatherFix", "JAXE_WEATHER_FIX"),
-            ("RainFix", "JAXE_RAIN_FIX"),
+            ("WeatherFix", "BUNT_WEATHER_FIX"),
+            ("RainFix", "BUNT_RAIN_FIX"),
         ] {
             e.set(name, i32::from(!s.is(key, "Off")));
         }
@@ -382,9 +382,9 @@ impl Draft<'_> {
         if s.on("Hdr") || (s.is("Hdr", "Auto") && self.around.hdr) {
             let white = s.get("HdrPaperWhite");
             let white = Some(white).filter(|own| is_number(own));
-            e.set("JAXE_HDR", 1);
+            e.set("BUNT_HDR", 1);
             e.set(
-                "JAXE_HDR_PAPER_WHITE",
+                "BUNT_HDR_PAPER_WHITE",
                 white.and_then(|own| own.parse::<i32>().ok()).unwrap_or(200),
             );
         }
@@ -396,14 +396,14 @@ impl Draft<'_> {
             _ => "",
         };
         if !threads.is_empty() {
-            e.set("JAXE_PRELOAD_THREADS", threads);
+            e.set("BUNT_PRELOAD_THREADS", threads);
         }
         // Part of the shader cache's key: a change makes every shader again.
         if let width @ ("32" | "64") = s.get("WaveWidth") {
-            e.set("JAXE_HOST_MAX_WAVE", width);
+            e.set("BUNT_HOST_MAX_WAVE", width);
         }
         // The render size follows the monitor unless a pick or a resolution says otherwise.
-        e.set("JAXE_MATCH_MONITOR", 1);
+        e.set("BUNT_MATCH_MONITOR", 1);
         release
     }
 
@@ -416,19 +416,19 @@ impl Draft<'_> {
         {
             return;
         }
-        e.set("JAXE_D3D12_DRED", 1);
-        e.set("JAXE_GUARD_MESH_INDIRECT", 1);
-        e.set("JAXE_MESH_COUNTS", "exact");
-        e.set("JAXE_HEAP_FIRST_LANE", 1);
-        e.set("JAXE_LOG", "info");
+        e.set("BUNT_D3D12_DRED", 1);
+        e.set("BUNT_GUARD_MESH_INDIRECT", 1);
+        e.set("BUNT_MESH_COUNTS", "exact");
+        e.set("BUNT_HEAP_FIRST_LANE", 1);
+        e.set("BUNT_LOG", "info");
         if test.mesh_lane_test {
-            e.set("JAXE_HEAP_NONUNIFORM", "default,59b1ba494f18c894");
+            e.set("BUNT_HEAP_NONUNIFORM", "default,59b1ba494f18c894");
         }
         if test.rx6700_test {
-            e.set("JAXE_TEST_RX6700XT", 1);
-            e.set("JAXE_TEST_VRAM_GB", 12);
-            e.set("JAXE_PRELOAD_THREADS", 24);
-            e.set("JAXE_CARD_BUDGET_MB", 10_240);
+            e.set("BUNT_TEST_RX6700XT", 1);
+            e.set("BUNT_TEST_VRAM_GB", 12);
+            e.set("BUNT_PRELOAD_THREADS", 24);
+            e.set("BUNT_CARD_BUDGET_MB", 10_240);
         }
     }
 }

@@ -30,7 +30,7 @@ pub use super::tests::ends::before;
 /// The unfinished copy of a file.
 pub fn part_of(file: &Path) -> PathBuf {
     let mut name = OsString::from(file);
-    name.push(".jaxe-part");
+    name.push(".bunt-part");
     name.into()
 }
 

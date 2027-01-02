@@ -1,4 +1,4 @@
-//! Whether a DualSense is connected: `Test-DualSense`. jaxe reads that pad itself (triggers, light bar, haptics).
+//! Whether a DualSense is connected: `Test-DualSense`. BUNT reads that pad itself (triggers, light bar, haptics).
 
 use std::sync::LazyLock;
 

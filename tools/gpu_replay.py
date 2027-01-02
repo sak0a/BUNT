@@ -158,7 +158,7 @@ def recurring_sequences(frames, width=3):
 
 
 def worker():
-    job = json.loads(os.environ["JAXE_REPLAY_JOB"])
+    job = json.loads(os.environ["BUNT_REPLAY_JOB"])
     try:
         import renderdoc as rd
         result = dict(a=replay(rd, job["capture"], job))
@@ -204,7 +204,7 @@ def main():
                    pixel=args.pixel, slot=args.slot, result=str(result),
                    more=[str(p.resolve(strict=True)) for p in args.more])
         subprocess.run([args.renderdoc, "--python", str(Path(__file__).resolve())],
-                       env=dict(os.environ, JAXE_REPLAY_JOB=json.dumps(job)), check=True)
+                       env=dict(os.environ, BUNT_REPLAY_JOB=json.dumps(job)), check=True)
         if not result.is_file():
             raise SystemExit("RenderDoc produced no report")
         data = json.loads(result.read_text(encoding="utf-8"))
@@ -219,7 +219,7 @@ def main():
             print("Pixel modifications", len(data["a"]["pixel"]["changes"]))
 
 
-if "pyrenderdoc" in globals() and os.environ.get("JAXE_REPLAY_JOB"):
+if "pyrenderdoc" in globals() and os.environ.get("BUNT_REPLAY_JOB"):
     worker()
 elif __name__ == "__main__":
     main()

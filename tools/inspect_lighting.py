@@ -1,4 +1,4 @@
-"""Summarize sampled lighting changes around Jaxe's low-motion candidates."""
+"""Summarize sampled lighting changes around BUNT's low-motion candidates."""
 import argparse
 import csv
 import sys

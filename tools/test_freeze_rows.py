@@ -40,13 +40,13 @@ class FreezeRows(unittest.TestCase):
 
     def test_loading_is_told_by_the_picture_before_and_marks_by_their_time(self):
         listed, text = rows(
-            info(T - 9000, "jaxe_hle::settings::menu", 'settings: frame reset asked (taa toggled and put back) why="after a load"'),
+            info(T - 9000, "bunt_hle::settings::menu", 'settings: frame reset asked (taa toggled and put back) why="after a load"'),
             trace_line(T - 7550, 4, 16_000, draws=22),
             trace_line(T - 6000, 5, 1_488_000, draws=11),
             trace_line(T, 8, 16_000, draws=22), trace_line(T + 300, 9, 300_000, draws=2400),
             trace_line(T + 60_000, 90, 16_000), trace_line(T + 60_200, 91, 200_000, draws=0),
-            info(T + 60_190, "jaxe_hle::modules::xgamesave", 'game save: update written blobs=2 ms=150 result=0x0'),
-            info(T + 60_150, "jaxe_hle::modules::kernel", r'refused dll="C:\Users\Secret Name\x.dll"', "WARN"))
+            info(T + 60_190, "bunt_hle::modules::xgamesave", 'game save: update written blobs=2 ms=150 result=0x0'),
+            info(T + 60_150, "bunt_hle::modules::kernel", r'refused dll="C:\Users\Secret Name\x.dll"', "WARN"))
         self.assertEqual([(f["phase"], dict(f["near"])) for f in listed],
                          [("loading", {"reset": 1}), ("loading", {}), ("play", {"save": 1, "warning": 1})])
         self.assertNotIn("Secret", text)
@@ -56,7 +56,7 @@ class FreezeRows(unittest.TestCase):
         slow = trace_line(T, 9, 200_000, stages={"execute": 900})
         later = trace_line(T + 1000, 40, 500_000, stages={"execute": 900})
         covered = trace_line(T + 2000, 90, 200_000, stages={"land": 120_000})
-        peak = info(T + 3000, "jaxe_hle::modules::gameinput::stats",
+        peak = info(T + 3000, "bunt_hle::modules::gameinput::stats",
                     'input starvation candidates gap_us=190000 suspect="poll scheduling" extra="private text"')
         listed, text = rows(slow, later, covered, peak)
         self.assertEqual([(f["fits"], f["poll_ms"]) for f in listed],
@@ -67,7 +67,7 @@ class FreezeRows(unittest.TestCase):
 
     def test_no_poll_sample_leaves_the_gap_unknown(self):
         def poll(ms, gap, suspect="poll scheduling"):
-            return info(ms, "jaxe_hle::modules::gameinput::stats",
+            return info(ms, "bunt_hle::modules::gameinput::stats",
                         f'input starvation candidates gap_us={gap} suspect="{suspect}" phase_peak_us=[120, 9, 1, 3, 0]')
         freeze = trace_line(T, 9, 200_000, stages={"execute": 900})
         for sample in (None, poll(T - 100, 190_000), poll(T + 9000, 190_000),
@@ -79,7 +79,7 @@ class FreezeRows(unittest.TestCase):
                 self.assertRegex(text, r"outside +150 +- +0 ")
 
     def test_a_quiet_report_ends_the_interval_before_a_later_peak(self):
-        target = "jaxe_hle::modules::gameinput::stats"
+        target = "bunt_hle::modules::gameinput::stats"
         report = "controller: peak reading age and poll gap (not display latency) reads=7 age_us=123 gap_us={}"
         lines = (trace_line(T, 9, 200_000, stages={"execute": 900}),
                  info(T + 100, target, report.format(900)),
@@ -93,10 +93,10 @@ class FreezeRows(unittest.TestCase):
     def test_a_named_freeze_goes_before_what_the_row_fits(self):
         named = ("freeze frame={} cause=title_cpu interval_us={} share_pct=80 at_s=9 phase=paused draws=7 "
                  'draws_before=2500 looks=9 looked="title_cpu 80"')
-        listed, text = rows(trace_line(T, 9, 200_000), info(T + 15, "jaxe_gpu::freeze", named.format(9, 200_000)),
+        listed, text = rows(trace_line(T, 9, 200_000), info(T + 15, "bunt_gpu::freeze", named.format(9, 200_000)),
                             # In the cooldown of the trace: known by its line alone.
-                            info(T + 900, "jaxe_gpu::freeze", named.format(40, 180_000)),
-                            info(T + 950, "jaxe_gpu::freeze", named.format(44, 90_000)))
+                            info(T + 900, "bunt_gpu::freeze", named.format(40, 180_000)),
+                            info(T + 950, "bunt_gpu::freeze", named.format(44, 90_000)))
         self.assertEqual([(f["frame"], f["cause"], f["phase"], f["draws_before"]) for f in listed],
                          [(9, "title_cpu", "paused", 2500), (40, "title_cpu", "paused", 2500)])
         self.assertRegex(text, r"paused +title_cpu +2 +380 +200")
@@ -105,8 +105,8 @@ class FreezeRows(unittest.TestCase):
         freeze = ("freeze frame=9 cause=title_worker interval_us=180000 phase=play draws=3000 "
                   'work_ms="host_memory 87, store* 52, private 42, file bad" '
                   "gpu_busy_us=41000 ready_threads=2 paging_threads=0 hard_faults=4 available_mib=350")
-        lines = (info(T, "jaxe_gpu::overlay::threads", "hardware sample available_mib=730"),
-                 info(T + 500, "jaxe_gpu::freeze", freeze))
+        lines = (info(T, "bunt_gpu::overlay::threads", "hardware sample available_mib=730"),
+                 info(T + 500, "bunt_gpu::freeze", freeze))
         for form in (str, coloured):
             (f,), text = rows(*map(form, lines))
             self.assertEqual((f["gpu_ms"], f["free_mib"], f["fits"]), (41, "350", "not traced"))
@@ -118,9 +118,9 @@ class FreezeRows(unittest.TestCase):
             self.assertNotIn("bad", text)
 
     def test_a_short_freeze_has_its_card_and_the_calls_its_threads_stood_in(self):
-        what = "jaxe_gpu::freeze"
+        what = "bunt_gpu::freeze"
         listed, text = rows(
-            info(T - 20, "jaxe_gpu::heaps::apart", "a heap was long to make kind=Upload mib=128 ms=59 apart=false"),
+            info(T - 20, "bunt_gpu::heaps::apart", "a heap was long to make kind=Upload mib=128 ms=59 apart=false"),
             info(T, what, 'freeze frame=9 cause=title_idle interval_us=71000 share_pct=60 phase=play draws=2400 '
                           'draws_before=2400'),
             info(T, what, "freeze card frame=9 begun=0 landed=28 flying_before=28 flying_after=0 none_begun_ms=71 "
@@ -129,7 +129,7 @@ class FreezeRows(unittest.TestCase):
                           "demoted_change_mib=0 shared_mib=900 shared_change_mib=128 asking_us=300"),
             info(T, what, 'freeze stack frame=9 at_ms=30 to_ms=50 thread="submit" state=system noted="execute" '
                           'call="NtGdiDdDDISubmitCommand" took_us=40 stack="win32u.dll+0x1 < secret.exe+0x2"'),
-            info(T, what, 'freeze stack frame=9 at_ms=31 to_ms=31 thread="jaxe-upload-arenas" state=? '
+            info(T, what, 'freeze stack frame=9 at_ms=31 to_ms=31 thread="bunt-upload-arenas" state=? '
                           'noted="host_memory" call="NtGdiDdDDICreateAllocation" took_us=9 stack="win32u.dll+0x9"'),
             info(T, what, 'freeze stack frame=9 at_ms=33 to_ms=33 thread="Secret Name" state=run took_us=9 stack="a+0x9"'),
             least=45)
@@ -137,15 +137,15 @@ class FreezeRows(unittest.TestCase):
         self.assertIn("card: begun=0 landed=28 flying=28 none_begun=71 dry=30 stuck=10 window=140 engine=60 ours=55 "
                       "system=12 card_mib=-128 shared_mib=+128 demoted_mib=0", text)
         self.assertIn("submit(execute) NtGdiDdDDISubmitCommand 30..50", text)
-        self.assertIn("jaxe-upload-arenas(host_memory) NtGdiDdDDICreateAllocation 31..31", text)
+        self.assertIn("bunt-upload-arenas(host_memory) NtGdiDdDDICreateAllocation 31..31", text)
         self.assertRegex(text, r"\n +other - 33\.\.33\n")
         self.assertNotIn("ecret", text)
 
     def test_unknown_freeze_fields_are_not_printed_as_measurements(self):
         listed, text = rows(
-            info(T - 200, "jaxe_gpu::overlay::threads", "hardware sample available_mib=512 page_reads_per_s=private"),
-            info(T, "jaxe_gpu::freeze", "freeze frame=9 cause=private interval_us=180000 phase=private draws=3000"),
-            info(T + 10, "jaxe_gpu::heaps", "heaps made while their taker waited rt=3 rt_longest_ms=12.25 others=private"),
+            info(T - 200, "bunt_gpu::overlay::threads", "hardware sample available_mib=512 page_reads_per_s=private"),
+            info(T, "bunt_gpu::freeze", "freeze frame=9 cause=private interval_us=180000 phase=private draws=3000"),
+            info(T + 10, "bunt_gpu::heaps", "heaps made while their taker waited rt=3 rt_longest_ms=12.25 others=private"),
             info(T + 20, "store", "dstorage store: read mb=private zlib_mb=25"),
             info(T + 30, "store", "dstorage store: written since_start_mib=private"))
         self.assertNotIn("private", text)
@@ -219,22 +219,22 @@ class FreezeRows(unittest.TestCase):
         self.assertEqual((f["ms"], f["cause"], f["stacks"]), (180, "save", ["submit - 7..12"]))
 
     def test_a_cut_off_duration_cannot_hide_earlier_freezes(self):
-        freeze = info(T, "jaxe_gpu::freeze", "freeze frame=4 cause=save interval_us=180000 phase=play")
+        freeze = info(T, "bunt_gpu::freeze", "freeze frame=4 cause=save interval_us=180000 phase=play")
         for ms in ("9e", "inf", "NaN", "-1", "450.5"):
             with self.subTest(ms=ms):
-                mark = info(T + 700, "jaxe_gpu::heaps", "a heap was long to make ms=" + ms)
+                mark = info(T + 700, "bunt_gpu::heaps", "a heap was long to make ms=" + ms)
                 (f,), _ = rows(freeze, mark)
                 self.assertEqual(f["cause"], "save")
                 self.assertEqual(f["near"]["heap"], int(ms == "450.5"))
 
     def test_a_log_without_those_lines_is_printed_as_before(self):
-        listed, text = rows(info(T, "jaxe_gpu::freeze", "freeze frame=9 cause=save interval_us=180000 phase=play"))
+        listed, text = rows(info(T, "bunt_gpu::freeze", "freeze frame=9 cause=save interval_us=180000 phase=play"))
         self.assertEqual((listed[0]["card"], listed[0]["stacks"]), (None, []))
         self.assertNotRegex(text, "card:|Threads:")
 
     def test_zero_and_absent_measurements_are_distinct(self):
         freeze = "freeze frame=9 cause=gpu interval_us=180000 phase=play draws=3000"
-        named = info(T + 20, "jaxe_gpu::freeze", freeze)
+        named = info(T + 20, "bunt_gpu::freeze", freeze)
         (f,), text = rows(named + " looks=0 ready_threads=0 paging_threads=0")
         self.assertNotIn("ready=", text)
         self.assertNotIn("paging=", text)
@@ -249,9 +249,9 @@ class FreezeRows(unittest.TestCase):
 
     def test_the_sample_nearest_in_time_is_beside_a_freeze(self):
         sample = "hardware sample process_cpu_pct=42 available_mib={} total_mib=32000 page_reads_per_s={} foreground={}"
-        lines = (info(T, "jaxe_gpu::overlay::threads", sample.format(700, 900.5, "true")),
+        lines = (info(T, "bunt_gpu::overlay::threads", sample.format(700, 900.5, "true")),
                  trace_line(T + 1000, 9, 200_000),
-                 info(T + 60_000, "jaxe_gpu::overlay::threads", sample.format(9000, 0.0, "false")),
+                 info(T + 60_000, "bunt_gpu::overlay::threads", sample.format(9000, 0.0, "false")),
                  trace_line(T + 61_000, 900, 200_000), trace_line(T + 90_000, 1900, 200_000))
         for form in (str, coloured):
             listed, _ = rows(*map(form, lines))
@@ -259,10 +259,10 @@ class FreezeRows(unittest.TestCase):
                              [("700", "900.5", "play"), ("9000", "0.0", "background"), (None, None, "play")])
 
     def test_the_store_of_streamed_data_is_told_with_its_growth(self):
-        _, text = rows(info(T, "jaxe_hle::modules::dstorage::store",
+        _, text = rows(info(T, "bunt_hle::modules::dstorage::store",
                             "dstorage store: read entries=41000 mb=21000 cap_gb=256 zlib_mb=5200 zlib_cap_mb=8192 "
                             "bad_records=0 torn_index_bytes=0 unindexed_data_bytes=0"),
-                       *(info(T + s, "jaxe_hle::modules::dstorage::store",
+                       *(info(T + s, "bunt_hle::modules::dstorage::store",
                               f"dstorage store: written kib=900000 since_start_mib={mib} zlib_mib=5400 zlib_cap_mib=8192")
                          for s, mib in ((60_000, 878), (120_000, 1756))))
         self.assertIn("at the start: mb=21000 zlib_mb=5200 zlib_cap_mb=8192", text)
@@ -271,21 +271,21 @@ class FreezeRows(unittest.TestCase):
     def test_the_texts_it_joins_on_are_the_engines(self):
         crates = HERE.parent / "crates"
         source = "".join((crates / p).read_text(encoding="utf-8") for p in (
-            "jaxe-hle/src/modules/xgamesave.rs", "jaxe-hle/src/settings/menu.rs", "jaxe-gpu/src/fsr.rs",
-            "jaxe-gpu/src/host.rs", "jaxe-gpu/src/perflog.rs", "jaxe-gpu/src/heaps/ahead.rs", "jaxe-gpu/src/heaps/apart.rs",
-            "jaxe-hle/src/modules/dstorage/store.rs", "jaxe-gpu/src/overlay/threads.rs", "jaxe-hle/src/modules/gameinput/stats.rs"))
+            "bunt-hle/src/modules/xgamesave.rs", "bunt-hle/src/settings/menu.rs", "bunt-gpu/src/fsr.rs",
+            "bunt-gpu/src/host.rs", "bunt-gpu/src/perflog.rs", "bunt-gpu/src/heaps/ahead.rs", "bunt-gpu/src/heaps/apart.rs",
+            "bunt-hle/src/modules/dstorage/store.rs", "bunt-gpu/src/overlay/threads.rs", "bunt-hle/src/modules/gameinput/stats.rs"))
         for text in [words for _, words, _ in freeze_rows.MARKS] + ["heaps made while their taker waited",
                                                                    "hardware sample {line}", "input starvation candidates",
                                                                    "controller: peak reading age and poll gap",
                                                                    '"poll scheduling"', '"dstorage store: read"',
                                                                    '"dstorage store: written"', "since_start_mib"]:
             self.assertIn(text, source)
-        freeze = (crates / "jaxe-gpu/src/freeze.rs").read_text(encoding="utf-8")
+        freeze = (crates / "bunt-gpu/src/freeze.rs").read_text(encoding="utf-8")
         for key in [key for _, key in freeze_rows.CARD] + ["at_ms", "to_ms", "thread", "noted", "call"]:
             self.assertIn(f" {key} = ", freeze)
         for line in ('"freeze card"', '"freeze stack"'):
             self.assertIn(line, freeze)
-        capture = (crates / "jaxe-gpu/src/capture.rs").read_text(encoding="utf-8")
+        capture = (crates / "bunt-gpu/src/capture.rs").read_text(encoding="utf-8")
         self.assertIn(f"WORLD_DRAWS: u64 = {freeze_rows.WORLD_DRAWS};", capture)
 
 

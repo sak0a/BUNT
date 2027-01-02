@@ -197,15 +197,15 @@ pub fn set_story_quicksave(
     bench: bool,
     vise_on: bool,
 ) {
-    const SWITCH: &str = "JAXE_QUICKSAVE";
+    const SWITCH: &str = "BUNT_QUICKSAVE";
     let own = env.remove(SWITCH);
     if bench
         || own.is_some_and(|value| value != "1")
         || !settings.on("Mods")
         || settings.on("Multiplayer")
-        || !env.text("JAXE_INPUT_SCRIPT").is_empty()
-        || env.text("JAXE_DRIVE_BENCH") == "1"
-        || env.text("JAXE_NO_MODS") == "1"
+        || !env.text("BUNT_INPUT_SCRIPT").is_empty()
+        || env.text("BUNT_DRIVE_BENCH") == "1"
+        || env.text("BUNT_NO_MODS") == "1"
         || !base.mods().join("quicksave.dll").is_file()
     {
         return;

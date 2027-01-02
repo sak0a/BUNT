@@ -48,7 +48,7 @@ export interface ShaderHeap {
   state: "notSet" | "set" | "unknown";
   /** MiB, with `set`. */
   mb: number | null;
-  /** jaxe.exe is in a driver profile that is not the launcher's, which is left alone. */
+  /** bunt-engine.exe is in a driver profile that is not the launcher's, which is left alone. */
   foreign: boolean;
   acts: HeapAct[];
   /** MiB that Set asks for. */

@@ -1,4 +1,4 @@
-//! Multiplayer: FasterMP, sixm's new name (GPL-3.0; github.com/traidy2222/sixm), in the build jaxe makes itself. Its
+//! Multiplayer: FasterMP, sixm's new name (GPL-3.0; github.com/traidy2222/sixm), in the build BUNT makes itself. Its
 //! `sixm.dll` and `sixm_host.dll` are included by BUNT in `sixm\`. They are in
 //! `mods\` only while the option is on.
 
@@ -20,7 +20,7 @@ use crate::text;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Ui};
 
-/// A tag of jaxe's own releases, `v2026.12.24.1`.
+/// A tag of BUNT's own releases, `v2026.12.24.1`.
 static OUR_TAG: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^v\d{4}\.").expect("a fixed pattern"));
 
@@ -203,8 +203,8 @@ pub fn update(base: &Base, ui: &dyn Ui, is_on: bool) -> Done<Option<Text>> {
     Ok(Some(text!("addons.sixmUpdated", &version)))
 }
 
-/// `Remove-OldSixm`: the official build from before jaxe shipped its own (its tag is not one of jaxe's releases) cannot
-/// join servers with jaxe's build. Only its files and the download go; its settings and logs stay.
+/// `Remove-OldSixm`: the official build from before BUNT shipped its own (its tag is not one of BUNT's releases) cannot
+/// join servers with BUNT's build. Only its files and the download go; its settings and logs stay.
 pub fn remove_old(base: &Base) {
     let live = base.mods().join("sixm").join("sixm.dll");
     let is_old = || {

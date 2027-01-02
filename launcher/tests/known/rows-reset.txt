@@ -3,6 +3,6 @@ Neural: {"AmdNrChainedHist":"Auto","AmdNrDynamicMfg":"Off","AmdNrDynamicRes":"Of
 Frame warp: {"FwEdge":"Inpaint","FwFov":"70","FwMaxDeg":"6","FwOn":"Off","FwOverscan":"4%","FwPad":"200","FwSmooth":"35%","FwStrength":"100%","FwWithFg":"Off"}
 Controls: {"Controls":"Auto","FirstPerson":"Off","Prompts":"Auto"}
 DualSense: {"DsGain":"8","DsGyro":"Off","DsHaptics":"Auto","DsLight":"Dynamic","DsNative":"Auto","DsRoute":"Off","DsSpeaker":"On","DsStrength":"Strong","DsSwipeDown":"Down","DsSwipeLeft":"Left","DsSwipeRight":"Right","DsSwipeUp":"Up","DsTouch":"Off","DsWireless":"Off"}
-Mods: {"AddAutoUpdate":"Off","AddContractor":"Off","AddEmotes":"Off","AddGarage":"Off","AddHustling":"Off","AddLeonida":"Off","AddPandaMart":"Off","AddProne":"Off","AddProtagonist":"Off","AddViceNet":"Off","FixOwnOpti":"On","Kerosene":"Off","KeroseneChannel":"Jaxe managed","ModMenu":"Off","Multiplayer":"Off"}
+Mods: {"AddAutoUpdate":"Off","AddContractor":"Off","AddEmotes":"Off","AddGarage":"Off","AddHustling":"Off","AddLeonida":"Off","AddPandaMart":"Off","AddProne":"Off","AddProtagonist":"Off","AddViceNet":"Off","FixOwnOpti":"On","Kerosene":"Off","KeroseneChannel":"BUNT managed","ModMenu":"Off","Multiplayer":"Off"}
 Customization: {"AutoHideHelp":"Off","UiScale":"Auto"}
 System: {"CrashData":"Off","CrashReports":"Ask","DebugMode":"Off","DiscordPresence":"Off","GenericProfile":"Off","Intro":"Skip","Overlay":"Off","OverlayCorner":"Top left","PackApu":"Off","PackDsp":"Off","PackRam":"Off","PackStorage":"Off","PackTextures":"Off","SupportPack":"Auto"}

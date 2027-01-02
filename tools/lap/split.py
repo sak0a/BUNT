@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Parts the draws of two laps with JAXE_CARD_TIMES=1 JAXE_CARD_TIMES_ALL=1 into work by the vertex and work by the pixel.
+"""Parts the draws of two laps with BUNT_CARD_TIMES=1 BUNT_CARD_TIMES_ALL=1 into work by the vertex and work by the pixel.
 
   python3 -I split.py LAP_720.txt LAP_1440.txt
 
-Each file has the line(s) "the card's time by what ran (JAXE_CARD_TIMES) ..." of one lap. The last one counts.
+Each file has the line(s) "the card's time by what ran (BUNT_CARD_TIMES) ..." of one lap. The last one counts.
 Between 1280x720 and 2560x1440 the pixels grow four times and the mesh work stays. So of a kind that takes a at 720p and b
 at 1440p, (4a - b) / 3 is mesh work and 4 (b - a) / 3 are pixels, both at 1440p. The card's clock may differ between the
 laps: work that does not hang on the size says by how much, and a is brought to the clock of b first.
@@ -22,7 +22,7 @@ ROW = re.compile(r"^(.*?)\s+(\d+\.\d+) \((\d+\.\d+), (\d+\.\d+)\)$")
 def read(path):
     text = [l for l in open(path, encoding="utf-8", errors="replace") if "the card's time by what ran" in l]
     if not text:
-        sys.exit(f"{path}: no line of JAXE_CARD_TIMES")
+        sys.exit(f"{path}: no line of BUNT_CARD_TIMES")
     line = text[-1].rstrip("\n")
     body = line.split("the longest stretch in ms): ", 1)[1].split("; the draws of all pipelines", 1)[0]
     rows = {}
@@ -38,7 +38,7 @@ def read(path):
 def main(low, high):
     a, b = read(low), read(high)
     if len(b) < 100:
-        print(f"only {len(b)} kinds: was JAXE_CARD_TIMES_ALL=1 set?")
+        print(f"only {len(b)} kinds: was BUNT_CARD_TIMES_ALL=1 set?")
     steady = [b[k][0] / a[k][0] for k in b if k in a and a[k][0] > 0.03 and any(s in k for s in SAME) and "draws" not in k]
     clock = statistics.median(steady) if steady else 1.0
     print(f"clock: what does not hang on the size takes {clock:.3f} times as long at 1440p ({len(steady)} kinds)")

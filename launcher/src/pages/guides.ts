@@ -1,4 +1,4 @@
-// The two references: the game's keys, and every JAXE_ switch.
+// The two references: the game's keys, and every BUNT_ switch.
 import type { App } from "../app.ts";
 import { copySwitches, manualSwitches, switchesFor, switchValues } from "../areas/launch/switches.ts";
 import { defaults, isChanged } from "../areas/controls/rules.ts";

@@ -301,7 +301,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn the_game_of_a_step_ends_when_the_launcher_is_killed() {
-        const NOTE: &str = "JAXE_TEST_KILLED_LAUNCHER";
+        const NOTE: &str = "BUNT_TEST_KILLED_LAUNCHER";
         if let Some(note) = std::env::var_os(NOTE) {
             // It starts something after the step has it, as the engine does.
             let game = Engine::step(

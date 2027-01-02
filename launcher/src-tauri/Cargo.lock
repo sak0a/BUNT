@@ -191,6 +191,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
+name = "bunt-launcher"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "bunt-names",
+ "chrono",
+ "getrandom 0.4.4",
+ "objc2-app-kit",
+ "regex",
+ "rfd",
+ "same-file",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "toml_edit",
+ "ureq",
+ "windows",
+ "windows-core",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
 name = "bunt-names"
 version = "0.1.0"
 
@@ -1534,32 +1560,6 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
-]
-
-[[package]]
-name = "jaxe-launcher"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "bunt-names",
- "chrono",
- "getrandom 0.4.4",
- "objc2-app-kit",
- "regex",
- "rfd",
- "same-file",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "toml_edit",
- "ureq",
- "windows",
- "windows-core",
- "windows-sys 0.61.2",
- "zip",
 ]
 
 [[package]]

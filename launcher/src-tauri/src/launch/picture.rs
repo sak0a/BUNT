@@ -143,8 +143,8 @@ impl Draft<'_> {
             self.game.set("lod_scale", step.unwrap_or(0.25));
         }
         for (key, name) in [
-            ("CrowdDensity", "JAXE_CROWD_DENSITY"),
-            ("TrafficDensity", "JAXE_TRAFFIC_DENSITY"),
+            ("CrowdDensity", "BUNT_CROWD_DENSITY"),
+            ("TrafficDensity", "BUNT_TRAFFIC_DENSITY"),
         ] {
             let share = percent(self.s.get(key));
             if share != 100 {
@@ -158,7 +158,7 @@ impl Draft<'_> {
             // Without a word the engine takes the work batches.
             _ => "0",
         };
-        self.e.set("JAXE_FAST_SIM", simulation);
+        self.e.set("BUNT_FAST_SIM", simulation);
     }
 
     /// The console, the frame rate, the output size, the upscaler and TAA. What F10 can change too goes to the game's
@@ -272,11 +272,11 @@ impl Draft<'_> {
         self.game.set("resolution", resolution);
         if let Some(size) = size {
             let options = self.install.root.join("ultrawide").join("uw-options.ini");
-            self.e.set("JAXE_ULTRAWIDE", &size);
-            self.e.set("JAXE_ULTRAWIDE_OPTIONS", text(&options));
+            self.e.set("BUNT_ULTRAWIDE", &size);
+            self.e.set("BUNT_ULTRAWIDE_OPTIONS", text(&options));
             self.size = format!("{size} ultrawide");
         } else {
-            self.e.set("JAXE_ULTRAWIDE", "off");
+            self.e.set("BUNT_ULTRAWIDE", "off");
         }
     }
 
@@ -294,7 +294,7 @@ impl Draft<'_> {
         let upscaler = self.upscaler.to_lowercase();
         if !self.upscaler.eq_ignore_ascii_case("DLSS") {
             self.e
-                .set("JAXE_UPSCALER", if ours { &upscaler } else { "off" });
+                .set("BUNT_UPSCALER", if ours { &upscaler } else { "off" });
         }
         // Off: the game renders at the full output size. Anything else puts the game's own back.
         let native = self.upscaler.eq_ignore_ascii_case("Off");
@@ -324,14 +324,14 @@ impl Draft<'_> {
             self.game.set("frame_generation", "off");
         }
         let fsr31 = self.has_fsr31();
-        let upscaler = self.e.text("JAXE_UPSCALER").to_owned();
+        let upscaler = self.e.text("BUNT_UPSCALER").to_owned();
         let pick = self.frame_gen.clone();
         if self.generates("FSR 2x") {
             self.fsr_frame_generation();
         } else if let Some(count) = links::digit(&pick, "XeSS ", "x (OptiScaler)") {
-            // jaxe's own XeSS with OptiScaler's behind it for the count.
-            self.e.set("JAXE_XESS_FG", count);
-            self.e.set("JAXE_XESS_FG_UNCAPPED", 1);
+            // BUNT's own XeSS with OptiScaler's behind it for the count.
+            self.e.set("BUNT_XESS_FG", count);
+            self.e.set("BUNT_XESS_FG_UNCAPPED", 1);
             self.opti = Some(Opti {
                 mode: "xefg".to_owned(),
                 count,
@@ -342,15 +342,15 @@ impl Draft<'_> {
         } else if let Some(count @ (5 | 6)) = links::digit(&pick, "XeSS ", "x (AMD-NR)")
             && !self.run.is_bench()
         {
-            self.e.set("JAXE_XESS_FG", count);
-            self.e.set("JAXE_XESS_FG_UNCAPPED", 1);
+            self.e.set("BUNT_XESS_FG", count);
+            self.e.set("BUNT_XESS_FG_UNCAPPED", 1);
             // The suite, only for its frame generation.
             self.amdnr = Some(Pairs::from_iter([("FgMode", format!("XeFG {count}x"))]));
         } else if let Some(count) = links::digit(&pick, "ANR ", "x (OptiScaler)") {
             self.generate(count, "dlss");
             // Through OptiScaler's stand-in Reflex held every frame for about 200 ms.
-            self.e.set("JAXE_REFLEX", "off");
-            self.e.set("JAXE_FG_LABEL", "ANR");
+            self.e.set("BUNT_REFLEX", "off");
+            self.e.set("BUNT_FG_LABEL", "ANR");
             self.opti = Some(Opti {
                 mode: "anr".to_owned(),
                 count,
@@ -359,14 +359,14 @@ impl Draft<'_> {
                 ..Opti::default()
             });
         } else if let Some(count) = links::digit(&pick, "XeSS ", "x") {
-            self.e.set("JAXE_XESS_FG", count);
+            self.e.set("BUNT_XESS_FG", count);
         }
     }
 
     /// One of the engine's own generators, for the engine and in the game's file.
     fn generate(&mut self, count: u32, generator: &str) {
-        self.e.set("JAXE_FRAME_GENERATION", format!("{count}x"));
-        self.e.set("JAXE_FRAME_GENERATOR", generator);
+        self.e.set("BUNT_FRAME_GENERATION", format!("{count}x"));
+        self.e.set("BUNT_FRAME_GENERATOR", generator);
         self.game.set("frame_generation", format!("{count}x"));
         self.game.set("frame_generator", generator);
     }
@@ -374,13 +374,13 @@ impl Draft<'_> {
     /// Frame generation takes its inputs from an upscaler of ours: FSR unless one is picked, at native size when
     /// upscaling is off.
     fn need_upscaler(&mut self) {
-        if is_one_of(self.e.text("JAXE_UPSCALER"), &["fsr", "xess"]) {
+        if is_one_of(self.e.text("BUNT_UPSCALER"), &["fsr", "xess"]) {
             return;
         }
         if self.upscaler.eq_ignore_ascii_case("Off") {
             "Native".clone_into(&mut self.quality);
         }
-        self.e.set("JAXE_UPSCALER", "fsr");
+        self.e.set("BUNT_UPSCALER", "fsr");
         "FSR".clone_into(&mut self.upscaler);
     }
 
@@ -388,7 +388,7 @@ impl Draft<'_> {
         self.generate(2, "fsr");
         // FSR 4's runs on RX 9000 only, though the driver may still offer it to others.
         if self.hw.generation != Gen::Rdna4 {
-            self.e.set("JAXE_FSR_FG_VERSION", "3.1");
+            self.e.set("BUNT_FSR_FG_VERSION", "3.1");
         }
     }
 
@@ -411,7 +411,7 @@ impl Draft<'_> {
         if let Some(opti) = self.opti.take() {
             mode = format!("XeFG {}x", opti.count);
         }
-        // A plain pick on the frame generation page runs jaxe's own generator, never the suite's.
+        // A plain pick on the frame generation page runs BUNT's own generator, never the suite's.
         let plain = matches!(links::digit(&self.frame_gen, "XeSS ", "x"), Some(2..=4));
         if plain || self.generates("FSR 2x") {
             "Off".clone_into(&mut mode);
@@ -419,16 +419,16 @@ impl Draft<'_> {
         let mut count = 0;
         if let Some(own) = links::digit(&mode, "XeFG ", "x") {
             count = own;
-            self.e.set("JAXE_XESS_FG", count);
-            self.e.set("JAXE_XESS_FG_UNCAPPED", 1);
-            self.e.remove("JAXE_FRAME_GENERATION");
-            self.e.remove("JAXE_FRAME_GENERATOR");
+            self.e.set("BUNT_XESS_FG", count);
+            self.e.set("BUNT_XESS_FG_UNCAPPED", 1);
+            self.e.remove("BUNT_FRAME_GENERATION");
+            self.e.remove("BUNT_FRAME_GENERATOR");
             self.game.set("frame_generation", "off");
             self.frame_gen = format!("XeSS {count}x (AMD-NR)");
         } else if mode.eq_ignore_ascii_case("FSR-FG 2x") {
             count = 2;
-            self.e.remove("JAXE_XESS_FG");
-            self.e.remove("JAXE_XESS_FG_UNCAPPED");
+            self.e.remove("BUNT_XESS_FG");
+            self.e.remove("BUNT_XESS_FG_UNCAPPED");
             self.fsr_frame_generation();
             "FSR 2x".clone_into(&mut self.frame_gen);
         }
@@ -493,7 +493,7 @@ impl Draft<'_> {
         suite.set("FgMode", mode);
         suite.set("Count", count);
         suite.set("Runtime", runtime);
-        suite.set("Upscaler", self.e.text("JAXE_UPSCALER"));
+        suite.set("Upscaler", self.e.text("BUNT_UPSCALER"));
         suite.set("Fsr31", super::boolean(self.has_fsr31()));
         suite.set("Gen", generation(self.hw.generation));
         suite
@@ -503,13 +503,13 @@ impl Draft<'_> {
     pub fn game_lines(&mut self) {
         // Only a 3.x pick pins frame generation: there is none in 4.1, so a 4.x pick keeps the newest.
         let version = &self.fsr_version;
-        if self.is("JAXE_FRAME_GENERATOR", "fsr")
+        if self.is("BUNT_FRAME_GENERATOR", "fsr")
             && let Some(own) = version.get(..3)
             && own.starts_with("3.")
             && own.ends_with(|c: char| c.is_ascii_digit())
         {
             let own = own.to_owned();
-            self.e.set("JAXE_FSR_FG_VERSION", own);
+            self.e.set("BUNT_FSR_FG_VERSION", own);
         }
         self.game
             .set("upscaler_mode", links::game_quality(&self.quality));

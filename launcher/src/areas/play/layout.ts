@@ -192,7 +192,7 @@ export function importLayout(text: string): NamedLayout | undefined {
   if (text.length > maxShareBytes || new TextEncoder().encode(text).length > maxShareBytes) return;
   try {
     const data = JSON.parse(text);
-    if ((data?.format === format || data?.format === "jaxe-play-layout") && Object.keys(data).length === 4 && validName(data.name) && validTiles(data.tiles) && data.version === shareVersion(data.tiles)) {
+    if ((data?.format === format || data?.format === "bunt-play-layout") && Object.keys(data).length === 4 && validName(data.name) && validTiles(data.tiles) && data.version === shareVersion(data.tiles)) {
       return { name: data.name, tiles: data.tiles };
     }
   } catch { /* Invalid file. Leave the library alone. */ }

@@ -21,7 +21,7 @@ T0 = 1_800_000_000_000  # the first lap's start, unix ms
 
 def checker():
     path = ROOT / ".agents/skills/jaxe-performance/scripts/compare.py"
-    spec = importlib.util.spec_from_file_location("jaxe_compare", path)
+    spec = importlib.util.spec_from_file_location("bunt_compare", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -34,13 +34,13 @@ RECORDED_COLUMNS = (
     "process_cpu_pct,thread1,thread1_pct,thread2,thread2_pct,thread3,thread3_pct,submit_pct,"
     "ram_private_mb,ram_commit_mb,pc_free_mb,vram_used_mb,vram_budget_mb,shared_used_mb,"
     "pipelines_making,shader_cache_hits,shader_cache_misses,"
-    "card_busy_pct,card_idle_ms,card_idle_behind_jaxe_ms,card_idle_title_ms,submit_stood_ms,"
+    "card_busy_pct,card_idle_ms,card_idle_behind_bunt_ms,card_idle_title_ms,submit_stood_ms,"
     "card_both_queues_ms,graphics_waits_compute_ms,compute_waits_graphics_ms,present_us").split(",")
 
 
 def perf_columns():
-    """The perf CSV's columns as crates/jaxe-gpu/src/perflog.rs writes its header now."""
-    source = (ROOT / "crates/jaxe-gpu/src/perflog.rs").read_text(encoding="utf-8")
+    """The perf CSV's columns as crates/bunt-gpu/src/perflog.rs writes its header now."""
+    source = (ROOT / "crates/bunt-gpu/src/perflog.rs").read_text(encoding="utf-8")
     return re.sub(r"\\\n\s*", "", re.search(r'const HEADER: &str = "(.*?)";', source, re.S)[1]).split(",")
 
 
@@ -48,7 +48,7 @@ def rewrite(folder, columns, **changes):
     """The perf CSV of `folder` in the columns of another build. `changes` maps a column to row -> cell."""
     path = folder / CSV
     ours = [line.split(",") for line in path.read_text().splitlines()]
-    filler = dict(thread1="jaxe-submit; 2", thread2="", card_busy_pct="NaN", card_idle_title_ms="NaN",
+    filler = dict(thread1="bunt-submit; 2", thread2="", card_busy_pct="NaN", card_idle_title_ms="NaN",
                   working_set_mb="5120", window_foreground="1")
     rows = [",".join(columns)]
     for i, line in enumerate(ours[1:]):
@@ -68,13 +68,13 @@ def trace_line(ms, frame, us, **fields):
     stages = fields.pop("stages", {"frame_wait": us // 2, "execute": 900})
     row.update(fields)
     listed = ", ".join(str(stages.get(name, 0)) for name in STAGES)
-    return (f"{stamp(ms)}  INFO jaxe_gpu::frame_trace: frame trace frame={frame} mark=0 interval_us={us} "
+    return (f"{stamp(ms)}  INFO bunt_gpu::frame_trace: frame trace frame={frame} mark=0 interval_us={us} "
             + " ".join(f"{k}={v}" for k, v in row.items()) + f" stages_us=[{listed}]")
 
 
-# Written by tracing-subscriber 0.3.23 with the layer of crates/jaxe-core/src/logging.rs for the event of
-# crates/jaxe-gpu/src/frame_trace.rs. An Option field that is None is left out.
-REAL = ("2026-12-25T16:55:38.755247Z  INFO jaxe_gpu::frame_trace: frame trace frame=7 mark=0 "
+# Written by tracing-subscriber 0.3.23 with the layer of crates/bunt-core/src/logging.rs for the event of
+# crates/bunt-gpu/src/frame_trace.rs. An Option field that is None is left out.
+REAL = ("2026-12-25T16:55:38.755247Z  INFO bunt_gpu::frame_trace: frame trace frame=7 mark=0 "
         "interval_us=50500 prepare_us=4000 gpu_wait_us=6000 pipeline_max_us=40000 draws=4000 compiled=3 "
         "shader_misses=0 pending=0 base_presents=1 non_ok=0 present_us=300 storage_us=0 storage_bytes=0 "
         "residency_us=0 inline_copies=0 inline_copy_bytes=0 enhanced_barriers=0 upload_refunded_bytes=0 "
@@ -91,8 +91,8 @@ def coloured(line):
 
 
 def spike_line(ms, frame=None):
-    """The line of crates/jaxe-gpu/src/overlay/threads.rs. Its frame number is the one field, at the end."""
-    return (f"{stamp(ms)}  INFO jaxe_gpu::overlay::threads: frame spike 131.2 ms (recent median 20.0 ms), "
+    """The line of crates/bunt-gpu/src/overlay/threads.rs. Its frame number is the one field, at the end."""
+    return (f"{stamp(ms)}  INFO bunt_gpu::overlay::threads: frame spike 131.2 ms (recent median 20.0 ms), "
             "GPU waits 6.0 ms, longest pipeline wait 120.0 ms. Nearby sample CPU 42%"
             + ("" if frame is None else f" frame={frame}"))
 
@@ -102,21 +102,21 @@ STORAGE = ("slow storage request source=file source_bytes=1048576 lane_backlog=3
 CSV = "logs/perf-20261225-100000.csv"
 # Windows bench build 484367d. Times, thread ID and private text have been replaced.
 CAPTURE_LOG = "\n".join((
-    '2030-01-02T03:05:01.111112Z  INFO jaxe_gpu::frame_trace: frame trace frame=29917 mark=0 '
+    '2030-01-02T03:05:01.111112Z  INFO bunt_gpu::frame_trace: frame trace frame=29917 mark=0 '
     'interval_us=8131 prepare_us=1027 gpu_wait_us=0 pipeline_max_us=0 draws=1710 compiled=0 '
     'shader_misses=0 pending=0 base_presents=1 non_ok=0 present_us=123 storage_us=0 storage_bytes=0 '
     'residency_us=0 inline_copies=22 inline_copy_bytes=91822 enhanced_barriers=1815 '
     'upload_refunded_bytes=0 drain_read_bytes=0 upload_pending_bytes=0 pacing_hold_us=0 window_waits=9 '
     'inline_textures=5 skipped=0 stages_us=[0, 2, 0, 198, 302, 17, 103, 186, 0, 0, 258, 234, 106, 250, '
     '191, 19, 0, 256, 2, 0, 710, 767, 183, 0, 0, 1]',
-    '2030-01-02T03:02:23.384421Z  WARN jaxe_hle::modules::kernel: host DLL: outside the host policy, '
+    '2030-01-02T03:02:23.384421Z  WARN bunt_hle::modules::kernel: host DLL: outside the host policy, '
     'refused dll="NAME.dll"',
-    '2030-01-02T03:02:48.271779Z  INFO jaxe_gpu::host: slow submission begin submission=71526 queue=0 '
+    '2030-01-02T03:02:48.271779Z  INFO bunt_gpu::host: slow submission begin submission=71526 queue=0 '
     'total_us=24126 descriptors_us=0 slots_us=24125 ordering_us=0 objects_us=0 shadow_us=0 scratch_us=0',
-    '2030-01-02T03:02:34.170408Z  INFO jaxe_hle::modules::dstorage::stats::slow: slow storage request '
+    '2030-01-02T03:02:34.170408Z  INFO bunt_hle::modules::dstorage::stats::slow: slow storage request '
     'source="cache" source_bytes=10811 lane_backlog=1 failed=false total_ms=147.14 queue_ms=147.10 '
     'read_ms=0.00 decode_ms=0.00 cache_ms=0.04 other_ms=0.01',
-    '2030-01-02T03:02:25.777378Z  INFO jaxe_gpu::overlay::threads: frame spike 141.0 ms (recent median '
+    '2030-01-02T03:02:25.777378Z  INFO bunt_gpu::overlay::threads: frame spike 141.0 ms (recent median '
     '1.2 ms), GPU waits 0.0 ms, longest pipeline wait 0.0 ms. Nearby sample CPU 33% busiest "thread '
     '10000" 64% CPU 5.22 GHz GPU 1.70 GHz GPU 40 C available RAM 12554 MiB VRAM 1006/15419 MiB system '
     'disk reads 378.2 MB/s 0.1 ms/read frame=581'))
@@ -255,10 +255,10 @@ class FrameTails(unittest.TestCase):
         self.assertAlmostEqual(uneven["lows"]["1%"]["worst_mean_fps"], 11_000 / 290)
 
     def test_stage_order_trace_fields_and_signal_rule_follow_the_engine_source(self):
-        zones = (ROOT / "crates/jaxe-gpu/src/submitzones.rs").read_text(encoding="utf-8")
+        zones = (ROOT / "crates/bunt-gpu/src/submitzones.rs").read_text(encoding="utf-8")
         names = re.search(r"const NAMES: \[&str; 26\] = \[(.*?)\];", zones, re.S)[1]
         self.assertEqual(tuple(re.findall(r'"(\w+)"', names)), STAGES)
-        source = (ROOT / "crates/jaxe-gpu/src/frame_trace.rs").read_text(encoding="utf-8")
+        source = (ROOT / "crates/bunt-gpu/src/frame_trace.rs").read_text(encoding="utf-8")
         ranked = re.search(r"let mut ranked = \[(.*?)\];", source, re.S)[1]
         self.assertEqual(re.findall(r'\("(\w+)"', ranked), [name for name, _ in SIGNALS])
         logged = source.rsplit('"frame trace"', 1)[0].rsplit("tracing::info!(", 1)[1]
@@ -282,7 +282,7 @@ class FrameTails(unittest.TestCase):
         for text in (REAL + "\n" + warning, coloured(REAL) + "\n" + coloured(warning)):
             rows, clues = frame_tails.events(text, 0, 1e15)
             self.assertEqual([(kind, target) for _, kind, target, _ in clues],
-                             [("warn", "jaxe_gpu::frame_trace")])
+                             [("warn", "bunt_gpu::frame_trace")])
             row, = rows
             self.assertEqual((row["interval_us"], row["upload_pending_bytes"], row["skipped"]),
                              (50_500, 1_048_576, 2))
@@ -295,10 +295,10 @@ class FrameTails(unittest.TestCase):
     def test_tail_frame_takes_its_own_trace_row_and_nearby_lines_without_quoting_them(self):
         compiled = dict(pipeline_max_us=40_000, compiled=3, gpu_busy_est_us=30_617,
                         stages={"frame_wait": 31_000, "execute": 9_100, "begin": 5_200, "lock": 40})
-        lines = [(100.3, "WARN", "jaxe_gpu::pipeline", r"slow pipeline C:\Private\cache"),
-                 (99.9, "INFO", "jaxe_gpu::host", "slow submission begin submission=7 total_us=5200"),
-                 (99.0, "INFO", "jaxe_hle::storage", "storage waits max_us=900"),
-                 (130.0, "WARN", "jaxe_gpu::stall", "far from every slow frame")]
+        lines = [(100.3, "WARN", "bunt_gpu::pipeline", r"slow pipeline C:\Private\cache"),
+                 (99.9, "INFO", "bunt_gpu::host", "slow submission begin submission=7 total_us=5200"),
+                 (99.0, "INFO", "bunt_hle::storage", "storage waits max_us=900"),
+                 (130.0, "WARN", "bunt_gpu::stall", "far from every slow frame")]
         # Rows of the same intervals half a minute away belong to other frames and must not be taken.
         decoys = [(70.0, 61_234, dict(prepare_us=60_000)), (120.0, 52_000, dict(prepare_us=51_000))]
         _, planted = drive(self.root, "T1", {100: (61_234, compiled), 150: (52_000, None), 180: (50_500, {})},
@@ -314,7 +314,7 @@ class FrameTails(unittest.TestCase):
         self.assertAlmostEqual(first["lap_s"], (planted[100] - T0) / 1000, places=1)
         self.assertAlmostEqual(first["distance_m"], 20 * (planted[100] - T0) / 1000, delta=3)
         self.assertEqual([(n["kind"], n["target"]) for n in first["nearby"]],
-                         [("slow submission begin", "jaxe_gpu::host"), ("warn", "jaxe_gpu::pipeline")])
+                         [("slow submission begin", "bunt_gpu::host"), ("warn", "bunt_gpu::pipeline")])
         self.assertNotIn("Private", json.dumps(report))
         self.assertEqual((second["interval_ms"], second["signal"], second["nearby"]),
                          (50.5, "unexplained", []))
@@ -468,7 +468,7 @@ class FrameTails(unittest.TestCase):
                 lines = [trace_line(T0, 0, 20_000)]
                 lines += [trace_line(T0 + i * 20 + delay, i, 20_000, skipped=3 if i == 600 else 0)
                           for i in range(1, 601)]
-                lines.append(f"{stamp(T0 + 12_000)}  WARN jaxe_gpu::host: outside the lap")
+                lines.append(f"{stamp(T0 + 12_000)}  WARN bunt_gpu::host: outside the lap")
                 log.write_text("\n".join(lines))
                 full = analyse([folder], band="1%", window_ms=0)
                 self.assertEqual(full["runs"][0]["trace"]["rows"], 250)
@@ -500,14 +500,14 @@ class FrameTails(unittest.TestCase):
         drive(self.root, "privacy", {10: (120_000, {})}, lap_s=20, trace="slow")
         folder = self.root / "privacy"
         warnings = ["WARN Private text", r"ERROR C:\Private\store: fault",
-                    "WARN jaxe_gpu::host: frame trace Private text"]
+                    "WARN bunt_gpu::host: frame trace Private text"]
         with (folder / "stderr.log").open("a") as log:
             for i, line in enumerate(warnings):
                 print(stamp(T0 + 10_000 + i * 30), line, file=log)
         result = analyse([folder], band="1%")
         self.assertNotIn("Private", json.dumps(result))
         nearby = result["frames"][0]["nearby"]
-        self.assertEqual([line["target"] for line in nearby], ["", "", "jaxe_gpu::host"])
+        self.assertEqual([line["target"] for line in nearby], ["", "", "bunt_gpu::host"])
         quoted = analyse([folder], band="1%", quote=True)["frames"][0]["nearby"]
         self.assertTrue(all("Private" in line["text"] for line in quoted))
 
@@ -574,7 +574,7 @@ class FrameTails(unittest.TestCase):
             self.assertEqual([f["second"]["window_foreground"] for f in report["frames"][:2]], [second, 1])
             # The figures stay, for diagnosis. The checker refuses the lap.
             self.assertEqual(run["metrics"]["max_ms"], 61.234)
-            text = (self.root / name / CSV).read_text().replace("jaxe-submit; 2", "")
+            text = (self.root / name / CSV).read_text().replace("bunt-submit; 2", "")
             with self.assertRaisesRegex(ValueError, "window focus"):
                 checker().score(text, T0, T0 + 240_000)
         drive(self.root, "old")
@@ -711,8 +711,8 @@ class FrameTails(unittest.TestCase):
             self.assertAlmostEqual(spikes[1], after_second_ms, delta=1, msg=name)
 
     def test_slow_storage_request_is_counted_for_the_run_and_sits_beside_no_frame(self):
-        lines = [(100.05, "INFO", "jaxe_hle::modules::dstorage::stats::slow", STORAGE),
-                 (100.06, "INFO", "jaxe_gpu::host", "slow submission begin submission=7 total_us=5200")]
+        lines = [(100.05, "INFO", "bunt_hle::modules::dstorage::stats::slow", STORAGE),
+                 (100.06, "INFO", "bunt_gpu::host", "slow submission begin submission=7 total_us=5200")]
         drive(self.root, "T1", {100: (131_234, dict(storage_us=90_000))}, lines=lines)
         report = analyse([self.root / "T1"], band="1%")
         self.assertEqual(report["runs"][0]["log"], {"slow storage request": 1, "slow submission begin": 1})
@@ -745,7 +745,7 @@ class FrameTails(unittest.TestCase):
         log.write_text("")
         self.assertEqual(notes(), (0, 0.0, ["no engine log"]))
         # A log without trace rows is a different fault and keeps its own note.
-        log.write_text(stamp(T0 + 100_000) + "  INFO jaxe_gpu::session: boot stage=title elapsed_ms=9\n")
+        log.write_text(stamp(T0 + 100_000) + "  INFO bunt_gpu::session: boot stage=title elapsed_ms=9\n")
         self.assertEqual(notes(), (1, 0.0, ["under 90% of frames"]))
         log.unlink()
         # The launcher's name for the log, copied beside the lap files or into logs.

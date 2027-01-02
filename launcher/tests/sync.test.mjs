@@ -10,7 +10,7 @@ test("the controls are those of the engine, and the files that people edit are i
 });
 
 test("a sync leaves files alone that only have the line ends of a Windows checkout", () => {
-  const root = mkdtempSync(join(tmpdir(), "jaxe-sync-test-"));
+  const root = mkdtempSync(join(tmpdir(), "bunt-sync-test-"));
   try {
     mkdirSync(join(root, "schema"));
     mkdirSync(join(root, "src", "locales"), { recursive: true });

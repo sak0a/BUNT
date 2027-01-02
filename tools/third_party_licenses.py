@@ -1,4 +1,4 @@
-"""List every Rust and npm package inside jaxe.exe and BUNT.exe, with its licence texts.
+"""List every Rust and npm package inside bunt-engine.exe and BUNT.exe, with its licence texts.
 
 Run it after a change to a lock file, to the Rust toolchain or to the licence of a package, and commit what it writes to
 release/licenses. It reads the packages that cargo and pnpm have on this PC, so run `cargo fetch` in both workspaces and
@@ -24,7 +24,7 @@ FOLDER = "release/licenses"
 LIST = FOLDER + "/rust-and-npm-packages.txt"
 STD = FOLDER + "/rust-standard-library/COPYRIGHT-library.html"
 TARGET = "x86_64-pc-windows-msvc"
-ENGINE, WINDOW, SCRIPTS = "jaxe.exe", "BUNT.exe", "The window of BUNT.exe (npm)"
+ENGINE, WINDOW, SCRIPTS = "bunt-engine.exe", "BUNT.exe", "The window of BUNT.exe (npm)"
 LOCKS = {"Cargo.lock": (ENGINE,), "launcher/src-tauri/Cargo.lock": (WINDOW,), "launcher/pnpm-lock.yaml": (SCRIPTS,)}
 # npm: the dependencies of launcher/package.json, and what Vite adds of its own to every bundle, two small helpers.
 ADDED_BY_THE_BUNDLER = ("vite",)
@@ -138,10 +138,10 @@ def toolchain(root):
 
 
 def write(root):
-    programs = {ENGINE: crates(root / "apps/jaxe/Cargo.toml"), WINDOW: crates(root / "launcher/src-tauri/Cargo.toml"),
+    programs = {ENGINE: crates(root / "apps/bunt-engine/Cargo.toml"), WINDOW: crates(root / "launcher/src-tauri/Cargo.toml"),
                 SCRIPTS: scripts(root / "launcher")}
     numbers, bad = {}, []
-    out = ["Rust and npm packages in jaxe.exe and BUNT.exe", "",
+    out = ["Rust and npm packages in bunt-engine.exe and BUNT.exe", "",
            "Made by tools/third_party_licenses.py from the packages themselves. The numbers lead to the texts at the end,",
            "where equal texts are once. Texts for other files of BUNT are beside this one.", ""]
     for program, packages in programs.items():

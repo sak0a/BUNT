@@ -271,7 +271,7 @@ mod windows {
         class.below().iter().filter_map(sizes).collect()
     }
 
-    /// `[jaxeLauncher.CpuLayout]::Read`: nothing when this process may not use every processor.
+    /// `[buntLauncher.CpuLayout]::Read`: nothing when this process may not use every processor.
     fn cores() -> Option<Cores> {
         if cfg!(not(target_pointer_width = "64")) {
             return None;

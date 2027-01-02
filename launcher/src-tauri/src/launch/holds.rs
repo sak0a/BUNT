@@ -5,36 +5,36 @@ use crate::pairs::Pairs;
 
 use super::plan::Draft;
 
-/// `$HeldSwitches`, which `own` reads. `JAXE_ADAPTIVE_FSR` is the launcher's, not the engine's.
+/// `$HeldSwitches`, which `own` reads. `BUNT_ADAPTIVE_FSR` is the launcher's, not the engine's.
 const NAMES: [&str; 25] = [
-    "JAXE_ADAPTIVE_FSR",
-    "JAXE_ALIAS_SHARE",
-    "JAXE_BATCH_SIGNALS",
-    "JAXE_BC7_DISK",
-    "JAXE_COPY_SHARED_BUDGET",
-    "JAXE_DYNAMIC_ASYNC",
-    "JAXE_FED_HEAP_HIGH",
-    "JAXE_FOG_DEFAULT",
-    "JAXE_GROUP_BARRIER_LISTS",
-    "JAXE_MIP_SAMPLE_SHADER",
-    "JAXE_MIP_TILES",
-    "JAXE_NATIVE_RENDER",
-    "JAXE_PREPARE_AHEAD",
-    "JAXE_RDNA4",
-    "JAXE_RECENT_PIPELINES",
-    "JAXE_RELAY_COPY_QUEUE",
-    "JAXE_RETAIN_GEOMETRY",
-    "JAXE_ROAD_GRADIENTS",
-    "JAXE_SMEM_VEC",
-    "JAXE_SPARSE_UNMAP_BATCH",
-    "JAXE_TRANSFER_LANES",
-    "JAXE_TRANSLATE_DEMAND",
-    "JAXE_UPSCALER_BIAS",
-    "JAXE_VRR_HZ",
-    "JAXE_WORLD_LIGHTING",
+    "BUNT_ADAPTIVE_FSR",
+    "BUNT_ALIAS_SHARE",
+    "BUNT_BATCH_SIGNALS",
+    "BUNT_BC7_DISK",
+    "BUNT_COPY_SHARED_BUDGET",
+    "BUNT_DYNAMIC_ASYNC",
+    "BUNT_FED_HEAP_HIGH",
+    "BUNT_FOG_DEFAULT",
+    "BUNT_GROUP_BARRIER_LISTS",
+    "BUNT_MIP_SAMPLE_SHADER",
+    "BUNT_MIP_TILES",
+    "BUNT_NATIVE_RENDER",
+    "BUNT_PREPARE_AHEAD",
+    "BUNT_RDNA4",
+    "BUNT_RECENT_PIPELINES",
+    "BUNT_RELAY_COPY_QUEUE",
+    "BUNT_RETAIN_GEOMETRY",
+    "BUNT_ROAD_GRADIENTS",
+    "BUNT_SMEM_VEC",
+    "BUNT_SPARSE_UNMAP_BATCH",
+    "BUNT_TRANSFER_LANES",
+    "BUNT_TRANSLATE_DEMAND",
+    "BUNT_UPSCALER_BIAS",
+    "BUNT_VRR_HZ",
+    "BUNT_WORLD_LIGHTING",
 ];
 
-/// `$OwnSwitches`: what this launcher's environment says about them. Play passes on no other `JAXE_*` from there.
+/// `$OwnSwitches`: what this launcher's environment says about them. Play passes on no other `BUNT_*` from there.
 pub fn own() -> Pairs {
     NAMES
         .into_iter()
@@ -43,7 +43,7 @@ pub fn own() -> Pairs {
         .collect()
 }
 
-/// The parts of `JAXE_RDNA4` that are sent, and those that wait for their measurement.
+/// The parts of `BUNT_RDNA4` that are sent, and those that wait for their measurement.
 const RDNA4: &str = "tiles,probe,limit,mips,prebuild";
 const RDNA4_HELD: [&str; 4] = ["dispatch", "mesh", "place", "dxc"];
 
@@ -89,71 +89,71 @@ impl Draft<'_> {
         // measures it there. The engine alone goes by the same rule (`cardmem.rs`).
         let shares = self.adapter.is_amd || self.card_gb() < 16;
         let share = if shares { "1" } else { "0" };
-        self.hold_at("JAXE_ALIAS_SHARE", share);
+        self.hold_at("BUNT_ALIAS_SHARE", share);
         // Held until a matched Windows A/B: the only known pair has the worse p99. `workers-callbacks` turns it on.
-        self.hold_at("JAXE_NATIVE_RENDER", "0");
+        self.hold_at("BUNT_NATIVE_RENDER", "0");
         // Held until a matched Windows A/B: a texture grown in place does not wait for async compute that may read it.
-        self.hold_at("JAXE_MIP_TILES", "0");
+        self.hold_at("BUNT_MIP_TILES", "0");
         // Held until a matched Windows A/B: it waits for 3 FPS below the monitor's advertised maximum, so 57 FPS on a
         // 60 Hz FreeSync screen even with FreeSync off. `auto` or a refresh rate turns it on.
-        self.hold_at("JAXE_VRR_HZ", "0");
+        self.hold_at("BUNT_VRR_HZ", "0");
         // Held until a matched Windows A/B: every compute submission waits for the newest upload signal, which can be the
         // title's first group of the frame instead of the uploads alone.
-        self.hold_at("JAXE_DYNAMIC_ASYNC", "0");
+        self.hold_at("BUNT_DYNAMIC_ASYNC", "0");
         // Held until a matched Windows A/B: it writes to the cache drive all session and serves 64 blocks at a start.
-        self.hold_at("JAXE_BC7_DISK", "0");
+        self.hold_at("BUNT_BC7_DISK", "0");
         // Held until a matched Windows A/B: the engine picks the fog by the card, which is the full render size on an
         // RX 9070 XT, 4 to 7 times the cells of the title's own grid. A pick in F10 always counts.
-        self.hold_at("JAXE_FOG_DEFAULT", "title");
+        self.hold_at("BUNT_FOG_DEFAULT", "title");
         // Held until a matched Windows A/B: one more thread between the title and the sender of its GPU work, which runs at
         // the highest priority and can wait for this one, which does not.
-        self.hold_at("JAXE_PREPARE_AHEAD", "0");
+        self.hold_at("BUNT_PREPARE_AHEAD", "0");
         // Held until a matched Windows A/B: work on later lists stops while one list is sent. That shortens this wait and
         // can lengthen the next.
-        self.hold_at("JAXE_TRANSLATE_DEMAND", "0");
+        self.hold_at("BUNT_TRANSLATE_DEMAND", "0");
         // Held until a matched Windows A/B: it starts a new thread for every copy of 4 MiB or more.
-        self.hold_at("JAXE_TRANSFER_LANES", "0");
+        self.hold_at("BUNT_TRANSFER_LANES", "0");
         // Held until a matched Windows A/B: buffer uploads use up the 32 MiB a frame that textures have on the copy queue.
         // The rest of the textures goes to the graphics queue.
-        self.hold_at("JAXE_COPY_SHARED_BUDGET", "0");
+        self.hold_at("BUNT_COPY_SHARED_BUDGET", "0");
         // Held until a matched Windows A/B: four pixel shaders count on the GPU at every sample, and are translated anew at
         // every start.
-        self.hold_at("JAXE_MIP_SAMPLE_SHADER", "0");
+        self.hold_at("BUNT_MIP_SAMPLE_SHADER", "0");
         // Held until a matched Windows A/B: at most 16 unmaps a submission, so while there are more every submission makes
         // graphics wait for compute again. 0 is no limit, as before.
-        self.hold_at("JAXE_SPARSE_UNMAP_BATCH", "0");
+        self.hold_at("BUNT_SPARSE_UNMAP_BATCH", "0");
         // Held until a matched Windows A/B: `dispatch`, `mesh`, `place` and `dxc`. `dxc` lost an RX 9070 XT. `all` turns on
         // every trial. The engine reads an empty value as all, and an unknown name turns every trial off
         // (`emit/rdna4.rs`). Sent on every card: the engine goes by the PCI id and reads it on an RX 9000 alone, while the
         // name can be missing here.
-        self.hold_at("JAXE_RDNA4", RDNA4);
+        self.hold_at("BUNT_RDNA4", RDNA4);
         // Held until a matched Windows A/B: what shaders wrote is fetched by a copy queue of its own, and graphics waits
         // for that queue each time.
-        self.hold_at("JAXE_RELAY_COPY_QUEUE", "0");
+        self.hold_at("BUNT_RELAY_COPY_QUEUE", "0");
         // Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
-        self.hold_at("JAXE_WORLD_LIGHTING", "0");
+        self.hold_at("BUNT_WORLD_LIGHTING", "0");
         // Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of it.
         // The game loads those levels anyway, but reading them costs the card time, and they can shimmer. The row *Texture
         // sharpness* turns it on.
         let sharp = super::quality::console_textures(&self.s);
-        self.hold_at("JAXE_UPSCALER_BIAS", if sharp { "1" } else { "0" });
+        self.hold_at("BUNT_UPSCALER_BIAS", if sharp { "1" } else { "0" });
         // Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
-        self.hold_at("JAXE_BATCH_SIGNALS", "0");
+        self.hold_at("BUNT_BATCH_SIGNALS", "0");
         // Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.
-        self.hold_at("JAXE_FED_HEAP_HIGH", "0");
+        self.hold_at("BUNT_FED_HEAP_HIGH", "0");
         // Held until a matched Windows A/B: its author found nothing to group on the test route.
-        self.hold_at("JAXE_GROUP_BARRIER_LISTS", "0");
+        self.hold_at("BUNT_GROUP_BARRIER_LISTS", "0");
         // Held until a matched Windows A/B: its author saw longer frames in some runs. It only orders the start.
-        self.hold_at("JAXE_RECENT_PIPELINES", "0");
+        self.hold_at("BUNT_RECENT_PIPELINES", "0");
         // Held until a matched Windows A/B: with `1` every shader is translated and prepared again. With `0` none is.
-        self.hold_at("JAXE_SMEM_VEC", "0");
+        self.hold_at("BUNT_SMEM_VEC", "0");
         // Held until a matched Windows A/B: work for each ray tracing structure that can move, in every frame, for a gain
         // only right after ray tracing was turned back on in F10.
-        self.hold_at("JAXE_RETAIN_GEOMETRY", "0");
+        self.hold_at("BUNT_RETAIN_GEOMETRY", "0");
         // A name without a value is no choice. The last two are settings, which the engine has on without a word.
         for name in NAMES
             .into_iter()
-            .chain(["JAXE_FAST_SIM", "JAXE_PIECES_DIRECT"])
+            .chain(["BUNT_FAST_SIM", "BUNT_PIECES_DIRECT"])
         {
             if self
                 .extra
@@ -165,10 +165,10 @@ impl Draft<'_> {
         }
         // Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it
         // the road shader stays as it was: gradients of its own on Radeon alone.
-        let sharp = "JAXE_UPSCALER_BIAS";
+        let sharp = "BUNT_UPSCALER_BIAS";
         let is_sharp = self.extra.get(sharp).unwrap_or(self.e.text(sharp)) == "1";
         let road = if is_sharp { "protected" } else { "auto" };
-        self.hold_at("JAXE_ROAD_GRADIENTS", road);
+        self.hold_at("BUNT_ROAD_GRADIENTS", road);
     }
 
     /// The card's memory for what depends on the card and not on the profile. Classic's reading can be Windows' 4 GB for
@@ -184,11 +184,11 @@ impl Draft<'_> {
     }
 }
 
-/// The engine's own reader of `JAXE_RDNA4`, and the parts of its neighbours it names.
+/// The engine's own reader of `BUNT_RDNA4`, and the parts of its neighbours it names.
 #[cfg(test)]
 #[allow(dead_code)]
 #[rustfmt::skip] // as the engine formats it
-#[path = "../../../../crates/jaxe-shader/src/emit/rdna4.rs"]
+#[path = "../../../../crates/bunt-shader/src/emit/rdna4.rs"]
 pub(crate) mod rdna4;
 #[cfg(test)]
 const FOLDED_PROGRAMS: [u64; 1] = [0xc7fe_ccae_4e01_e454];

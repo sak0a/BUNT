@@ -124,7 +124,7 @@ pub fn cpu_layout(
         .filter(|layout| layout.cores == cpu.cores && layout.threads == threads)
 }
 
-/// `[jaxeLauncher.CpuLayout]::Parse`: RelationProcessorCore records on x64, with a single GROUP_AFFINITY per core.
+/// `[buntLauncher.CpuLayout]::Parse`: RelationProcessorCore records on x64, with a single GROUP_AFFINITY per core.
 pub fn parse_cores(records: &[u8], allowed: u64) -> Option<CpuLayout> {
     if records.is_empty() || allowed == 0 {
         return None;

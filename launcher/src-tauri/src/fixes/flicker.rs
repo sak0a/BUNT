@@ -49,7 +49,7 @@ pub fn test(hw: &Hardware, s: &Settings, launch: &Plan, trial: Option<&str>) -> 
     let is = |name: &str| console.eq_ignore_ascii_case(name);
     let generation = generation(hw.generation)?;
     if launch.flicker_engine.is_empty()
-        || launch.env.text("JAXE_RADEON_LIGHTING") == "1"
+        || launch.env.text("BUNT_RADEON_LIGHTING") == "1"
         || hw.gpu.is_empty()
         || !["series-s", "series-x", "ps5-pro"].into_iter().any(is)
     {

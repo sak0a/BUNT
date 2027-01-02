@@ -18,10 +18,10 @@ the official multiplayer goes but its logs stay, answers: null
 the official multiplayer goes but its logs stay, tells: []
 the official multiplayer goes but its logs stay, takes away: ["mods/sixm/sixm.dll","mods/sixm_host.dll","sixm/mods/x","sixm/version.txt"]
 the official multiplayer goes but its logs stay, writes: []
-jaxe's own multiplayer stays, answers: null
-jaxe's own multiplayer stays, tells: []
-jaxe's own multiplayer stays, takes away: []
-jaxe's own multiplayer stays, writes: []
+BUNT's own multiplayer stays, answers: null
+BUNT's own multiplayer stays, tells: []
+BUNT's own multiplayer stays, takes away: []
+BUNT's own multiplayer stays, writes: []
 multiplayer of an unknown version goes, answers: null
 multiplayer of an unknown version goes, tells: []
 multiplayer of an unknown version goes, takes away: ["mods/sixm/sixm.dll","mods/sixm_host.dll"]
@@ -511,23 +511,23 @@ the author's Kerosene is taken out when it is off, tells: []
 the author's Kerosene is taken out when it is off, takes away: ["mods/Kerosene.asi","mods/ViceHook.dll"]
 the author's Kerosene is taken out when it is off, writes: []
 the bundled Kerosene is installed again, answers: false
-the bundled Kerosene is installed again, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
+the bundled Kerosene is installed again, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (BUNT managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
 the bundled Kerosene is installed again, takes away: []
 the bundled Kerosene is installed again, writes: [["kerosene/mods/Kerosene/settings.ini","theirs"],["kerosene/mods/Kerosene/themes/a","theirs"],["kerosene/mods/ViceHook.dll","host 2"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000rebuilt"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
 a refused update of Kerosene changes nothing, answers: false
-a refused update of Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?"]
+a refused update of Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (BUNT managed) now?"]
 a refused update of Kerosene changes nothing, takes away: []
 a refused update of Kerosene changes nothing, writes: []
 a closed question about Kerosene changes nothing, answers: false
-a closed question about Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?"]
+a closed question about Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?"]
 a closed question about Kerosene changes nothing, takes away: []
 a closed question about Kerosene changes nothing, writes: []
 an update of Kerosene that fails is said, answers: false
-an update of Kerosene that fails is said, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: Unavailable Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
+an update of Kerosene that fails is said, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: Unavailable Download and reinstall v0.15.0-alpha (BUNT managed) now?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
 an update of Kerosene that fails is said, takes away: []
 an update of Kerosene that fails is said, writes: []
 the author's Kerosene is installed by the button, answers: false
-the author's Kerosene is installed by the button, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?","Kerosene v7.8.9-beta.1 is installed and checked."]
+the author's Kerosene is installed by the button, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?","Kerosene v7.8.9-beta.1 is installed and checked."]
 the author's Kerosene is installed by the button, takes away: []
 the author's Kerosene is installed by the button, writes = the author's Kerosene is fetched the first time, writes
 the author's Kerosene is installed again, answers: false
@@ -535,11 +535,11 @@ the author's Kerosene is installed again, tells = the author's Kerosene is insta
 the author's Kerosene is installed again, takes away: []
 the author's Kerosene is installed again, writes: [["kerosene.upstream/checked.txt",""],["kerosene.upstream/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["kerosene.upstream/mods/Kerosene/settings.ini","theirs"],["kerosene.upstream/mods/Kerosene/themes/a","theirs"],["kerosene.upstream/mods/ViceHook.dll","host 2"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
 no newest Kerosene is said, answers: false
-no newest Kerosene is said, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: Unavailable Could not verify an upstream package. Try again later or restore Jaxe managed."]
+no newest Kerosene is said, tells: ["Kerosene installed: v0.1.0 BUNT managed: v0.15.0-alpha Latest upstream: Unavailable Could not verify an upstream package. Try again later or restore BUNT managed."]
 no newest Kerosene is said, takes away: []
 no newest Kerosene is said, writes: []
 Kerosene that is off is only fetched, answers: false
-Kerosene that is off is only fetched, tells: ["Kerosene installed: Inactive or unknown Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
+Kerosene that is off is only fetched, tells: ["Kerosene installed: Inactive or unknown BUNT managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (BUNT managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
 Kerosene that is off is only fetched, takes away: []
 Kerosene that is off is only fetched, writes: [["kerosene/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000"],["kerosene/mods/Kerosene/settings.ini","theirs"],["kerosene/mods/Kerosene/themes/a","theirs"],["kerosene/mods/ViceHook.dll","host 2"],["kerosene/version.txt","v0.15.0-alpha"]]
 Kerosene stays out without the mods folder, answers: false
@@ -555,7 +555,7 @@ Kerosene goes into multiplayer with the rebuilt core, tells = Kerosene that is o
 Kerosene goes into multiplayer with the rebuilt core, takes away: []
 Kerosene goes into multiplayer with the rebuilt core, writes = Kerosene is fetched the first time, writes
 the bundled Kerosene comes back, answers: true
-the bundled Kerosene comes back, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Kerosene v0.15.0-alpha is installed and checked."]
+the bundled Kerosene comes back, tells: ["Switch to BUNT managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Kerosene v0.15.0-alpha is installed and checked."]
 the bundled Kerosene comes back, takes away: []
 the bundled Kerosene comes back, writes = Kerosene is fetched the first time, writes
 the bundled Kerosene comes back from its folder, answers: true
@@ -563,11 +563,11 @@ the bundled Kerosene comes back from its folder, tells = the bundled Kerosene co
 the bundled Kerosene comes back from its folder, takes away: []
 the bundled Kerosene comes back from its folder, writes = the rebuilt menu takes the place of Kerosene's own, writes
 an older bundled Kerosene is not enough to go back, answers: false
-an older bundled Kerosene is not enough to go back, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
+an older bundled Kerosene is not enough to go back, tells: ["Switch to BUNT managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
 an older bundled Kerosene is not enough to go back, takes away: []
 an older bundled Kerosene is not enough to go back, writes: []
 the author's Kerosene stays after a no, answers: false
-the author's Kerosene stays after a no, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?"]
+the author's Kerosene stays after a no, tells: ["Switch to BUNT managed Kerosene v0.15.0-alpha and stop automatic upstream updates?"]
 the author's Kerosene stays after a no, takes away: []
 the author's Kerosene stays after a no, writes: []
 a package replaces its files together, answers: true

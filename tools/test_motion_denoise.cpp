@@ -122,7 +122,7 @@ int main() {
         std::string file = "target/shader-replace/" + folder + "/34fb51b8a0312e82.compute.dxil";
         std::ifstream f(file, std::ios::binary);
         if (!f) {
-            printf("Build jaxe first. Missing %s\n", file.c_str());
+            printf("Build BUNT first. Missing %s\n", file.c_str());
             return 2;
         }
         std::vector<char> bytes{std::istreambuf_iterator<char>(f), {}};

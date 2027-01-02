@@ -138,7 +138,7 @@ fn not_started(status: ExitStatus) -> String {
     }
 }
 
-/// `jaxe-launcher -NoGui`, which goes on when this server ends and has none of its pipes: the client would wait for the
+/// `bunt-launcher -NoGui`, which goes on when this server ends and has none of its pipes: the client would wait for the
 /// end of a server that is long gone. Whether it is free of the client's program is the other half.
 fn launch(root: &Path) -> io::Result<(Child, bool)> {
     let program = env::current_exe()?;

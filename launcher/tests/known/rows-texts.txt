@@ -48,5 +48,5 @@ Deutsch ProfileRules: {"Classic":"Klassisch","Updated":"Aktualisiert"}
 Deutsch ShaderOptimizer: {"Combined":"Kombiniert"}
 Deutsch AmdNrQuickNr: {"On":"AMD-NR"}
 Deutsch AmdNrQuickPreset: {"Custom":"Benutzerdefiniert"}
-Deutsch KeroseneChannel: {"Jaxe managed":"Von BUNT verwaltet","Latest upstream":"Neuestes Original"}
+Deutsch KeroseneChannel: {"BUNT managed":"Von BUNT verwaltet","Latest upstream":"Neuestes Original"}
 Deutsch SupportPack: {"Custom":"Benutzerdefiniert"}

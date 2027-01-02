@@ -1,4 +1,4 @@
-// Mods of other people that Jaxe does not install itself: a list to search, and the way to each one's own page. Nothing is
+// Mods of other people that BUNT does not install itself: a list to search, and the way to each one's own page. Nothing is
 // downloaded here. The backend knows the addresses, from schema/discover.json too.
 import discover from "../../../schema/discover.json" with { type: "json" };
 import type { App } from "../../app.ts";

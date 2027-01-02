@@ -1,4 +1,4 @@
-"""Preview an Xbox save-tool ZIP or import it into a new Jaxe save profile."""
+"""Preview an Xbox save-tool ZIP or import it into a new BUNT save profile."""
 import argparse
 import json
 import os
@@ -16,7 +16,7 @@ LIMIT = 512 << 20
 
 
 def home(local):
-    """The folder with the save profiles: BUNT's once it has `data`, Jaxe's before. crates/jaxe-core/src/home.rs."""
+    """The folder with the save profiles: BUNT's once it has `data`, BUNT's before. crates/bunt-core/src/home.rs."""
     own = local / "BUNT"
     try:
         os.lstat(own / "data")
@@ -24,7 +24,7 @@ def home(local):
     except (FileNotFoundError, NotADirectoryError):
         # A link to a drive that is not connected now. The old folder in its place would be the wrong one.
         away = os.path.lexists(own) and not os.path.exists(own)
-        return own if away else local / "jaxe"
+        return own if away else local / "bunt"
     except OSError:
         return own
 

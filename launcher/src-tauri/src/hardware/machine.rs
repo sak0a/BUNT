@@ -244,7 +244,7 @@ mod tests {
     use crate::hardware::Adapter;
     use crate::ini::Document;
 
-    const REPORT: &str = "JAXE_DXGI\tdiscrete\t1002:73DF\t12272\tyes\tAMD Radeon RX 6700 XT\n";
+    const REPORT: &str = "BUNT_DXGI\tdiscrete\t1002:73DF\t12272\tyes\tAMD Radeon RX 6700 XT\n";
 
     fn rules(name: &str) -> Settings {
         Settings::read(&Document::parse(&format!("ProfileRules={name}\n")))
@@ -307,7 +307,7 @@ mod tests {
         };
         machine.set(large);
         assert_eq!(machine.get().vram_gb, 24, "before the engine was asked");
-        let chip = "JAXE_DXGI\tuma\t1002:15BF\t512\tyes\tAMD Radeon 780M Graphics\n";
+        let chip = "BUNT_DXGI\tuma\t1002:15BF\t512\tyes\tAMD Radeon 780M Graphics\n";
         assert!(machine.correct(&rebar::parse(chip, &text!("app.ok")).unwrap()));
         assert_eq!(machine.get().vram_gb, 0);
         assert_eq!(machine.for_rules(&rules("Classic")).vram_gb, 24);

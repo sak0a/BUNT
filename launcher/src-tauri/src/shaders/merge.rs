@@ -16,7 +16,7 @@ use crate::text;
 use crate::ui::{Done, Stop, Ui};
 
 /// A copy that is not whole yet. Nothing else uses this name, so one that was left behind can go.
-const PART: &str = ".jaxe-part";
+const PART: &str = ".bunt-part";
 
 /// The place a path leads to, through every link. The end of it may not be there yet.
 pub(super) fn real(path: &Path) -> io::Result<PathBuf> {
@@ -360,7 +360,7 @@ pub(super) mod tests {
         let (cache, alias) = (t.dir().join("cache"), t.dir().join("alias"));
         crate::testing::link(&cache.join("shaders"), &alias);
         let inside = |path: &Path, folder: &Path| is_inside(path, folder).unwrap();
-        assert!(inside(&alias.join("new/jaxe-cache"), &cache));
+        assert!(inside(&alias.join("new/bunt-cache"), &cache));
         assert!(!inside(&cache, &alias) && overlap(&cache, &alias).unwrap());
         assert!(!overlap(&t.dir().join("cache2"), &cache).unwrap());
         let new = t.dir().join("new");

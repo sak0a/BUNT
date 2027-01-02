@@ -1,33 +1,33 @@
-//! `jaxe.ini`, also as earlier versions and the PowerShell launcher left it: what is read from it, and what a save leaves
+//! `bunt.ini`, also as earlier versions and the PowerShell launcher left it: what is read from it, and what a save leaves
 //! of it, is in `tests/known/settings*.txt`. Those were written while both launchers read and wrote the same.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-use jaxe_launcher::ini::Document;
-use jaxe_launcher::schema::schema;
-use jaxe_launcher::settings::Settings;
-use jaxe_launcher::store::Store;
-use jaxe_launcher::testing::{known, known_values};
+use bunt_launcher::ini::Document;
+use bunt_launcher::schema::schema;
+use bunt_launcher::settings::Settings;
+use bunt_launcher::store::Store;
+use bunt_launcher::testing::{known, known_values};
 
 use serde_json::Value;
 
 type Pairs = Vec<(String, String)>;
 
-/// A folder with a `jaxe.ini`, removed afterwards.
+/// A folder with a `bunt.ini`, removed afterwards.
 struct Case(PathBuf);
 
 impl Case {
     fn new(name: &str, ini: &[u8]) -> Self {
-        let dir = std::env::temp_dir().join(format!("jaxe-settings-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bunt-settings-{}-{name}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("jaxe.ini"), ini).unwrap();
+        fs::write(dir.join("bunt.ini"), ini).unwrap();
         Self(dir)
     }
 
     fn ini(&self) -> PathBuf {
-        self.0.join("jaxe.ini")
+        self.0.join("bunt.ini")
     }
 
     fn bytes(&self) -> Vec<u8> {
@@ -72,7 +72,7 @@ const OLD: &str = "\u{feff}; my settings\r\n\
     Profile=Ultra\r\nConsole=Series X Ultra\r\nResolution=3440x1440 (21:9)\r\nprofilerules=updated\r\n\
     D_reflection_quality=★ Ultra\r\nD_volumetrics_quality=ultra\r\nD_global_illumination_quality=ULTRA\r\n\
     D_lens_flare_intensity=ultraviolet\r\nFlickerProtection=Sometimes\r\nLanguage=Español (Spanish)\r\n\
-    Extra=JAXE_A=1;;JAXE_INPUT_SCRIPT=a:1;JAXE_B=x=y; \r\nShowUltraPill=On\r\nSmoothOnce=3\r\nBackgroundFps=15\r\n\
+    Extra=BUNT_A=1;;BUNT_INPUT_SCRIPT=a:1;BUNT_B=x=y; \r\nShowUltraPill=On\r\nSmoothOnce=3\r\nBackgroundFps=15\r\n\
     Theme=Gold\r\nTHEME=Midnight\r\nGameDir=D:\\Games\\Título\r\nTesterKey=jxt_not_a_real_key\r\n\
     FutureSetting=keep me\r\nA line of text\r\n =nothing\r\nStreamBudget=1650\r\n";
 
@@ -94,7 +94,7 @@ fn an_old_file_is_read_as_before() {
     assert_eq!(get("D_reflection_quality"), Some("ultra"));
     assert_eq!(get("D_volumetrics_quality"), Some("high"));
     assert_eq!(get("Language"), Some("Español"));
-    assert_eq!(get("Extra"), Some("JAXE_A=1;JAXE_B=x=y; "));
+    assert_eq!(get("Extra"), Some("BUNT_A=1;BUNT_B=x=y; "));
     assert_eq!(get("Theme"), Some("Midnight"));
     assert_eq!(get("BackgroundFps"), Some("30"));
 }

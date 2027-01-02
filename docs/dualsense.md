@@ -25,7 +25,7 @@ One pad receives audio at a time. USB takes priority. BUNT uses the controller a
 2. With gyro enabled, hold L2, aim and release. Check for drift at rest and unwanted movement in vehicles and menus.
 3. Pan and pinch the map in Auto and Controller only. Close the map, verify each swipe and try both halves of a split click. Check that menu gestures do not fire gameplay buttons.
 4. Repeat on Bluetooth with audio off, then on. Plug and unplug USB during play. Check for double input, stuck buttons, lost vibration and repeated sounds. Test after switching focus and after a controller power cycle.
-5. Exit while a trigger effect is active and verify the resistance releases. For diagnostics, use `JAXE_HAPTICS_LOG=1` and look for `DualSense actuator stream active` in the log.
+5. Exit while a trigger effect is active and verify the resistance releases. For diagnostics, use `BUNT_HAPTICS_LOG=1` and look for `DualSense actuator stream active` in the log.
 
 ## Implementation references
 

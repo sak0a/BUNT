@@ -39,7 +39,7 @@ impl Test {
         self.events.lock().unwrap().clone()
     }
 
-    /// The folder that holds the install (`jaxe`) and the stand-in for `%LOCALAPPDATA%` (`local`).
+    /// The folder that holds the install (`bunt`) and the stand-in for `%LOCALAPPDATA%` (`local`).
     pub fn dir(&self) -> &Path {
         &self.dir
     }
@@ -74,18 +74,18 @@ impl Drop for Test {
     }
 }
 
-/// An empty install with a `jaxe.ini` of defaults. `name` must be the test's own.
+/// An empty install with a `bunt.ini` of defaults. `name` must be the test's own.
 pub fn ctx(name: &str) -> Test {
-    ctx_in(temp_dir().join(format!("jaxe-test-{}-{name}", std::process::id())))
+    ctx_in(temp_dir().join(format!("bunt-test-{}-{name}", std::process::id())))
 }
 
 /// The same in this folder, which is made new.
 pub fn ctx_in(dir: PathBuf) -> Test {
     let _ = fs::remove_dir_all(&dir);
-    let root = dir.join("jaxe");
+    let root = dir.join("bunt");
     fs::create_dir_all(root.join("bin")).unwrap();
     fs::create_dir_all(dir.join("local")).unwrap();
-    fs::write(root.join("jaxe.ini"), "Theme=Red\r\n").unwrap();
+    fs::write(root.join("bunt.ini"), "Theme=Red\r\n").unwrap();
     let events = Events::default();
     let install = Install::new(root, dir.join("local"));
     let ctx = Ctx::new(

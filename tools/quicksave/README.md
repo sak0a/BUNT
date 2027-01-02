@@ -1,6 +1,6 @@
-# Story quicksave for Jaxe
+# Story quicksave for BUNT
 
-This patch adapts [SavageCore's Quicksave v0.2.2](https://github.com/SavageCore/larp-quicksave/tree/060db202b3c075bfaa29736169e29849717a7f9a) under GPL-3.0-or-later. The Jaxe changes through 28 December 2026 cover launch eligibility, title startup, foreground input, gameplay checks, repeated presses and cooldown messages. Jaxe keeps the original call target check. If another plugin already changed the same call, Quicksave stays inactive. The patched README credits the profile sources and explains how to rebuild with CMake.
+This patch adapts [SavageCore's Quicksave v0.2.2](https://github.com/SavageCore/larp-quicksave/tree/060db202b3c075bfaa29736169e29849717a7f9a) under GPL-3.0-or-later. The BUNT changes through 28 December 2026 cover launch eligibility, title startup, foreground input, gameplay checks, repeated presses and cooldown messages. BUNT keeps the original call target check. If another plugin already changed the same call, Quicksave stays inactive. The patched README credits the profile sources and explains how to rebuild with CMake.
 
 ## Build and package
 
@@ -14,6 +14,6 @@ Copy **both** output directories into the staging root beside BUNT.exe. Keep mod
 
 ## Play
 
-Use the matching launcher with Mods on and Multiplayer off. The DLL stays inactive unless the launcher sets JAXE_QUICKSAVE=1. The default F5 requests an autosave and F6 loads the active slot. Both require game version 1.0.2.1. Test with disposable progress. Loading discards unsaved changes and another autosave can replace your quicksave.
+Use the matching launcher with Mods on and Multiplayer off. The DLL stays inactive unless the launcher sets BUNT_QUICKSAVE=1. The default F5 requests an autosave and F6 loads the active slot. Both require game version 1.0.2.1. Test with disposable progress. Loading discards unsaved changes and another autosave can replace your quicksave.
 
-To disable just this mod, set JAXE_QUICKSAVE=0 in Advanced or remove the DLL with the game closed.
+To disable just this mod, set BUNT_QUICKSAVE=0 in Advanced or remove the DLL with the game closed.

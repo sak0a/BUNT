@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/sak0a/BUNT/main/launcher/schema/theme.schema.json",
   "name": "Phosphor",
-  "author": "jaxe",
+  "author": "bunt",
   "base": "Santos",
   "colors": {
     "bg": "#07100b",

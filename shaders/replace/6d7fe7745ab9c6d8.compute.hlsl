@@ -1,4 +1,4 @@
-#ifdef JAXE_POLARIS_NO_RT
+#ifdef BUNT_POLARIS_NO_RT
 #include "polaris_miss.hlsli"
 #endif
 
@@ -123,7 +123,7 @@
 //   the same in every lane once that descriptor is.
 
 // Keep the original miss path for invalid rays. Axis-aligned rays are valid.
-#ifdef JAXE_RAY_BINNING_GUARD
+#ifdef BUNT_RAY_BINNING_GUARD
 #define VALID_BINNING_RAY(o, d, tmax) ((0.0f < tmax) && all(isfinite(o)) && all(isfinite(d)) && any(d != 0.0f))
 #else
 #define VALID_BINNING_RAY(o, d, tmax) ((0.0f < tmax) && !any(isnan(o)) && !any(isnan(d)))
@@ -145,7 +145,7 @@ RaytracingAccelerationStructure scene0 : register(t248, space1);
 RaytracingAccelerationStructure scene1 : register(t249, space1);
 // The host top level of structure view 2 (table at root parameter 1, +0xE0: site 7).
 RaytracingAccelerationStructure scene2 : register(t250, space1);
-// The layer's copies of its bottom levels' triangle positions (crates/jaxe-gpu/src/rt.rs, Range):
+// The layer's copies of its bottom levels' triangle positions (crates/bunt-gpu/src/rt.rs, Range):
 // a copy is dword 0 the geometries G, dwords 1..G each geometry's first triangle, dword G + 1 the
 // triangles, then from byte 4 (G + 2) 36 bytes a triangle: its vertices' float3 in index order,
 // in the bottom level's space. Read only.
@@ -192,7 +192,7 @@ float4 cbv_row(ByteAddressBuffer b, uint o, uint row)
     return asfloat(b.Load4(o + (row << 4u)));
 }
 // The bytes (0, 4, 8 or 12) by which the raw view at each host view heap slot begins before the
-// console's view (jaxe_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
+// console's view (bunt_shader::emit::SLOT_SHIFTS, t253 space1): added to every byte offset through a
 // view from the heap, except where the sum passes 2^32, as the translation does.
 ByteAddressBuffer view_shifts : register(t253, space1);
 // The same with the slot's shift read already (the table views' sh_ in comp_main).
@@ -12070,7 +12070,7 @@ void comp_main()
     }
 }
 
-#ifndef JAXE_POLARIS_NO_RT
+#ifndef BUNT_POLARIS_NO_RT
 [WaveSize(32)]
 #endif
 [numthreads(32, 1, 1)]

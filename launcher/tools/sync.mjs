@@ -26,7 +26,7 @@ function format(value, indent = "") {
   return `${open}\n${lines.join(",\n")}\n${indent}${close}`;
 }
 
-const engine = join(launcher, "..", "crates", "jaxe-hle", "src", "modules", "gameinput");
+const engine = join(launcher, "..", "crates", "bunt-hle", "src", "modules", "gameinput");
 
 /** The part of `text` between two marks. An error when the source looks different now. */
 function between(text, from, to) {

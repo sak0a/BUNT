@@ -357,7 +357,7 @@ fn a_pinned_mod_does_not_replace_a_newer_one_of_another_launcher() {
     let is_unpacking = || {
         let entries = fs::read_dir(root.join("addons")).into_iter().flatten();
         let mut names = entries.flatten().map(|entry| entry.file_name());
-        names.any(|name| name.to_string_lossy().starts_with("jaxe-AddProne-"))
+        names.any(|name| name.to_string_lossy().starts_with("bunt-AddProne-"))
     };
     thread::scope(|threads| {
         let ours = threads.spawn(|| catalog::install(&base, &Script::default(), m));
@@ -406,7 +406,7 @@ fn the_folder_that_the_powershell_launcher_is_at_work_in_is_left_alone() {
     let files = content(&root);
     assert_eq!(files["vise.new/plugins/half"], "theirs");
     assert_eq!(files["vise/vise_core.dll"], "core 2");
-    let is_left = |name: &String| name.contains("jaxe-") || name.starts_with("vise.old");
+    let is_left = |name: &String| name.contains("bunt-") || name.starts_with("vise.old");
     assert!(!files.keys().any(is_left), "{:?}", files.keys());
 }
 
@@ -469,21 +469,21 @@ fn what_a_stopped_launcher_left_is_removed_once_nobody_can_be_at_work_in_it() {
     let place = Place::new("left");
     let (root, base) = (place.root(), place.base());
     let left: Files = &[
-        ("addons/jaxe-AddViceNet-12-0/download", "gigabytes"),
-        ("addons/AddViceNet/jaxe-files-12-3/new/x", ""),
-        ("sixm/jaxe-mods-1-2/new/x", ""),
-        ("jaxe-vise-1-2/new/x", ""),
-        ("jaxe-kerosene-1-2/new/x", ""),
+        ("addons/bunt-AddViceNet-12-0/download", "gigabytes"),
+        ("addons/AddViceNet/bunt-files-12-3/new/x", ""),
+        ("sixm/bunt-mods-1-2/new/x", ""),
+        ("bunt-vise-1-2/new/x", ""),
+        ("bunt-kerosene-1-2/new/x", ""),
     ];
     // Of the player's, of the PowerShell launcher, or with a file in it that could not go back to its place.
     let kept: Files = &[
-        ("addons/jaxe-AddViceNet-12-0.zip", ""),
-        ("addons/jaxe-AddViceNet-mine-0/x", ""),
-        ("addons/jaxe-AddViceNet-12/x", ""),
-        ("addons/jaxe-other-1-2/x", ""),
+        ("addons/bunt-AddViceNet-12-0.zip", ""),
+        ("addons/bunt-AddViceNet-mine-0/x", ""),
+        ("addons/bunt-AddViceNet-12/x", ""),
+        ("addons/bunt-other-1-2/x", ""),
         ("addons/AddViceNet.new-0123/x", ""),
-        ("addons/AddViceNet/yours/jaxe-files-1-2/x", ""),
-        ("bin/jaxe-package-1-2/old0", ""),
+        ("addons/AddViceNet/yours/bunt-files-1-2/x", ""),
+        ("bin/bunt-package-1-2/old0", ""),
         ("vise/version.txt", ""),
     ];
     tree(&root, left);
@@ -494,22 +494,22 @@ fn what_a_stopped_launcher_left_is_removed_once_nobody_can_be_at_work_in_it() {
     assert_eq!(content(&root), all);
     clean_up(&base, SystemTime::now() + day + Duration::from_secs(60));
     assert_eq!(content(&root), wanted(kept));
-    assert!(!root.join("addons/jaxe-AddViceNet-12-0").exists());
+    assert!(!root.join("addons/bunt-AddViceNet-12-0").exists());
 }
 
 #[test]
 fn a_download_that_still_grows_and_a_link_are_not_left_over() {
     let place = Place::new("not-left");
     let (root, base) = (place.root(), place.base());
-    let download = root.join("addons").join("jaxe-AddViceNet-12-0");
+    let download = root.join("addons").join("bunt-AddViceNet-12-0");
     tree(
         &root,
         &[
-            ("addons/jaxe-AddViceNet-12-0/files/download", "x"),
+            ("addons/bunt-AddViceNet-12-0/files/download", "x"),
             ("vise/x", ""),
         ],
     );
-    let link = root.join("jaxe-vise-3-4");
+    let link = root.join("bunt-vise-3-4");
     testing::link(&root.join("vise"), &link);
     let now = SystemTime::now();
     let set = |path: &Path, hours: u64| {

@@ -87,7 +87,7 @@ pub fn look(
     engine_hash: &str,
 ) -> Option<Recovery> {
     static OVERRIDES: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)JAXE_(DATA_DIR|RECOVERY_SESSION)\s*=").expect("a valid pattern")
+        Regex::new(r"(?i)BUNT_(DATA_DIR|RECOVERY_SESSION)\s*=").expect("a valid pattern")
     });
     let (dir, title) = title::current(&ctx.install, settings)?;
     if title.id.is_empty()
@@ -147,13 +147,13 @@ fn now() -> i64 {
 
 /// `Get-CalmSettings`: 30 FPS, no generated frames, and none of the trials that the player turned on in Advanced. What is
 /// turned off there stays off. None where that is what is played already, where a frame rate or a generator in Advanced
-/// would win over it, or with `JAXE_GPU_RECOVERY=0` there.
+/// would win over it, or with `BUNT_GPU_RECOVERY=0` there.
 fn calm(settings: &Settings) -> Option<Settings> {
     const WINS: [&str; 4] = [
-        "JAXE_FRAME_RATE",
-        "JAXE_FRAME_GENERATION",
-        "JAXE_FRAME_GENERATOR",
-        "JAXE_XESS_FG",
+        "BUNT_FRAME_RATE",
+        "BUNT_FRAME_GENERATION",
+        "BUNT_FRAME_GENERATOR",
+        "BUNT_XESS_FG",
     ];
     let is = |value: &str, list: &[&str]| list.iter().any(|own| own.eq_ignore_ascii_case(value));
     if !is_offered(settings, "FrameRate", "30") || !is_offered(settings, "FrameGen", "Off") {
@@ -163,7 +163,7 @@ fn calm(settings: &Settings) -> Option<Settings> {
     for entry in settings.get("Extra").split(';') {
         let (name, value) = entry.split_once('=').unwrap_or((entry, ""));
         let (name, value) = (name.trim(), value.trim());
-        let is_off = is(name, &["JAXE_GPU_RECOVERY"]) && is(value, &["0", "off", "false", "no"]);
+        let is_off = is(name, &["BUNT_GPU_RECOVERY"]) && is(value, &["0", "off", "false", "no"]);
         if is_off || is(name, &WINS) {
             return None;
         }
@@ -171,7 +171,7 @@ fn calm(settings: &Settings) -> Option<Settings> {
             kept.push(entry.into());
             continue;
         }
-        let calm = is(name, &["JAXE_RDNA4"])
+        let calm = is(name, &["BUNT_RDNA4"])
             .then(|| calm_rdna4(value))
             .flatten();
         match calm {
@@ -271,7 +271,7 @@ impl Recovery {
         // no proof of its settings, however long it was played.
         static HUNG: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(
-                r"(?im)^(?:jaxe: host GPU failure:|[0-9T:.-]+Z +ERROR jaxe_gpu::host:) [^\r\n]*?device removed: [^\r\n;]*?\b0x887A0006\b",
+                r"(?im)^(?:bunt: host GPU failure:|[0-9T:.-]+Z +ERROR bunt_gpu::host:) [^\r\n]*?device removed: [^\r\n;]*?\b0x887A0006\b",
             )
             .expect("a valid pattern")
         });
@@ -286,7 +286,7 @@ impl Recovery {
         } else if self.good.is_some()
             && code != 0
             && proof.times.is_empty()
-            && log.contains("jaxe_gpu::session: boot stage=")
+            && log.contains("bunt_gpu::session: boot stage=")
         {
             let _ = self.save(Some(&self.picks), None);
         }
@@ -328,14 +328,14 @@ impl Proof {
     }
 
     fn add(&mut self, log: &str) {
-        // What the engine says with `JAXE_PLAY_ENTRY=1`.
+        // What the engine says with `BUNT_PLAY_ENTRY=1`.
         static WORLD: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?m)^[0-9T:.-]+Z +INFO jaxe_hle::benchfly: play world confirmed\r?$")
+            Regex::new(r"(?m)^[0-9T:.-]+Z +INFO bunt_hle::benchfly: play world confirmed\r?$")
                 .expect("a valid pattern")
         });
         static FRAMES: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(
-                r"(?m)^([0-9T:.-]+Z) +INFO jaxe_gpu::host: [0-9.]+ fps, ([^\r\n]+?), ([0-9]{1,10}) draws/frame",
+                r"(?m)^([0-9T:.-]+Z) +INFO bunt_gpu::host: [0-9.]+ fps, ([^\r\n]+?), ([0-9]{1,10}) draws/frame",
             )
             .expect("a valid pattern")
         });

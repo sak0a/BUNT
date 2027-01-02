@@ -405,7 +405,7 @@ mod tests {
     fn place(name: &str) -> Place {
         let dir = TempDir::new(name).unwrap();
         let at = |path: &str| dir.path().join(path);
-        let engine = at("jaxe/bin/jaxe.exe");
+        let engine = at("bunt/bin/bunt-engine.exe");
         // `exec` would lose the engine's name.
         #[cfg(unix)]
         crate::testing::program(&engine, "sleep 20 & wait");
@@ -413,7 +413,7 @@ mod tests {
         process::stand_in::put(&engine, "sleep 20000");
         let game = at("game");
         fs_write(
-            &at("jaxe/jaxe.ini"),
+            &at("bunt/bunt.ini"),
             &format!("GameDir={}\r\n", game.display()),
         );
         fs_write(&game.join("Game.exe"), "game");
@@ -422,7 +422,7 @@ mod tests {
             r#"<Game><Executable Name="Game.exe"/><TitleId>AB12</TitleId></Game>"#,
         );
         let seen = Seen::default();
-        let install = Install::new(at("jaxe"), at("local"));
+        let install = Install::new(at("bunt"), at("local"));
         let ctx = Ctx::new(install, Options::default(), Box::new(seen.clone()));
         Place { ctx, seen, dir }
     }
@@ -434,7 +434,7 @@ mod tests {
 
     impl Place {
         fn engine(&self, args: &[&str]) -> Child {
-            let program = self.dir.path().join("jaxe/bin/jaxe.exe");
+            let program = self.dir.path().join("bunt/bin/bunt-engine.exe");
             Command::new(program).args(args).spawn().unwrap()
         }
 
@@ -444,7 +444,7 @@ mod tests {
                 log: self
                     .dir
                     .path()
-                    .join("jaxe/logs/run-20260101-100000.log.err"),
+                    .join("bunt/logs/run-20260101-100000.log.err"),
                 bench: None,
                 recovery: None,
             }
@@ -733,7 +733,7 @@ mod tests {
             look(&place.ctx);
             assert!(place.ctx.game.is_shown());
             until_over(&place.ctx);
-            let table = place.dir.path().join("jaxe/logs/launcher/play-history.csv");
+            let table = place.dir.path().join("bunt/logs/launcher/play-history.csv");
             let table = std::fs::read_to_string(table).unwrap();
             let row = format!("\"20260101-100000\",\"exited\",\"{code}\"");
             assert!(table.contains(&row), "{table}");
@@ -771,7 +771,7 @@ mod tests {
     fn a_launcher_closed_and_opened_during_the_game_takes_over_what_f10_changed() {
         let place = place("start-follow-closed");
         place.ctx.change(&[("CameraFov", "Default")]).unwrap();
-        let data = place.dir.path().join("local/jaxe/data/AB12");
+        let data = place.dir.path().join("local/BUNT/data/AB12");
         let wrote = "fov_scale=default\r\npick_CameraFov=Default\r\n";
         fs_write(&data.join("launcher-wrote.ini"), wrote);
         fs_write(&data.join("settings.ini"), "[a]\r\nfov_scale = default\r\n");

@@ -70,16 +70,16 @@ fn patterns() -> &'static Patterns {
         let line = |text: &str| Regex::new(&format!("(?m)^{text}")).expect("a valid pattern");
         Patterns {
             dxgi: line(
-                r"JAXE_DXGI\t(discrete|uma|software|remote|unknown)\t([0-9A-F]{4}:[0-9A-F]{4})\t(\d+)\t(yes|no|unknown)\t([^\t\r\n]+)",
+                r"BUNT_DXGI\t(discrete|uma|software|remote|unknown)\t([0-9A-F]{4}:[0-9A-F]{4})\t(\d+)\t(yes|no|unknown)\t([^\t\r\n]+)",
             ),
             gpu: line(
-                r"JAXE_GPU\t(full|partial|limited|shared|unknown)\t(\d+)\t(\d+)\t(yes|no|unknown)\t([^\t\r\n]+)",
+                r"BUNT_GPU\t(full|partial|limited|shared|unknown)\t(\d+)\t(\d+)\t(yes|no|unknown)\t([^\t\r\n]+)",
             ),
             vulkan: line(
-                r"JAXE_VK\t(discrete|integrated|virtual|cpu|other)\t(\d+\.\d+\.\d+)\t([^\t\r\n]*)",
+                r"BUNT_VK\t(discrete|integrated|virtual|cpu|other)\t(\d+\.\d+\.\d+)\t([^\t\r\n]*)",
             ),
-            problem: line(r"JAXE_VK_ERROR\t([^\r\n]+)"),
-            error: line(r"JAXE_GPU_ERROR\t([^\r\n]+)"),
+            problem: line(r"BUNT_VK_ERROR\t([^\r\n]+)"),
+            error: line(r"BUNT_GPU_ERROR\t([^\r\n]+)"),
         }
     })
 }
@@ -92,7 +92,7 @@ pub fn error(text: &str) -> Option<Text> {
 
 /// `ConvertFrom-GpuProbe`. `failure`: how the check ended when its report is not complete.
 pub fn parse(text: &str, failure: &Text) -> Option<Probe> {
-    // Older engines only print JAXE_GPU. New ones print DXGI before loading Vulkan.
+    // Older engines only print BUNT_GPU. New ones print DXGI before loading Vulkan.
     let part = |found: &Option<regex::Captures>, i: usize| {
         found.as_ref().map_or_else(String::new, |f| f[i].to_owned())
     };

@@ -1,4 +1,4 @@
-//! What the player changed in the game's F10 menu on its way into a start and into `jaxe.ini`, also when that file is
+//! What the player changed in the game's F10 menu on its way into a start and into `bunt.ini`, also when that file is
 //! missing or in use. Which changes count is in `known::settings`.
 
 use std::fs;
@@ -20,7 +20,7 @@ use super::run::{How, after_f10};
 use super::tests::{SETTINGS, basis, place, plan};
 use super::{game_settings, sync_from_game};
 
-const WROTE: &str = "local/jaxe/data/AB12/launcher-wrote.ini";
+const WROTE: &str = "local/BUNT/data/AB12/launcher-wrote.ini";
 
 /// The launcher wrote the default field of view, and F10 made 1.1 of it.
 fn changed_in_f10(name: &str) -> Test {
@@ -47,7 +47,7 @@ fn start(test: &Test) -> Launch {
     launch.unwrap().unwrap()
 }
 
-/// Something is in the way of `jaxe.ini`, which can then not be written, or not even be read.
+/// Something is in the way of `bunt.ini`, which can then not be written, or not even be read.
 struct Blocked {
     test: Test,
     ini: Vec<u8>,
@@ -76,7 +76,7 @@ impl Blocked {
 }
 
 #[test]
-fn without_jaxe_ini_a_change_makes_one_with_all_settings() {
+fn without_bunt_ini_a_change_makes_one_with_all_settings() {
     let test = changed_in_f10("f10-missing");
     fs::remove_file(test.install.ini()).unwrap();
     // The launcher finds the game beside it.
@@ -87,7 +87,7 @@ fn without_jaxe_ini_a_change_makes_one_with_all_settings() {
     let settings = test.settings();
     assert_eq!(settings.get("CameraFov"), "1.1");
     assert_eq!(settings.get("GameDir"), test.dir().to_str().unwrap());
-    let ini = read(&test, "jaxe/jaxe.ini");
+    let ini = read(&test, "bunt/bunt.ini");
     assert_eq!(ini.lines().count(), schema().defaults.len());
     let (name, news) = test.events().pop().unwrap();
     assert_eq!(name, "settings-changed");
@@ -95,7 +95,7 @@ fn without_jaxe_ini_a_change_makes_one_with_all_settings() {
 }
 
 #[test]
-fn a_change_that_jaxe_ini_cannot_take_counts_for_the_start_and_is_taken_over_later() {
+fn a_change_that_bunt_ini_cannot_take_counts_for_the_start_and_is_taken_over_later() {
     for readable in [true, false] {
         let test = changed_in_f10(&format!("f10-blocked-{readable}"));
         let blocked = Blocked::new(test, readable);
@@ -117,7 +117,7 @@ fn a_change_that_jaxe_ini_cannot_take_counts_for_the_start_and_is_taken_over_lat
 }
 
 #[test]
-fn a_change_that_is_found_while_writing_does_not_end_the_start_when_jaxe_ini_is_in_use() {
+fn a_change_that_is_found_while_writing_does_not_end_the_start_when_bunt_ini_is_in_use() {
     let test = place("f10-late");
     test.file(SETTINGS, "[a]\r\ntexture_detail = 2 levels down\r\n");
     test.file(
@@ -189,15 +189,15 @@ fn a_start_takes_over_f10_and_leaves_other_changes_for_the_next_one() {
         ("Engine", "Newest"),
         ("Multiplayer", "On"),
         ("Overlay", "On"),
-        ("Extra", "JAXE_VSYNC=1"),
+        ("Extra", "BUNT_VSYNC=1"),
         ("GameDir", "D:\\Other"),
     ];
     test.change(&elsewhere).unwrap();
     // The start did this itself.
-    test.change(&[("CacheDir", "E:\\jaxe-cache")]).unwrap();
+    test.change(&[("CacheDir", "E:\\bunt-cache")]).unwrap();
     let (settings, unsaved) = after_f10(&test, &before);
     assert_eq!(settings.get("CameraFov"), "1.1");
-    assert_eq!(settings.get("CacheDir"), "E:\\jaxe-cache");
+    assert_eq!(settings.get("CacheDir"), "E:\\bunt-cache");
     assert_eq!(unsaved, [""; 0]);
     for (key, now) in elsewhere {
         assert_eq!(settings.get(key), before.get(key), "{key}");
@@ -238,7 +238,7 @@ fn an_upscaler_picked_in_f10_runs_in_this_start() {
             }
             let runs = |settings| {
                 let plan = launch::plan(&test, &Hardware::default(), settings, Run::Play, None);
-                (plan.env.text("JAXE_UPSCALER").to_owned(), plan.summary)
+                (plan.env.text("BUNT_UPSCALER").to_owned(), plan.summary)
             };
             let mut wanted = before;
             wanted.set("Upscaler", upscaler);
@@ -319,11 +319,11 @@ fn the_latest_upscaler_or_taa_edit_wins_across_f10_and_play() {
         "fsr_version=4.1\r\npick_FsrVersion=Auto\r\npick_Upscaler=Profile\r\npick_Taa=Default\r\n",
     );
     test.file(SETTINGS, "fsr_version = off\r\n");
-    assert_eq!(play().env.text("JAXE_UPSCALER"), "fsr");
+    assert_eq!(play().env.text("BUNT_UPSCALER"), "fsr");
     assert!(!read(&test, SETTINGS).contains("fsr_version = off"));
     assert!(read(&test, WROTE).contains("pick_Taa=Default"));
     test.file(SETTINGS, "fsr_version = off\r\n");
-    assert_eq!(play().env.text("JAXE_UPSCALER"), "off");
+    assert_eq!(play().env.text("BUNT_UPSCALER"), "off");
     assert_eq!(test.settings().get("Upscaler"), "Game");
     test.file(SETTINGS, "fsr_version = 3.1\r\n");
     test.change(&[("Taa", "Off")]).unwrap();
@@ -342,6 +342,6 @@ fn the_latest_upscaler_or_taa_edit_wins_across_f10_and_play() {
     let launch = play();
     assert_eq!(launch.plan.game.text("taa"), "default");
     assert_eq!(launch.plan.game.text("fsr_version"), "3.1");
-    assert_eq!(launch.env.text("JAXE_UPSCALER"), "fsr");
-    assert!(read(&test, "jaxe/jaxe.ini").contains("Taa=Default"));
+    assert_eq!(launch.env.text("BUNT_UPSCALER"), "fsr");
+    assert!(read(&test, "bunt/bunt.ini").contains("Taa=Default"));
 }

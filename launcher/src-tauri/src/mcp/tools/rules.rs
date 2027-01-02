@@ -168,7 +168,7 @@ impl World {
 
     fn no_effect(&self, key: &str) -> Option<String> {
         match key {
-            "ShaderOptimizer" if self.has_switch("JAXE_PROBE_OPT") => {
+            "ShaderOptimizer" if self.has_switch("BUNT_PROBE_OPT") => {
                 Some(text!("probe.override").english())
             }
             "D_global_illumination_quality" if self.locks_illumination() => Some(
@@ -184,7 +184,7 @@ impl World {
                 Some("Only counts with SupportPack set to Custom.".to_owned())
             }
             "UpscaleQuality" if self.is("Upscaler", "Off") || self.is("Upscaler", "Game") => {
-                Some("Only counts with Upscaler set to one of jaxe's own upscalers.".to_owned())
+                Some("Only counts with Upscaler set to one of BUNT's own upscalers.".to_owned())
             }
             // This one can still be picked: only Off is not possible with the quick setup.
             "AmdNrRuntime" => None,
@@ -313,7 +313,7 @@ fn is_ultrawide(value: &str) -> bool {
     !same(value, "Off") && schema().ultrawide.iter().any(|size| same(size, value))
 }
 
-/// A language as the row shows it, by the name `jaxe.ini` has.
+/// A language as the row shows it, by the name `bunt.ini` has.
 pub fn label_of(name: &str) -> Option<&'static str> {
     let mut all = schema().languages.iter();
     all.find(|language| same(&language.name, name))

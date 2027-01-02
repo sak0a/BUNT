@@ -41,13 +41,13 @@ const VERSIONS: &[&str] = &[
     "1.99999999999",
     "1.2147483647",
     "1.2147483648",
-    "jaxe-v1.2",
+    "bunt-v1.2",
     "x1.2",
 ];
 
 const HASH: &str = "sha256:27042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad9";
 const GITHUB: &str = "https://github.com/sak0a/BUNT/releases/download";
-const BACKUP: &str = "https://example.invalid/Other/Jaxe/releases/download";
+const BACKUP: &str = "https://example.invalid/Other/BUNT/releases/download";
 
 fn asset(name: &str, url: &str) -> Value {
     json!({ "name": name, "browser_download_url": url, "size": 80_000_000, "digest": HASH })
@@ -105,7 +105,7 @@ fn releases() -> Vec<Value> {
         good(),
         release_at(GITHUB, "v2026.12.9.3", "2026.12.9.3"),
         release_at(GITHUB, "v2026.12.24.10", "2026.12.24.10"),
-        release_at(GITHUB, "jaxe-v2026.11.30", "2026.11.30"),
+        release_at(GITHUB, "bunt-v2026.11.30", "2026.11.30"),
         release_at(BACKUP, "v2026.12.20", "2026.12.20"),
         release_at(BACKUP, "v2027.1.1", "2027.1.1"),
         // Known by its tag alone.
@@ -131,7 +131,7 @@ fn releases() -> Vec<Value> {
         release_at(GITHUB, "v2026.12.24.1", "2026.12.23.1"),
         release_at(GITHUB, "v2026.99999999999", "2026.99999999999"),
         release_at(
-            "https://github.com/Other/Jaxe/releases/download",
+            "https://github.com/Other/BUNT/releases/download",
             "v2026.12.24.1",
             "2026.12.24.1",
         ),
@@ -216,22 +216,22 @@ const INSTALLED: Files = &[
     ("BUNT.exe", "old"),
     ("jaxe Launcher.exe", "old"),
     ("version.txt", "1.0"),
-    ("jaxe.ini", "Theme=Red"),
+    ("bunt.ini", "Theme=Red"),
     ("gone from the release.md", "old"),
     ("optiscaler/own.ini", "mine"),
-    ("bin/jaxe.exe", "old"),
+    ("bin/bunt-engine.exe", "old"),
     ("bin/bindings.ini", "mine"),
     ("bin/shader-replace/a.dxil", "old"),
     ("bin/shader-replace/own/b.dxil", "mine"),
     ("mods/own.txt", "mine"),
 ];
-const BARE: Files = &[("BUNT.exe", "old"), ("bin/jaxe.exe", "old")];
+const BARE: Files = &[("BUNT.exe", "old"), ("bin/bunt-engine.exe", "old")];
 const PACKAGE: Files = &[
     ("BUNT.exe", "new"),
     ("jaxe Launcher.exe", "new"),
     ("release-notes.md", "new"),
     ("version.txt", "0.9"),
-    ("jaxe.ini", "Theme=Gold"),
+    ("bunt.ini", "Theme=Gold"),
     ("profiles.json", "{}"),
     ("winpos.json", "{}"),
     ("data/x", "new"),
@@ -243,13 +243,13 @@ const PACKAGE: Files = &[
     ("bin/mods/x", "new"),
     ("optiscaler/new.dll", "new"),
     ("launcher/01-start.ps1", "new"),
-    ("bin/jaxe.exe", "new"),
+    ("bin/bunt-engine.exe", "new"),
     ("bin/bindings.ini", "new"),
     ("bin/shader-replace/a.dxil", "new"),
     ("bin/shader-replace/c/d.dxil", "new"),
 ];
 const NO_ENGINE: Files = &[("BUNT.exe", "new"), ("release-notes.md", "new")];
-const NO_PROGRAM: Files = &[("release-notes.md", "new"), ("bin/jaxe.exe", "new")];
+const NO_PROGRAM: Files = &[("release-notes.md", "new"), ("bin/bunt-engine.exe", "new")];
 const IN_THE_WAY: Files = &[
     ("BUNT.exe", "old"),
     ("version.txt", "1.0"),

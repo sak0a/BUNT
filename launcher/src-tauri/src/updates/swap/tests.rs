@@ -12,12 +12,12 @@ const INSTALL: &[(&str, &str)] = &[
     ("release-notes.md", "old notes"),
     ("version.txt", "1.0.0"),
     ("only-in-old.md", "stays"),
-    ("bin/jaxe.exe", "old engine"),
+    ("bin/bunt-engine.exe", "old engine"),
     ("bin/bindings.ini", "the player's keys"),
     ("bin/shader-replace/a.dxil", "old a"),
     ("bin/shader-replace/sub/b.dxil", "old b"),
     // The player's.
-    ("jaxe.ini", "Theme=Red\r\n"),
+    ("bunt.ini", "Theme=Red\r\n"),
     ("profiles.json", "{}"),
     ("mods/own/mod.txt", "mine"),
     ("bin/tweak.dll", "mine as well"),
@@ -26,13 +26,13 @@ const RELEASE: &[(&str, &str)] = &[
     ("BUNT.exe", "new launcher"),
     ("release-notes.md", "new notes"),
     ("version.txt", "0.9 of the build before"),
-    ("bin/jaxe.exe", "new engine"),
+    ("bin/bunt-engine.exe", "new engine"),
     ("bin/bindings.ini", "default keys"),
     ("bin/new/deep/c.bin", "new c"),
     ("bin/shader-replace/a.dxil", "new a"),
     ("bin/shader-replace/sub/b.dxil", "new b"),
     ("bin/shader-replace/sub/d.dxil", "new d"),
-    ("JAXE.INI", "Theme=Gold\r\n"),
+    ("BUNT.INI", "Theme=Gold\r\n"),
     ("mods/own/mod.txt", "not mine"),
     ("mods/readme.txt", "no"),
 ];
@@ -42,7 +42,7 @@ const STEPS: usize = 11;
 const NEVER_MISSING: [&str; 4] = [
     "BUNT.exe",
     "release-notes.md",
-    "bin/jaxe.exe",
+    "bin/bunt-engine.exe",
     "version.txt",
 ];
 
@@ -58,7 +58,7 @@ fn put_files(dir: &Path, files: &[(&str, &str)]) {
 /// Every file with its content, without what the update itself keeps there.
 fn tree(root: &Path) -> Tree {
     let mut paths = files_in(root).unwrap();
-    paths.retain(|path| !path.starts_with(".jaxe-update/"));
+    paths.retain(|path| !path.starts_with(".bunt-update/"));
     let read = |path: String| (path.clone(), fs::read_to_string(root.join(path)).unwrap());
     paths.into_iter().map(read).collect()
 }
@@ -68,7 +68,7 @@ fn updated() -> Tree {
         .iter()
         .map(|(path, content)| ((*path).to_owned(), (*content).to_owned()))
         .collect();
-    let theirs = ["JAXE.INI", "bin/bindings.ini"];
+    let theirs = ["BUNT.INI", "bin/bindings.ini"];
     for (path, content) in RELEASE {
         if !theirs.contains(path) && !path.starts_with("mods/") {
             tree.insert((*path).to_owned(), (*content).to_owned());
@@ -139,7 +139,7 @@ impl Case {
     }
 
     fn unpacked(&self) -> PathBuf {
-        let source = prepare(&self.root).unwrap().join("jaxe");
+        let source = prepare(&self.root).unwrap().join("bunt");
         put_files(&source, RELEASE);
         source
     }
@@ -228,13 +228,13 @@ fn a_launcher_that_does_not_start_or_a_cancel_puts_everything_back() {
     let case = Case::new("swap-restart");
     let before = tree(&case.root);
     let age = || {
-        let file = fs::metadata(case.root.join("bin/jaxe.exe")).unwrap();
+        let file = fs::metadata(case.root.join("bin/bunt-engine.exe")).unwrap();
         file.modified().unwrap()
     };
     let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1 << 30);
     let file = File::options()
         .write(true)
-        .open(case.root.join("bin/jaxe.exe"));
+        .open(case.root.join("bin/bunt-engine.exe"));
     file.unwrap().set_modified(old).unwrap();
     let result = case.update(&|| Ok(()), &|| Err(text!("updates.noWindow").into()));
     assert_eq!(age(), old);
@@ -263,7 +263,7 @@ fn an_update_killed_at_any_step_is_taken_back_or_complete_at_the_next_start() {
         }
         // Half of a copy, as when the power goes while it is written.
         case.test
-            .file("jaxe/.jaxe-update/old/bin/.7-7.tmp", "old eng");
+            .file("bunt/.bunt-update/old/bin/.7-7.tmp", "old eng");
         let undone = settle(&case.root).unwrap();
         // The last step is the restart: every file is in place then.
         let expected = if undone { &before } else { &updated() };
@@ -388,10 +388,10 @@ fn what_cannot_be_put_back_now_is_at_the_next_start() {
     let case = Case::new("swap-stuck");
     let before = tree(&case.root);
     // The file in the install, or the copy of the old one.
-    for folder in ["", ".jaxe-update/old/"] {
+    for folder in ["", ".bunt-update/old/"] {
         let lock = RefCell::new(None);
         let result = case.update(&|| Ok(()), &|| {
-            let file = case.root.join(format!("{folder}bin/jaxe.exe"));
+            let file = case.root.join(format!("{folder}bin/bunt-engine.exe"));
             lock.replace(Some(Locked::new(file)));
             Err(text!("updates.exited").into())
         });
@@ -428,7 +428,7 @@ fn what_cannot_be_put_back_now_is_at_the_next_start() {
 fn a_file_stays_when_the_other_cannot_take_its_place() {
     let case = Case::new("swap-exchange");
     let bin = case.root.join("bin");
-    let file = bin.join("jaxe.exe");
+    let file = bin.join("bunt-engine.exe");
     // A folder can be moved, but not into itself.
     let result = Work::at(&case.root).exchange(&bin, &file);
     assert!(result.is_err());
@@ -539,8 +539,8 @@ fn a_package_that_is_not_a_launcher_changes_nothing() {
     };
     assert_eq!(without("BUNT.exe"), "The package is missing BUNT.exe.");
     assert_eq!(
-        without("bin/jaxe.exe"),
-        r"The package is missing bin\jaxe.exe."
+        without("bin/bunt-engine.exe"),
+        r"The package is missing bin\bunt-engine.exe."
     );
     let source = case.unpacked();
     let result = replace(&case.root, &source, "2.0.0; rm", &|| Ok(()), &|| Ok(()));
@@ -561,7 +561,7 @@ fn a_package_that_is_not_a_launcher_changes_nothing() {
 fn a_changed_journal_reaches_nothing_of_the_players_and_nothing_outside() {
     let case = Case::new("swap-hostile");
     let outside = case.test.file("outside.txt", "not the launcher's");
-    case.test.file("jaxe/data/save.bin", "mine");
+    case.test.file("bunt/data/save.bin", "mine");
     let before = tree(&case.root);
     let absolute = outside.display().to_string();
     for path in [
@@ -574,9 +574,9 @@ fn a_changed_journal_reaches_nothing_of_the_players_and_nothing_outside() {
         "bin/",
         "bin/bindings.ini",
         r"bin\bindings.ini",
-        "jaxe.ini",
-        "JAXE.INI",
-        "jaxe.ini/",
+        "bunt.ini",
+        "BUNT.INI",
+        "bunt.ini/",
         "mods",
         "Mods/own/mod.txt",
         "data",
@@ -584,9 +584,9 @@ fn a_changed_journal_reaches_nothing_of_the_players_and_nothing_outside() {
     ] {
         let dir = prepare(&case.root).unwrap();
         fs::create_dir(dir.with_file_name("new")).unwrap();
-        for own in ["jaxe.ini", "mods/own/mod.txt", "data/save.bin", BINDINGS] {
+        for own in ["bunt.ini", "mods/own/mod.txt", "data/save.bin", BINDINGS] {
             case.test
-                .file(&format!("jaxe/.jaxe-update/old/{own}"), "not mine");
+                .file(&format!("bunt/.bunt-update/old/{own}"), "not mine");
         }
         let journal = Journal {
             was: Some("1.0.0".to_owned()),

@@ -19,7 +19,7 @@
 // - a cap of the history count (cbMain + 132, + 136) below 0 would blend specular history that has not been read;
 // - a scale of the history count (cbMain + 488) below 0 together with a roughness scale (cbMain + 520) above 1 would give a count of 2 or more
 //   that the bound in mayBlend denies.
-// Without JAXE_MOTION_DENOISE and JAXE_SHADE_DENOISE: with those, today's text has to run.
+// Without BUNT_MOTION_DENOISE and BUNT_SHADE_DENOISE: with those, today's text has to run.
 //
 // TIGHT_FINITE_HISTORY (off): last frame's light without the guard of taps with weight 0. Only right where no texel of it is infinite or
 // NaN. R9G9B9E5 cannot hold either, a floating-point target can. A trial of its own.

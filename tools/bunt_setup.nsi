@@ -7,8 +7,8 @@ ManifestDPIAware true
 !include TextFunc.nsh
 !include Win\COM.nsh
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BUNT"
-!define MUI_ICON "payload\jaxe.ico"
-!define MUI_UNICON "payload\jaxe.ico"
+!define MUI_ICON "payload\bunt.ico"
+!define MUI_UNICON "payload\bunt.ico"
 Name "BUNT ${VERSION}"
 OutFile "BUNT-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\BUNT"
@@ -144,7 +144,7 @@ Section "BUNT"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall BUNT.exe"
   ${IfNot} ${FileExists} "$INSTDIR\BUNT.exe"
-  ${OrIfNot} ${FileExists} "$INSTDIR\bin\jaxe.exe"
+  ${OrIfNot} ${FileExists} "$INSTDIR\bin\bunt-engine.exe"
     MessageBox MB_OK|MB_ICONEXCLAMATION "A program file is gone right after it was written. An antivirus may have moved it to quarantine. Leave the protection on, look at its history and report the detection at https://github.com/sak0a/BUNT/issues." /SD IDOK
   ${EndIf}
   ${If} $Repair != ""

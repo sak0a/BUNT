@@ -15,14 +15,14 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-use jaxe_launcher::ctx::Ctx;
-use jaxe_launcher::hardware::Hardware;
-use jaxe_launcher::ini::Document;
-use jaxe_launcher::launch::{self, Plan, Run, Surroundings, engine, intel};
-use jaxe_launcher::pairs::Pairs;
-use jaxe_launcher::schema::schema;
-use jaxe_launcher::settings::Settings;
-use jaxe_launcher::testing::known;
+use bunt_launcher::ctx::Ctx;
+use bunt_launcher::hardware::Hardware;
+use bunt_launcher::ini::Document;
+use bunt_launcher::launch::{self, Plan, Run, Surroundings, engine, intel};
+use bunt_launcher::pairs::Pairs;
+use bunt_launcher::schema::schema;
+use bunt_launcher::settings::Settings;
+use bunt_launcher::testing::known;
 use regex::Regex;
 
 use cases::Case;
@@ -579,10 +579,10 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
             .count()
     };
     let texts = [
-        "Radeon lighting (ignored JAXE_",
+        "Radeon lighting (ignored BUNT_",
         "Radeon lighting unavailable",
         "TAA kept on (frame gen)",
-        "[ignored] JAXE_NATIVE_NR=",
+        "[ignored] BUNT_NATIVE_NR=",
         "Ryzen on",
         "Ryzen off",
         "overridden",
@@ -593,11 +593,11 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         "native (TAA off)",
         "Anti-Lag 2 OFF",
         "BENCHMARK RUN",
-        "JAXE_REPLAY_SCENE=1",
-        "JAXE_NVIDIA_MESH_GUARD=1",
-        "JAXE_RX6000_GATHER_OPT=1",
-        "JAXE_RX7000_AUTO=1",
-        "JAXE_FULL_SIZE_REFLECTIONS=1",
+        "BUNT_REPLAY_SCENE=1",
+        "BUNT_NVIDIA_MESH_GUARD=1",
+        "BUNT_RX6000_GATHER_OPT=1",
+        "BUNT_RX7000_AUTO=1",
+        "BUNT_FULL_SIZE_REFLECTIONS=1",
         "newest-rx6000",
         "--card-budget",
         "[ignored] ",
@@ -608,33 +608,33 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         "RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance",
         "RX 400/500 (lighter)  |  Series S, 720p, FSR Performance",
         "RX 400/500 (lighter)  |  Series X",
-        "JAXE_POLARIS_AUTO=1",
-        "JAXE_POLARIS_AUTO=0",
-        "JAXE_POLARIS_AUTO=Off",
-        "JAXE_GPU_PROFILE_SHOWN=Legacy",
-        "JAXE_GPU_PROFILE_SHOWN=RX 5000",
-        "JAXE_GPU_PROFILE_SHOWN=GTX 10xx",
-        "JAXE_GPU_PROFILE_SHOWN=RTX 40xx",
-        "JAXE_GPU_PROFILE_SHOWN=Vega",
-        "JAXE_GPU_PROFILE_SHOWN=Intel Arc",
-        "JAXE_MOTION_DENOISE=spatial",
-        "JAXE_LEGACY_GPU=off",
-        "JAXE_LEGACY_GPU=experimental",
+        "BUNT_POLARIS_AUTO=1",
+        "BUNT_POLARIS_AUTO=0",
+        "BUNT_POLARIS_AUTO=Off",
+        "BUNT_GPU_PROFILE_SHOWN=Legacy",
+        "BUNT_GPU_PROFILE_SHOWN=RX 5000",
+        "BUNT_GPU_PROFILE_SHOWN=GTX 10xx",
+        "BUNT_GPU_PROFILE_SHOWN=RTX 40xx",
+        "BUNT_GPU_PROFILE_SHOWN=Vega",
+        "BUNT_GPU_PROFILE_SHOWN=Intel Arc",
+        "BUNT_MOTION_DENOISE=spatial",
+        "BUNT_LEGACY_GPU=off",
+        "BUNT_LEGACY_GPU=experimental",
         " / NVIDIA 4 GB",
         "--stream-budget\u{1f}1200",
         "--stream-budget\u{1f}1800",
         "--stream-budget\u{1f}2400",
-        "JAXE_FAST_SIM=jobs",
-        "JAXE_DSTORAGE_AUTO_WORKERS=8",
-        "JAXE_GUARD_MESH_INDIRECT=reported",
-        "JAXE_CABLE_BARRIER=full8",
-        "JAXE_PRO_DETAIL=1",
-        "JAXE_PRO_DETAIL=0",
-        "JAXE_RX6000_UPLOAD_RANGES=1",
-        "JAXE_SUPPORT_PACK=storage,textures,ram,apu,dsp",
-        "JAXE_FSR_LEARN_PROFILE=",
-        "JAXE_UPSCALER_SCALE=0.55",
-        "JAXE_FSR_TARGET_FPS=50",
+        "BUNT_FAST_SIM=jobs",
+        "BUNT_DSTORAGE_AUTO_WORKERS=8",
+        "BUNT_GUARD_MESH_INDIRECT=reported",
+        "BUNT_CABLE_BARRIER=full8",
+        "BUNT_PRO_DETAIL=1",
+        "BUNT_PRO_DETAIL=0",
+        "BUNT_RX6000_UPLOAD_RANGES=1",
+        "BUNT_SUPPORT_PACK=storage,textures,ram,apu,dsp",
+        "BUNT_FSR_LEARN_PROFILE=",
+        "BUNT_UPSCALER_SCALE=0.55",
+        "BUNT_FSR_TARGET_FPS=50",
         ", DittoSR requested",
         ", DittoSR skipped (offline Play only)",
         ", DittoSR skipped (other backend)",
@@ -646,9 +646,9 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         ", NoExcuse-SR skipped (offline RX 6000/7000 only)",
         ", NoExcuse-SR skipped (other backend)",
         "noexcuse||fsr||2",
-        "JAXE_NVIDIA_4GB=1",
-        "JAXE_AMBIENT=1",
-        "JAXE_AMBIENT=0",
+        "BUNT_NVIDIA_4GB=1",
+        "BUNT_AMBIENT=1",
+        "BUNT_AMBIENT=0",
         "--stream-budget\u{1f}2000",
         "DLSS Performance, 30 fps",
         "screen_lighting=medium",

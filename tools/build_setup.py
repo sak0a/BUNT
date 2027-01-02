@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from former_names import STAND_INS
 
 # A damaged one comes back with the Setup of the same version, and nothing in it is the player's.
-PROGRAMS = ("BUNT.exe", "bin/jaxe.exe")
+PROGRAMS = ("BUNT.exe", "bin/bunt-engine.exe")
 
 
 def compiler():

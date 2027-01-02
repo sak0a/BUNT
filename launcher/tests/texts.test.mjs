@@ -35,7 +35,7 @@ test("there is a file for every language of the launcher", () => {
 test("a switch the launcher holds off is off in every language", () => {
   // The engine's own default is another one: the launcher sends the held value, which the guide shows as the default.
   const holds = readFileSync(new URL("../src-tauri/src/launch/holds.rs", import.meta.url), "utf8");
-  const off = [...holds.matchAll(/^ +self\.hold_at\("(JAXE_\w+)", "0"\);$/gm)].map(([, name]) => name);
+  const off = [...holds.matchAll(/^ +self\.hold_at\("(BUNT_\w+)", "0"\);$/gm)].map(([, name]) => name);
   assert.ok(off.length >= 5);
   const all = [...Object.entries(locales), ...Object.entries(translations)];
   const wrong = all.flatMap(([code, texts]) => off.filter((name) => `sw.${name}` in texts && !texts[`sw.${name}`].includes("(0)")).map((name) => `${code} ${name}`));

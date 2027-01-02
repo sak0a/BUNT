@@ -358,13 +358,13 @@ mod tests {
         use testing::marker;
         let test = testing::ctx("marked-cli");
         let files = [
-            "bin/jaxe.exe",
+            "bin/bunt-engine.exe",
             "bin/mods/user.txt",
             "optiscaler/local.ini",
             "amdnr/user.txt",
             "mods/outside.txt",
         ]
-        .map(|name| test.file(&format!("jaxe/{name}"), "inert"));
+        .map(|name| test.file(&format!("bunt/{name}"), "inert"));
         for path in &files {
             marker::mark(path);
         }

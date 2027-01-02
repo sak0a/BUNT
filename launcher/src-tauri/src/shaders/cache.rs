@@ -77,7 +77,7 @@ enum Old {
 }
 
 fn old_cache(old: &Path, cache: &Path, own: &str, same_drive: bool) -> Old {
-    // An install in %LOCALAPPDATA%\jaxe has the shared cache as its own cache folder: moving it into itself deleted
+    // An install in %LOCALAPPDATA%\BUNT has the shared cache as its own cache folder: moving it into itself deleted
     // the whole cache at every start (minutes of compiling, nothing kept). A link can hide that, and CacheDir can name
     // a folder in the old one.
     if !old.is_dir() || overlap(old, cache).unwrap_or(true) {
@@ -163,7 +163,7 @@ fn is_cache(folder: &Path) -> io::Result<bool> {
 fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
     let is_ours: fn(&str) -> bool = match part {
         "shaders" => |name| name.len() == 2 && name.bytes().all(|b| b.is_ascii_hexdigit()),
-        "images" => |name| name.starts_with("jaxe-image-"),
+        "images" => |name| name.starts_with("bunt-image-"),
         "dstorage" => |name| matches!(name, "data.bin" | "index.bin"),
         "bc7-rows-v1" => |name| name.ends_with(".bc7"),
         _ => |name| {
@@ -182,7 +182,7 @@ fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
 
 /// What an interrupted write leaves, and what Windows puts into any folder.
 fn is_rest(name: &str) -> bool {
-    let endings = [".jaxe-part", ".tmp", ".new", ".partial", ".damaged"];
+    let endings = [".bunt-part", ".tmp", ".new", ".partial", ".damaged"];
     matches!(name, "desktop.ini" | "thumbs.db") || endings.iter().any(|end| name.ends_with(end))
 }
 
@@ -190,7 +190,7 @@ fn name_of(entry: &fs::DirEntry) -> String {
     entry.file_name().to_string_lossy().to_ascii_lowercase()
 }
 
-/// Whether the launchers give a cache this place: in their own folders, `jaxe-cache` in one that the player picked, or
+/// Whether the launchers give a cache this place: in their own folders, `bunt-cache` in one that the player picked, or
 /// `BUNT-cache` beside Jaxe's folder on another drive.
 fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
     let same = |a: &Path, b: &Path| {
@@ -203,12 +203,12 @@ fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
     ];
     let is_picked = place
         .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case("jaxe-cache"));
+        .is_some_and(|name| name.eq_ignore_ascii_case("bunt-cache"));
     let is_named = is_picked || home::is_moved(place);
     Ok(is_named || own.iter().any(|folder| same(place, &folder.join("cache"))))
 }
 
-/// Whether a folder can be the cache and nothing else: `CacheDir` typed into `jaxe.ini` could be a whole drive or the
+/// Whether a folder can be the cache and nothing else: `CacheDir` typed into `bunt.ini` could be a whole drive or the
 /// saves. In former's own folders it has to be one of those that the launcher makes for a cache. One in Jaxe's folder can be
 /// `in_use` from before BUNT had its own. Then it can be moved away or begun anew, and no other one goes there.
 pub(super) fn check_place(install: &Install, cache: &Path, in_use: bool) -> Done {
@@ -225,7 +225,7 @@ pub(super) fn check_place(install: &Install, cache: &Path, in_use: bool) -> Done
     let is_ours = own
         .iter()
         .filter(|folder| Some(*folder) != closed)
-        .flat_map(|folder| [folder.join("cache"), folder.join("jaxe-cache")])
+        .flat_map(|folder| [folder.join("cache"), folder.join("bunt-cache")])
         .any(|ours| same(&place, &ours));
     // Jaxe's folder can be a link to a whole drive, and then this one is in it.
     let is_ours = is_ours || in_use && home::is_moved(&place);
@@ -277,7 +277,7 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
         return Err(text!("shaders.noCache").into());
     }
     if home::own_cache(ctx.install.local()).is_some() {
-        // While there is none, the one of Jaxe must not take its place.
+        // While there is none, the one of BUNT must not take its place.
         own::keep(&ctx.install)?;
     }
     // Renaming a link would leave the cache where it is.
@@ -295,7 +295,7 @@ fn set_aside(ctx: &Ctx, ui: &dyn Ui) -> Done<PathBuf> {
         // The link still leads to it.
         fs::create_dir(&cache)?;
     }
-    // Something of the player's can also be in a folder called `jaxe-cache`.
+    // Something of the player's can also be in a folder called `bunt-cache`.
     if is_place_ours && is_cache(&old).unwrap_or(false) {
         // Without it this one stays.
         let _ = files::write_whole(&old.join(MARK), mark(&old).as_bytes());
@@ -356,13 +356,13 @@ mod tests {
     #[test]
     fn an_old_cache_moves_into_the_shared_one_which_keeps_what_it_has() {
         let t = testing::ctx("cache-move");
-        t.file("jaxe/cache/shaders/0a/one", "old");
-        t.file("jaxe/cache/shaders/0b/two", "old");
-        t.file(&format!("jaxe/cache/{LIST}"), "old");
+        t.file("bunt/cache/shaders/0a/one", "old");
+        t.file("bunt/cache/shaders/0b/two", "old");
+        t.file(&format!("bunt/cache/{LIST}"), "old");
         t.file("local/jaxe/cache/shaders/0a/one", "shared");
         t.file(&format!("local/jaxe/cache/{LIST}"), "shared");
         initialize_cache(&t, &Script::default()).unwrap();
-        assert!(!t.dir().join("jaxe/cache").exists());
+        assert!(!t.dir().join("bunt/cache").exists());
         let shared = |path: &str| text(&t, &format!("local/jaxe/cache/{path}"));
         assert_eq!(shared("shaders/0a/one").unwrap(), "shared");
         assert_eq!(shared("shaders/0b/two").unwrap(), "old");
@@ -372,16 +372,16 @@ mod tests {
     #[test]
     fn an_install_whose_own_cache_is_the_shared_one_keeps_it() {
         let t = testing::ctx("cache-same");
-        let cache = t.dir().join("jaxe/cache");
-        t.file("jaxe/cache/shaders/0a/one", "kept");
+        let cache = t.dir().join("bunt/cache");
+        t.file("bunt/cache/shaders/0a/one", "kept");
         // Written another way, as an editor may have left it.
-        let own = format!("{}/", cache.display()).replace("jaxe/cache", "JAXE/./Cache");
+        let own = format!("{}/", cache.display()).replace("bunt/cache", "BUNT/./Cache");
         assert_eq!(old_cache(&cache, Path::new(&own), "", true), Old::None);
         t.ctx
             .change(&[("CacheDir", cache.to_str().unwrap())])
             .unwrap();
         initialize_cache(&t, &Script::default()).unwrap();
-        assert_eq!(text(&t, "jaxe/cache/shaders/0a/one").unwrap(), "kept");
+        assert_eq!(text(&t, "bunt/cache/shaders/0a/one").unwrap(), "kept");
     }
 
     /// An install whose `cache` and the shared cache are one folder: `link` leads to `folder`.
@@ -397,13 +397,13 @@ mod tests {
 
     #[test]
     fn an_old_cache_that_is_the_shared_one_through_a_link_loses_nothing() {
-        let (old, shared) = ("jaxe/cache", "local/jaxe/cache");
+        let (old, shared) = ("bunt/cache", "local/jaxe/cache");
         for (folder, link) in [
             (shared, old),
             (old, shared),
             // Only a part of it.
             ("local/jaxe/cache/pipelines", old),
-            ("jaxe/cache/pipelines", shared),
+            ("bunt/cache/pipelines", shared),
         ] {
             let t = linked("cache-linked", folder, link);
             initialize_cache(&t, &Script::default()).unwrap();
@@ -414,15 +414,15 @@ mod tests {
 
     #[test]
     fn a_cache_inside_the_old_one_or_around_it_is_used_and_nothing_moves() {
-        for own in ["jaxe/cache/mine", "jaxe"] {
+        for own in ["bunt/cache/mine", "bunt"] {
             let t = testing::ctx("cache-inside");
-            t.file("jaxe/cache/shaders/0a/one", "kept");
+            t.file("bunt/cache/shaders/0a/one", "kept");
             let dir = t.dir().join(own);
             t.ctx
                 .change(&[("CacheDir", dir.to_str().unwrap())])
                 .unwrap();
             initialize_cache(&t, &Script::default()).unwrap();
-            assert_eq!(all(&t.dir().join("jaxe/cache")).len(), 1, "{own}");
+            assert_eq!(all(&t.dir().join("bunt/cache")).len(), 1, "{own}");
             assert!(dir.is_dir());
         }
     }
@@ -430,13 +430,13 @@ mod tests {
     #[test]
     fn an_old_cache_on_another_drive_is_used_there_until_the_shared_one_has_pipelines() {
         let t = testing::ctx("cache-drive");
-        let (old, cache) = (t.dir().join("jaxe/cache"), t.dir().join("shared"));
+        let (old, cache) = (t.dir().join("bunt/cache"), t.dir().join("shared"));
         fs::create_dir_all(&old).unwrap();
         assert_eq!(old_cache(&old, &cache, "", false), Old::Move, "empty");
-        t.file("jaxe/cache/shaders/0a/one", "x");
+        t.file("bunt/cache/shaders/0a/one", "x");
         assert_eq!(old_cache(&old, &cache, "", false), Old::Use);
         assert_eq!(old_cache(&old, &cache, "", true), Old::Move);
-        assert_eq!(old_cache(&old, &cache, "E:\\jaxe-cache", false), Old::Move);
+        assert_eq!(old_cache(&old, &cache, "E:\\bunt-cache", false), Old::Move);
         t.file(&format!("shared/{LIST}"), "x");
         assert_eq!(old_cache(&old, &cache, "", false), Old::Move);
     }
@@ -444,10 +444,10 @@ mod tests {
     #[test]
     fn a_pack_is_merged_once_per_version_and_newer_files_of_the_cache_stay() {
         let t = testing::ctx("cache-pack");
-        t.file("jaxe/version.txt", "2026.12.24.1");
-        let old = t.file("jaxe/cache-pack/lists/older", "pack");
-        t.file("jaxe/cache-pack/lists/newer", "pack");
-        t.file("jaxe/cache-pack/shaders/0a/one", "pack");
+        t.file("bunt/version.txt", "2026.12.24.1");
+        let old = t.file("bunt/cache-pack/lists/older", "pack");
+        t.file("bunt/cache-pack/lists/newer", "pack");
+        t.file("bunt/cache-pack/shaders/0a/one", "pack");
         t.file("local/jaxe/cache/lists/older", "own");
         let own = t.file("local/jaxe/cache/lists/newer", "own");
         age(&old, 9);
@@ -458,12 +458,12 @@ mod tests {
         assert_eq!(cache("lists/newer").unwrap(), "pack");
         assert_eq!(cache("shaders/0a/one").unwrap(), "pack");
         assert!(cache("pack-merged-2026.12.24.1.txt").is_some());
-        assert!(t.dir().join("jaxe/cache-pack/shaders/0a/one").is_file());
+        assert!(t.dir().join("bunt/cache-pack/shaders/0a/one").is_file());
 
         fs::remove_dir_all(t.dir().join("local/jaxe/cache/shaders")).unwrap();
         initialize_cache(&t, &Script::default()).unwrap();
         assert_eq!(cache("shaders/0a/one"), None);
-        t.file("jaxe/version.txt", "2026.12.25.1");
+        t.file("bunt/version.txt", "2026.12.25.1");
         initialize_cache(&t, &Script::default()).unwrap();
         assert_eq!(cache("shaders/0a/one").unwrap(), "pack");
     }
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn a_pack_that_could_not_be_merged_whole_is_tried_again() {
         let t = testing::ctx("cache-pack-half");
-        t.file("jaxe/cache-pack/shaders/0a/one", "pack");
+        t.file("bunt/cache-pack/shaders/0a/one", "pack");
         let block = t.file("local/jaxe/cache/shaders", "a file in the way");
         initialize_cache(&t, &Script::default()).unwrap();
         let stamps = || {
@@ -490,17 +490,17 @@ mod tests {
     #[test]
     fn a_move_that_is_cancelled_or_blocked_loses_no_file() {
         let t = testing::ctx("cache-cancel");
-        t.file("jaxe/cache/shaders/0a/one", "old");
-        t.file("jaxe/cache/images/x", "old");
+        t.file("bunt/cache/shaders/0a/one", "old");
+        t.file("bunt/cache/images/x", "old");
         t.file("local/jaxe/cache/images", "a file in the way");
         let ui = Script::default();
         ui.stop.store(true, Ordering::Relaxed);
         assert_eq!(initialize_cache(&t, &ui), Err(Stop::Cancelled));
-        assert!(text(&t, "jaxe/cache/shaders/0a/one").is_some());
+        assert!(text(&t, "bunt/cache/shaders/0a/one").is_some());
 
         initialize_cache(&t, &Script::default()).unwrap();
         assert_eq!(text(&t, "local/jaxe/cache/shaders/0a/one").unwrap(), "old");
-        assert_eq!(text(&t, "jaxe/cache/images/x").unwrap(), "old");
+        assert_eq!(text(&t, "bunt/cache/images/x").unwrap(), "old");
         assert_eq!(
             text(&t, "local/jaxe/cache/images").unwrap(),
             "a file in the way"
@@ -543,7 +543,7 @@ mod tests {
             let end = set_aside(&t, &Script::default());
             assert_eq!(end, Err(text!("shaders.notACache", odd).into()));
         }
-        assert!(t.ctx.install.root.join("jaxe.ini").is_file());
+        assert!(t.ctx.install.root.join("bunt.ini").is_file());
     }
 
     /// What `CacheDir` can name after a slip in an editor. Before, the second *Fix Shaders* deleted such a folder for good.
@@ -613,8 +613,8 @@ mod tests {
             marked(&t, "drive/cache-old-20250109-120000");
             fs::rename(drive.join("cache-old-20250109-120000"), drive.join(name)).unwrap();
         }
-        t.file("drive/jaxe-cache/shaders/0a/one", "now");
-        let cache = drive.join("jaxe-cache");
+        t.file("drive/bunt-cache/shaders/0a/one", "now");
+        let cache = drive.join("bunt-cache");
         t.ctx
             .change(&[("CacheDir", cache.to_str().unwrap())])
             .unwrap();
@@ -641,18 +641,18 @@ mod tests {
             LIST,
             "shaders/0a/one",
             "dstorage/data.bin",
-            "images/jaxe-image-0123456789abcdef.dll",
+            "images/bunt-image-0123456789abcdef.dll",
             "minmax-equal-programs.txt",
         ];
         // The place, what else is in it each time, whether it can be set aside, and how many whole backups there are then.
         let cases = [
             ("local/jaxe/cache", "", true, 1),
-            ("jaxe/cache", "desktop.ini", true, 1),
-            ("drive/jaxe-cache", "pack-merged-1.txt.jaxe-part", true, 1),
+            ("bunt/cache", "desktop.ini", true, 1),
+            ("drive/bunt-cache", "pack-merged-1.txt.bunt-part", true, 1),
             // Nothing is refused there. But what is not ours is not deleted.
             ("local/jaxe/cache", "run.log", true, 3),
-            ("drive/jaxe-cache", "thesis.doc", true, 3),
-            ("drive/jaxe-cache", "pipelines/save.zip", true, 3),
+            ("drive/bunt-cache", "thesis.doc", true, 3),
+            ("drive/bunt-cache", "pipelines/save.zip", true, 3),
             // A folder by hand, or behind a link.
             ("drive/My Shaders", "Thumbs.db", true, 3),
             ("link", "", true, 3),
@@ -716,7 +716,7 @@ mod tests {
         let t = testing::ctx("cache-any-name");
         let whole = [
             "shaders/0a/one",
-            "images/jaxe-image-0123456789abcdef.dll",
+            "images/bunt-image-0123456789abcdef.dll",
             "pack-merged-2026.12.31.4.txt",
             "lists-taken.txt",
             "minmax-equal-programs.txt",
@@ -751,7 +751,7 @@ mod tests {
         let mut folders = vec![root.join("crates"), root.join("apps")];
         // By the settings of the engine, or by the variable alone.
         let part = regex::Regex::new(r#"cache_subdir\("([^"]+)"\)"#).unwrap();
-        let note = r#"(?:JAXE_CACHE_DIR"|cache_dir\b)[^;]*?\.join\("([^"]+)"\)"#;
+        let note = r#"(?:BUNT_CACHE_DIR"|cache_dir\b)[^;]*?\.join\("([^"]+)"\)"#;
         let note = regex::Regex::new(note).unwrap();
         let mut found = [&part, &note].map(|_| std::collections::BTreeSet::new());
         let mut users = std::collections::BTreeSet::new();
@@ -765,7 +765,7 @@ mod tests {
                     for (names, pattern) in found.iter_mut().zip([&part, &note]) {
                         names.extend(pattern.captures_iter(&text).map(|name| name[1].to_owned()));
                     }
-                    if text.contains("\"JAXE_CACHE_DIR\"") {
+                    if text.contains("\"BUNT_CACHE_DIR\"") {
                         users.insert(path.file_name().unwrap().to_string_lossy().into_owned());
                     }
                 }
@@ -794,13 +794,13 @@ mod tests {
     fn of_the_launchers_own_folders_only_the_caches_can_be_set_aside() {
         let t = testing::ctx("cache-own");
         t.file("local/jaxe/data/save", "mine");
-        t.file("jaxe/bin/jaxe.exe", "engine");
+        t.file("bunt/bin/bunt-engine.exe", "engine");
         testing::link(&t.dir().join("local/jaxe/data"), &t.dir().join("alias"));
         for odd in [
             "local/jaxe/data",
             "local/jaxe",
-            "jaxe/bin",
-            "jaxe/bin/cache",
+            "bunt/bin",
+            "bunt/bin/cache",
             "alias",
         ] {
             let odd = t.dir().join(odd);
@@ -813,8 +813,8 @@ mod tests {
         assert_eq!(text(&t, "local/jaxe/data/save").unwrap(), "mine");
         for own in [
             "local/jaxe/cache",
-            "local/jaxe/jaxe-cache",
-            "jaxe/cache",
+            "local/jaxe/bunt-cache",
+            "bunt/cache",
             "drive/any",
         ] {
             t.file(&format!("{own}/{LIST}"), "x");

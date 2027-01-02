@@ -128,7 +128,7 @@ export async function ownOff(app: App, action: (app: App) => Promise<unknown>): 
 }
 
 /**
- * Ctrl+Shift+F8, and a pick of a built-in theme: also while jaxe.ini cannot be saved. If the backend refuses, the
+ * Ctrl+Shift+F8, and a pick of a built-in theme: also while bunt.ini cannot be saved. If the backend refuses, the
  * window at least looks as it should.
  */
 export const resetLook = (app: App): Promise<void> => ownOff(app, () => app.run("themes.reset"));

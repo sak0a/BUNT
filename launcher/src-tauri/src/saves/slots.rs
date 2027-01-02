@@ -1,4 +1,4 @@
-//! What a folder of saves holds, read as the engine reads it (`crates/jaxe-hle/src/modules/xgamesave.rs`).
+//! What a folder of saves holds, read as the engine reads it (`crates/bunt-hle/src/modules/xgamesave.rs`).
 
 use std::fs::{self, File};
 use std::io::{self, BufReader, ErrorKind, Read};
