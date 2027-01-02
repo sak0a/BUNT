@@ -272,6 +272,22 @@ fn another_build_or_other_code_is_left_alone() {
     assert!([code_at(base, &ENDS), code_at(base, &STARTS)] == before);
 }
 
+/// If one of the two cannot be placed, the log says that the title's run: then none is.
+#[test]
+fn a_step_that_cannot_be_placed_takes_the_other_back() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let base = image();
+    // SAFETY: the image above: another instruction than the function begins with.
+    unsafe { ((base + ENDS.0) as *mut u8).write(0x90) };
+    let before = [code_at(base, &ENDS), code_at(base, &STARTS)];
+    for asked in [Asked::Changes, Asked::Counted] {
+        // SAFETY: as above.
+        let error = unsafe { place_checked(asked, base) }.unwrap_err();
+        assert!(error.starts_with("the step at an end: ") && !error.contains("stays"), "{error}");
+        assert!([code_at(base, &ENDS), code_at(base, &STARTS)] == before);
+    }
+}
+
 #[test]
 fn nothing_is_placed_unless_asked() {
     for none in [None, Some(""), Some("0"), Some("yes"), Some("counted")] {

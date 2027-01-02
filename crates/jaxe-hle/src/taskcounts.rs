@@ -111,16 +111,21 @@ unsafe fn place(asked: Asked, blake3_hex: &str, base: usize, size: usize) -> Res
 unsafe fn place_checked(asked: Asked, base: usize) -> Result<(), String> {
     let changes = asked == Asked::Changes;
     let hook = if changes { ended as *const () } else { counted as *const () };
-    // SAFETY: the first two instructions, which name no place of their own; a hook with the same signature.
-    unsafe { jaxe_loader::detour(base + ENDS.0, &ENDS_ENTRY, &[], hook as usize, &ORIGINAL) }.map_err(|e| e.to_string())?;
+    let (at, new) = (base + STARTS.0, in_place_of_the_loop(started as *const () as usize));
+    // SAFETY: the loop's own bytes; what is left of it behind the jump is never reached.
+    let old = unsafe { std::slice::from_raw_parts(at as *const u8, new.len()) }.to_vec();
     if changes {
-        let (at, new) = (base + STARTS.0, in_place_of_the_loop(started as *const () as usize));
-        // SAFETY: the loop's own bytes; what is left of it behind the jump is never reached. (Each of the two steps
-        // is right beside the title's other.)
-        let old = unsafe { std::slice::from_raw_parts(at as *const u8, new.len()) }.to_vec();
+        // SAFETY: as above.
         unsafe { jaxe_loader::patch(at, &old, &new) }.map_err(|e| format!("the step at a start: {e}"))?;
     }
-    Ok(())
+    // SAFETY: the first two instructions, which name no place of their own; a hook with the same signature.
+    let placed = unsafe { jaxe_loader::detour(base + ENDS.0, &ENDS_ENTRY, &[], hook as usize, &ORIGINAL) };
+    placed.map_err(|e| {
+        // (Both or none. Each is right beside the title's other, so if this fails too, nothing but the word is wrong.)
+        // SAFETY: as above.
+        let back = if changes { unsafe { jaxe_loader::patch(at, &new, &old) } } else { Ok(()) };
+        format!("the step at an end: {e}{}", if back.is_ok() { "" } else { " (the one at a start stays ours)" })
+    })
 }
 
 /// Calls `step(rcx, eax)` with the registers kept that the title's loop leaves as they are, and goes to its end.
