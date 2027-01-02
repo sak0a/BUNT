@@ -54,7 +54,10 @@
 //   the same in every thread, and a lane is in EXEC there, so each thread tests s65 against the highest word
 //   itself.
 //
-// Loops. Three, each ended by the console's own test; none has a guard of the translation's:
+// Loops. Three, each ended by the console's own test; none has a guard of the translation's. The first has one of
+// our own, because its end comes from memory: 2^27 passes with a group barrier in each, when that memory is not
+// the title's yet (a load that gives the last world back), are minutes for one group, and Windows resets the card
+// after seconds:
 // - the word loop 0x3898-0x612c over the words of the light mask, from the lowest word the lanes' bounds
 //   reach (s62 >> 5, 0x375c: the minimum over the wave at 0x36a0) up to the highest (s10 >> 5, 0x3754: the
 //   maximum at 0x36f8), one word a pass (0x3898-0x38a0 s65 + 1); left by 0x6128 v_cmp_eq_u32 vcc, s65, v66 /
@@ -62,7 +65,9 @@
 //   words are below 2^27). Entered only when the lowest word is not above the highest and some lane has a
 //   non-zero word of bits (0x3764-0x377c), and EXEC at 0x6128 is the EXEC of 0x3778 (0x38d8, 0x6118 restore
 //   it), so a lane in EXEC is always there. Here each thread tests the word number against the highest word,
-//   both the same in every thread;
+//   both the same in every thread. A cell of the grid is 13 dwords (_10861, 13 times the cell's number): one
+//   whose bits name the words that are not 0, and the 12 words, 384 lights. So no light has a number
+//   above 383, and the highest is held to that: at most 12 passes, with the title's own numbers the same ones;
 // - the bit loop 0x3978-0x6124 over the set bits of that word ANDed with the range of the bounds (s10 at
 //   0x3964, a scalar: the OR over the wave of the lanes' mask words, 0x38dc, and a mask made of scalars,
 //   0x3938-0x3960); skipped when they are 0 (0x3968-0x3970), else one bit a pass (0x3984 s_ff1, 0x611c
@@ -139,6 +144,8 @@ static const uint MEET_352C = 8u;   // 0x352c
 static const uint MEET_BINS = 10u;  // 0x36a0-0x3820: [6 h + 0] min, + 1 max, + 2 any, + 3..5 the first lane's three values
 static const uint MEET_OR = 22u;    // 0x38dc: [2 (word & 1) + h] the OR of host wave h's mask words
 groupshared uint meet[26];
+
+static const uint LAST_LIGHT = 12u * 32u - 1u;   // the highest number a light can have: a cell has 12 words of bits
 
 uint spvPackHalf2x16(float2 value)
 {
@@ -5380,7 +5387,8 @@ void comp_main()
                             meet[MEET_BINS + 6u * _280 + 5u] = WaveReadLaneAt(asuint((_bins_f2 == 0.0f) ? 0.0f : _bins_p2), _bins_first);
                             GroupMemoryBarrierWithGroupSync();
                             uint _10866 = min(meet[MEET_BINS], meet[MEET_BINS + 6u]);
-                            uint _10871 = max(meet[MEET_BINS + 1u], meet[MEET_BINS + 7u]);
+                            // No word past a cell's own (LAST_LIGHT): the word loop below ends by this number alone.
+                            uint _10871 = min(max(meet[MEET_BINS + 1u], meet[MEET_BINS + 7u]), LAST_LIGHT);
                             uint _bins_from = (meet[MEET_BINS + 2u] != 0u) ? MEET_BINS : (MEET_BINS + 6u);
                             uint _10891 = _10584 ? (_10871 >> 5u) : _10520;
                             uint _10892 = _10866 >> 5u;
