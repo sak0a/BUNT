@@ -94,6 +94,8 @@ FAULTS = [
     ("confidence although the title switched the normals off", "select(any(tapValid), 1.0f, 0.0f)), 0.0f);", "select(any(tapValid), 1.0f, 0.0f)), 1.0f);"),
     ("no guard of a tap with weight 0 against infinity", "bool4 pos = (w > 0.0f);", "bool4 pos = true;"),
     ("occlusion 0 and not 1 where no half-resolution tap passes", "(hw.x + hw.y + hw.z + hw.w), 1.0f);", "(hw.x + hw.y + hw.z + hw.w), 0.0f);"),
+    ("a tap without specular light counts for the history of it", "prevHadSpec = gPrevDepth < 0.0f;", "prevHadSpec = gPrevDepth < 1e30f;"),
+    ("the taps that are left do not add up to one", "select(any(specW != reprojW), 1.0f / specWSum, 1.0f)", "1.0f"),
     ("history of specular light read only when all lanes want it", "WaveActiveAnyTrue(hasSpec & mayBlend)", "WaveActiveAllTrue(hasSpec & mayBlend)"),
     ("history of translucent light read only when all lanes want it", "WaveActiveAnyTrue(hasTrans & (blendFactor > 0.0f))", "WaveActiveAllTrue(hasTrans & (blendFactor > 0.0f))"),
     ("occlusion read only when all lanes want it", "WaveActiveAnyTrue(useAo & mayBlend)", "WaveActiveAllTrue(useAo & mayBlend)"),

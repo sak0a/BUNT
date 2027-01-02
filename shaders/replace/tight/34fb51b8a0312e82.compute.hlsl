@@ -1,4 +1,4 @@
-// Base: fast-cs/34fb51b8a0312e82.compute.hlsl, BLAKE3 2a36e8ad254d01c6ce9eff20010fde69ef019228164a91a11b3f6056ae9a69f8
+// Base: fast-cs/34fb51b8a0312e82.compute.hlsl, BLAKE3 31e7186c2fcb332b4b6875f8596479ffc59308c19b7d089c3c63cd5b0e4ae703
 // 34fb51b8a0312e82, compute: temporal resolve of the screen probes (diffuse, specular, translucent, half-resolution 6-5-5). Tight form.
 // Made from shaders/replace/fast-cs/34fb51b8a0312e82.compute.hlsl, which is
 // ported from victory-bogdy V2.4 (vb-engine/shaders/replace, GPL-3.0-or-later). Same bindings, same formulas, same writes.
@@ -315,6 +315,7 @@ void main(uint3 dtid : SV_DispatchThreadID)
     const bool anyTrans = WaveActiveAnyTrue(hasTrans);
 
     // Weights of last frame's four taps, flat: outside of last frame's picture no tap is valid.
+    const bool4 prevHadSpec = gPrevDepth < 0.0f; // as outLinearDepth says it below
     gPrevDepth = abs(gPrevDepth);
     float maxPrevDepth = max(max(gPrevDepth.w, gPrevDepth.z), max(gPrevDepth.x, gPrevDepth.y));
 
@@ -530,9 +531,13 @@ void main(uint3 dtid : SV_DispatchThreadID)
         float tonemapScale = curveScale * curveTexel;
         float3 curSpec = curSpecRaw * expCur.x;
         float3 tmSpec  = tonemap_fwd(curSpec, tonemapScale);
-        if (blendFactor > 0.0f)
+        // A tap without specular light counts for nothing: it wrote none (below), and what is there is an older frame's or foreign.
+        float4 specW = select(prevHadSpec, reprojW, 0.0f);
+        float  specWSum = specW.x + specW.y + specW.z + specW.w;
+        if ((blendFactor > 0.0f) & (specWSum > 0.0f))
         {
-            float3 prevSpec = weighted_gather_rgb(reprojW, gSpecR, gSpecG, gSpecB) * prevExp;
+            specW *= select(any(specW != reprojW), 1.0f / specWSum, 1.0f);
+            float3 prevSpec = weighted_gather_rgb(specW, gSpecR, gSpecG, gSpecB) * prevExp;
             float3 tmPrevSpec = tonemap_fwd(prevSpec, tonemapScale);
             tmSpec = lerp(tmSpec, tmPrevSpec, specBlend);
         }
