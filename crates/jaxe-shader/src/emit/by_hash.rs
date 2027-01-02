@@ -1122,6 +1122,13 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     if let Some(program) = program {
         any |= feed_code(&mut f, program.code.len(), code_key(&program.code));
         any |= lamp_shadow_fences::feed(&program.code, &mut f);
+        if program.stage == crate::native::HwStage::Ps
+            && super::bitcode::opt::quad_gradients::on()
+            && super::bitcode::opt::quad_gradients::may_change(&program.code)
+        {
+            f.0.update(include_bytes!("bitcode/opt/quad_gradients.rs"));
+            any = true;
+        }
         if crate::native::gather_border_enabled() && gathers_at_a_level(&program.code) {
             f.0.update(b"gather-border-v1");
             any = true;

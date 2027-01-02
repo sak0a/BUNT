@@ -55,7 +55,7 @@ pub(crate) fn compute_sources(polaris: bool, work: bool) -> Vec<&'static str> {
     if polaris {
         OWN_SOURCES
             .iter()
-            .map(|&(_, text)| text)
+            .map(|&(path, text)| key_sources::awake(path, text))
             .chain([include_str!("emit/mesh_emu.rs"), include_str!("emit/bary.rs")])
             .collect()
     } else {
@@ -216,6 +216,7 @@ mod switches_tests {
         "JAXE_MESH_COMPUTE",
         "JAXE_PED_SKINNING_FIX",
         "JAXE_PROBE_OPT",
+        "JAXE_QUAD_GRADIENTS",
         "JAXE_RDNA3_WAXMAN",
         "JAXE_RDNA4",
         "JAXE_REFLECTION_RULES",

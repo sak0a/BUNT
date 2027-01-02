@@ -122,7 +122,89 @@ const WORK_FILES: &[&str] = &[
     "structure.rs",
 ];
 
+/// Lines of a translator file that change no translation until a switch is on, and then only
+/// those of programs [`crate::emit::rules_for`] keys apart. The key takes the file as it was
+/// without them, so that nobody's translations are made again for a switch nobody has on.
+/// Whatever else changes in the file, or in these lines, is in the key as ever.
+struct Dormant {
+    path: &'static str,
+    now: &'static str,
+    before: &'static str,
+}
+
+/// `JAXE_QUAD_GRADIENTS` (`emit/bitcode/opt/quad_gradients.rs`, in the key of pixel programs with a read it may change, where
+/// it is on).
+const DORMANT: &[Dormant] = &[
+    Dormant {
+        path: "emit/bitcode/opt.rs",
+        now: "pub(in crate::emit) mod quad_gradients;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/shader.rs",
+        now: "            // `JAXE_QUAD_GRADIENTS` (`bitcode/opt/quad_gradients.rs`).
+            if self.pixel && super::bitcode::opt::quad_gradients::on() {
+                let flat: Vec<bool> = self.inputs.iter().map(|e| e.interp == 1).collect();
+                if self.m.read_by_gradients(&flat) > 0 {
+                    self.flags |= flags::WAVE_OPS;
+                }
+            }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "        if program.stage == crate::native::HwStage::Ps
+            && super::bitcode::opt::quad_gradients::on()
+            && super::bitcode::opt::quad_gradients::may_change(&program.code)
+        {
+            f.0.update(include_bytes!(\"bitcode/opt/quad_gradients.rs\"));
+            any = true;
+        }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "pub use bitcode::opt::quad_gradients::{made as quad_gradients_made, set_host_nvidia};\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_QUAD_GRADIENTS\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: ".map(|&(path, text)| key_sources::awake(path, text))",
+        before: ".map(|&(_, text)| text)",
+    },
+];
+
+/// The text of the file at `path` without its [`Dormant`] lines: `text` itself where it has none.
+pub(crate) fn awake(path: &str, text: &'static str) -> &'static str {
+    static TEXTS: std::sync::OnceLock<Vec<(&'static str, String)>> = std::sync::OnceLock::new();
+    let texts = TEXTS.get_or_init(|| {
+        let mut texts: Vec<(&'static str, String)> = Vec::new();
+        for d in DORMANT {
+            if !texts.iter().any(|(path, _)| *path == d.path)
+                && let Some(&(path, text)) = crate::OWN_SOURCES.iter().find(|(p, _)| *p == d.path)
+            {
+                texts.push((path, text.to_owned()));
+            }
+            if let Some((_, text)) = texts.iter_mut().find(|(path, _)| *path == d.path) {
+                *text = text.replacen(d.now, d.before, 1);
+            }
+        }
+        texts
+    });
+    let own = crate::OWN_SOURCES.iter().any(|&(p, t)| p == path && t == text);
+    match texts.iter().find(|(p, _)| own && *p == path) {
+        Some((_, without)) => without,
+        None => text,
+    }
+}
+
 pub(crate) fn for_shader_work(path: &str, text: &'static str, work: bool) -> &'static str {
+    let text = awake(path, text);
     if work && WORK_FILES.contains(&path) {
         text
     } else {
@@ -158,6 +240,7 @@ mod tests {
                 .find(|(path, _)| *path == k.path)
                 .map(|&(_, text)| text);
             let text = text.unwrap_or_else(|| panic!("{}: not among the key's sources", k.path));
+            let text = awake(k.path, text);
             assert_eq!(
                 fnv(text),
                 k.ours,
@@ -174,7 +257,7 @@ mod tests {
             let item = KEPT.iter().find(|k| k.path == path).unwrap();
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
             assert_eq!(for_shader_work(path, text, false), item.upstream);
-            assert_eq!(for_shader_work(path, text, true), text);
+            assert_eq!(for_shader_work(path, text, true), awake(path, text));
             assert_eq!(for_shader_work(path, "future edit", false), "future edit");
             assert_eq!(for_shader_work(path, "future edit", true), "future edit");
         }
@@ -195,10 +278,34 @@ mod tests {
     fn compatibility_mode_selection_always_keys_current_sources() {
         for path in ["lib.rs", "emit/mod.rs"] {
             let &(_, text) = crate::OWN_SOURCES.iter().find(|&&(p, _)| p == path).unwrap();
+            let text = awake(path, text);
             for work in [false, true] {
                 assert!(std::ptr::eq(for_shader_work(path, text, work), text));
             }
         }
+    }
+
+    /// Every dormant line stands once in its file and is gone from what the key takes, and nothing
+    /// else is. A line edited, or left here after it went from its file, fails.
+    #[test]
+    fn dormant_lines_are_out_of_the_key_and_nothing_else_is() {
+        for (path, text) in crate::OWN_SOURCES {
+            let lines: Vec<_> = DORMANT.iter().filter(|d| d.path == *path).collect();
+            let taken = awake(path, text);
+            if lines.is_empty() {
+                assert!(std::ptr::eq(taken, *text), "{path}");
+                continue;
+            }
+            for d in &lines {
+                assert_eq!(text.matches(d.now).count(), 1, "{path}: {:?}", d.now);
+                assert!(!taken.contains(d.now), "{path}: {:?}", d.now);
+            }
+            let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
+            assert_eq!(taken.len() + cut, text.len(), "{path}");
+            assert!(["quad_gradients", "JAXE_QUAD_GRADIENTS"].iter().all(|w| !taken.contains(w)), "{path}");
+        }
+        assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
+        assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
     }
 
     /// A file that is not its entry's version keys by its own text.
@@ -222,7 +329,7 @@ mod tests {
 
         for path in ["emit/host.rs", "structure.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             let k = KEPT.iter().find(|k| k.path == path).unwrap();
             assert_eq!(native[idx], k.upstream, "native must keep pre-Polaris alias for {path}");
             assert_eq!(polaris[idx], raw, "polaris must hash current source for {path}");
@@ -230,7 +337,7 @@ mod tests {
 
         for path in ["emit/lower.rs", "lib.rs"] {
             let idx = crate::OWN_SOURCES.iter().position(|(p, _)| *p == path).unwrap();
-            let raw = crate::OWN_SOURCES[idx].1;
+            let raw = awake(path, crate::OWN_SOURCES[idx].1);
             assert!(KEPT.iter().all(|k| k.path != path), "{path} must not remain in KEPT");
             assert_eq!(native[idx], raw, "native must key updated {path}");
             assert_eq!(polaris[idx], raw, "polaris must key updated {path}");
@@ -287,6 +394,7 @@ mod every_translator_file {
         let tables = |f: &str| f.starts_with("emit/by_hash/") || f.starts_with("emit/sites/")
             || f == "emit/bitcode/opt/ped_search.rs"
             || f == "emit/bitcode/opt/road.rs"
+            || f.starts_with("emit/bitcode/opt/quad_gradients") // in the key of the pixel programs it may change, where it is on
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

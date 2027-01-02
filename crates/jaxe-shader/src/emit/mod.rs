@@ -115,6 +115,7 @@ mod mesh_emu;
 pub use mesh_emu::{INDIRECT_SLOT_MAP_FLAG, MeshEmu, MeshOutput, mesh_position_guard_enabled, indexed_vertex_shader, unpack_vertex_shader};
 pub use shader::MESH_EMU_SPACE;
 pub use lower::reused_inputs;
+pub use bitcode::opt::quad_gradients::{made as quad_gradients_made, set_host_nvidia};
 pub mod optics;
 mod made;
 mod own_bits;
