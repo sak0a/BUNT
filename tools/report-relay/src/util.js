@@ -1,5 +1,7 @@
 // What the relay's parts share.
 
+import { isLauncher } from './former.js';
+
 export const DAY_MS = 86_400_000;
 export const HOUR_MS = 3_600_000;
 
@@ -34,5 +36,5 @@ export function clientAddress(request) {
 
 // The launcher is no browser: a request a web page made (it carries Origin) is not one of ours.
 export function fromLauncher(request) {
-    return !request.headers.has('origin') && /^jaxe-launcher\/[\w.+-]{1,32}$/.test(request.headers.get('user-agent') || '');
+    return !request.headers.has('origin') && isLauncher(request.headers);
 }

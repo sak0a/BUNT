@@ -5,6 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import worker, { checkZip, handleAsk, newTesterKey, parseMeta, TESTER_KEY as KEY_FORMAT } from '../src/worker.js';
+import { LAUNCHERS, TESTER_HEADERS } from '../src/former.js';
 
 const lim = { maxZipBytes: 2097152, ipPerHour: 3, ipPerDay: 8, globalPerDay: 300, fullPerSignature: 3, testerPerHour: 30, testerPerDay: 200 };
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -142,7 +143,7 @@ async function send(env, { meta, file, ip = '1.2.3.4', headers = {}, method = 'P
     const init = {
         method,
         headers: {
-            'user-agent': 'jaxe-launcher/2026.12.09.3',
+            'user-agent': 'bunt-launcher/2026.12.09.3',
             'cf-connecting-ip': ip,
             ...(body ? { 'content-type': body.headers.get('content-type') } : {}),
             ...headers,
@@ -238,7 +239,7 @@ test('one IPv6 network is one address, and another is not', async () => {
 
 test('a tester key lifts the address limit, posts every repeat and names the tester', async () => {
     const env = makeEnv();
-    const headers = { 'x-jaxe-tester': TESTER_KEY };
+    const headers = { 'x-bunt-tester': TESTER_KEY };
     for (let i = 0; i < 8; i++) {
         const r = await send(env, { meta: crash(), file: zip, headers });
         assert.equal(r.status, 200, `report ${i + 1}`);
@@ -252,9 +253,19 @@ test('a tester key lifts the address limit, posts every repeat and names the tes
     assert.equal((await send(env, { meta: crash() })).status, 429);
 });
 
+test('a launcher until v2027.01.02.2 is served as before, with its tester key', async () => {
+    const env = makeEnv();
+    const headers = { 'user-agent': `${LAUNCHERS[1]}/2027.01.02.2`, [TESTER_HEADERS[1]]: TESTER_KEY };
+    const r = await send(env, { meta: crash(), file: zip, headers });
+    assert.equal(r.status, 200);
+    assert.match(posts[0].payload.content, /^\*\*Crash report from tester alice\*\*/);
+    const wrong = await send(env, { meta: crash(), headers: { ...headers, [TESTER_HEADERS[1]]: 'jxt_guess' } });
+    assert.equal(wrong.body.error, 'bad_tester_key');
+});
+
 test('a tester has limits of their own', async () => {
     const env = makeEnv({ TESTER_PER_HOUR: '2' });
-    const headers = { 'x-jaxe-tester': TESTER_KEY };
+    const headers = { 'x-bunt-tester': TESTER_KEY };
     const st = [];
     for (let i = 0; i < 3; i++) st.push((await send(env, { meta: crash(), headers })).status);
     assert.deepEqual(st, [200, 200, 429]);
@@ -264,12 +275,12 @@ test('testers are outside the daily cap', async () => {
     const env = makeEnv({ GLOBAL_PER_DAY: '1' });
     assert.equal((await send(env, { meta: crash({ signature: 'aaaaaaaaaaaaaaa1' }), ip: '7.7.7.1' })).status, 200);
     assert.equal((await send(env, { meta: crash({ signature: 'aaaaaaaaaaaaaaa2' }), ip: '7.7.7.2' })).body.error, 'daily_limit');
-    assert.equal((await send(env, { meta: crash({ signature: 'aaaaaaaaaaaaaaa3' }), headers: { 'x-jaxe-tester': TESTER_KEY } })).status, 200);
+    assert.equal((await send(env, { meta: crash({ signature: 'aaaaaaaaaaaaaaa3' }), headers: { 'x-bunt-tester': TESTER_KEY } })).status, 200);
 });
 
 test('a wrong tester key is refused and still counts against the address', async () => {
     const env = makeEnv();
-    const headers = { 'x-jaxe-tester': 'jxt_guess' };
+    const headers = { 'x-bunt-tester': 'jxt_guess' };
     const st = [];
     for (let i = 0; i < 4; i++) st.push((await send(env, { meta: crash(), headers })).body.error);
     assert.deepEqual(st, ['bad_tester_key', 'bad_tester_key', 'bad_tester_key', 'rate_limited']);
@@ -370,7 +381,7 @@ test('admin: list, add, update, new key, remove', async () => {
     assert.match(added.key, KEY_FORMAT);
     assert.equal(added.fluxerId, '1234567890123');
     // The new key works for reports at once.
-    assert.equal((await send(env, { meta: crash(), headers: { 'x-jaxe-tester': added.key } })).status, 200);
+    assert.equal((await send(env, { meta: crash(), headers: { 'x-bunt-tester': added.key } })).status, 200);
     assert.match(posts.at(-1).payload.content, /from tester corneluu/);
 
     r = await api(env, { op: 'update', name: 'corneluu', fluxerId: '99999' });
@@ -379,12 +390,12 @@ test('admin: list, add, update, new key, remove', async () => {
     r = await api(env, { op: 'newKey', name: 'corneluu' });
     const renewed = r.body.testers.find((t) => t.name === 'corneluu').key;
     assert.notEqual(renewed, added.key);
-    assert.equal((await send(env, { meta: crash(), headers: { 'x-jaxe-tester': added.key }, ip: '4.4.4.4' })).body.error, 'bad_tester_key');
-    assert.equal((await send(env, { meta: crash(), headers: { 'x-jaxe-tester': renewed } })).status, 200);
+    assert.equal((await send(env, { meta: crash(), headers: { 'x-bunt-tester': added.key }, ip: '4.4.4.4' })).body.error, 'bad_tester_key');
+    assert.equal((await send(env, { meta: crash(), headers: { 'x-bunt-tester': renewed } })).status, 200);
 
     r = await api(env, { op: 'remove', name: 'corneluu' });
     assert.ok(!r.body.testers.some((t) => t.name === 'corneluu'));
-    assert.equal((await send(env, { meta: crash(), headers: { 'x-jaxe-tester': renewed }, ip: '4.4.4.5' })).body.error, 'bad_tester_key');
+    assert.equal((await send(env, { meta: crash(), headers: { 'x-bunt-tester': renewed }, ip: '4.4.4.5' })).body.error, 'bad_tester_key');
 });
 
 test('admin: an existing key can be moved in when adding', async () => {
@@ -442,7 +453,7 @@ test('admin: a tester can be renamed, to a Fluxer tag too, and keeps their key',
     assert.ok(r.body.testers.some((t) => t.name === 'Alice#3549' && t.key === TESTER_KEY));
     assert.ok(!r.body.testers.some((t) => t.name === 'alice'));
     // The same key now posts under the new name.
-    assert.equal((await send(env, { meta: crash(), headers: { 'x-jaxe-tester': TESTER_KEY } })).status, 200);
+    assert.equal((await send(env, { meta: crash(), headers: { 'x-bunt-tester': TESTER_KEY } })).status, 200);
     assert.match(posts.at(-1).payload.content, /from tester Alice#3549/);
     // Changing the case of one's own name is fine; another tester's name in any case is taken.
     assert.equal((await api(env, { op: 'rename', name: 'Alice#3549', newName: 'alice#3549' })).status, 200);

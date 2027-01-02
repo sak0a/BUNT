@@ -8,7 +8,7 @@ counters. No KV, R2 or paid feature is used.
 
 ## What it does with a report
 
-- Takes only `POST /v1/report` from a `jaxe-launcher/<version>` client; requests made by a web page are refused.
+- Takes only `POST /v1/report` from a `bunt-launcher/<version>` client, or one under the name that older versions send (`src/former.js`); requests made by a web page are refused.
 - Rate limits per address (3 an hour, 8 a day) and caps the channel at 300 messages a day. Addresses are kept only
   as a salted hash, for a day.
 - Checks the fields against a fixed schema, cuts each to size and shows them inside code blocks, with mentions
@@ -101,7 +101,7 @@ after the last look. It revokes the member's own Fluxer token right after readin
 
 ### The login's calls, for a launcher
 
-These calls and the reports need the `User-Agent` `jaxe-launcher/<version>` and no `Origin`, so they come from the program
+These calls and the reports need the `User-Agent` `bunt-launcher/<version>` and no `Origin`, so they come from the program
 (in Tauri: Rust), not from a web view.
 
 1. `GET /v1/login` answers `{ ok, authorize, client_id }`, or `{ ok: false, error: "login_off" }`.
@@ -115,7 +115,7 @@ These calls and the reports need the `User-Agent` `jaxe-launcher/<version>` and 
 5. `POST /v1/login` with JSON `{ code, verifier, redirect_uri }` answers `{ ok, key, name }`, or an error: `not_tester`,
    `bad_login`, `too_many_logins`, `fluxer_failed`, `login_off`. Allow 40 seconds.
 6. Keep `key` with the settings, out of logs and exports, and never show it. Send it with every report as
-   `X-Jaxe-Tester`. `name` is the Fluxer tag to show. When a report answers `bad_tester_key`, the login has ended.
+   `X-BUNT-Tester`. `name` is the Fluxer tag to show. When a report answers `bad_tester_key`, the login has ended.
 7. To log out, forget the key and `POST /v1/logout` with JSON `{ key }`.
 
 ## Tester keys

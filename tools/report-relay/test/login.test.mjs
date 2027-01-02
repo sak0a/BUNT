@@ -94,7 +94,7 @@ async function call(env, path, body, { ip = '1.2.3.4', headers = {} } = {}) {
     const res = await worker.fetch(
         new Request('https://relay.test' + path, {
             method: body ? 'POST' : 'GET',
-            headers: { 'user-agent': 'jaxe-launcher/2026.12.24.1', 'cf-connecting-ip': ip, ...(body && { 'content-length': String(text.length) }), ...headers },
+            headers: { 'user-agent': 'bunt-launcher/2026.12.24.1', 'cf-connecting-ip': ip, ...(body && { 'content-length': String(text.length) }), ...headers },
             ...(body && { body: text }),
         }),
         env,
@@ -108,8 +108,8 @@ async function report(env, key, ip = '1.2.3.4') {
     form.append('meta', JSON.stringify({ kind: 'feedback', version: '1.0', message: 'a long enough message' }));
     const res = new Response(form);
     const body = new Uint8Array(await res.arrayBuffer());
-    const headers = { 'user-agent': 'jaxe-launcher/1.0', 'cf-connecting-ip': ip, 'content-type': res.headers.get('content-type'), 'content-length': String(body.length) };
-    if (key) headers['x-jaxe-tester'] = key;
+    const headers = { 'user-agent': 'bunt-launcher/1.0', 'cf-connecting-ip': ip, 'content-type': res.headers.get('content-type'), 'content-length': String(body.length) };
+    if (key) headers['x-bunt-tester'] = key;
     const r = await worker.fetch(new Request('https://relay.test/v1/report', { method: 'POST', headers, body }), env);
     return (await r.json()).error || 'ok';
 }
