@@ -1451,6 +1451,17 @@ impl Structures {
 /// numbers the slots from 0 in every build call, so at most its per-call limit of them exist.
 static SLOTS: Mutex<BTreeMap<u64, (Arc<PostBuild>, usize)>> = Mutex::new(BTreeMap::new());
 
+/// The buffer at `[start, end)` is no longer the GPU's (`crate::regions::untake`): the answers of
+/// the slots in it end with it. What comes to their addresses next is another buffer, and eight
+/// bytes copied out of that are no size. A list that took an answer holds it itself.
+pub(crate) fn sizes_end(start: usize, end: usize) {
+    let _gone: Vec<_> = SLOTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .extract_if(start as u64..end as u64, |_, _| true)
+        .collect();
+}
+
 /// The title copies `len` bytes from `from` to `to` on `l` (its `CopyBufferRegion`). True if
 /// `from` is a post-build slot the host answered ([`give_sizes`]): the title's copy of a
 /// compacted size into the entry's readback buffer, which its CPU reads through `Map`

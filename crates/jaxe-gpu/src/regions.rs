@@ -693,6 +693,9 @@ pub(crate) fn untake(start: usize) -> bool {
         ANY_TAKEN.store(false, Release);
     }
     OWNED_GEN.fetch_add(1, std::sync::atomic::Ordering::Release);
+    drop(owned);
+    // (The title gives the memory back to its heap after this: nobody has it anew yet.)
+    crate::rt::sizes_end(start, end);
     true
 }
 
