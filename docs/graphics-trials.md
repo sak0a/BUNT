@@ -95,6 +95,18 @@ On an NVIDIA card each such read now gets its change from above the branch. `JAX
 
 What it costs on a GeForce and what it changes in the game is not measured yet. Mandy, where the idea is from, measured the fault and its end on an RTX 4070 with a test texture.
 
+## Far windows at night
+
+The game notes the material of each pixel as a number in a 16-bit depth. No PC has that depth with a stencil, so one of 24 bits stands in, and there each number comes back a little low. Three programs cut it to a whole number: those of the far windows and of the far lamps. They then take the material before the right one, and a whole skyline has the same cold white.
+
+`JAXE_NIGHT_WINDOWS=1` in the Advanced field reads the nearest number. It is off by default: a player saw it mended on an RTX 5090 in another port, on a Radeon nobody has looked. Only these three pixel programs are prepared once more, for each change of the switch.
+
+Whether a card has the fault at all, in a second and with no game running:
+
+```powershell
+cargo test -p jaxe-gpu --lib which_materials_come_back_from_the_cards_depth -- --ignored --nocapture
+```
+
 ## Offline route analysis
 
 Run `python -B tools/flyby_legs.py CAPTURE legs.csv` with Python 3.11 or later. Use a completed one-lap, constant-speed, detached six-waypoint route. The capture directory must contain `tp-log.txt`, `foreground.csv` with `unix,active` samples, `logs/engine.log` and exactly one `logs/perf-*.csv` with per-frame `present_us` intervals. The output path must be new.

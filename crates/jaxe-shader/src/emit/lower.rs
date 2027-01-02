@@ -13063,6 +13063,16 @@ impl<'a> Lower<'a> {
                     let r = self.s.m.bin(c, Bin::Mul, index, three);
                     return int(self, r);
                 }
+                // (`by_hash/night_windows.rs`)
+                if super::by_hash::night_windows::here()
+                    && super::by_hash::night_windows::reads_material(inst, |v| {
+                        let &block = self.def_block.get(&v)?;
+                        self.x.p.blocks[block].insts.iter().find(|i| i.writes.iter().any(|w| w.1 == v))
+                    })
+                {
+                    let half = self.s.m.f32(0.5f32.to_bits());
+                    a = self.s.m.bin(c, Bin::Add, a, half);
+                }
                 if name == "v_cvt_rpi_i32_f32" {
                     let h = self.s.m.f32(0.5f32.to_bits());
                     a = self.s.m.bin(c, Bin::Add, a, h);

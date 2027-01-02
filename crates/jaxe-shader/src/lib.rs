@@ -215,6 +215,7 @@ mod switches_tests {
         "JAXE_MASKED_GLARE",
         "JAXE_MESH_COMPUTE",
         "JAXE_MESH_ONCE",
+        "JAXE_NIGHT_WINDOWS",
         "JAXE_PED_SKINNING_FIX",
         "JAXE_PROBE_OPT",
         "JAXE_QUAD_GRADIENTS",
