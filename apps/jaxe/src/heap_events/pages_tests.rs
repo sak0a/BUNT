@@ -390,3 +390,46 @@ fn a_page_sent_twice_is_counted_and_whether_it_was_written_in_between() {
     assert_eq!(enqueue(&[], &[8, 10], held(9)), 2);
     assert_eq!(counted(), if case == "count" { twice } else { [0; 3] });
 }
+
+/// A frame heap of 64 KiB over the title's memory and its copy on the card, as the announcements make it:
+/// the job sends up to the bottom cursor, a record below it is filled in late, and the flip comes.
+#[test]
+fn what_is_filled_in_below_the_job_s_mark_goes_up_with_the_whole_heap_alone() {
+    const SIZE: usize = 0x1_0000;
+    let run = |late: bool, whole: bool| {
+        // What lay there a few frames ago, and what the title makes of it.
+        let (mut heap, mut card) = (vec![0xbfu8; SIZE], vec![0xbfu8; SIZE]);
+        let base = heap.as_ptr() as usize;
+        let marks = Marks { heaps: Mutex::new([(0, 0); 3]), pool: OnceLock::new() };
+        let record = [30u8, 0, 0, 0, 0, 0, 0, 0];
+        if !late {
+            heap[0x100..0x108].copy_from_slice(&record);
+        }
+        written(base, 0x800, Event::WriteBack);
+        marks.job_wrote(0, base, base + 0x800);
+        if late {
+            heap[0x100..0x108].copy_from_slice(&record);
+        }
+        // Above the mark, and from the top down.
+        heap[0x900..0x908].copy_from_slice(&record);
+        heap[0xff00..0xff08].copy_from_slice(&record);
+        for (from, to) in at_flip(base, 0xff00 << 32 | 0xa00, SIZE as u32, marks.job_end(0, base), whole) {
+            written(from, to - from, Event::Flip);
+        }
+        // (The first range was told with the bytes of its time.)
+        let told = told();
+        let early = if late { 0xbf } else { 30 };
+        for &(from, len, event) in &told {
+            let at = from - base;
+            card[at..at + len].copy_from_slice(&heap[at..at + len]);
+            if event == Event::WriteBack && late {
+                card[0x100..0x108].fill(early);
+            }
+        }
+        [0x100, 0x900, 0xff00].map(|at| card[at..at + 8] == record)
+    };
+    assert_eq!(run(false, false), [true, true, false], "play: what lies at the top has its own word");
+    assert_eq!(run(true, false), [false, true, false], "filled in late: the card keeps the old bytes");
+    assert_eq!(run(true, true), [true; 3]);
+    assert_eq!(at_flip(0, 7, 9, None, true), [(0, 0); 2], "no heap");
+}

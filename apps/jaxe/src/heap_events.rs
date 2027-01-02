@@ -359,6 +359,32 @@ const FRAME_HEAP_BUFFERS: [[&str; 3]; 6] = [
     ],
 ];
 
+/// `JAXE_FLIP_WHOLE=1`: at the flip each heap goes up whole. What is filled in below the job's mark after
+/// the job ran goes up no other time, nor what lies above the top cursor and was told too early. Off
+/// unless asked for, to see whether that is where the card's foreign bytes come from.
+fn flips_whole() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| {
+        let on = std::env::var("JAXE_FLIP_WHOLE").is_ok_and(|v| v.trim() == "1");
+        if on {
+            tracing::info!("heap events: the frame heaps go up whole at each flip (JAXE_FLIP_WHOLE)");
+        }
+        on
+    })
+}
+
+/// What of the heap at `base`, `size` bytes, goes up at the flip, with its cursors in `state`: from where the
+/// job ended to the bottom cursor, or the `whole` of both ends.
+fn at_flip(base: usize, state: u64, size: u32, job_end: Option<usize>, whole: bool) -> [(usize, usize); 2] {
+    if base == 0 {
+        return [(0, 0); 2];
+    }
+    let (bottom, top) = (base + (state as u32) as usize, (state >> 32) as u32);
+    let start = job_end.filter(|_| !whole).unwrap_or(base).min(bottom);
+    let above = if whole { base + top.min(size) as usize..base + size as usize } else { base..base };
+    [(start, bottom), (above.start, above.end)]
+}
+
 /// # Safety
 /// `t` is the table of the image at `image`, whose frame heaps and pool are
 /// laid out.
@@ -373,10 +399,13 @@ unsafe fn flip_ranges(t: &HeapEvents, image: usize) {
                 global::<u64>(image + f.state + size_of::<u64>() * heap),
             )
         };
-        let start = MARKS.job_end(i, base).unwrap_or(base);
-        let end = base + (state as u32) as usize;
-        if base != 0 && end > start {
-            heapfeed::written(start, end - start, Event::Flip);
+        let job_end = MARKS.job_end(i, base);
+        // SAFETY: as above, a u32 per heap.
+        let size = unsafe { global::<u32>(image + f.sizes + size_of::<u32>() * heap) };
+        for (from, to) in at_flip(base, state, size, job_end, flips_whole()) {
+            if to > from {
+                written(from, to - from, Event::Flip);
+            }
         }
     }
     let mut cards = Vec::with_capacity(f.cards.len() * f.buffer_slots);
