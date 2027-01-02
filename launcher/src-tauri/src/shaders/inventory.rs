@@ -118,10 +118,12 @@ fn is_own(group: &str, prefix: Option<&str>, name: &str) -> bool {
         "shaders" => prefix.is_some() && is_hex(name, 62),
         r"pipelines\blobs" => prefix.is_some() && is_hex(name, 30),
         "dstorage" => matches!(name, "data.bin" | "index.bin"),
-        _ => name
-            .strip_prefix("bunt-image-")
-            .and_then(|rest| rest.strip_suffix(".dll"))
-            .is_some_and(|hash| is_hex(hash, 16)),
+        _ => {
+            name.strip_prefix("bunt-image-")
+                .and_then(|rest| rest.strip_suffix(".dll"))
+                .is_some_and(|hash| is_hex(hash, 16))
+                || bunt_names::is_former_image(name)
+        }
     }
 }
 

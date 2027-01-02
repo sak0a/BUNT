@@ -121,11 +121,11 @@ fn patterns() -> &'static Patterns {
             name: pattern(r"(?i)^run-(\d{8}-\d{6})"),
             colour: pattern(r"\x1b\[[0-9;]*m"),
             hitches: pattern(
-                r"(?i)bunt_gpu::host: hitch totals ge100_ms=([0-9]{1,10}) ge500_ms=([0-9]{1,10})$",
+                r"(?i)[a-z]+_gpu::host: hitch totals ge100_ms=([0-9]{1,10}) ge500_ms=([0-9]{1,10})$",
             ),
-            fps: pattern(r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+([\d.]+) fps, .*?, (\d+) draws/frame"),
+            fps: pattern(r"^(\S+?)Z\s.*?[a-z]+_gpu::host\S*\s+([\d.]+) fps, .*?, (\d+) draws/frame"),
             gap: pattern(
-                r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+times between presents.*?longest ([\d.]+)",
+                r"^(\S+?)Z\s.*?[a-z]+_gpu::host\S*\s+times between presents.*?longest ([\d.]+)",
             ),
         }
     })
@@ -149,7 +149,8 @@ struct Tally {
 impl Tally {
     /// `None` when a line has a time or a number that is none: the log is damaged and says nothing for sure.
     fn line(&mut self, line: &str) -> Option<()> {
-        if !line.contains("bunt_gpu::host") {
+        // The crate had another name in an earlier version, whose last session is shown too.
+        if !line.contains("_gpu::host") {
             return Some(());
         }
         let line = patterns().colour.replace_all(line, "");
@@ -283,6 +284,21 @@ mod tests {
             test.facts()["lastSession"]["session"]["when"],
             "2026-12-24T18:00:00"
         );
+    }
+
+    /// After an update the last session is still one of the version before.
+    #[test]
+    fn a_log_of_an_earlier_version_is_read_like_one_of_today() {
+        let test = testing::ctx("play-session-former");
+        let now = log(50.0)
+            + "2026-12-24T18:00:09.0Z  INFO bunt_gpu::host: hitch totals ge100_ms=3 ge500_ms=1\n";
+        let read = |body: &str| {
+            let file = test.file("run-20261224-180000.log.err", body);
+            let run = read(&file).unwrap();
+            (run.avg, run.peak, run.hitches)
+        };
+        assert_eq!(read(&bunt_names::was(&now)), read(&now));
+        assert!(read(&now).0 == 50 && bunt_names::was(&now) != now);
     }
 
     #[test]

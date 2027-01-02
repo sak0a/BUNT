@@ -353,6 +353,29 @@ fn secret_left(safe: &str) -> Option<&'static str> {
     VALUES.iter().find(|value| safe.contains(**value)).copied()
 }
 
+/// The logs of the version before an update are in a report as well.
+#[test]
+fn a_text_of_an_earlier_version_hides_its_secrets_too() {
+    for (line, secret) in [
+        ("BUNT_OWN=C:\\private10", "private10"),
+        ("BUNT_COOP_PEER=10.0.0.7:4400", "4400"),
+        ("x BUNT_DATA_DIR=D:\\Mara\\x", "Mara"),
+        ("X-BUNT-Tester: oldkeyvalue", "oldkey"),
+    ] {
+        let former = bunt_names::was(line);
+        assert!(former != line, "{line}");
+        for text in [line, &former] {
+            let safe = secrets(text);
+            assert!(
+                !safe.contains(secret) && safe.contains("<redacted>"),
+                "{text}: {safe}"
+            );
+        }
+        let simple = bunt_names::was("BUNT_VSYNC=0;BUNT_RT=auto");
+        assert_eq!(secrets(&simple), simple);
+    }
+}
+
 #[test]
 fn what_hides_a_secret_keeps_doing_so() {
     let names = Names {

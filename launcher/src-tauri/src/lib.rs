@@ -101,6 +101,8 @@ fn watch_page(app: tauri::AppHandle, options: cli::Options) {
 }
 
 pub fn run() -> ExitCode {
+    // Before anything reads a switch. Whoever starts the engine from here names today's.
+    bunt_names::switches::adopt();
     let words = std::env::args_os().skip(1);
     let words: Vec<_> = words
         .map(|word| word.to_string_lossy().into_owned())

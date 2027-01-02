@@ -114,10 +114,7 @@ fn positive(value: &str) -> Option<f32> {
 }
 
 fn scans(comment: &str) -> impl Iterator<Item = Option<Binding>> {
-    comment
-        .trim_start()
-        .strip_prefix("bunt-scan ")
-        .unwrap_or_default()
+    bunt_names::exact_keys(comment.trim_start())
         .split_whitespace()
         .map(Binding::tag)
 }
@@ -381,7 +378,12 @@ fn push_line(out: &mut String, line: &str, end: &str) {
 /// Each word takes a key's place, even a dash or a player's word. A later tag can still match.
 fn player_comment(line: &str, name: &str) -> Option<String> {
     let comment = &line[line.find('#')?..];
-    let tags = comment[1..].trim_start().strip_prefix("bunt-scan");
+    let own = comment[1..].trim_start();
+    let tags = own.len() - bunt_names::exact_keys(own).len();
+    // With the space before them.
+    let tags = own
+        .get(tags.saturating_sub(1)..)
+        .filter(|_| tags < own.len());
     let Some(tags) = tags.filter(|s| s.starts_with(' ') && schema().control(name).is_some()) else {
         return Some(comment.to_owned());
     };

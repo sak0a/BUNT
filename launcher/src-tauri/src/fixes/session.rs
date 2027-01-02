@@ -99,12 +99,13 @@ fn next(file: &mut impl BufRead, line: &mut Vec<u8>) -> Option<bool> {
 /// How many stretches of play had a dip. The engine reports flashes once per second and its fps about every five: one
 /// severe report counts per fps line, even if quiet seconds follow it.
 fn dips(log: &Path) -> Option<u32> {
+    // The crate had another name in an earlier version.
     static COLOUR: LazyLock<Regex> = LazyLock::new(|| Regex::new("\x1b\\[[0-9;]*m").unwrap());
     static FLASH: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)^(\S+?)Z\s.*?bunt_gpu::flash\S*\s+AMD lighting: sampled frames samples=([0-9]{1,8})\b.*?\bsevere=([0-9]{1,8})\b").unwrap()
+        Regex::new(r"(?i)^(\S+?)Z\s.*?[a-z]+_gpu::flash\S*\s+AMD lighting: sampled frames samples=([0-9]{1,8})\b.*?\bsevere=([0-9]{1,8})\b").unwrap()
     });
     static FPS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(\S+?)Z\s.*?bunt_gpu::host\S*\s+([0-9.]+) fps, .*?, ([0-9]+) draws/frame")
+        Regex::new(r"^(\S+?)Z\s.*?[a-z]+_gpu::host\S*\s+([0-9.]+) fps, .*?, ([0-9]+) draws/frame")
             .unwrap()
     });
     let mut file = BufReader::new(File::open(log).ok()?);
@@ -116,7 +117,7 @@ fn dips(log: &Path) -> Option<u32> {
     while next(&mut file, &mut line)? {
         let text = String::from_utf8_lossy(&line);
         let flash = text.contains("AMD lighting: sampled frames");
-        if !flash && !text.contains("bunt_gpu::host") {
+        if !flash && !text.contains("_gpu::host") {
             continue;
         }
         let text = COLOUR.replace_all(&text, "");

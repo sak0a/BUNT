@@ -157,7 +157,10 @@ pub fn cases() -> Vec<Case> {
                 put(d.join("other/bunt-engine.exe"), "");
                 put(d.join("other/bin/bunt-engine.exe"), "");
             },
-            &["import @/other/bunt-engine.exe", "import @/other/bin/bunt-engine.exe"],
+            &[
+                "import @/other/bunt-engine.exe",
+                "import @/other/bin/bunt-engine.exe",
+            ],
         ),
         case(
             "import-program-alone",

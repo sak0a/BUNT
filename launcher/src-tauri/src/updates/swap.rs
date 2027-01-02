@@ -2,7 +2,7 @@
 //! drive until the last new one is in place, and whatever ends the work half way, the install is put back.
 //!
 //! The PowerShell launcher copies from the temporary folder and can only put things back itself. Here the release is
-//! unpacked inside the install first, in `.bunt-update`, with these names:
+//! unpacked inside the install first, in [`WORK`], with these names:
 //!
 //! - `new` the release
 //! - `old` a copy of each file that was replaced
@@ -30,16 +30,19 @@ use crate::text;
 use crate::text::{Arg, Text};
 use crate::ui::{Done, Stop};
 
-const WORK: &str = ".bunt-update";
+// Both are there only while an update is made. They have the names from before, so that an earlier version in the same
+// folder sees them: one of the two installs the other.
+pub(super) const WORK: &str = bunt_names::old_text!(b".bunt-update");
 /// Shared with the PowerShell launcher, which also takes it for its neural packages.
-const LOCK: &str = ".bunt-update.lock";
+const LOCK: &str = bunt_names::old_text!(b".bunt-update.lock");
 /// The shaders of the engine. They change as one: it would also load a newer one that was left.
 const PACK: &str = "bin/shader-replace";
 const VERSION: &str = "version.txt";
 const BINDINGS: &str = "bin/bindings.ini";
 /// What is the player's, also when a release brings its own.
-const KEPT: [&str; 11] = [
+const KEPT: [&str; 12] = [
     "bunt.ini",
+    bunt_names::old_text!(b"bunt.ini"),
     "profiles.json",
     "winpos.json",
     "data",

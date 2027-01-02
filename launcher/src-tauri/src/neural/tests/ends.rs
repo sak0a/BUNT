@@ -724,7 +724,10 @@ fn a_dll_of_the_players_in_the_slot_stays_and_the_launcher_does_without() {
     let own = Placed::Own {
         makes_frames: false,
     };
-    assert_eq!(amdnr::set(kit, &ui, &mut nr, &mut env, "bunt-engine.exe"), Ok(own));
+    assert_eq!(
+        amdnr::set(kit, &ui, &mut nr, &mut env, "bunt-engine.exe"),
+        Ok(own)
+    );
     // The setup in the other slot is gone, or the game would load it without the picks it belongs to.
     let left = without_companions(files(&kit.bin));
     assert_eq!(

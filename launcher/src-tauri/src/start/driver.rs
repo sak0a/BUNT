@@ -120,8 +120,9 @@ mod tests {
 
     #[test]
     fn only_amds_files_of_the_engine_count() {
-        // (As its files for BUNT are called on a PC with an RX 9070 XT.)
-        assert_eq!(prefix("bunt-engine.exe"), "76b30d65.");
+        // (As its files were called on a PC with an RX 9070 XT when the engine had its former name.)
+        assert_eq!(prefix(bunt_names::old_text!(b"bunt.exe")), "76b30d65.");
+        assert_eq!(prefix("bunt-engine.exe"), "8eb8938d.");
         let t = testing::ctx("driver-store");
         let engine = t.ctx.install.engine();
         let mut card = Hardware {
@@ -132,7 +133,7 @@ mod tests {
         let store_of = |card: &Hardware| store(card, t.ctx.install.local(), &engine);
         t.file("local/AMD/DxcCache/1234abcd.0.parc", "another program's");
         assert_eq!(store_of(&card), "32.0.1||");
-        let first = t.file("local/AMD/DxcCache/76b30d65.1.0.parc", "x");
+        let first = t.file("local/AMD/DxcCache/8eb8938d.1.0.parc", "x");
         let made = fs::metadata(&first).unwrap().created().unwrap();
         let made = chrono::DateTime::<chrono::Utc>::from(made).format("%Y-%m-%dT%H:%M:%SZ");
         assert_eq!(store_of(&card), format!("32.0.1|{made}|"));

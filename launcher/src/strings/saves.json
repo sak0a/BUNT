@@ -28,7 +28,7 @@
   "saves.nowActive": "Active save profile: {0}",
   "saves.nothingToCopy": "No active saves to copy.",
   "saves.pickFolder": "The folder that holds your save (SARC... folders inside)",
-  "saves.pickFile": "Pick a save zip (SARCxxxx~...zip) or the bunt-engine.exe of another install",
+  "saves.pickFile": "Pick a save zip (SARCxxxx~...zip) or the engine in the bin folder of another install (bunt-engine.exe, jaxe.exe)",
   "saves.pickPreset": "Pick a save to start from",
   "saves.presetConfirm": "Load the save '{0}'? The save you have now is backed up first.",
   "saves.replaceConfirm": "Back up and replace the active save with {0}?",

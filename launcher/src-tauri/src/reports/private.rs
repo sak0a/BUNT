@@ -40,6 +40,9 @@ fn without(text: &str, mut parts: Vec<Part>) -> String {
     rest
 }
 
+/// The header with the key of a tester.
+const HEADER: &str = "X-BUNT-Tester";
+
 /// `Protect-ReportSecrets`. Goes before any cut of a text, which could leave half a secret.
 pub fn secrets(text: &str) -> String {
     without(text, secret_parts(text))
@@ -51,12 +54,22 @@ fn secret_parts(text: &str) -> Vec<Part> {
     // Free-form Advanced switches can carry anything. Only simple diagnostic values stay, and never one under a name
     // that sounds like a secret.
     static FIELD: LazyLock<Regex> = LazyLock::new(|| {
-        any_case(concat!(
+        let words = concat!(
             r"(?-u:\b{start-half})(?:(?:BUNT_\w*(?:TOKEN|SECRET|PASS|PWD|CREDENTIAL|AUTH|COOKIE|KEY|WEBHOOK|URL|URI|SESSION",
             r"|COOP_(?:PEER|BIND|NAME))\w*|shaderDirectory|TesterKey|TesterName|X-BUNT-Tester|Authorization",
             r"|(?:api|access|private)[_-]?key|(?:access[_-]?|refresh[_-]?)?token|password|client[_-]?secret)",
             r#"["']?[ \t]*[=:]|(?<own>BUNT_\w+["']?[ \t]*=))"#,
-        ))
+        );
+        // The logs of an earlier version have them under the names from before, and are in a report as well.
+        let both = |now: &str, before: &str| format!("(?:{now}|{before})");
+        any_case(
+            &words
+                .replace("BUNT_", &both("BUNT_", bunt_names::old_text!(b"BUNT_")))
+                .replace(
+                    HEADER,
+                    &both(HEADER, bunt_names::old_text!(b"X-BUNT-Tester")),
+                ),
+        )
     });
     static SIMPLE: LazyLock<Regex> = pattern!(concat!(
         r"(?i-u)^[ \t]*(?:[-+]?[0-9]{1,10}(?:\.[0-9]{1,8})?|on|off|auto|true|false|yes|no|default|exact|native|low|medium",

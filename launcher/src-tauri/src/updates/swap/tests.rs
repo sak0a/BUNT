@@ -58,7 +58,7 @@ fn put_files(dir: &Path, files: &[(&str, &str)]) {
 /// Every file with its content, without what the update itself keeps there.
 fn tree(root: &Path) -> Tree {
     let mut paths = files_in(root).unwrap();
-    paths.retain(|path| !path.starts_with(".bunt-update/"));
+    paths.retain(|path| !path.starts_with(&format!("{WORK}/")));
     let read = |path: String| (path.clone(), fs::read_to_string(root.join(path)).unwrap());
     paths.into_iter().map(read).collect()
 }
@@ -263,7 +263,7 @@ fn an_update_killed_at_any_step_is_taken_back_or_complete_at_the_next_start() {
         }
         // Half of a copy, as when the power goes while it is written.
         case.test
-            .file("bunt/.bunt-update/old/bin/.7-7.tmp", "old eng");
+            .file(&format!("bunt/{WORK}/old/bin/.7-7.tmp"), "old eng");
         let undone = settle(&case.root).unwrap();
         // The last step is the restart: every file is in place then.
         let expected = if undone { &before } else { &updated() };
@@ -388,7 +388,7 @@ fn what_cannot_be_put_back_now_is_at_the_next_start() {
     let case = Case::new("swap-stuck");
     let before = tree(&case.root);
     // The file in the install, or the copy of the old one.
-    for folder in ["", ".bunt-update/old/"] {
+    for folder in ["", &format!("{WORK}/old/")] {
         let lock = RefCell::new(None);
         let result = case.update(&|| Ok(()), &|| {
             let file = case.root.join(format!("{folder}bin/bunt-engine.exe"));
@@ -586,7 +586,7 @@ fn a_changed_journal_reaches_nothing_of_the_players_and_nothing_outside() {
         fs::create_dir(dir.with_file_name("new")).unwrap();
         for own in ["bunt.ini", "mods/own/mod.txt", "data/save.bin", BINDINGS] {
             case.test
-                .file(&format!("bunt/.bunt-update/old/{own}"), "not mine");
+                .file(&format!("bunt/{WORK}/old/{own}"), "not mine");
         }
         let journal = Journal {
             was: Some("1.0.0".to_owned()),

@@ -9,14 +9,19 @@ use std::process::{Child, Command};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+/// The engine before it had a name of its own. A BUNT in another folder can still have it, and so has Jaxe, whose saves are
+/// taken over.
+const FORMER: &str = bunt_names::old_text!(b"bunt.exe");
+const FORMER_RX6000: &str = bunt_names::old_text!(b"bunt-rx6000.exe");
 /// The engine's programs.
-pub const ENGINES: [&str; 2] = ["bunt-engine.exe", "bunt-rx6000.exe"];
+pub const ENGINES: [&str; 3] = ["bunt-engine.exe", FORMER, FORMER_RX6000];
 /// Everything of the engine that can have the install's files open, those of earlier releases included.
-pub const ALL_ENGINES: [&str; 4] = [
+pub const ALL_ENGINES: [&str; 5] = [
     "bunt-engine.exe",
-    "bunt-rx6000.exe",
-    "bunt-rx6000-auto.exe",
-    "bunt-irradiance-limit.exe",
+    FORMER,
+    FORMER_RX6000,
+    bunt_names::old_text!(b"bunt-rx6000-auto.exe"),
+    bunt_names::old_text!(b"bunt-irradiance-limit.exe"),
 ];
 /// How long the launcher's own check of the graphics card may run on. It takes about a second.
 const GPU_CHECK_ENDS: Duration = Duration::from_secs(3);

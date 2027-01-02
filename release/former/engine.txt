@@ -1,0 +1,2 @@
+This is no program. Updates from a version of BUNT that had the Classic launcher look for a file of this name.
+The game's engine is bunt-engine.exe beside it. BUNT.exe deletes this file once the update is done.

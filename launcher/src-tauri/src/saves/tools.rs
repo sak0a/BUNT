@@ -57,7 +57,10 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
         })?,
         "file" => job::start(ctx, "saves.file", |ctx, ui| {
             has_game(ctx)?;
-            let filter: Filter = ("Save zip or another install (bunt-engine.exe)", &["zip", "exe"]);
+            let filter: Filter = (
+                "Save zip or another install (bunt-engine.exe)",
+                &["zip", "exe"],
+            );
             let what = (Picked::Open, text!("saves.pickFile"), Some(filter));
             picked(ctx, ui, what, None, |_, _| None)
         })?,

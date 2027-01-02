@@ -5,7 +5,6 @@ use std::cell::RefCell;
 use std::fs;
 use std::time::Duration;
 
-use chrono::NaiveDate;
 use bunt_launcher::hardware::detect::{self, Controller, Cores, Module, Processor, Readings};
 use bunt_launcher::hardware::pagefile::{self, Disk, Elevated, PageFile, Pc};
 use bunt_launcher::hardware::rebar::{self, Boot, System, Tone};
@@ -17,6 +16,7 @@ use bunt_launcher::testing;
 use bunt_launcher::text;
 use bunt_launcher::text::Text;
 use bunt_launcher::ui::{Done, Script};
+use chrono::NaiveDate;
 use serde_json::{Map, Value, json};
 
 const GB: u64 = 1 << 30;

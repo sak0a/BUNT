@@ -11,7 +11,8 @@ use crate::testing::{self, Test};
 use crate::ui::Script;
 
 const NONE: &str = "bunt-engine.exe: in no profile, shader heap not set (the driver's 512 MiB)";
-const OURS: &str = r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 MiB (0x80000000)"#;
+const OURS: &str =
+    r#"bunt-engine.exe: profile "BUNT (shader heap)", shader heap 2048 MiB (0x80000000)"#;
 
 fn said(text: &str) -> Reading {
     read(&Output {

@@ -48,6 +48,9 @@ impl Settings {
         if !s.is("ProfileRules", "Updated") {
             s.set("ProfileRules", "Classic");
         }
+        if let Some(now) = retired("FsrFgPacing", s.get("FsrFgPacing")) {
+            s.set("FsrFgPacing", now);
+        }
         // Older versions saved the picker's label: "Español (Spanish)".
         let language = plain_language(s.get("Language")).to_owned();
         s.set("Language", &language);
@@ -199,11 +202,17 @@ fn plain_language(value: &str) -> &str {
 }
 
 /// `Get-ExposureChoice`: what a choice stands for that is offered no more. The engine waits for the exposure histogram
-/// by default now, so *Stabilize transitions* has nothing left to do.
+/// by default now, so *Stabilize transitions* has nothing left to do. Two other choices had Jaxe's name.
 pub fn retired(key: &str, value: &str) -> Option<&'static str> {
     let was = |old: &str| value.eq_ignore_ascii_case(old);
     if key.eq_ignore_ascii_case("Engine") {
         return was(GONE_ENGINE).then_some("Auto");
+    }
+    if key.eq_ignore_ascii_case("FsrFgPacing") {
+        return was(bunt_names::old_text!(b"Bunt")).then_some("BUNT");
+    }
+    if key.eq_ignore_ascii_case("KeroseneChannel") {
+        return was(bunt_names::old_text!(b"Bunt managed")).then_some("BUNT managed");
     }
     if !key.eq_ignore_ascii_case("LensExposure") {
         return None;

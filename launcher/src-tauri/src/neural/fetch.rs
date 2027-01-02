@@ -9,6 +9,7 @@ use crate::net;
 use crate::pairs::Pairs;
 use crate::process;
 use crate::ui::{Done, Ui};
+use crate::updates::former;
 
 use super::packages::{Id, Package};
 use super::runtime::tolerate;
@@ -53,7 +54,7 @@ struct Pending {
 
 impl Kit {
     fn pending(&self, id: Id) -> Pending {
-        let dir = self.root.join(".bunt-packages");
+        let dir = former::files::at(self.root.join(".bunt-packages"));
         Pending {
             file: dir.join(format!("{}.pkg", id.name())),
             attempt: dir.join(format!("{}.attempt", id.name())),

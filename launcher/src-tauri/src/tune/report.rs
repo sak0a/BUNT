@@ -249,12 +249,12 @@ pub fn figures(lap: &frames::Lap) -> Option<Figures> {
 /// signs are those of `reports/look.rs`.
 fn signs(log: &str) -> (bool, bool) {
     static LOST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?im)host GPU device removed (?:after|while)\b|^bunt: host GPU failure:[^\r\n]*device removed")
+        Regex::new(r"(?im)host GPU device removed (?:after|while)\b|^[a-z]{4}: host GPU failure:[^\r\n]*device removed")
             .expect("a valid pattern")
     });
     static FATAL: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
-            r"(?im)^(?:bunt: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
+            r"(?im)^(?:[a-z]{4}: (?:host GPU failure:|unhandled exception\b|panic on thread\b)",
             r"|host abort \(the process exits with code 3\)|thread .+ panicked at )",
             r"|title: (?:aborts|calls terminate|passed an invalid parameter)\b",
         ))
@@ -343,6 +343,8 @@ impl Notes {
             diagnostics: false,
         };
         for (at, line) in lines.enumerate() {
+            // A run of an earlier version has the switches under the names from before, and is compared with one of today.
+            let line = &*bunt_names::switches::in_text(line);
             // The second line sums up the preset (`launch/summary.rs`).
             notes.diagnostics |= at == 0 && line.contains("DEBUG MODE");
             if let Some(found) = ENGINE.captures(line) {
@@ -906,6 +908,24 @@ mod tests {
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+    }
+
+    #[test]
+    fn a_run_of_an_earlier_version_has_the_switches_of_today() {
+        let of = |notes: &str| {
+            let run = Run {
+                notes,
+                ..run(End::Done, "")
+            };
+            let report = build(&scored(known()), &run, &shield());
+            (report.switches, report.state)
+        };
+        let former = bunt_names::was(NOTES);
+        assert!(former != NOTES);
+        assert_eq!(of(&former), of(NOTES));
+        assert!(has_diagnostics(&bunt_names::was(
+            "a | b\r\nBUNT_GPU_TIMING=1\r\n"
+        )));
     }
 
     #[test]

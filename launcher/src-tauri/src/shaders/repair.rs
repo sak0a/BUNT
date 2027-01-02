@@ -129,7 +129,8 @@ mod tests {
                 skipped: 1
             })
         );
-        let args = std::fs::read_to_string(t.ctx.install.bin().join("bunt-engine.exe.args")).unwrap();
+        let args =
+            std::fs::read_to_string(t.ctx.install.bin().join("bunt-engine.exe.args")).unwrap();
         let cache = t.ctx.install.shared().join("cache");
         assert_eq!(
             args.trim(),

@@ -120,6 +120,7 @@ fn put(
         // The game can have been started during the download.
         idle()?;
         ui.check()?;
+        former::files::settings_for(root, &source);
         ui.step(text!("updates.replacing"), None);
         swap::replace(root, &source, build, &|| ui.check(), restart)
     })();
@@ -190,6 +191,7 @@ fn start_again(ui: &dyn Ui, program: &Path, root: &Path, limit: Duration) -> Don
     let mut child = Command::new(program)
         .current_dir(root)
         .env(ready::VARIABLE, &ready.name)
+        .env(ready::FORMER_VARIABLE, &ready.name)
         .spawn()?;
     let start = Instant::now();
     let why: Stop = loop {

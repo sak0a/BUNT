@@ -492,14 +492,15 @@ mod tests {
         for (path, content) in [
             ("bin/bunt-engine.exe", "new"),
             ("version.txt", "1.0"),
-            (".bunt-update/old/bin/bunt-engine.exe", "old"),
-            (".bunt-update/new/version.txt", "2.0"),
+            ("WORK/old/bin/bunt-engine.exe", "old"),
+            ("WORK/new/version.txt", "2.0"),
             (
-                ".bunt-update/journal.json",
+                "WORK/journal.json",
                 r#"{"was":"1.0","added":["bin/new.dll"]}"#,
             ),
             ("bin/new.dll", "new"),
         ] {
+            let path = path.replace("WORK", swap::WORK);
             test.file(&format!("bunt/{path}"), content);
         }
         test
@@ -634,7 +635,7 @@ mod tests {
         );
         assert!(ready.wait(Duration::from_millis(300)));
         assert_eq!(engine(&test), "new");
-        assert!(root.join(".bunt-update/journal.json").is_file());
+        assert!(root.join(swap::WORK).join("journal.json").is_file());
         let play = check_before_play(&test.ctx, &Script::default());
         assert_eq!(play, Err(text!("updates.locked").into()));
         drop(lock);

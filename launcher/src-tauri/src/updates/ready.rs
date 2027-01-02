@@ -11,11 +11,15 @@ use std::time::Duration;
 use regex::Regex;
 
 pub const VARIABLE: &str = "BUNT_LAUNCHER_READY";
+/// The variable and the start of the event's name as every version knows them. Switch Version can go back to one that
+/// has nothing else, and an update can come from one.
+pub const FORMER_VARIABLE: &str = bunt_names::old_text!(b"BUNT_LAUNCHER_READY");
+const EVENT: &str = bunt_names::old_text!(b"Local\\BuntReady-");
 
 /// A new name, with 32 digits as a GUID has.
 fn new_name() -> String {
     let number = || RandomState::new().hash_one(VARIABLE);
-    format!(r"Local\BuntReady-{:016x}{:016x}", number(), number())
+    format!("{EVENT}{:016x}{:016x}", number(), number())
 }
 
 /// Whether a launcher waits for this one, which it does when it started this one in its own place. Stays true once
@@ -36,8 +40,13 @@ pub fn asked() -> Option<String> {
         std::env::remove_var(VARIABLE)
     };
     static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)^Local\\BuntReady-[a-f0-9]{32}$").expect("valid"));
-    NAME.is_match(&name).then_some(name)
+        LazyLock::new(|| Regex::new("(?i)^[a-f0-9]{32}$").expect("valid"));
+    let number = name
+        .get(..EVENT.len())
+        .filter(|start| start.eq_ignore_ascii_case(EVENT));
+    number
+        .is_some_and(|_| NAME.is_match(&name[EVENT.len()..]))
+        .then_some(name)
 }
 
 #[cfg(windows)]

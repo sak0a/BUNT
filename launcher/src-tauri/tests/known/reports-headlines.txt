@@ -1,17 +1,17 @@
 0, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"bunt: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)","signature":"875f008924a00ca6"}
 0, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)","signature":"8598778ebb4ab784"}
 0, run 2 = 0, run 1
-0, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"685db4013119ffa2"}
+0, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"9f71a2bf22f4acf2"}
 0, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
 1, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt_gpu::host: host GPU device removed after 12 submissions, 3 queued; device removed: 0x887A0006; page fault; no breadcrumbs","signature":"9613e5268b4daa3b"}
 1, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt_gpu::host: host GPU device removed after 12 submissions, 3 queued; device removed: 0x887A0006; page fault; no breadcrumbs","signature":"1235f24d07d15fdd"}
 1, run 2 = 1, run 1
-1, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"56f70aeda5b1aca5"}
+1, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"f9f327b4ab9a8471"}
 1, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
 2, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 400/500","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt: host GPU failure: host GPU device removed after a submission; device removed: 0x887a0005; stopped at command 0 of 9 (op 4) queued [compute 0123456789abcdef]","signature":"af9320c4e57fb90a"}
 2, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: host GPU failure: host GPU device removed after a submission; device removed: 0x887a0005; stopped at command 0 of 9 (op 4) queued [compute 0123456789abcdef]","signature":"9ab764640077bf31"}
 2, run 2 = 2, run 1
-2, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"83fbada34f248199"}
+2, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"0c6fe58a61cea032"}
 2, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
 3, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"bunt: host GPU failure: host GPU device removed after 7 submissions; stopped at command 5 of 9 (op 12) [vertex 0123456789abcdef, pixel fedcba9876543210]","signature":"198620a1faa29a31"}
 3, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: host GPU failure: host GPU device removed after 7 submissions; stopped at command 5 of 9 (op 12) [vertex 0123456789abcdef, pixel fedcba9876543210]","signature":"570ea2c0fd659bc2"}
@@ -23,18 +23,18 @@
 4, run 2 = 4, run 1
 4, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"host abort (the process exits with code 3)","signature":"b9095bb8e61e30b6"}
 4, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
-5, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","GTX 10xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"9e44ad36762784bb"}
-5, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"c4bdb4dd594273ed"}
+5, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","GTX 10xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"ee98474d83e3e34b"}
+5, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"479bce2fa86bd7d6"}
 5, run 2 = 5, run 1
-5, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"73b33c637072dae5"}
+5, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"4631d7aa9a8c9f2d"}
 5, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
-6, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"56f70aeda5b1aca5"}
-6, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"ca1d1056088842a4"}
+6, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"f9f327b4ab9a8471"}
+6, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"8d123e12c0650632"}
 6, run 2 = 6, run 1
 6, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"WARN mips: the title's branch is unknown; stopping","signature":"409f57ec581786c0"}
 6, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
-7, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RTX 40xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"9e61fd5eaad0e290"}
-7, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"2627b87b06107c20"}
+7, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RTX 40xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"a8f5d8441a07685b"}
+7, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"bunt: panic on thread İstanbul-1 (worker)","signature":"78d63d93b07d4bf3"}
 7, run 2 = 7, run 1
 7, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"title: calls terminate","signature":"eea9851e8e171495"}
 7, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
@@ -48,8 +48,8 @@
 9, run 2 = 9, run 1
 9, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"ERROR something unhandled exception","signature":"ec6ebfccd583b17a"}
 9, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
-10, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","Vega","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"7d63091c1fc4b0b3"}
-10, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"9cd11d882e503d73"}
+10, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","Vega","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"13155f8a3077afbf"}
+10, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"ERROR bunt_engine::copyback: copies back: no readback buffer; stopping","signature":"9d24d109af65d23f"}
 10, run 2 = 10, run 1
 10, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
 10, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}

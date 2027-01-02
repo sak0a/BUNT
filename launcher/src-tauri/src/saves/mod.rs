@@ -88,13 +88,7 @@ fn closed(why: Text) -> Done {
 
 #[cfg(not(test))]
 fn runs() -> bool {
-    let engines = [
-        "bunt-engine.exe",
-        "bunt-rx6000.exe",
-        "bunt-rx6000-auto.exe",
-        "bunt-irradiance-limit.exe",
-    ];
-    !crate::process::running(&engines).is_empty()
+    !crate::process::running(&crate::process::ALL_ENGINES).is_empty()
 }
 
 #[cfg(test)]

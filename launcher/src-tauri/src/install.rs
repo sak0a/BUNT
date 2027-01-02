@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::settings::Settings;
+use crate::updates::former;
 use bunt_names::home;
 
 /// Points a launcher outside an install at one, for development.
@@ -45,9 +46,10 @@ impl Install {
     /// Any of these tells an install: an antivirus can take the engine, and nothing else has to have a version or settings.
     /// BUNT.exe alone, opened inside its ZIP, is none.
     fn at(dir: &Path) -> Option<Self> {
-        let is_one = ["version.txt", "bunt.ini", "bin/bunt-engine.exe"]
-            .iter()
-            .any(|name| dir.join(name).is_file());
+        former::files::settings(dir);
+        let is_one = dir.join("version.txt").is_file()
+            || former::files::at(dir.join("bunt.ini")).is_file()
+            || former::has_engine(dir);
         is_one.then(|| Self::of(dir))
     }
 
@@ -59,7 +61,7 @@ impl Install {
     }
 
     pub fn ini(&self) -> PathBuf {
-        self.root.join("bunt.ini")
+        former::files::at(self.root.join("bunt.ini"))
     }
 
     /// `$Bin`.

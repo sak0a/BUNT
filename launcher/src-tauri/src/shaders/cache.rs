@@ -163,7 +163,7 @@ fn is_cache(folder: &Path) -> io::Result<bool> {
 fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
     let is_ours: fn(&str) -> bool = match part {
         "shaders" => |name| name.len() == 2 && name.bytes().all(|b| b.is_ascii_hexdigit()),
-        "images" => |name| name.starts_with("bunt-image-"),
+        "images" => |name| name.starts_with("bunt-image-") || bunt_names::is_former_image(name),
         "dstorage" => |name| matches!(name, "data.bin" | "index.bin"),
         "bc7-rows-v1" => |name| name.ends_with(".bc7"),
         _ => |name| {
@@ -182,13 +182,23 @@ fn has_only_ours(part: &str, folder: &Path) -> io::Result<bool> {
 
 /// What an interrupted write leaves, and what Windows puts into any folder.
 fn is_rest(name: &str) -> bool {
-    let endings = [".bunt-part", ".tmp", ".new", ".partial", ".damaged"];
+    let endings = [
+        ".bunt-part",
+        bunt_names::old_text!(b".bunt-part"),
+        ".tmp",
+        ".new",
+        ".partial",
+        ".damaged",
+    ];
     matches!(name, "desktop.ini" | "thumbs.db") || endings.iter().any(|end| name.ends_with(end))
 }
 
 fn name_of(entry: &fs::DirEntry) -> String {
     entry.file_name().to_string_lossy().to_ascii_lowercase()
 }
+
+/// The folder a cache gets in one that the player picked, and the one it got before.
+const PICKED: [&str; 2] = ["bunt-cache", bunt_names::old_text!(b"bunt-cache")];
 
 /// Whether the launchers give a cache this place: in their own folders, `bunt-cache` in one that the player picked, or
 /// `BUNT-cache` beside Jaxe's folder on another drive.
@@ -201,9 +211,11 @@ fn is_ours(install: &Install, place: &Path) -> io::Result<bool> {
         real(&install.shared())?,
         real(&install.former_home())?,
     ];
-    let is_picked = place
-        .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case("bunt-cache"));
+    let is_picked = place.file_name().is_some_and(|name| {
+        PICKED
+            .iter()
+            .any(|picked| name.eq_ignore_ascii_case(picked))
+    });
     let is_named = is_picked || home::is_moved(place);
     Ok(is_named || own.iter().any(|folder| same(place, &folder.join("cache"))))
 }
@@ -225,7 +237,7 @@ pub(super) fn check_place(install: &Install, cache: &Path, in_use: bool) -> Done
     let is_ours = own
         .iter()
         .filter(|folder| Some(*folder) != closed)
-        .flat_map(|folder| [folder.join("cache"), folder.join("bunt-cache")])
+        .flat_map(|folder| ["cache", PICKED[0], PICKED[1]].map(|name| folder.join(name)))
         .any(|ours| same(&place, &ours));
     // Jaxe's folder can be a link to a whole drive, and then this one is in it.
     let is_ours = is_ours || in_use && home::is_moved(&place);

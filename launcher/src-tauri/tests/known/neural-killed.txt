@@ -15,19 +15,19 @@ what a launcher that was killed left 9: {"op":"write","path":"bin/xinput1_4.dll"
 what a launcher that was killed left 10 = what a launcher that was killed left 4
 what a launcher that was killed left 10 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 11: {"op":"remove","path":"bin"}
-what a launcher that was killed left 12: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 13: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 12: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 13: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 14: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 15: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 16: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 17 = what a launcher that was killed left 4
 what a launcher that was killed left 17 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 18: {"op":"remove","path":"bin"}
-what a launcher that was killed left 19: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 20: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 19: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 20: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 21: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
-what a launcher that was killed left 22: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
-what a launcher that was killed left 23: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 22: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 23: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
 what a launcher that was killed left 24: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 25 = what a launcher that was killed left 4
 what a launcher that was killed left 25 value = what a launcher that was killed left 4 value
@@ -39,16 +39,16 @@ what a launcher that was killed left 30: {"op":"write","path":"bin/xinput1_4.dll
 what a launcher that was killed left 31 = what a launcher that was killed left 4
 what a launcher that was killed left 31 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 32: {"op":"remove","path":"bin"}
-what a launcher that was killed left 33: {"op":"write","path":"bin/OptiScaler.ini","text":"118 characters"}
-what a launcher that was killed left 34: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 33: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 34: {"op":"write","path":"bin/OptiScaler.ini","text":"118 characters"}
 what a launcher that was killed left 35: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 36: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 37: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 38 = what a launcher that was killed left 4
 what a launcher that was killed left 38 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 39: {"op":"remove","path":"bin"}
-what a launcher that was killed left 40: {"op":"write","path":"bin/OptiScaler.ini","text":"118 characters"}
-what a launcher that was killed left 41: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 40: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 41: {"op":"write","path":"bin/OptiScaler.ini","text":"118 characters"}
 what a launcher that was killed left 42: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 43: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 44: {"op":"write","path":"bin/winmm.dll","text":"our dll"}
@@ -63,16 +63,16 @@ what a launcher that was killed left 51: {"op":"write","path":"bin/xinput1_4.dll
 what a launcher that was killed left 52 = what a launcher that was killed left 4
 what a launcher that was killed left 52 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 53: {"op":"remove","path":"bin"}
-what a launcher that was killed left 54: {"op":"write","path":"bin/OptiScaler.ini","text":"124 characters"}
-what a launcher that was killed left 55: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 54: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 55: {"op":"write","path":"bin/OptiScaler.ini","text":"124 characters"}
 what a launcher that was killed left 56: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 57: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 58: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 59 = what a launcher that was killed left 4
 what a launcher that was killed left 59 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 60: {"op":"remove","path":"bin"}
-what a launcher that was killed left 61: {"op":"write","path":"bin/OptiScaler.ini","text":"124 characters"}
-what a launcher that was killed left 62: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 61: {"op":"write","path":"bin/OptiScaler.bunt","text":"132 characters"}
+what a launcher that was killed left 62: {"op":"write","path":"bin/OptiScaler.ini","text":"124 characters"}
 what a launcher that was killed left 63: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 64: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 65: {"op":"write","path":"bin/winmm.dll","text":"our dll"}
@@ -87,19 +87,19 @@ what a launcher that was killed left 72: {"op":"write","path":"bin/xinput1_4.dll
 what a launcher that was killed left 73 = what a launcher that was killed left 4
 what a launcher that was killed left 73 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 74: {"op":"remove","path":"bin"}
-what a launcher that was killed left 75: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 76: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 75: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 76: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 77: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 78: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 79: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 80 = what a launcher that was killed left 4
 what a launcher that was killed left 80 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 81: {"op":"remove","path":"bin"}
-what a launcher that was killed left 82: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 83: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 82: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 83: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 84: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
-what a launcher that was killed left 85: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
-what a launcher that was killed left 86: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 85: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 86: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
 what a launcher that was killed left 87: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 88 = what a launcher that was killed left 4
 what a launcher that was killed left 88 value = what a launcher that was killed left 4 value
@@ -111,16 +111,16 @@ what a launcher that was killed left 93: {"op":"write","path":"bin/xinput1_4.dll
 what a launcher that was killed left 94 = what a launcher that was killed left 4
 what a launcher that was killed left 94 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 95: {"op":"remove","path":"bin"}
-what a launcher that was killed left 96: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 97: {"op":"write","path":"bin/OptiScaler.bunt","text":"142 characters"}
+what a launcher that was killed left 96: {"op":"write","path":"bin/OptiScaler.bunt","text":"142 characters"}
+what a launcher that was killed left 97: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 98: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 99: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 100: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 101 = what a launcher that was killed left 4
 what a launcher that was killed left 101 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 102: {"op":"remove","path":"bin"}
-what a launcher that was killed left 103: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 104: {"op":"write","path":"bin/OptiScaler.bunt","text":"142 characters"}
+what a launcher that was killed left 103: {"op":"write","path":"bin/OptiScaler.bunt","text":"142 characters"}
+what a launcher that was killed left 104: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 105: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 106: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 107: {"op":"write","path":"bin/winmm.dll","text":"old dll"}
@@ -128,29 +128,29 @@ what a launcher that was killed left 108: {"op":"write","path":"bin/xinput1_4.dl
 what a launcher that was killed left 109 = what a launcher that was killed left 4
 what a launcher that was killed left 109 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 110: {"op":"remove","path":"bin"}
-what a launcher that was killed left 111: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
-what a launcher that was killed left 112: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 111: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 112: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
 what a launcher that was killed left 113: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
-what a launcher that was killed left 114: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
-what a launcher that was killed left 115: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 114: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 115: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
 what a launcher that was killed left 116: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 117 = what a launcher that was killed left 4
 what a launcher that was killed left 117 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 117 writes bin/OptiScaler.ini: "[Menu]\nShortcutKey=x\n"
 what a launcher that was killed left 117 writes bin/dxgi.dll: "old dll"
 what a launcher that was killed left 118: {"op":"remove","path":"bin"}
-what a launcher that was killed left 119: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
-what a launcher that was killed left 120: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 119: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 120: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
 what a launcher that was killed left 121: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
-what a launcher that was killed left 122: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
-what a launcher that was killed left 123: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 122: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 123: {"op":"write","path":"bin/dxgi.dll","text":"old dll"}
 what a launcher that was killed left 124: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 125 = what a launcher that was killed left 4
 what a launcher that was killed left 125 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 125 takes away: ["bin/OptiScaler.ini","bin/dxgi.dll"]
 what a launcher that was killed left 126: {"op":"remove","path":"bin"}
-what a launcher that was killed left 127: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
-what a launcher that was killed left 128: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 127: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 128: {"op":"write","path":"bin/OptiScaler.ini","text":"[Menu]\r\nShortcutKey=x\r\n"}
 what a launcher that was killed left 129: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 130: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 131: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
@@ -171,19 +171,19 @@ what a launcher that was killed left 143: {"op":"write","path":"bin/xinput1_4.dl
 what a launcher that was killed left 144 = what a launcher that was killed left 4
 what a launcher that was killed left 144 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 145: {"op":"remove","path":"bin"}
-what a launcher that was killed left 146: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 147: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 146: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 147: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 148: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
 what a launcher that was killed left 149: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
 what a launcher that was killed left 150: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 151 = what a launcher that was killed left 4
 what a launcher that was killed left 151 value = what a launcher that was killed left 4 value
 what a launcher that was killed left 152: {"op":"remove","path":"bin"}
-what a launcher that was killed left 153: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
-what a launcher that was killed left 154: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 153: {"op":"write","path":"bin/OptiScaler.bunt","text":"141 characters"}
+what a launcher that was killed left 154: {"op":"write","path":"bin/OptiScaler.ini","text":"126 characters"}
 what a launcher that was killed left 155: {"op":"write","path":"bin/OptiScaler/mine.txt","text":"the player's"}
-what a launcher that was killed left 156: {"op":"write","path":"bin/dxgi.dll","text":"a newer dll"}
-what a launcher that was killed left 157: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 156: {"op":"write","path":"bin/bunt-engine.exe","text":"engine"}
+what a launcher that was killed left 157: {"op":"write","path":"bin/dxgi.dll","text":"a newer dll"}
 what a launcher that was killed left 158: {"op":"write","path":"bin/xinput1_4.dll","text":"a mod"}
 what a launcher that was killed left 159 = what a launcher that was killed left 4
 what a launcher that was killed left 159 value = what a launcher that was killed left 4 value

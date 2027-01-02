@@ -88,7 +88,10 @@ fn export_settings(ctx: &Ctx) -> Reply {
 fn import_settings(ctx: &Ctx, ui: &dyn Ui) -> Done<Text> {
     let path = ui
         .pick(Pick {
-            filter: Some(("BUNT settings", &["bunt.ini", "ini"])),
+            filter: Some((
+                "BUNT settings",
+                &["bunt.ini", bunt_names::old_text!(b"bunt.ini"), "ini"],
+            )),
             ..Pick::default()
         })
         .ok_or(Stop::Cancelled)?;
@@ -131,7 +134,15 @@ fn make_shortcut(ctx: &Ctx) -> Reply {
 pub(crate) fn transfer_profile(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let label = text!("tool.Portable Profile");
     let about = text!("tooldesc.Portable Profile");
-    let told = match way(ui, &label, about, ("Portable Profile", &["buntprofile"]))? {
+    let told = match way(
+        ui,
+        &label,
+        about,
+        (
+            "Portable Profile",
+            &["buntprofile", bunt_names::old_text!(b"buntprofile")],
+        ),
+    )? {
         Way::Out(path) => {
             export_profile(ctx, &path)?;
             path

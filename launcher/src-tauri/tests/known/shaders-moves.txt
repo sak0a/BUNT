@@ -1,9 +1,9 @@
 new bunt/cache: null
 new local: {"BUNT/cache/pipelines/created-pipelines.bin":"old","BUNT/cache/shaders/0a/one":"old","BUNT/cache/shaders/0b/two":"old"}
 both bunt/cache: null
-both local: {"bunt/cache/pipelines/created-pipelines.bin":"shared","bunt/cache/shaders/0a/one":"shared","bunt/cache/shaders/0b/two":"old","bunt/cache/shaders/0c/three":"shared"}
+both local: {"BUNT/cache/pipelines/created-pipelines.bin":"shared","BUNT/cache/shaders/0a/one":"shared","BUNT/cache/shaders/0b/two":"old","BUNT/cache/shaders/0c/three":"shared"}
 clash bunt/cache: {"shaders/0d":"old","shaders/0e/five":"old"}
-clash local: {"bunt/cache/pipelines/created-pipelines.bin":"old","bunt/cache/shaders/0a/one":"old","bunt/cache/shaders/0b/two":"old","bunt/cache/shaders/0d/four":"shared","bunt/cache/shaders/0e":"shared"}
+clash local: {"BUNT/cache/pipelines/created-pipelines.bin":"old","BUNT/cache/shaders/0a/one":"old","BUNT/cache/shaders/0b/two":"old","BUNT/cache/shaders/0d/four":"shared","BUNT/cache/shaders/0e":"shared"}
 none bunt/cache: null
 none local: {}
 empty bunt/cache: null

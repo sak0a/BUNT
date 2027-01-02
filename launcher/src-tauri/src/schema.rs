@@ -234,7 +234,10 @@ fn accept_switches(value: &str) -> Option<String> {
 
 /// `Get-UserSwitches`: Advanced switches without empty entries and without the scripted input a Tune run leaves
 /// behind when it ends early, which would press buttons by itself in play.
+///
+/// Ones that were saved or sent by an earlier version come under the names from before, and get today's.
 pub fn user_switches(value: &str) -> String {
+    let value = bunt_names::switches::in_text(value);
     let scripted = |entry: &str| {
         entry
             .trim_start()

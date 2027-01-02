@@ -21,6 +21,7 @@ use crate::settings::Settings;
 use crate::text;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Question, Stop, Ui};
+use crate::updates::former;
 
 pub fn find(key: &str) -> Option<&'static Mod> {
     pins().mods.iter().find(|m| m.key == key)
@@ -192,7 +193,10 @@ fn newest(web: &dyn Web, m: &Mod) -> Result<Offer, Text> {
         .ok_or_else(|| text!("addons.why.modFile"))
 }
 
-const PAUSED: &str = "bunt-blocked-download.txt";
+/// Notes beside a mod that its download was blocked.
+fn paused_note(dir: &Path) -> PathBuf {
+    former::files::at(dir.join("bunt-blocked-download.txt"))
+}
 
 /// Whether a copy an older launcher installed lacks the license that belongs to it.
 fn misses_license(base: &Base, m: &Mod) -> bool {
@@ -244,7 +248,7 @@ pub(super) fn install(base: &Base, ui: &dyn Ui, m: &'static Mod) -> Done<Result<
                 if lines.iter().any(|line| line.key == "app.fileBlocked") =>
             {
                 base.session().paused_downloads.insert(&m.key);
-                let _ = write_whole(&dir.join(PAUSED), name.as_bytes());
+                let _ = write_whole(&paused_note(&dir), name.as_bytes());
                 return Ok(Err(text!("msg.addonBlocked", &m.name, &name)));
             }
             Some(Err(stop)) => return Ok(Err(why(stop))),
@@ -266,7 +270,7 @@ pub(super) fn install(base: &Base, ui: &dyn Ui, m: &'static Mod) -> Done<Result<
                 return Ok(Err(why));
             }
             base.session().paused_downloads.remove(m.key.as_str());
-            let _ = fs::remove_file(dir.join(PAUSED));
+            let _ = fs::remove_file(paused_note(&dir));
         }
     }
     mark_checked(&dir.join("checked.txt"));
@@ -633,7 +637,7 @@ fn set_one(
         && (!start.vise_in || !base.session().active_vise.meets(&[0, 9, 8]));
     if fetch && !keep_legacy {
         let paused = base.session().paused_downloads.contains(m.key.as_str())
-            || dir(base, m).join(PAUSED).is_file();
+            || paused_note(&dir(base, m)).is_file();
         if paused {
             if matches!(have, Copy::None) {
                 return Ok(None);

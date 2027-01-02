@@ -1186,7 +1186,7 @@
   "saves.nowActive": "Aktives Save-Profil: {0}",
   "saves.outdated": "Die Saves haben sich seit der Erstellung dieser Liste geändert. Öffne sie erneut.",
   "saves.outside": "Wähle einen Ort außerhalb des aktiven Saves.",
-  "saves.pickFile": "Wähle eine Save-zip (SARCxxxx~...zip) oder die bunt-engine.exe einer anderen Installation",
+  "saves.pickFile": "Wähle eine Save-zip (SARCxxxx~...zip) oder die Engine im Ordner bin einer anderen Installation (bunt-engine.exe, jaxe.exe)",
   "saves.pickFolder": "Der Ordner mit deinem Save (darin die SARC...-Ordner)",
   "saves.pickGame": "Wähle zuerst den Spielordner (den mit MicrosoftGame.Config und der .exe des Spiels).",
   "saves.pickPreset": "Wähle einen Save, mit dem du startest",

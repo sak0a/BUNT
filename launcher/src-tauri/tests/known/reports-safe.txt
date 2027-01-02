@@ -58,7 +58,7 @@
 "BUNT_API_KEY=12345BUNT_RDNA4=tiles,mips,, bunt: panic on thread main, \u{1b}[31mjxt_fx_AAAAAAAAAAAAAAAA-_b/:": {"keys":"BUNT_API_KEY=<redacted>","all":"BUNT_API_KEY=<redacted>"}
 "XBUNT_H=secret'/BUNT_C=on;BUNT_D=C:\\private \"password\": \"secret\"0x887A0006BUNT_RDNA4=tiles, mips;": {"keys":"XBUNT_H=secret'/BUNT_C=on;BUNT_D=<redacted>","all":"XBUNT_H=secret'/BUNT_C=on;BUNT_D=<redacted>"}
 "_token=7\n'BUNT_F'='auto';BUNT_RDNA4=tiles,,mips BUNT_RDNA4=DXC;BUNT_J=tiles,private😀/": {"keys":"_token=7\n'BUNT_F'=<redacted>","all":"_token=7\n'BUNT_F'=<redacted>"}
-"你好C:\\Users\\ExampleTester\\AppData\\Local\\buntAuthorization: Bearer secret;": {"keys":"你好C:\\Users\\ExampleTester\\AppData\\Local\\buntAuthorization: Bearer secret;","all":"你好C:\\Users\\user\\AppData\\Local\\buntAuthorization: Bearer secret;"}
+"你好C:\\Users\\ExampleTester\\AppData\\Local\\BUNTAuthorization: Bearer secret;": {"keys":"你好C:\\Users\\ExampleTester\\AppData\\Local\\BUNTAuthorization: Bearer secret;","all":"你好C:\\Users\\user\\AppData\\Local\\BUNTAuthorization: Bearer secret;"}
 "a::b::c jxt_short😀;😀https://example.org/?access_token=abc _token=7 ": {"keys":"a::b::c jxt_short😀;😀https://example.org/?access_token=<redacted>","all":"<ip> jxt_short😀;😀https://example.org/?access_token=<redacted>"}
 "TesterKey=secret/EXAMPLE-DOMAIN\\ExampleTester\n\\\\example-pc\\share;\"": {"keys":"TesterKey=<redacted>\n\\\\example-pc\\share;\"","all":"TesterKey=<redacted>\n\\\\pc\\share;\""}
 "\t shaderDirectory=C:\\x '\nhttps://example.org/a?token=abc123&x=1\njxt_short, 1:2:3:4:5:6:7:8\n": {"keys":"\t shaderDirectory=<redacted>\nhttps://example.org/a?token=<redacted>\njxt_short, 1:2:3:4:5:6:7:8\n","all":"\t shaderDirectory=<redacted>\nhttps://example.org/a?token=<redacted>\njxt_short, <ip>\n"}
@@ -90,7 +90,7 @@
 "\"password\": \"secret\"/BUNT_FOG_DEFAULT=Card;BUNT_J=titles/1:2:3:4:5:6:7:8 ": {"keys":"\"password\":<redacted>","all":"\"password\":<redacted>"}
 "1.2.3.4.5\nExampleFolder;😀\nBUNT_A=1.5;20:54:34你好\n": {"keys":"1.2.3.4.5\nExampleFolder;😀\nBUNT_A=1.5;20:54:34你好\n","all":"<ip>\nuser;😀\nBUNT_A=1.5;20:54:34你好\n"}
 "ExampleFolder, ": {"keys":"ExampleFolder, ","all":"user, "}
-"BUNT_X_TOKEN=tiles,mips\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\buntjxt_abcdefghijklmnop0123 ": {"keys":"BUNT_X_TOKEN=<redacted>\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT<redacted> ","all":"BUNT_X_TOKEN=<redacted>\n😀 <ip>:27015;<ip> C:\\Users\\user\\AppData\\Local\\BUNT<redacted> "}
+"BUNT_X_TOKEN=tiles,mips\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\BUNTjxt_abcdefghijklmnop0123 ": {"keys":"BUNT_X_TOKEN=<redacted>\n😀 10.0.0.1:27015;1:2:3:4:5:6:7:8 C:\\Users\\ExampleTester\\AppData\\Local\\BUNT<redacted> ","all":"BUNT_X_TOKEN=<redacted>\n😀 <ip>:27015;<ip> C:\\Users\\user\\AppData\\Local\\BUNT<redacted> "}
 "BUNT_C=on;BUNT_D=C:\\private/);\\\\example-pc\\share, jxt_fx_AAAAAAAAAAAAAAAA-_b JXT_ABCDEFGHIJKLMNOP": {"keys":"BUNT_C=on;BUNT_D=<redacted>","all":"BUNT_C=on;BUNT_D=<redacted>"}
 "BUNT_J=/;;jxt_fx_AAAAAAAAAAAAAAAA-_b someone@example.org BUNT_E=1.123456789 999.1.1.1 ": {"keys":"BUNT_J=<redacted>","all":"BUNT_J=<redacted>"}
 "BUNT_X_TOKEN=tiles,mips/X-BUNT-Tester: jxt_x refresh_token=4\n": {"keys":"BUNT_X_TOKEN=<redacted>\n","all":"BUNT_X_TOKEN=<redacted>\n"}
@@ -331,7 +331,7 @@
 ",, ": {"keys":",, ","all":",, "}
 "BUNT_API_KEY=12345 :;fe80::1BUNT_G=éé \"password\": \"secret\"\n": {"keys":"BUNT_API_KEY=<redacted>\n","all":"BUNT_API_KEY=<redacted>\n"}
 "c:/users/EXAMPLETESTER/x/X-BUNT-Tester: jxt_xBUNT_A=1.5;;shaderDirectory=C:\\x, \"password\": \"secret\";": {"keys":"c:/users/EXAMPLETESTER/x/X-BUNT-Tester:<redacted>","all":"c:/users/user/x/X-BUNT-Tester:<redacted>"}
-"-token=8/C:\\Users\\ExampleTester\\AppData\\Local\\buntbunt: panic on thread main\", https://example.org/a?token=abc123&x=1/": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
+"-token=8/C:\\Users\\ExampleTester\\AppData\\Local\\BUNTbunt: panic on thread main\", https://example.org/a?token=abc123&x=1/": {"keys":"-token=<redacted>","all":"-token=<redacted>"}
 "; ExampleFolder, https://a:b@example.org/ );": {"keys":"; ExampleFolder, https://a:b@example.org/ );","all":"; user, https://a:b@example.org/ );"}
 "a::b::c/refresh_token=4-token=8\nmytoken=5 ": {"keys":"a::b::c/refresh_token=<redacted>\nmytoken=5 ","all":"<ip>/refresh_token=<redacted>\nmytoken=5 "}
 "bunt: panic on thread main;": {"keys":"bunt: panic on thread main;","all":"bunt: panic on thread main;"}

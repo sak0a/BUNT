@@ -2,7 +2,7 @@
 //! driver. The engine writes and reads it, as in `Invoke-ShaderArchive`: only it knows which entries of the cache count.
 //! An archive of an older version is read here, as `BuntShaderTransfer` in the PowerShell launcher does.
 //!
-//! The old file: `BuntShaders1`, a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
+//! The old file: a line with its name (`OLD`), a line with the tag, and for each shader its length, its name of 64 digits, its bytes and
 //! a SHA-256 of both; then a length of 0 and the number of shaders. Numbers are 32 bits, the low byte first.
 
 use std::fs::{self, File};
@@ -25,7 +25,7 @@ use crate::transfer::{Way, new_name, plain, way};
 use crate::ui::{Done, Kind, Stop, Ui};
 
 /// What an archive of an older version begins with.
-const OLD: &[u8] = b"BuntShaders1\n";
+const OLD: &[u8] = bunt_names::old!(b"BuntShaders1\n");
 const PAUSE: Duration = Duration::from_millis(80);
 const LARGEST_SHADER: u64 = 32 << 20;
 const SMALLEST_SHADER: u64 = 44;
@@ -36,7 +36,15 @@ const LARGEST_ARCHIVE: u64 = 64 << 30;
 pub(super) fn transfer(ctx: &Ctx, ui: &dyn Ui) -> Done {
     let label = text!("tool.Shader Archive");
     let about = text!("tooldesc.Shader Archive");
-    let way = way(ui, &label, about, ("Shader Archive", &["buntshaders"]))?;
+    let way = way(
+        ui,
+        &label,
+        about,
+        (
+            "Shader Archive",
+            &["buntshaders", bunt_names::old_text!(b"buntshaders")],
+        ),
+    )?;
     ui.step(label.clone(), None);
     let tag = tag(ctx)?;
     let cache = ctx.install.cache(&ctx.settings());
@@ -152,7 +160,7 @@ fn check(is_right: bool) -> Done {
 
 fn header(tag: &str) -> Done<Vec<u8>> {
     check((1..1024).contains(&tag.encode_utf16().count()))?;
-    Ok(format!("BuntShaders1\n{tag}\n").into_bytes())
+    Ok(format!("{}\n{tag}\n", bunt_names::old_text!(b"BuntShaders1")).into_bytes())
 }
 
 /// Whether these are the bytes of a translated shader, and not of something else in the folder.

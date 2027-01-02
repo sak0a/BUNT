@@ -17,6 +17,7 @@ use crate::settings::Settings;
 use crate::text;
 use crate::text::Text;
 use crate::ui::{Done, Kind, Stop, Ui};
+use crate::updates::former;
 
 use super::Kit;
 use super::noexcuse;
@@ -45,12 +46,12 @@ impl Kit {
     }
 
     pub fn opti_mark(&self) -> PathBuf {
-        self.bin.join("OptiScaler.bunt")
+        former::files::at(self.bin.join("OptiScaler.bunt"))
     }
 
     /// Where the proxy waits while the ini changes. Nothing loads it from there.
     fn opti_spare(&self) -> PathBuf {
-        self.bin.join("OptiScaler").join("proxy.bunt")
+        former::files::at(self.bin.join("OptiScaler").join("proxy.bunt"))
     }
 
     /// The launcher's own build, for the frame generation picks.
@@ -105,7 +106,7 @@ pub fn repair_own(kit: &Kit, settings: &Settings) -> io::Result<Vec<String>> {
     }
     let mut before = ini.clone().into_os_string();
     before.push(".before-bunt");
-    if !Path::new(&before).exists() {
+    if !former::files::at(before.clone().into()).exists() {
         place::copy(&ini, Path::new(&before))?;
     }
     files::write_whole(&ini, &optini::bytes(&lines))?;
