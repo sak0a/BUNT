@@ -1193,12 +1193,17 @@ fn present_wait(at_fence: bool) -> Duration {
 /// longest: as the console's present, which waits its turn in the queue. The
 /// title's thread waits, with no lock held, and what meets a wait may come
 /// from any other. (LarpRTX 863a10b, GPL-3.0-or-later, waits without an end.)
+/// Whether there was something to wait for.
 ///
 /// A fence that work in the air signals is not waited for here: the card keeps
 /// that order itself.
-fn wait_for_waits(this: This) {
+///
+/// Another queue that stands at a value since the present before is waited for
+/// too: behind this present its wait would be given up ([`OUTLIVES`]), and its
+/// work would run without what it waits for.
+fn wait_for_waits(this: This) -> bool {
     let began = Instant::now();
-    let mut waited = false;
+    let (mut waited, mut met) = (false, true);
     while let Some(stop) = stop(this) {
         match stop {
             Stop::InOrder(q) => {
@@ -1215,19 +1220,22 @@ fn wait_for_waits(this: This) {
                 waited = true;
                 std::thread::sleep(VALUE_WATCH);
             }
-            Stop::At { .. } => break,
+            Stop::At { .. } => {
+                met = false;
+                break;
+            }
         }
         release_held(None, Releaser::Present);
     }
     // (With no time to wait, that it would have had to is counted by [`pass_wait`].)
     if waited {
-        let met = !holds(this);
         crate::shortcuts::waited(met, began.elapsed());
         missed(!met);
     }
+    waited || !met
 }
 
-/// What keeps a queue from running all it holds.
+/// What keeps a present's queue from running all it holds, or another from its turn.
 enum Stop {
     /// A wait of this queue for a fence that flights in the air signal: what stands behind it can go
     /// behind them on the card.
@@ -1237,10 +1245,14 @@ enum Stop {
 }
 
 fn stop(this: This) -> Option<Stop> {
-    if !holds(this) {
+    if !WAITING_NONEMPTY.load(Ordering::SeqCst) {
         return None;
     }
     let _one = releasing(Releaser::Present);
+    if !holds(this) {
+        let queues = lock(&WAITING).clone();
+        return queues.into_iter().any(outlives_at_value).then_some(Stop::At { fence: false });
+    }
     let q = in_the_way(this as usize);
     if in_order(q) {
         return Some(Stop::InOrder(q));
@@ -1249,6 +1261,17 @@ fn stop(this: This) -> Option<Stop> {
     let of = unsafe { &*(q as *const Queue) };
     let fence = matches!(lock(&of.held).first(), Some(Held::Wait(..)));
     Some(Stop::At { fence })
+}
+
+/// Whether `q` stands at a value that is not met, and would give up the wait for it once one more
+/// picture is presented. [`RELEASING`] is held.
+fn outlives_at_value(q: usize) -> bool {
+    // SAFETY: a live queue, as in [`run_ready`].
+    let of = unsafe { &*(q as *const Queue) };
+    match lock(&of.held).first() {
+        Some(Held::Value(wait, given)) => presented() + 1 >= given + OUTLIVES && value_met(wait).is_none(),
+        _ => false,
+    }
 }
 
 /// Whether `q` stands at a fence that flights in the air signal. [`RELEASING`] is held.
@@ -1872,10 +1895,11 @@ extern "system" fn present(
     // run's log shows when it happens: "a wait for a memory value was not
     // met at a present" (each wait passed so, the first 16) and the counts in
     // "shortcuts since the start".
-    if holds(this) {
+    let held = holds(this);
+    if held {
         count(Cut::PresentHeld);
-        wait_for_waits(this);
-    } else {
+    }
+    if !wait_for_waits(this) && !held {
         clean();
     }
     release_held(Some(this), Releaser::Present);
