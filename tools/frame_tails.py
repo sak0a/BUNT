@@ -454,7 +454,46 @@ def group(frames, again):
     return out
 
 
-def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False):
+def periodic_hitches(run):
+    """Look for repeated gaps in each lap's present intervals. Use every scored frame, before ranking.
+
+    Idea and minimum counts from Shiraz (GPL-3.0-or-later), implemented here for offline captures.
+    https://github.com/2archiver/Shiraz/blob/33daa5135d3eaf99b12b99acb62b7e7ec491af4b/crates/shiraz-fixes/src/beat.rs
+    """
+    # A missing second can create or hide a gap. Never close it up and count across it.
+    if any(run["stats"][key] for key in ("empty_rows", "mismatched_rows", "unfocused_rows")):
+        return dict(skipped="skipped due to CSV timing or window focus", hits=[])
+    laps = defaultdict(list)
+    for frame in run["frames"]:
+        laps[frame[2]].append(frame)
+    hits = []
+    for lap, frames in laps.items():
+        if len(frames) < 120:
+            continue
+        # Double the lap's nearest-rank p50, with the same 50 ms floor as h50.
+        threshold = max(50_000, 2 * sorted(f[0] for f in frames)[(len(frames) - 1) // 2])
+        starts, signals = [], Counter()
+        elapsed, slow = 0, False
+        for frame in frames:
+            us = frame[0]
+            if us >= threshold and not slow:
+                starts.append(elapsed)
+                row = run["matches"].get(frame)
+                signals[signal(row)[0] if row else "no trace row"] += 1
+            elapsed += us
+            slow = us >= threshold
+        if len(starts) < 12:
+            continue
+        gaps = sorted(b - a for a, b in zip(starts, starts[1:]))
+        middle = gaps[(len(gaps) - 1) // 2]
+        alike = sum(5 * abs(gap - middle) <= middle for gap in gaps)
+        if 10 * alike >= 7 * len(gaps):
+            hits.append(dict(lap=lap, threshold_ms=threshold / 1000, hitches=len(starts),
+                             median_gap_ms=middle / 1000, similar_gaps=alike, signals=dict(signals)))
+    return dict(hits=hits)
+
+
+def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False, periodic=False):
     require(band in BANDS, "the band is 0.1% or 1%")
     runs = [read(Path(folder), window_ms) for folder in folders]
     require(len({run["name"] for run in runs}) == len(runs), "run folders need different names")
@@ -513,6 +552,8 @@ def analyse(folders, band="0.1%", tolerance_m=20.0, window_ms=1000, quote=False)
                        skipped=sum(row.get("skipped", 0) for row in run["rows"]), log_files=run["logs"]),
             log=dict(Counter(kind for ms, kind, _, _ in run["clues"]
                              if any(begin < ms <= end for begin, end in run["spans"].values())))))
+        if periodic:
+            report["runs"][-1]["periodic"] = periodic_hitches(run)
         wide = tails(run, "1%")
         owners = claim(wide, run["clues"])
         narrow = {(f["lap"], f["end_ms"], f["us"]) for f in tails(run, "0.1%")}
@@ -565,6 +606,15 @@ def table(report):
         out.append(f"    trace rows for {run['trace']['covers_pct']}% of frames, {run['trace']['skipped']} "
                    f"skipped; log lines in the laps: {clues}")
         out += [f"    note: {note}" for note in run["notes"]]
+        if "periodic" in run:
+            result = run["periodic"]
+            if not result["hits"]:
+                out.append("    periodic hitches " + result.get("skipped", "below detection criteria"))
+            for hit in result["hits"]:
+                signals = ", ".join(f"{k} {n}" for k, n in hit["signals"].items())
+                out.append(f"    lap {hit['lap']} has {hit['hitches']} hitches from {hit['threshold_ms']:g} ms, "
+                           f"{hit['similar_gaps']}/{hit['hitches'] - 1} gaps within 20% of the median "
+                           f"{hit['median_gap_ms']:g} ms. First frames show {signals}")
     if "pooled" in report:
         out.append(line("all laps pooled", report["pooled"]))
     for name, tail in report["tails"].items():
@@ -606,10 +656,11 @@ if __name__ == "__main__":
     p.add_argument("--window-ms", type=int, default=1000, help="how far around a frame a log line is nearby")
     p.add_argument("--quote", action="store_true", help="include the nearby log lines' text (may hold paths)")
     p.add_argument("--table", action="store_true", help="plain lines for reading instead of JSON")
+    p.add_argument("--periodic", action="store_true", help="look for regularly spaced hitches in each lap")
     args = p.parse_args()
     try:
         require(args.within_m > 0 and args.window_ms >= 0, "need a positive distance and window")
-        result = analyse(args.runs, args.band, args.within_m, args.window_ms, args.quote)
+        result = analyse(args.runs, args.band, args.within_m, args.window_ms, args.quote, args.periodic)
     except (ValueError, OSError, csv.Error, OverflowError) as exc:
         raise SystemExit(f"frame_tails: {exc}") from exc
     # A folder name the console cannot show must not lose the report.

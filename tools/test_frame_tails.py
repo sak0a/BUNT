@@ -190,6 +190,44 @@ class FrameTails(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
+    def test_periodic_flag_uses_the_whole_lap_and_only_adds_diagnostics(self):
+        slow = {s: (160_000, dict(gpu_wait_us=130_000)) for s in range(7, 21)}
+        drive(self.root, "A", slow, lap_s=24)
+        args = [sys.executable, str(TOOL), str(self.root / "A")]
+        before = json.loads(subprocess.check_output(args))
+        after = json.loads(subprocess.check_output(args + ["--periodic"]))
+        hit, = after["runs"][0].pop("periodic")["hits"]
+        self.assertEqual(before, after)
+        self.assertEqual((hit["lap"], hit["hitches"], hit["similar_gaps"]), (1, 14, 13))
+        self.assertAlmostEqual(hit["median_gap_ms"], 1000, delta=25)
+        self.assertEqual(hit["signals"], {"gpu_wait": 14})
+        table = subprocess.check_output(args + ["--periodic", "--table"], text=True)
+        self.assertIn("13/13 gaps within 20%", table)
+
+    def test_periodic_counts_starts_per_lap_and_refuses_gaps_and_bursts(self):
+        def detect(laps, **stats):
+            frames = [(us, i, lap, 0) for lap, samples in enumerate(laps) for i, us in enumerate(samples)]
+            return frame_tails.periodic_hitches(dict(frames=frames, matches={}, stats=frame_tails.Counter(stats)))
+
+        cycle = [45_000] * 10 + [160_000]
+        hit, = detect([cycle * 12])["hits"]
+        self.assertEqual((hit["threshold_ms"], hit["median_gap_ms"], hit["signals"]),
+                         (90, 610, {"no trace row": 12}))
+        self.assertEqual(detect([cycle * 6] * 2)["hits"], [])
+        self.assertEqual(detect([[45_000] * 120 + [160_000] * 20])["hits"], [])
+        self.assertEqual(detect([(cycle + [45_000] * 12 + cycle) * 7])["hits"], [])
+        self.assertEqual(detect([(cycle + [160_000]) * 12])["hits"][0]["hitches"], 12)
+        # 20 gaps. Include both edges of the tolerance and require at least 14 hits.
+        def intervals(gaps):
+            return [[100_000] + [10_000] * n for n in gaps + [10]]
+
+        edge = [10] * 12 + [6, 14] + [15] * 6
+        self.assertEqual(detect([sum(intervals(edge), [])])["hits"][0]["similar_gaps"], 14)
+        edge[12] = 5
+        self.assertEqual(detect([sum(intervals(edge), [])])["hits"], [])
+        for key in ("empty_rows", "mismatched_rows", "unfocused_rows"):
+            self.assertIn("skipped", detect([cycle * 12], **{key: 1}))
+
     def test_frame_figures_equal_the_checker_on_the_same_lap(self):
         text, _ = drive(self.root, "T1", {40: (61_234, {}), 120.5: (130_000, {}), 200: (48_111, {})})
         expected = checker().score(text, T0, T0 + 240_000)

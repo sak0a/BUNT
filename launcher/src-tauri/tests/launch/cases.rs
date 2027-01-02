@@ -1,8 +1,7 @@
 //! The settings the plans are made for, on which PC and in which install.
 
 use jaxe_launcher::cli::Options;
-use jaxe_launcher::hardware::Hardware;
-use jaxe_launcher::hardware::Screen;
+use jaxe_launcher::hardware::{Gen, Hardware, Screen};
 use jaxe_launcher::launch::{Menus, Run};
 use jaxe_launcher::schema::schema;
 use serde_json::{Value, json};
@@ -332,6 +331,51 @@ fn quality_levels(cases: &mut Vec<Case>, pcs: &[Hardware]) {
                 run: Run::Bench { custom: false },
                 ..case
             });
+        }
+    }
+}
+
+/// The older engine as a Series S, with and without an upscaler of ours.
+fn older_engine_on_series_s(cases: &mut Vec<Case>, pcs: &[Hardware]) {
+    let pc = pcs
+        .iter()
+        .position(|hw| hw.generation == Gen::Rdna2)
+        .unwrap();
+    for size in [
+        "936p",
+        "1440p",
+        "1080p",
+        "4K",
+        "Profile",
+        "2560x1080 (21:9)",
+    ] {
+        for upscaler in ["Off", "Game", "FSR", "XeSS"] {
+            for taa in ["Default", "Off", "Native TAA (no upscaler)"] {
+                for (key, value) in [
+                    ("Console", "Series S"),
+                    ("Console", "Series X"),
+                    ("Engine", "Newest"),
+                    ("Extra", "JAXE_RESOLUTION=2560x1440"),
+                    ("Extra", "JAXE_UPSCALER=OFF;JAXE_ULTRAWIDE=off"),
+                    ("FrameGen", "FSR 2x"),
+                ] {
+                    let case = Case {
+                        name: format!("older-series-s/{size}/{upscaler}/{taa}/{key}={value}"),
+                        pc,
+                        room: OLD,
+                        run: Run::Play,
+                        ..Case::default()
+                    };
+                    cases.push(case.with(&[
+                        ("Engine", "RX 6000 build"),
+                        ("Console", "Series S"),
+                        ("Resolution", size),
+                        ("Upscaler", upscaler),
+                        ("Taa", taa),
+                        (key, value),
+                    ]));
+                }
+            }
         }
     }
 }
@@ -1025,6 +1069,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     odd_values(&mut cases);
     every_pc(&mut cases, pcs);
     quality_levels(&mut cases, pcs);
+    older_engine_on_series_s(&mut cases, pcs);
     screens(&mut cases);
     advanced_switches(&mut cases);
     polaris(&mut cases);

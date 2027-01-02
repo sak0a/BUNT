@@ -493,7 +493,12 @@ function Get-Hardware {
     $processors = @(Get-HardwareClass Win32_Processor 'SELECT Name, Manufacturer, NumberOfCores, NumberOfEnabledCore, NumberOfLogicalProcessors FROM Win32_Processor')
     $threads = [Environment]::ProcessorCount
     $controllers = @(Get-HardwareClass Win32_VideoController)
-    $gpus = @($controllers | Where-Object { $_.Name -match 'AMD|Radeon|NVIDIA|GeForce|Intel.*Arc' -and $_.Name -notmatch 'Graphics$' })
+    # A PC can list its integrated GPU as well, often first, and the memory of this one decides the detail. So first a
+    # name that only a card has: "Intel(R) Arc(TM) B580 Graphics" is one, "AMD Radeon(TM) 780M" and "Intel(R) Arc(TM)
+    # 140T GPU" are not.
+    $card = '\b(?:NVIDIA|GeForce)\b|\bRX\s*(?:\d{4}|[45]\d0)|\bVega\s*(?:56|64)\b|\bRadeon\s*(?:\(TM\)\s*)?(?:Pro\s*(?:W|V|\d{4})|VII\b)|\bArc\b.*\b(?:A\d{2,3}|B[4-9]\d{1,2})M?\b'
+    $gpus = @($controllers | Where-Object { $_.Name -match $card })
+    if (-not $gpus) { $gpus = @($controllers | Where-Object { $_.Name -match 'AMD|Radeon|NVIDIA|GeForce|Intel.*Arc' -and $_.Name -notmatch 'Graphics$' }) }
     if (-not $gpus) { $gpus = $controllers }
     $gpu = $gpus | Select-Object -First 1
     $name = [string]$gpu.Name
@@ -572,22 +577,42 @@ function Test-CacheOverlap($from, $to) {
     $a.StartsWith($b, [StringComparison]::OrdinalIgnoreCase) -or
         $b.StartsWith($a, [StringComparison]::OrdinalIgnoreCase)
 }
-# Moves (or, across drives, copies) a cache tree into the shared one. On one drive: folder renames, instant. Across
-# drives: robocopy in a window of its own showing progress, so this window never freezes on gigabytes.
-function Merge-Tree($from, $to, $move) {
-    New-Item -ItemType Directory -Force $to | Out-Null
-    $same = ([IO.Path]::GetPathRoot($from)) -eq ([IO.Path]::GetPathRoot($to))
+# Moves (or, across drives, copies) a cache tree into the shared one, and says whether all of it went. On one drive:
+# folder renames, instant. Across drives: robocopy in a window of its own showing progress, so this window never freezes
+# on gigabytes. What cannot move now, such as a file that something has open, stays where it is and the others go on. It
+# never throws, and nothing is deleted that the other folder does not have. -Keep: that one's files also stay across
+# drives. (BUNT.exe: launcher\src-tauri\src\shaders\merge.rs.)
+function Merge-Tree($from, $to, $move, [switch]$Keep) {
+    try {
+        New-Item -ItemType Directory -Force $to -ErrorAction Stop | Out-Null
+        $same = ([IO.Path]::GetPathRoot($from)) -eq ([IO.Path]::GetPathRoot($to))
+        $items = @(if ($same -and $move) { Get-ChildItem -LiteralPath $from -Force -ErrorAction Stop })
+    } catch { Write-Verbose "$_"; return $false }
     if ($same -and $move) {
-        foreach ($item in Get-ChildItem -LiteralPath $from -Force) {
+        $all = $true
+        foreach ($item in $items) {
             $dest = Join-Path $to $item.Name
-            if (-not (Test-Path -LiteralPath $dest)) { Move-Item -LiteralPath $item.FullName $dest; continue }
-            if ($item.PSIsContainer) { [void](Merge-Tree $item.FullName $dest $true) }
+            try {
+                if (-not (Test-Path -LiteralPath $dest)) {
+                    try { Move-Item -LiteralPath $item.FullName $dest -ErrorAction Stop; continue }
+                    # A folder with an open file in it does not move. The others in it can, one by one.
+                    catch { if (!$item.PSIsContainer) { throw } }
+                }
+                if (!$item.PSIsContainer) {
+                    if (!(Test-Path -LiteralPath $dest -PathType Leaf)) { throw "$dest is no file" }
+                    Remove-Item -LiteralPath $item.FullName -Force -ErrorAction Stop
+                }
+                # A link leads somewhere else, maybe back into the other folder.
+                elseif ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($item.FullName) is a link" }
+                elseif (!(Merge-Tree $item.FullName $dest $true)) { $all = $false }
+            } catch { Write-Verbose "$_"; $all = $false }
         }
-        Remove-Item -LiteralPath $from -Recurse -Force -ErrorAction SilentlyContinue
-        return $true
+        # Only an empty folder goes this way. One that something looks at can stay.
+        if ($all) { try { [IO.Directory]::Delete($from) } catch { Write-Verbose "$_" } }
+        return $all
     }
-    $flags = if ($move) { '/MOVE' } else { '/XO' }
-    $p = Start-Process robocopy -ArgumentList "`"$from`"", "`"$to`"", '/E', $flags, '/MT:8', '/R:1', '/W:1', '/NFL', '/NDL' -PassThru -Wait
+    $flags = if ($Keep) { '/MOVE /XC /XN /XO' } elseif ($move) { '/MOVE' } else { '/XO' }
+    try { $p = Start-Process robocopy -ArgumentList "`"$from`"", "`"$to`"", '/E', $flags, '/MT:8', '/R:1', '/W:1', '/NFL', '/NDL' -PassThru -Wait } catch { Write-Verbose "$_"; return $false }
     $p.ExitCode -lt 8
 }
 function Initialize-Cache {
@@ -606,6 +631,7 @@ function Initialize-Cache {
         $script:Cache = $old; $s.CacheDir = $old; Save-Settings $s
     } elseif (-not $overlap -and (Test-Path -LiteralPath $old)) {
         if ($f) { $f.Hide() }
+        # What cannot move now stays where it is and is tried again at the next start. The game starts without it.
         [void](Merge-Tree $old $Cache $true)
         if ($f) { $f.Show() }
     }
@@ -2710,6 +2736,12 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($oldEngine) { $e.Remove('JAXE_FAST_SIM') }
     elseif ($s.Multiplayer -eq 'On' -or $s._Bench -eq '1') { $e.JAXE_FAST_SIM = '0' }
     $cmd = @('--console', $(if ($pro) { 'ps5-pro' } elseif ($console -eq 'Series S') { 'series-s' } else { 'series-x' }))
+    # Without an upscaler of ours a Series S gets the game's own FSR 4, which only knows 1080p and ends the game at these
+    # sizes. The newest engine keeps the game from picking it, the older one cannot (Jaxe #1128, GPL-3.0-or-later). A size
+    # from Advanced switches stays.
+    $tooOldFor = if ($oldEngine -and $cmd[1] -eq 'series-s' -and $e.JAXE_UPSCALER -eq 'off' -and $e.JAXE_ULTRAWIDE -eq 'off' -and
+        !$extra.Contains('JAXE_RESOLUTION') -and $game.resolution -in '1664x936','2560x1440') { $res }
+    if ($tooOldFor) { $game.resolution = '1920x1080'; $res = '1080p' }
     # Explicit sizes override automatic pool management.
     $budget = 0
     # Preserve the legacy engine's RT-off profile.
@@ -2749,6 +2781,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rate fps"
     $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, "$rate fps" -join " $([char]0xB7) "
     if ($oldEngine -and $s.Console -eq 'PS5 Pro') { $sum += ', PS5 Pro requires the newest engine' }
+    if ($tooOldFor) { $sum += ", $tooOldFor on Series S requires the newest engine or an upscaler" }
     if ($e.JAXE_RADEON_LIGHTING -eq '1') {
         $sum += ', Radeon lighting'
         if ($lightingConflicts) { $sum += " (ignored $($lightingConflicts -join ', '))" }
@@ -2829,8 +2862,10 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         if (!$menuFile) { ' OFF (multiplayer compatibility file is missing)' } elseif ($Menus -and !$installed) { ' OFF (setup failed)' } }
     if ($s.ModMenu -eq 'On') { $sum += ', mod menu' + (& $menuOff $Menus.Vise) }
     if ($s.Kerosene -eq 'On') { $sum += ', Kerosene' + $(if ($s.Mods -eq 'Off') { ' OFF (Mods is off)' } else { & $menuOff $Menus.Kerosene }) }
-    if ($e.JAXE_ANTILAG2) { $sum += ', Anti-Lag 2' }
-    elseif ($s.AntiLag -eq 'On') { $sum += ', Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)' }
+    # Only AMD's driver has it, for RDNA cards. The others get the switch, and nothing comes of it.
+    $hasAntiLag = $hw.IsAMD -and $hw.Gen -ne 'Polaris' -and $hw.Gpu -notlike '*Vega*'
+    if ($hasAntiLag -and $e.JAXE_ANTILAG2) { $sum += ', Anti-Lag 2' }
+    elseif ($hasAntiLag -and $s.AntiLag -eq 'On') { $sum += ', Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)' }
     # The launcher owns this switch. Recompute it after overrides on every launch.
     $e.Remove('JAXE_SUPPORT_PACK')
     if ($s.SupportPack -in 'Auto','Custom' -and !$oldEngine -and !$s.Contains('_Bench') -and !$script:IrradianceLimit) {
@@ -8504,6 +8539,11 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
     } elseif ($tail -match '(?im)^Error: precompile stalled during [^\r\n]* after 60s without progress\b') {
         $hint = TL 'msg.shaderStall' 'No progress for 60 seconds. Use {0} to retry. If it stalls again, use {1} to save the compiler logs.'
         $diagnosis = $hint -f (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')
+    # Idea: Jaxe #1125 (GPL-3.0-or-later).
+    } elseif ($tail -match '(?im)^Error: precompile incomplete after ([1-9][0-9]{0,18}) driver or memory failures[ \t]*\r?$') {
+        $failed = $Matches[1]
+        $hint = TL 'msg.shaderFailures' 'Shader builds that failed: {0}. The graphics driver gave up or memory ran out. What was finished is kept. Close other programs and use {1} again. If it fails again, use {2} and include the ZIP in your bug report.'
+        $diagnosis = $hint -f $failed, (TL 'tool.Compile Shaders' 'Compile Shaders'), (TL 'tool.Save Logs' 'Save Logs')
     } elseif ($tail -match '(?im)^Error: Jaxe could not initialize Direct3D 12 \(0x887E0003\)\.\s*$' -or
               ($tail -match '(?i)\b0x887E0003\b' -and $tail -match '(?im)^Error: no D3D12 device\s*$')) {
         $diagnosis = TL 'msg.d3dRuntime' 'The D3D12 runtime does not match the engine. Restore the bin\D3D12 folder from the same release ZIP as jaxe.exe.'
@@ -13788,7 +13828,20 @@ Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, includin
         return
     }
     if (!(Test-CacheMovable)) { return }
-    if (Test-Path -LiteralPath $Cache) { if ($f) { $f.Hide() }; $ok = Merge-Tree $Cache $new $true; if ($f) { $f.Show() }; if (-not $ok) { Show-Msg 'Moving the cache failed (disk full?). It stays where it was.' 'OK' 'Warning' | Out-Null; return } }
+    if (Test-Path -LiteralPath $Cache) {
+        $isNew = !(Test-Path -LiteralPath $new)
+        if ($f) { $f.Hide() }
+        $ok = Merge-Tree $Cache $new $true
+        # One whole cache and not two halves: what has gone comes back. But not with what the folder had before.
+        $isBack = !$ok -and $isNew -and (Merge-Tree $new $Cache $true -Keep)
+        if ($f) { $f.Show() }
+        if (!$ok) {
+            $why = if ($isBack) { 'Moving the cache failed (disk full?). It stays where it was.' }
+                else { (TL 'msg.cacheSplit' 'Moving the cache failed. A part of it is in {0} now. Nothing is lost. Close other launchers and choose the same folder again.') -f $new }
+            Show-Msg $why 'OK' 'Warning' | Out-Null
+            return
+        }
+    }
     else { New-Item -ItemType Directory -Force $new | Out-Null }
     $script:Cache = $new; $s.CacheDir = $new; Save-Settings $s
     Show-Msg ((TL 'msg.cacheMoved' 'The BUNT cache is now in {0}.') -f $new) | Out-Null
