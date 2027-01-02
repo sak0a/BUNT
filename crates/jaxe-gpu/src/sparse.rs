@@ -1080,11 +1080,10 @@ pub(crate) fn counts(class: Class) -> Counts {
     }
 }
 
-/// A class's state for the ray-tracing line of a build without diagnostics (`crate::rt`, whose
-/// report there is only in diagnostics builds): bytes reserved, bytes with memory, chunks
-/// mapped, spans refused for want of heap memory, and chunks mapped and unmapped, all since the
-/// start (nothing takes them back to 0 in such a build); and [`SENDS`].
-#[cfg(not(feature = "diagnostics"))]
+/// A class's state for what a send maps (`crate::rt::watch::tiles`) and for the ray-tracing line of a
+/// build without diagnostics (`crate::rt`): bytes reserved, bytes with memory, chunks mapped, spans
+/// refused for want of heap memory, and chunks mapped and unmapped, all since the start ([`counts`],
+/// for the report of a diagnostics build, takes the last two back to 0); and [`SENDS`].
 pub(crate) fn totals(class: Class) -> ([u64; 6], u64) {
     let i = class as usize;
     (
