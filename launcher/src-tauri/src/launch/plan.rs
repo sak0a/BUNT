@@ -1,5 +1,6 @@
 //! `Get-Launch`, in its order: later entries of the environment replace earlier ones in place.
 
+use std::mem;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -49,6 +50,8 @@ pub(super) struct Draft<'a> {
     pub extra: Pairs,
     pub console: String,
     pub size: String,
+    /// The size that was picked, where the older engine cannot have it and `size` is another one.
+    pub too_old_for: Option<String>,
     pub rate: String,
     pub upscaler: String,
     /// What was picked to stand in for FSR, whose name `upscaler` then has.
@@ -103,6 +106,7 @@ pub fn plan(
         extra,
         console: String::new(),
         size: String::new(),
+        too_old_for: None,
         rate: String::new(),
         upscaler: String::new(),
         lite: false,
@@ -502,6 +506,19 @@ impl Draft<'_> {
             _ => "series-x",
         };
         let mut cmd = vec!["--console".to_owned(), console.to_owned()];
+        // Without an upscaler of ours a Series S gets the game's own FSR 4, which only knows 1080p and ends the game at
+        // these sizes. The newest engine keeps the game from picking it, the older one cannot (Jaxe #1128,
+        // GPL-3.0-or-later). A size from Advanced switches stays.
+        if self.old
+            && console == "series-s"
+            && self.is("JAXE_UPSCALER", "off")
+            && self.is("JAXE_ULTRAWIDE", "off")
+            && !self.extra.contains("JAXE_RESOLUTION")
+            && ["1664x936", "2560x1440"].contains(&self.game.text("resolution"))
+        {
+            self.game.set("resolution", "1920x1080");
+            self.too_old_for = Some(mem::replace(&mut self.size, "1080p".to_owned()));
+        }
         // Sessions of the older engine without ray tracing can spare separate render targets.
         if self.old
             && self.hw.is_amd

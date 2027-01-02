@@ -2736,6 +2736,12 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($oldEngine) { $e.Remove('JAXE_FAST_SIM') }
     elseif ($s.Multiplayer -eq 'On' -or $s._Bench -eq '1') { $e.JAXE_FAST_SIM = '0' }
     $cmd = @('--console', $(if ($pro) { 'ps5-pro' } elseif ($console -eq 'Series S') { 'series-s' } else { 'series-x' }))
+    # Without an upscaler of ours a Series S gets the game's own FSR 4, which only knows 1080p and ends the game at these
+    # sizes. The newest engine keeps the game from picking it, the older one cannot (Jaxe #1128, GPL-3.0-or-later). A size
+    # from Advanced switches stays.
+    $tooOldFor = if ($oldEngine -and $cmd[1] -eq 'series-s' -and $e.JAXE_UPSCALER -eq 'off' -and $e.JAXE_ULTRAWIDE -eq 'off' -and
+        !$extra.Contains('JAXE_RESOLUTION') -and $game.resolution -in '1664x936','2560x1440') { $res }
+    if ($tooOldFor) { $game.resolution = '1920x1080'; $res = '1080p' }
     # Explicit sizes override automatic pool management.
     $budget = 0
     # Preserve the legacy engine's RT-off profile.
@@ -2775,6 +2781,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rate fps"
     $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, "$rate fps" -join " $([char]0xB7) "
     if ($oldEngine -and $s.Console -eq 'PS5 Pro') { $sum += ', PS5 Pro requires the newest engine' }
+    if ($tooOldFor) { $sum += ", $tooOldFor on Series S requires the newest engine or an upscaler" }
     if ($e.JAXE_RADEON_LIGHTING -eq '1') {
         $sum += ', Radeon lighting'
         if ($lightingConflicts) { $sum += " (ignored $($lightingConflicts -join ', '))" }

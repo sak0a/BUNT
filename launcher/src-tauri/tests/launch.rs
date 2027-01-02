@@ -490,6 +490,8 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         "Radeon lighting (ignored JAXE_",
         "Radeon lighting unavailable",
         "PS5 Pro requires the newest engine",
+        "1440p on Series S requires the newest engine",
+        "936p on Series S requires the newest engine",
         "TAA kept on (frame gen)",
         ", Native Mochi unavailable (needs",
         ", Native Mochi (",
