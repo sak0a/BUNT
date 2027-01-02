@@ -133,7 +133,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 18] = [
+const GUARDS: [Guard; 19] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -218,6 +218,11 @@ const GUARDS: [Guard; 18] = [
         switch: wheel_contacts::SWITCH,
         does: "what a vehicle's wheels touch is let go of once",
         install: wheel_contacts::install,
+    },
+    Guard {
+        switch: pools::models::SWITCH,
+        does: "the title unloads before its models have no place left",
+        install: pools::models::install,
     },
     Guard {
         switch: pools::counts::SWITCH,
