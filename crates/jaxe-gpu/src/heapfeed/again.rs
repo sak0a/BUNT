@@ -286,7 +286,10 @@ fn wait_for(readers: &Readers, turn: u64, card: &impl Card) {
         Some(_) if IN_VAIN.load(Relaxed) => UNSENT_AGAIN,
         Some(_) => UNSENT,
     };
-    let (mut waited_sent, mut waited_unsent) = (false, false);
+    // Which queue was waited for, and whether lists that were not sent; of those, how many were with a
+    // queue of the title's that holds them.
+    let (mut waited_sent, mut waited_unsent) = ([false; 2], false);
+    let mut held = 0;
     let mut last;
     let left = loop {
         let lists = lists();
@@ -301,6 +304,7 @@ fn wait_for(readers: &Readers, turn: u64, card: &impl Card) {
             waited_unsent = true;
             WAITING.store(true, Relaxed);
             drop(MOVED.wait_timeout(lists, Duration::from_millis(1)).unwrap_or_else(PoisonError::into_inner));
+            held = crate::queue::lists_held().unwrap_or(held);
             continue;
         }
         drop(lists);
@@ -308,13 +312,13 @@ fn wait_for(readers: &Readers, turn: u64, card: &impl Card) {
         let on_the_card = [0, 1].into_iter().find(|&q| sent[q] > reached[q]);
         match on_the_card {
             Some(q) if since < SENT => {
-                waited_sent = true;
+                waited_sent[q] = true;
                 card.wait(q, sent[q], SENT - since);
             }
             _ => break (on_the_card.is_some(), unsent * u32::from(readers.again.is_some())),
         }
     };
-    if !waited_sent && !waited_unsent && left == (false, 0) {
+    if waited_sent == [false; 2] && !waited_unsent && left == (false, 0) {
         return;
     }
     WAITING.store(false, Relaxed);
@@ -327,8 +331,9 @@ fn wait_for(readers: &Readers, turn: u64, card: &impl Card) {
     count(WAITED_US, us);
     COUNTS[LONGEST_US].fetch_max(us, Relaxed);
     count(IN_TIME_NOT, u64::from(left != (false, 0)));
-    static SAID: AtomicU64 = AtomicU64::new(0);
-    if SAID.fetch_add(1, Relaxed) < 60 {
+    static SAID: Mutex<Said> = Mutex::new(Said { lines: 0, last: None });
+    let now = Instant::now();
+    if SAID.lock().unwrap_or_else(PoisonError::into_inner).says(now, us, left != (false, 0)) {
         let (heap, base) = readers.again.unwrap_or_default();
         tracing::info!(
             frame = crate::frame::current(),
@@ -339,13 +344,34 @@ fn wait_for(readers: &Readers, turn: u64, card: &impl Card) {
             recorded_in = format_args!("{from} to {to}"),
             graphics = last[0],
             compute = last[1],
-            on_the_card = waited_sent,
+            on_graphics = waited_sent[0],
+            on_compute = waited_sent[1],
             not_sent = waited_unsent,
+            held_by_queues = held,
+            for_pipelines = crate::pipeline::title_waits(),
             us,
             still_on_the_card = left.0,
             still_not_sent = left.1,
             "frame heaps: a buffer came back before the card had read it: waited (JAXE_BUFFER_AGAIN)"
         );
+    }
+}
+
+/// Which waits have a line: each load turns these heaps some forty times under the card.
+struct Said {
+    lines: u32,
+    last: Option<Instant>,
+}
+
+impl Said {
+    /// Whether a wait that ended `now` after `us` has one: the first after five seconds without any, one
+    /// that is long enough to be seen, and one that was given up. So many in a run at most.
+    fn says(&mut self, now: Instant, us: u64, given_up: bool) -> bool {
+        let first = self.last.is_none_or(|last| now.duration_since(last) > Duration::from_secs(5));
+        self.last = Some(now);
+        let says = (first || us >= 5000 || given_up) && self.lines < 400;
+        self.lines += u32::from(says);
+        says
     }
 }
 

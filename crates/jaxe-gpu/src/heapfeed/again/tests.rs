@@ -223,6 +223,22 @@ fn the_readers_of_a_buffer_are_told_by_turns_and_frames() {
     assert_eq!(of(&[(2, 0, 1), (90, 0, 90)]), [None, in_order(75, 88)]);
 }
 
+/// A run with many loads: each has its first line, and no long wait goes unsaid for the short ones before it.
+#[test]
+fn a_load_has_its_line_and_so_has_every_long_wait() {
+    let (began, mut said) = (Instant::now(), Said { lines: 0, last: None });
+    let at = |ms: u64| began + Duration::from_millis(ms);
+    for load in 0..20 {
+        let from = load * 60_000;
+        let lines = (0..40).filter(|n| said.says(at(from + n * 25), 4_000, false)).count();
+        assert_eq!(lines, 1, "load {load}");
+        assert!(said.says(at(from + 1_100), 60_000, false), "one that can be seen");
+        assert!(said.says(at(from + 1_200), 900, true), "one given up");
+    }
+    // And there is an end to it.
+    assert_eq!((0..1_000).filter(|n| said.says(at(2_000_000 + n), 9_000, false)).count(), 400 - 60);
+}
+
 mod on_a_device {
     use super::*;
     use crate::barriers::{Wait, wait};

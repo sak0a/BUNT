@@ -783,6 +783,16 @@ fn submit_cut(this: This, lists: &[This]) {
     release_held(None, Releaser::Queue);
 }
 
+/// How many lists the title's queues hold at their waits. None while one of them is at work. Waits for no lock.
+pub(crate) fn lists_held() -> Option<usize> {
+    let waiting = WAITING.try_lock().ok()?;
+    waiting.iter().try_fold(0, |n, &q| {
+        // SAFETY: a live queue: one is freed and taken off the list with the list locked ([`release`]).
+        let held = unsafe { &*(q as *const Queue) }.held.try_lock().ok()?;
+        Some(n + held.iter().map(|h| if let Held::Run(_, order, _) = h { order.len() } else { 0 }).sum::<usize>())
+    })
+}
+
 /// Whether the queue holds something back.
 fn holds(this: This) -> bool {
     WAITING_NONEMPTY.load(Ordering::SeqCst)
