@@ -1867,6 +1867,27 @@ odd/D_hair_gpu_memory_budget=100 % [Play] over everything  on 3
   + game: hair_gpu_memory_budget=100 %
   + headline: Custom (Auto, 1 own row) · 1440p · FSR Monitor · 60 fps
 odd/D_hair_gpu_memory_budget=PROFILE [Play]  (beside the PC) on 4
+odd/RayLevel= [Play] over everything  on 4
+odd/RayLevel=garbage [Play]  (beside the PC) on 0
+odd/RayLevel=on [Play] over everything  on 1
+odd/RayLevel=OFF  [Play]  (beside the PC) on 2
+odd/RayLevel=★ high [Play] over everything  on 3
+odd/RayLevel=3 [Play]  (beside the PC) on 4
+odd/RayLevel=-1 [Play] over everything  on 0
+odd/RayLevel=Custom [Play]  (beside the PC) on 1
+odd/RayLevel=100 % [Play] over everything  on 2
+  + engine: @/0/jaxe/bin/jaxe.exe
+  + env: JAXE_RELEASE=2026.12.24.1
+  + flicker engine: newest
+  + lighting available: True
+  + release: 2026.12.24.1
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, AMD-NR (Auto), CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2
+  - engine: @/1/jaxe/bin/jaxe.exe
+  - env: JAXE_SHADER_REPLACE
+  - flicker engine: newest-rx6000
+  - lighting available: False
+  - release: 2026.12.09.1
+odd/RayLevel=WITH THE LEVEL [Play]  (beside the PC) on 3
 odd/D_rt_directional_shadows= [Play] over everything  on 0
 odd/D_rt_directional_shadows=garbage [Play]  (beside the PC) on 1
   + game: rt_directional_shadows=garbage

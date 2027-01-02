@@ -64,6 +64,7 @@ D_global_illumination_quality=Profile
 D_volumetrics_quality=Profile
 D_particle_quality=Profile
 D_hair_gpu_memory_budget=Profile
+RayLevel=With the level
 D_rt_directional_shadows=Profile
 D_rt_dynamic_shadows=Profile
 D_motion_blur=Profile
