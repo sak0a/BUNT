@@ -158,10 +158,10 @@ $out.picks = @(foreach ($case in $in.picks) {
     [string]$script:said[0]
 })
 
-$words = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/locales/en.json')) | ConvertFrom-Json -AsHashtable
+$words = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/locales/en.json')) | ConvertFrom-Json
 $out.infos = @(foreach ($case in $in.infos) {
     $set = @{}; foreach ($pair in $case.settings) { $set[$pair[0]] = $pair[1] }
-    $labels = @{}; foreach ($key in (Get-ConsoleMatch).Keys) { $labels[$key] = $words["lbl.$key"] }
+    $labels = @{}; foreach ($key in (Get-ConsoleMatch).Keys) { $labels[$key] = $words."lbl.$key" }
     $about = @{ Version = $case.version; Commit = $case.commit; Engine = $case.engine; Headline = $case.headline; Size = $case.size; Screen = $case.screen
         Console = $case.console; Labels = $labels; Picks = @(Get-GamePicks $case.text $case.known) }
     Get-TestInfo $case.hw $set $about
