@@ -249,7 +249,7 @@ pub(crate) fn record(list: &ID3D12GraphicsCommandList, fresh: &[Arc<Fresh>]) -> 
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::{Block, Copies, Holds, Pass, Pool, READY, Ready, Remake, Shown, blocks, gone, heap_slots, map};
     use super::super::{array_in, map_tests, put, ranges, show, structure, tell_awaiting, top_asks};
     use super::{Awaited, Queue, begin, on_for};
@@ -278,7 +278,7 @@ mod tests {
     }
 
     /// The title's block of 4096 bytes, and its address.
-    fn block() -> u64 {
+    pub(in crate::rt) fn block() -> u64 {
         let resource = crate::heaps::stand_in::buffer();
         // SAFETY: a live stand-in.
         let at = unsafe { resource.GetGPUVirtualAddress() };
@@ -288,7 +288,7 @@ mod tests {
     }
 
     /// The host side of rays, of stand-ins, with room for eight instances in a block.
-    fn ready() {
+    pub(in crate::rt) fn ready() {
         fn any<T: Interface>() -> T {
             // SAFETY: asked for nothing but its holders here.
             unsafe { test_card::stand_in(crate::heaps::stand_in::buffer().into_raw()) }

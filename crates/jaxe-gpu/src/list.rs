@@ -982,7 +982,7 @@ fn waited(address: u64, bytes: usize, queue: usize) -> bool {
 
 /// An open graphics list of the title's, whose host list is a stand-in.
 #[cfg(test)]
-fn a_list_of_stand_ins() -> This {
+pub(crate) fn a_list_of_stand_ins() -> This {
     use std::ptr::null;
     crate::host::stand_in::install_once();
     let (mut allocator, mut list) = (null(), null());
@@ -990,6 +990,14 @@ fn a_list_of_stand_ins() -> This {
     assert_eq!(create_list(null(), 0, 0, allocator, null(), &LIST_IIDS[0], &mut list), S_OK);
     assert!(host_list(list).is_some());
     list
+}
+
+/// The title closes `list` and gives it to the graphics queue.
+#[cfg(test)]
+pub(crate) fn send_for_test(list: This) {
+    assert_eq!(close(list), S_OK);
+    let (taken, order) = detach(&[list]);
+    crate::host::stand_in::install_once().execute_late(taken, order, crate::queues::GRAPHICS, [0; 2]);
 }
 
 #[test]
