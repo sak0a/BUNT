@@ -933,6 +933,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_VIGNETTE` | [screenfx.rs](../crates/jaxe-hle/src/screenfx.rs) |
 | `JAXE_TEST_VRAM_GB` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs), [pager.rs](../crates/jaxe-gpu/src/pager.rs), [paging.rs](../crates/jaxe-gpu/src/paging.rs), [texheap.rs](../crates/jaxe-gpu/src/texheap.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_TEST_WAITS` | [tests.rs](../crates/jaxe-gpu/src/titlewaits/tests.rs) |
+| `JAXE_TEST_WAIT_PREDICT` | [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs) |
 | `JAXE_TEST_WC_CHILD` | [hooks.rs](../apps/jaxe/src/hooks.rs) |
 | `JAXE_TEST_WITHOUT` | [order_tests.rs](../crates/jaxe-gpu/src/rt/shrink/order_tests.rs) |
 | `JAXE_TEST_WRITERS_CHILD` | [writers.rs](../crates/jaxe-gpu/src/heapfeed/ranges/writers.rs) |
@@ -1010,7 +1011,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_WAIT_AROUND` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_WAIT_BOOST` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |
-| `JAXE_WAIT_SPIN_US` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
+| `JAXE_WAIT_PREDICT` | [predict.rs](../crates/jaxe-hle/src/modules/waits/predict.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs) |
+| `JAXE_WAIT_SPIN_US` | [tests.rs](../crates/jaxe-hle/src/modules/placement/floor/tests.rs), [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/noted/tests.rs), [tests.rs](../crates/jaxe-hle/src/modules/waits/predict/tests.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WARM_COMPUTE` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WARM_MANIFEST` | [warm.rs](../crates/jaxe-gpu/src/pipeline/warm.rs) |
 | `JAXE_WARP` | [host.rs](../crates/jaxe-shader/src/emit/host.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |

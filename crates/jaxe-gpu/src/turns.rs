@@ -132,6 +132,9 @@ pub(crate) enum Feature {
     /// `JAXE_TASK_COUNTS=1`: read once a task of the title's update that starts or ends. Both ways leave the same bytes
     /// in its table, one writes more of them.
     TaskCounts,
+    /// `JAXE_WAIT_PREDICT=1`: read once a wait of the title's, before it looks. What its thread remembers of the waits
+    /// before is kept up in both states.
+    WaitPredict,
 }
 
 /// What the engine can tell of a feature in a frame.
@@ -155,7 +158,7 @@ const fn entry(feature: Feature, name: &'static str, tells: Tells) -> Entry {
 }
 
 /// By number, from [`Feature::Same`] on. The first five names are `JAXE_ROTATE`'s.
-const FEATURES: [Entry; 34] = [
+const FEATURES: [Entry; 35] = [
     entry(Feature::Same, "same", Tells::Nothing),
     entry(Feature::Overlay, "overlay", Tells::Acted),
     entry(Feature::Present, "present", Tells::Acted),
@@ -190,6 +193,7 @@ const FEATURES: [Entry; 34] = [
     entry(Feature::TableCopies, "table-copies", Tells::Acted),
     entry(Feature::AsyncPasses, "async-passes", Tells::Acted),
     entry(Feature::TaskCounts, "task-counts", Tells::Asked),
+    entry(Feature::WaitPredict, "wait-predict", Tells::Asked),
 ];
 
 const FRAMES: u32 = 32;
@@ -390,6 +394,11 @@ pub(crate) fn named(feature: Feature) -> bool {
 /// [`on`] for `JAXE_SKIP_TITLE_CLWB`, which lives in the app.
 pub fn skip_clwb(usual: bool) -> bool {
     on(Feature::SkipClwb, usual)
+}
+
+/// [`on`] for `JAXE_WAIT_PREDICT`, which lives in `jaxe-hle`.
+pub fn wait_predict(usual: bool) -> bool {
+    on(Feature::WaitPredict, usual)
 }
 
 /// [`on`] for `JAXE_TASK_COUNTS`, which lives in `jaxe-hle`.

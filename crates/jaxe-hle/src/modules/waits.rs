@@ -12,9 +12,9 @@ use std::hint::spin_loop;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{HANDLE, WAIT_TIMEOUT};
+use windows_sys::Win32::Foundation::{HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows_sys::Win32::System::Threading::{
-    WaitForSingleObject as host_wait_for_single_object,
+    INFINITE, WaitForSingleObject as host_wait_for_single_object,
     WaitForSingleObjectEx as host_wait_for_single_object_ex,
 };
 
@@ -23,6 +23,7 @@ use crate::{HleModule, hle_export, runtime};
 
 pub mod loading;
 mod noted;
+mod predict;
 
 /// `Sleep(ms)`: the return address is the place, and it is on the stack
 /// only here, before any frame of ours.
@@ -171,12 +172,31 @@ fn wait_ex_with_spin(
     wait_with_spin(timeout_ms, spin_us, |timeout| wait(timeout, alertable))
 }
 
+/// A wait of the title's for `handle`, looked for first ([`wait_with_spin`]) as long as [`predict`] says.
+fn title_wait(handle: HANDLE, timeout_ms: u32, alertable: i32, mut wait: impl FnMut(u32, i32) -> u32) -> u32 {
+    let spin_us = wait_spin_us();
+    if timeout_ms != INFINITE || alertable != 0 || !predict::on(spin_us) || floor::watches() {
+        return wait_ex_with_spin(timeout_ms, spin_us, alertable, wait);
+    }
+    predict::wait(handle as usize, spin_us, |look_us| {
+        let began = Instant::now();
+        let mut slept = false;
+        let result = wait_with_spin(timeout_ms, look_us, |ms| {
+            slept |= ms != 0;
+            wait(ms, 0)
+        });
+        // (A wait that failed leaves the thread's last error: nothing is asked after it.)
+        let us = if result == WAIT_OBJECT_0 { began.elapsed().as_micros().min(1 << 30) as u32 } else { 0 };
+        predict::Waited { result, slept, us }
+    })
+}
+
 #[cfg(feature = "diagnostics")]
 mod handoff {
     use super::*;
     use jaxe_gpu::mip_trace::{self, Kind};
     use std::sync::atomic::{AtomicU32, Ordering};
-    use windows_sys::Win32::Foundation::{GetLastError, SetLastError, WAIT_OBJECT_0};
+    use windows_sys::Win32::Foundation::{GetLastError, SetLastError};
 
     // Colliding slots can only add extra records. Full opaque labels are
     // computed by the recorder, and no wait result depends on this table.
@@ -318,7 +338,7 @@ mod handoff {
 
 /// Title `WaitForSingleObject` with opt-in spin polling before blocking.
 extern "system" fn WaitForSingleObject(handle: HANDLE, timeout_ms: u32) -> u32 {
-    wait_with_spin(timeout_ms, wait_spin_us(), |timeout| {
+    title_wait(handle, timeout_ms, 0, |timeout, _| {
         if timeout != 0 && floor::watches() {
             // SAFETY: as below, in two waits where the first runs out.
             return floor::wait(handle as usize, timeout, |ms| unsafe { host_wait_for_single_object(handle, ms) });
@@ -335,9 +355,9 @@ extern "system" fn WaitForSingleObject(handle: HANDLE, timeout_ms: u32) -> u32 {
 
 /// Title `WaitForSingleObjectEx`; alertable waits are never spin-polled.
 extern "system" fn WaitForSingleObjectEx(handle: HANDLE, timeout_ms: u32, alertable: i32) -> u32 {
-    wait_ex_with_spin(
+    title_wait(
+        handle,
         timeout_ms,
-        wait_spin_us(),
         alertable,
         |timeout, alertable| {
             if timeout != 0 && alertable == 0 && floor::watches() {

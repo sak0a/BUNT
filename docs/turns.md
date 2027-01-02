@@ -133,6 +133,7 @@ Repeat a lap before believing a small gain.
 | `table-copies` | `JAXE_TABLE_COPIES` | each copy of a single view writes the record and takes the lock over its heap's slots | one that changes nothing does neither |
 | `async-passes` | `JAXE_ASYNC_PASSES` | the title sends the passes of its own choice to its compute queues, to run beside the drawing | it sends those of the switch, which has to be set: a hexadecimal number with a bit for each |
 | `task-counts` | `JAXE_TASK_COUNTS=1` | a task of the title's that ends runs the title's step, and one that starts writes all of the table | only what changes of the table is written |
+| `wait-predict` | `JAXE_WAIT_PREDICT=1` and `JAXE_WAIT_SPIN_US` | a thread looks for all of the time before it sleeps | for 3 us where its waits for the object were long |
 | `overlay`, `present`, `wc` | `JAXE_OVERLAP_OVERLAY`, `JAXE_SPLIT_PRESENT`, `JAXE_WC_AVX2` | the older path of [frame diagnostics](frame-lab.md) | the newer |
 
 `feed-changed` and `upload-used` close pages to writes and the first write to one faults. What was closed in a B turn still faults in the A turn after it, and `upload-ranges` keeps its images in both. So A costs a little more than the feature switched off for good, and the gain found here is a little too small. If one of them is found equal, compare whole laps before giving it up. On an RX 6000 the launcher's profile has the compare of `upload-ranges` on for copies that are not written in place: there A is not what is played.
