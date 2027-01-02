@@ -9502,6 +9502,29 @@ fn in_the_air(line: &Line, wait: &crate::list::ValueWait) -> InTheAir {
     if unsure { InTheAir::Unsure } else { InTheAir::No }
 }
 
+/// The last write of the flights in the air on host queue `own` into the place `wait` reads, if there is one: its value,
+/// or `None` where it is not known or writes only a part.
+pub(crate) fn last_write(own: usize, wait: &crate::list::ValueWait) -> Option<Option<u64>> {
+    let (address, bytes) = wait.place();
+    let (line, mut queue) = (line(), None);
+    line.line
+        .iter()
+        .filter_map(|item| match item {
+            Late::Run(flight) => {
+                queue = Some(flight.queue);
+                None
+            }
+            Late::Write(at, what, n, _) if queue == Some(own) && *at < address + bytes && address < *at + *n => {
+                Some(match what {
+                    crate::queue::Written::Value(v) if *at == address && *n >= bytes => Some(*v),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .last()
+}
+
 /// Settles the flights in the air, if any ([`Host::settle`]), for reason
 /// `why` (one of the `WHY_` places). Not from inside a submission.
 pub(crate) fn settle_now(why: usize) {
@@ -20832,6 +20855,8 @@ impl Meter {
         crate::lighting::report();
         crate::flash::report();
         crate::barriers::follows::second();
+        crate::barriers::odd_calls::second();
+        crate::queue::closed::second();
         let lost = crate::draw::take_dropped();
         let dropped = lost.iter().sum::<u64>() as f64 / frames;
         self.plots.taken(&TAKEN_EACH_SECOND);

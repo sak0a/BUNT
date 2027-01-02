@@ -91,6 +91,7 @@ use windows::core::Interface;
 
 pub(crate) mod first_use;
 pub(crate) mod follows;
+pub(crate) mod odd_calls;
 pub(crate) mod legacy;
 mod native_ranges;
 #[cfg(test)]
@@ -788,6 +789,11 @@ pub(crate) struct Read {
     /// from zero memory.
     zeroed: Vec<usize>,
     copied: Vec<usize>,
+    /// Texture entries that stayed for one between them and the entry they repeat or go on from
+    /// ([`Read::coalesce_textures`]).
+    over_another: u32,
+    /// Chains of texture entries that wait for more, joined, than their first and last side say.
+    joined: u32,
     /// Texture entries whose texture has no host texture (the host refused
     /// it): not passed.
     refused: u32,
@@ -860,6 +866,8 @@ fn read_groups(count: u32, groups: *const u8, read: &mut Read, buffers: Option<&
     read.zeroed.clear();
     read.copied.clear();
     read.refused = 0;
+    read.over_another = 0;
+    read.joined = 0;
     #[cfg(feature = "diagnostics")]
     {
         read.told.clear();
@@ -1371,6 +1379,7 @@ impl Read {
                         let t = &self.textures[k];
                         !drop[k] && t.resource == cur.resource && ranges_overlap(t.sub, cur.sub)
                     });
+                self.over_another += u32::from(over);
                 if repeats && !over {
                     drop[i] = true;
                     continue;
@@ -1381,6 +1390,7 @@ impl Read {
                         if all & SYNC_ALL != 0 { SYNC_ALL } else { all }
                     };
                     let sync = [both(0), both(1)];
+                    self.joined += u32::from(sync != [prev.sync[0], cur.sync[1]]);
                     let access = [prev.access[0], cur.access[1]];
                     let layout = [prev.layout[0], cur.layout[1]];
                     self.textures[j] = Texture {
@@ -2610,6 +2620,9 @@ fn record_groups(
         });
         #[cfg(feature = "diagnostics")]
         stated(list, read);
+        if enhanced {
+            odd_calls::look(read);
+        }
         if !order_fix {
             cross_dedup_textures(list, read);
             range_dedup_textures(read);
@@ -4494,7 +4507,7 @@ mod tests {
         let (read, write, s) = (LAYOUT_COPY_SOURCE, LAYOUT_COPY_DEST, [SYNC_COPY; 2]);
         let there = (WHOLE, s, [read, write]);
         let r = coalesced(&[there, (MIP[0], s, [write, read]), (MIP[1], s, [write, read]), there]);
-        assert_eq!(left_in(&r, read), [write; 2]);
+        assert_eq!((left_in(&r, read), r.over_another), ([write; 2], 1));
         // Going on from the first would bring the change ahead of the mips' own.
         let r = coalesced(&[
             there,
@@ -4502,10 +4515,10 @@ mod tests {
             (MIP[0], s, [read, write]),
             (WHOLE, s, [write, LAYOUT_SHADER_RESOURCE]),
         ]);
-        assert_eq!(left_in(&r, read), [LAYOUT_SHADER_RESOURCE; 2]);
+        assert_eq!((left_in(&r, read), r.over_another), ([LAYOUT_SHADER_RESOURCE; 2], 1));
         // A part that is not its own does not matter, and a repeat is one.
         let r = coalesced(&[(MIP[0], s, [read, write]), (MIP[1], s, [read, write]), (MIP[0], s, [read, write])]);
-        assert_eq!(r.textures.len(), 2);
+        assert_eq!((r.textures.len(), r.over_another), (2, 0));
     }
 
     #[test]
@@ -4513,6 +4526,8 @@ mod tests {
         let layouts = [[LAYOUT_COMMON, LAYOUT_RENDER_TARGET], [LAYOUT_RENDER_TARGET, LAYOUT_SHADER_RESOURCE]];
         let chain = |a: [u32; 2], b: [u32; 2]| {
             let r = coalesced(&[(WHOLE, a, layouts[0]), (WHOLE, b, layouts[1])]);
+            let more = r.textures.len() == 1 && r.textures[0].sync != [a[0], b[1]];
+            assert_eq!(r.joined, u32::from(more), "what is counted");
             r.textures.iter().map(|t| t.sync).collect::<Vec<_>>()
         };
         let (copy, draw, compute) = (SYNC_COPY, SYNC_RENDER_TARGET, SYNC_COMPUTE_SHADING);
@@ -4535,6 +4550,10 @@ mod tests {
         });
         assert_eq!(now, [Some(LAYOUT_COPY_SOURCE), Some(LAYOUT_UNORDERED_ACCESS)]);
         assert_eq!(r.statements().count(), 2, "the list hears of both");
+        assert_eq!(odd_calls::stated_ahead(&r), 1);
+        // A mip stated as its change leaves it was told right in either order.
+        r.noop_says[0] = (0, MIP[0], LAYOUT_COPY_SOURCE, false);
+        assert_eq!(odd_calls::stated_ahead(&r), 0);
     }
 
     #[test]

@@ -3394,6 +3394,11 @@ impl ValueWait {
         (self.address as usize, if self.wide { 8 } else { 4 })
     }
 
+    /// Whether it waits for no less than a value, as for a word that only rises.
+    pub(crate) fn for_no_less(&self) -> bool {
+        self.comparison == 7
+    }
+
     /// Whether the wait is met with `value` at its address (its low half
     /// for a 32-bit wait).
     pub(crate) fn holds_for(&self, value: u64) -> bool {

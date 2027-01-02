@@ -211,14 +211,18 @@ fn met_behind(first: &[&HostList], wait: &crate::list::ValueWait) -> Option<[u64
         .flat_map(|l| l.deferred().writes.clone())
         .filter(|&(at, _, n)| at < address + bytes && address < at + n)
         .last();
-    match last {
-        Some(write) => writes_meet(&[write], wait).then_some([0; 2]),
+    let met = match last {
+        Some(write) => return writes_meet(&[write], wait).then_some([0; 2]),
         None if wait.met() => Some([0; 2]),
         None => match in_the_air(&line(), wait) {
             InTheAir::Met(after, _) => Some(after),
             InTheAir::Unsure | InTheAir::No => None,
         },
+    };
+    if met.is_some() {
+        crate::queue::closed::passed(GRAPHICS, wait);
     }
+    met
 }
 
 /// Whether the graphics queue is behind `value` of the compute queue's fence, or needs no wait for it.
