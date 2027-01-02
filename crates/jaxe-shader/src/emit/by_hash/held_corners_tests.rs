@@ -155,3 +155,41 @@ fn the_switch_takes_it_away_or_gives_it_to_any_card() {
     assert_eq!(["0", " 1 ", "", "on"].map(|v| held_corners::said(Some(v))), [Some(false), Some(true), None, None]);
     assert_eq!(held_corners::said(None), None);
 }
+
+/// On an RTX 50 the levels of textures read behind a branch are on as well (`bitcode/opt/quad_gradients.rs`). The program is a
+/// mesh program and has its corners held with them and without, and where each corner is written once (`bitcode/mesh_once.rs`)
+/// too. A pixel program beside it gets its levels whether corners are held or not.
+#[test]
+fn its_corners_are_held_beside_what_else_an_rtx_50_changes() {
+    use crate::emit::bitcode::{mesh_once, opt::quad_gradients};
+    let with = |levels: bool, once: bool, rtx50: bool| {
+        let was = (quad_gradients::tests::ON.replace(Some(levels)), mesh_once::TEST_ON.replace(Some(once)));
+        let dxil = translated(held_corners::PROGRAM, rtx50);
+        (quad_gradients::tests::ON.set(was.0), mesh_once::TEST_ON.set(was.1));
+        dxil
+    };
+    let wild = [0.5f32, f32::INFINITY, 0.125, 7.0].map(f32::to_bits);
+    let sound = [0.5f32, -3.25, 0.125, 7.0].map(f32::to_bits);
+    assert!(with(true, false, true) == with(false, false, true));
+    assert!(with(true, false, false) == with(false, false, false));
+    let held = with(true, false, true);
+    assert_eq!((given(&held, wild), given(&held, sound)), (AWAY, sound));
+    // (written once, a corner's parts are given out by one lane behind a wait, which the run above does not do)
+    let all = [(false, false), (false, true), (true, false), (true, true)].map(|(once, rtx50)| with(true, once, rtx50));
+    assert!((0..4).all(|n| !all[..n].contains(&all[n])));
+    #[cfg(windows)]
+    if let Some(mut v) =
+        crate::emit::validator::Validator::default_path().and_then(|p| crate::emit::validator::Validator::load(Some(&p)).ok())
+    {
+        all.into_iter().for_each(|mut dxil| v.validate(&mut dxil).unwrap());
+    }
+    let pixel = quad_gradients::tests::behind_a_branch();
+    let key = |rtx50: bool, levels: bool| {
+        let was = (held_corners::CARD.replace(Some(rtx50)), quad_gradients::tests::ON.replace(Some(levels)));
+        let of = (crate::emit::translate(&pixel).unwrap().dxil, rules_for(&pixel));
+        (held_corners::CARD.set(was.0), quad_gradients::tests::ON.set(was.1));
+        of
+    };
+    assert!(key(true, true) == key(false, true) && key(true, false) == key(false, false));
+    assert!(key(true, true).0 != key(true, false).0 && key(true, true).1 != key(true, false).1);
+}

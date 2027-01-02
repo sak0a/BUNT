@@ -217,6 +217,7 @@ mod switches_tests {
         "JAXE_MESH_ONCE",
         "JAXE_PED_SKINNING_FIX",
         "JAXE_PROBE_OPT",
+        "JAXE_QUAD_GRADIENTS",
         "JAXE_RDNA3_WAXMAN",
         "JAXE_RDNA4",
         "JAXE_REFLECTION_RULES",

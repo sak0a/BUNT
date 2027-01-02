@@ -603,6 +603,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_PRUNE_EMPTY_RESOLVES` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_PRUNE_LIGHTING` | [lighting.rs](../crates/jaxe-gpu/src/lighting.rs) |
 | `JAXE_PT_SHOWN` | [perf.rs](../crates/jaxe-gpu/src/overlay/perf.rs) |
+| `JAXE_QUAD_GRADIENTS` | [quad_gradients.rs](../crates/jaxe-shader/src/emit/bitcode/opt/quad_gradients.rs), [key_sources.rs](../crates/jaxe-shader/src/key_sources.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs) |
 | `JAXE_QUAD_PREWARM` | [make.rs](../crates/jaxe-gpu/src/pipeline/make.rs), [startup_tests.rs](../crates/jaxe-gpu/src/pipeline/make/startup_tests.rs) |
 | `JAXE_QUEUE_TURNS` | [queue_turns.rs](../crates/jaxe-loader/src/guards/queue_turns.rs) |
 | `JAXE_QUICKSAVE` | [jaxe.ps1](../release/jaxe.ps1) |

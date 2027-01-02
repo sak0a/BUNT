@@ -940,6 +940,11 @@ const BOUNDED_SCALAR_READS: &[u64] = include!("by_hash/bounded_scalar_reads.rs")
 /// face and the cube apart (`lower::array_kind`). What each reads: with the entries.
 const CUBE_ARRAYS: &[(u64, usize)] = include!("by_hash/cube_arrays.rs");
 
+/// Whether its entry of [`CUBE_ARRAYS`] says where this program samples an array of cubes, or the switch says none may.
+pub(super) fn names_its_cubes(h: u64) -> bool {
+    !cube_arrays_on() || CUBE_ARRAYS.iter().any(|e| e.0 == h)
+}
+
 /// Whether [`CUBE_ARRAYS`] applies (`JAXE_CUBE_ARRAYS`, read once): on unless `0`, which samples
 /// those views as 2D arrays.
 fn cube_arrays_on() -> bool {
@@ -1133,6 +1138,13 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             }
             any = true;
         }
+        if program.stage == crate::native::HwStage::Ps
+            && super::bitcode::opt::quad_gradients::on()
+            && super::bitcode::opt::quad_gradients::may_change(&program.code)
+        {
+            f.0.update(include_bytes!("bitcode/opt/quad_gradients.rs"));
+            any = true;
+        }
         if crate::native::gather_border_enabled() && gathers_at_a_level(&program.code) {
             f.0.update(b"gather-border-v1");
             any = true;
@@ -1172,6 +1184,10 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
             Rule::WaveWideMade => 3,
             Rule::LocalWaves => 4,
         });
+        any = true;
+    }
+    if super::cubes::has(&c) {
+        f.0.update(include_bytes!("cubes.rs"));
         any = true;
     }
     // the lowering lists
