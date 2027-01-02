@@ -1,5 +1,6 @@
 {
   "home.studio": "Widget Lab",
+  "play.readySub": "{0} is set up. Press Play.",
   "home.switchHint": "Import leaves mods unchanged. Missing switches stay disabled.",
   "home.profileName": "Save profile",
   "home.viseLatest": "Latest VISE (last check)",
@@ -105,10 +106,7 @@
   "home.temporary": "Local storage is unavailable. This layout will last until you close the launcher.",
   "home.undo": "Undo",
   "home.save": "Save layout",
-  "home.back": "Back to Play",
-  "home.setup": "Game setup",
   "home.instructions": "Drag to snap. Hold Alt or Option for free movement. Edits go to Custom.",
-  "home.setupAbout": "Game folder, hardware and GPU profile.",
   "home.active": "{0} layout",
   "home.empty": "No sections are visible now. Edit the layout to choose what appears here.",
   "home.noVisible": "No sections in this view. Choose All sections or add a section.",

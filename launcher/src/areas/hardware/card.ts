@@ -86,7 +86,7 @@ export function pageFileItem(app: App): HTMLElement {
   return item({ glyph: "EDA2", title: t("ui.pageTitle"), text: t("ui.pageDesc"), end: [button({ text: t("ui.pageBtn"), click: () => void openPageFile(app) })] });
 }
 
-/** The card for this PC. The Play page places it. */
+/** The card for this PC, which System has above its settings and Play as a card. */
 export function hardwareCard(app: App): View {
   const gpu = h("span", { class: "hardware-gpu" });
   const cpu = h("span");

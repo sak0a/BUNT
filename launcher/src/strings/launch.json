@@ -5,5 +5,7 @@
   "profile.game": "the game's own value",
   "profile.level": "{0} (high is 2)",
   "profile.reported": "three known shader pairs",
-  "profile.spatial": "shade only"
+  "profile.spatial": "shade only",
+  "launch.lighter": "lighter detail",
+  "launch.frames": "{0} frame generation"
 }

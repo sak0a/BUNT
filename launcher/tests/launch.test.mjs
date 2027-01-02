@@ -57,26 +57,29 @@ test("the preview's guide shows a switch once it is inserted", () => {
 
 test("a setting on the profile says what that is, in the words of its own choices", () => {
   const { profile } = preview.facts.launch;
-  const told = (key, values = {}) => standsFor(rows.get(key).row, { profile: { ...profile, ...values } });
-  assert.equal(choiceWith("Resolution", "Profile", told("Resolution")), "Profile (1440p)");
+  const told = (key, values = {}, Quality = "Auto") => standsFor(rows.get(key).row, { profile: { ...profile, ...values } }, { Quality });
+  assert.equal(choiceWith("Resolution", "Profile", told("Resolution")), "Auto: 1440p");
   assert.equal(choiceWith("Resolution", "4K", told("Resolution")), "4K");
-  assert.equal(choiceWith("D_texture_detail", "Profile", told("D_texture_detail")), "Profile (★ full)");
+  // Only what a level sets goes by it, and only while one is on.
+  assert.equal(choiceWith("D_texture_detail", "Profile", told("D_texture_detail")), "Auto: Full");
+  assert.equal(choiceWith("D_texture_detail", "Profile", told("D_texture_detail", {}, "High")), "By level: Full");
+  assert.equal(choiceWith("Resolution", "Profile", told("Resolution", {}, "High")), "Auto: 1440p");
   assert.equal(told("D_upscaler_sharpening").text, "100%");
   // Values between the choices.
-  assert.deepEqual(told("UpscaleQuality"), { value: undefined, text: "75%" });
-  assert.deepEqual(told("D_lod_scale", { D_lod_scale: "2" }), { value: undefined, text: "2" });
-  assert.deepEqual(told("D_volumetrics_quality"), { value: undefined, text: "4 (high is 2)" });
+  assert.deepEqual(told("UpscaleQuality"), { label: "Auto", value: undefined, text: "75%" });
+  assert.deepEqual(told("D_lod_scale", { D_lod_scale: "2" }), { label: "Auto", value: undefined, text: "2" });
+  if (rows.has("D_volumetrics_quality")) assert.deepEqual(told("D_volumetrics_quality"), { label: "Auto", value: undefined, text: "4 (high is 2)" });
   // The game's own value is not always known, so nothing claims to know it.
-  const own = told("D_grass_lod", { D_grass_lod: "game" });
-  assert.deepEqual(own, { value: undefined, text: "the game's own value" });
-  assert.equal(choiceWith("D_grass_lod", "Profile", own), "Profile");
+  const own = told("D_small_cull_threshold", { D_small_cull_threshold: "game" });
+  assert.deepEqual(own, { label: "Auto", value: undefined, text: "the game's own value" });
+  assert.equal(choiceWith("D_small_cull_threshold", "Profile", own), "Auto");
   // The engine does only a part of what On does.
-  assert.deepEqual(told("MeshGuard", { MeshGuard: "reported" }), { value: undefined, text: "three known shader pairs" });
-  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "spatial" }), { value: undefined, text: "shade only" });
-  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "Off" }), { value: "Off", text: "Off" });
-  // Neither a row without that choice nor a window that knows nothing yet says anything.
+  assert.deepEqual(told("MeshGuard", { MeshGuard: "reported" }), { label: "By card", value: undefined, text: "three known shader pairs" });
+  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "spatial" }), { label: "Auto", value: undefined, text: "shade only" });
+  assert.deepEqual(told("SpeckleFilter", { SpeckleFilter: "Off" }), { label: "Auto", value: "Off", text: "Off" });
+  // A row without that choice says nothing, and a window that knows nothing yet only who picks.
   assert.equal(told("VSync", { VSync: "On" }), undefined);
-  assert.equal(standsFor(rows.get("Resolution").row, undefined), undefined);
+  assert.deepEqual(standsFor(rows.get("Resolution").row, undefined, {}), { label: "Auto", value: undefined, text: "" });
 });
 
 test("the help shows the value of the profile, now and as the default", () => {
@@ -85,9 +88,10 @@ test("the help shows the value of the profile, now and as the default", () => {
     const [list] = helpDetails({ world: () => world, settings: { editable: true } }, key);
     return list.children.map((box) => box.children.map(({ text }) => text));
   };
-  const full = ["★ full", "Profile"];
-  assert.deepEqual(boxes("D_texture_detail"), [["NOW", ...full], ["DEFAULT", ...full]]);
-  assert.deepEqual(boxes("D_texture_detail", { D_texture_detail: "2 levels down" }), [["NOW", "2 levels down"], ["DEFAULT", ...full]]);
+  const full = ["Full", "Auto"];
+  const console = [["Xbox Series X", "Full"], ["Costs", "Video memory"]];
+  assert.deepEqual(boxes("D_texture_detail"), [["NOW", ...full], ["DEFAULT", ...full], ...console]);
+  assert.deepEqual(boxes("D_texture_detail", { D_texture_detail: "2 levels down" }), [["NOW", "2 levels down"], ["DEFAULT", ...full], ...console]);
   assert.deepEqual(boxes("VSync"), [["NOW", "Off"], ["DEFAULT", "Off"]]);
 });
 

@@ -65,4 +65,4 @@ The launcher checks the files again on Play. Look for **FSR 4 FP8 EXACT LOADED**
 
 ## Switching back
 
-Choose **FSR** or **Profile** and restart. Disable independently configured proxy modes and custom runtime paths if you want to use the stock AMD files. These launcher checks run before startup. A crash inside a running third-party DLL still requires a restart.
+Choose **FSR** or **Auto** and restart. Disable independently configured proxy modes and custom runtime paths if you want to use the stock AMD files. These launcher checks run before startup. A crash inside a running third-party DLL still requires a restart.

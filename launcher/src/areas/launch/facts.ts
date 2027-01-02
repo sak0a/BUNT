@@ -4,6 +4,8 @@
 export interface Launch {
   /** In English, as the log has it: "what  |  how". */
   summary: string;
+  /** What a player compares with others, with " · " between: level, size, upscaler, frame rate. */
+  headline: string;
   /** What the launcher sets with every choice at its default, by the switches of the guide. One it leaves out is missing. */
   stock: Readonly<Record<string, string>>;
   /** The same with the choices as they are. */

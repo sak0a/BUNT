@@ -10,13 +10,15 @@ use crate::settings::Settings;
 
 use super::picture::without_star;
 use super::policy::is_mesh_guard_gpu;
-use super::{Plan, Run, Suited, Surroundings, plan_in, surroundings};
+use super::{Plan, Run, Suited, Surroundings, plan_in, quality, surroundings};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Launch {
     /// The line in the dock.
     summary: String,
+    /// Level, size, upscaler and frame rate, with a dot between them.
+    headline: String,
     /// The switches of the guide by name: what the launcher sets with every choice at its default, and with these. A
     /// switch it leaves out is missing.
     stock: Values,
@@ -49,6 +51,7 @@ pub fn read(ctx: &Ctx) -> Launch {
         support: support(&now.env),
         nvidia4_gb: now.nvidia_4gb,
         summary: now.summary,
+        headline: now.headline,
     }
 }
 
@@ -62,12 +65,15 @@ const IN_ENV: [(&str, &str, &str); 2] = [
 
 /// The detail the game sets itself for the console it is told, as the engine reads it in a start of game version 1.0.2.1:
 /// on Series X, Series S and PS5 Pro. Empty: not read yet. On Series X no size or frame rate changed one.
-const GAME: [(&str, [&str; 3]); 13] = [
+const GAME: [(&str, [&str; 3]); 15] = [
     ("texture_streaming_quality", ["medium", "low", "medium"]),
     ("lod_scale", ["1", "1", "1"]),
     ("grass_lod", ["1", "0.8", "1"]),
     ("small_cull_threshold", ["1", "1", "1"]),
+    ("tex_lod_scale_global", ["1", "1", ""]),
     ("directional_shadow_quality", ["high", "medium", "low"]),
+    // From the community's table of both consoles' settings, not from the engine.
+    ("local_shadow_quality", ["high", "low", ""]),
     ("reflection_quality", ["low", "low", "low"]),
     ("global_illumination_quality", ["medium", "medium", "high"]),
     ("rt_directional_shadows", ["low", "low", "high"]),
@@ -118,7 +124,11 @@ fn profile(
 ) -> Values {
     // The engine runs the light on High with these reflections: `set_reflections`.
     let full_reflections = settings.is("D_reflection_quality", "ultra");
-    let follows = |row: &Place| row.key.starts_with("D_") || IN_ENV.iter().any(|e| e.0 == row.key);
+    let follows = |row: &Place| {
+        row.key.starts_with("D_")
+            || matches!(row.key, "Anisotropy" | "TextureSharpness")
+            || IN_ENV.iter().any(|e| e.0 == row.key)
+    };
     for row in rows_with_profile().filter(follows) {
         settings.set(row.key, PROFILE);
     }
@@ -132,6 +142,13 @@ fn profile(
         "UpscaleQuality" => suited.quality.to_owned(),
         "Upscaler" => suited.upscaler.to_owned(),
         "FrameRate" => suited.rate.to_owned(),
+        "Anisotropy" => quality::pick(&settings, "Anisotropy")
+            .unwrap_or("Game")
+            .to_owned(),
+        "TextureSharpness" => match quality::console_textures(&settings) {
+            true => "As on the console".to_owned(),
+            false => "Soft".to_owned(),
+        },
         // The engine's own when nothing is set.
         "D_exposure" => "0.0".to_owned(),
         key if let Some((_, name, own)) = IN_ENV.iter().find(|e| e.0 == key) => {
@@ -410,9 +427,16 @@ mod tests {
         let screens = [(1920, 1080), (2560, 1440), (3840, 2160), (3440, 1440)];
         let mut compared = 0;
         let mut seen = std::collections::BTreeSet::new();
-        for (hw, console) in cards.iter().flat_map(|hw| {
-            let consoles = ["Profile", "Series S", "PS5 Pro"];
-            consoles.map(|console| (hw, console))
+        for (hw, console, level) in cards.iter().flat_map(|hw| {
+            [
+                ("Profile", "Auto"),
+                ("Series S", "Auto"),
+                ("PS5 Pro", "Auto"),
+                ("Profile", "Low"),
+                ("Series S", "High"),
+                ("Profile", "Ultra"),
+            ]
+            .map(|(console, level)| (hw, console, level))
         }) {
             for (width, height) in screens {
                 let around = Surroundings {
@@ -421,9 +445,12 @@ mod tests {
                 };
                 let mut settings = test.ctx.settings();
                 settings.set("Console", console);
+                settings.set("Quality", level);
                 let game = |settings: &Settings| {
                     let plan = plan_in(&test.ctx, hw, settings, Run::Preview, None, &around);
-                    (plan.game, plan.summary)
+                    // With a level it counts the rows of one's own: also one that the card keeps down.
+                    let summary = (level == "Auto").then_some(plan.summary);
+                    (plan.game, summary)
                 };
                 let before = game(&settings);
                 let suited = plan_in(&test.ctx, hw, &settings, Run::Preview, None, &around).suited;
@@ -461,14 +488,18 @@ mod tests {
                         assert_eq!(after.0.text("upscaler_sharpening"), "1.0");
                         after.0.set("upscaler_sharpening", "1");
                     }
-                    assert_eq!(after, before, "{} {value} {console} {hw:?}", row.key);
+                    assert_eq!(
+                        after, before,
+                        "{} {value} {console} {level} {hw:?}",
+                        row.key
+                    );
                     compared += 1;
                 }
             }
         }
         assert!(compared > 500, "{compared}");
         for own in [
-            "PS5 Pro D_global_illumination_quality: ★ high",
+            "PS5 Pro D_global_illumination_quality: high",
             "PS5 Pro D_grass_lod: 1",
             "Series S D_grass_lod: 0.8",
             "Series X D_grass_lod: 1",
@@ -514,7 +545,7 @@ mod tests {
         test.machine.set(card(Gen::Rdna3, 8, 16));
         let before = read(&test).profile;
         assert_eq!(before["D_volumetrics_quality"], "medium");
-        assert_eq!(before["D_texture_detail"], "★ full");
+        assert_eq!(before["D_texture_detail"], "full");
         assert_eq!(before["D_particle_quality"], "medium");
         assert_eq!(before["D_upscaler_sharpening"], "1.0");
         let picks = [
@@ -537,7 +568,7 @@ mod tests {
             read(&test).profile[key].as_str().unwrap().to_owned()
         };
         for (key, series_x, pro) in [
-            ("D_texture_detail", "★ full", "★ full"),
+            ("D_texture_detail", "full", "full"),
             ("D_rt_directional_shadows", "low", "high"),
             ("D_volumetrics_quality", "4", "4"),
             ("D_motion_blur", "off", "on"),

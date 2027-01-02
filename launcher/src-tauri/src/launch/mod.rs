@@ -5,6 +5,7 @@ pub mod intel;
 pub mod links;
 pub mod policy;
 pub mod profile;
+pub mod quality;
 
 mod cpu;
 mod facts;
@@ -124,6 +125,8 @@ pub struct Plan {
     pub game: Pairs,
     /// In English, as in `jaxe.ps1`; it is also written to the log.
     pub summary: String,
+    /// What a player compares with others, `$l.Headline`: level, size, upscaler and frame rate.
+    pub headline: String,
     pub opti: Option<Opti>,
     /// `$l.AmdNr`: its fields by their PowerShell names (`Proxy`, `FgMode`, `Count`, `Runtime`, ...), as text. A
     /// `$true` is `True`, a `$null` is missing.

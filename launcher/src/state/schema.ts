@@ -1,6 +1,7 @@
 // What the launcher knows about its settings. schema/settings.json is made from release/jaxe.ps1 by `pnpm sync`.
 // The Rust side reads the same file.
 import settings from "../../schema/settings.json" with { type: "json" };
+import placed from "../../schema/window.json" with { type: "json" };
 
 export type Kind = "toggle" | "seg" | "combo" | "slider" | "swatch" | "text";
 
@@ -14,6 +15,8 @@ export interface Row {
 
 export interface Section {
   title: string;
+  /** The part of its page it belongs to. Only Graphics has parts. */
+  part?: string;
   rows: readonly Row[];
 }
 
@@ -23,7 +26,7 @@ export interface Page {
   settings: boolean;
   /** The sidebar heading above this page, a text key. */
   heading?: string;
-  sections: readonly Section[];
+  sections: Section[];
 }
 
 export interface Theme {
@@ -43,39 +46,64 @@ interface Schema {
   keybinds: { title: string; keyWidth: number; keys: [string, string][] }[];
   /** `generations`: the graphics cards for which the guide lists the switch, missing when it is for all. */
   switches: { name: string; example: string; unset: string; generations?: string[] }[];
+  quality: { levels: string[]; rows: QualityRow[] };
 }
 
-// Keep the generated schema shared with Rust intact. Group related controls in the launcher UI.
+/** A row that the quality levels set, `$QualityRows`. */
+export interface QualityRow {
+  key: string;
+  /** What each level picks. `default` leaves it to the game. */
+  picks: readonly string[];
+  /** What the game sets itself on a Series X. "" where its file has no word for it. */
+  console: string;
+  /** "" until somebody has measured it. */
+  costs: "" | "none" | "little" | "much" | "memory";
+  /** Ultra waits at High's value until somebody has looked at it on a PC. */
+  held: boolean;
+  /** From the least to the most. */
+  steps: readonly string[];
+}
+
+// Keep the generated schema shared with Rust intact. schema/window.json says where the window has the rows.
 export const schema = structuredClone(settings) as unknown as Schema;
 const systemIndex = schema.pages.findIndex(({ key }) => key === "System");
 schema.pages.find(({ key }) => key === "Mods")!.heading = "nav.grpManagement";
-const launcher = schema.pages[systemIndex]!.sections.find((section) => section.title === "Launcher")!;
-const appearance = new Set(["Theme", "Language", "UiScale", "AutoHideHelp"]);
-const appearanceRows = launcher.rows.filter(({ key }) => appearance.has(key));
-launcher.rows = launcher.rows.filter(({ key }) => !appearance.has(key));
 const support = schema.pages.find(({ key }) => key === "Tools")!;
 delete support.heading;
 support.icon = "E9CE";
 schema.pages.splice(systemIndex, 0,
   { key: "Saves", icon: "E74E", settings: false, sections: [] },
   { key: "Shaders", icon: "E7B8", settings: false, sections: [] },
-  { key: "Customization", icon: "E790", settings: true, heading: "nav.grpMore",
-    sections: [{ title: "Appearance", rows: appearanceRows }] },
+  { key: "Customization", icon: "E790", settings: true, heading: "nav.grpMore", sections: [] },
 );
 
-const sections = schema.pages.flatMap((page) => page.sections);
-function moveSetting(key: string, destination: string) {
-  const from = sections.find((section) => section.rows.some((row) => row.key === key));
-  const to = sections.find((section) => section.title === destination);
-  if (!from || !to || from === to) return;
-  const row = from.rows.find((row) => row.key === key)!;
-  from.rows = from.rows.filter((entry) => entry !== row);
-  to.rows = [...to.rows, row];
+function arrange({ pages, gone }: { pages: { key: string; sections: { title: string; part?: string; rows?: string[] }[] }[]; gone: string[] }) {
+  const sections = schema.pages.flatMap((page) => page.sections);
+  // Nothing for a row that is not there any more: $UnreadRows in jaxe.ps1.
+  const take = (key: string): Row[] => {
+    const from = sections.find(({ rows }) => rows.some((row) => row.key === key));
+    const row = from?.rows.find((row) => row.key === key);
+    if (!from || !row) return [];
+    from.rows = from.rows.filter((entry) => entry !== row);
+    return [row];
+  };
+  for (const { key, sections: wanted } of pages) {
+    const page = schema.pages.find((page) => page.key === key)!;
+    const before = page.sections;
+    page.sections = wanted.map(({ title, part, rows }) => ({
+      title,
+      ...(part && { part }),
+      rows: rows ? rows.flatMap(take) : before.find((section) => section.title === title)!.rows,
+    }));
+    // A row nobody placed yet must not get lost: it stays at the end.
+    page.sections.push(...before.filter((section) => section.rows.length > 0 && !page.sections.some(({ rows }) => rows === section.rows)));
+  }
+  const graphics = schema.pages.find(({ key }) => key === "Graphics")!;
+  const rest = schema.pages.filter(({ key }) => gone.includes(key)).flatMap((page) => page.sections).filter(({ rows }) => rows.length > 0);
+  graphics.sections.push(...rest.map((section) => ({ ...section, part: "Expert" })));
+  schema.pages = schema.pages.filter(({ key }) => !gone.includes(key));
 }
-moveSetting("AddAutoUpdate", "Mods and content");
-moveSetting("CameraFov", "Camera and picture");
-moveSetting("Anisotropy", "Textures and world");
-moveSetting("D_upscaler_sharpening", "Upscaling");
+arrange(placed);
 
 export const defaults: Readonly<Record<string, string>> = Object.fromEntries(schema.defaults);
 

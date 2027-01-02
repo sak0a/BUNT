@@ -541,12 +541,13 @@ $Defaults = [ordered]@{
     GameDir = ''; ProfileRules = 'Classic'; Profile = 'Auto'; GenericProfile = 'Off'; LegacyGpu = 'Auto'
     SupportPack = 'Auto'; PackStorage = 'Off'; PackTextures = 'Off'; PackRam = 'Off'; PackApu = 'Off'; PackDsp = 'Off'
     ShaderDriverSeen = '' # Which graphics driver Play saw last, and its shader files (Get-DriverStore).
-    Console = 'Profile'; Resolution = 'Profile'; Upscaler = 'Profile'; UpscaleQuality = 'Profile'; Taa = 'Default'
+    Quality = 'Auto'; Console = 'Profile'; Resolution = 'Profile'; Upscaler = 'Profile'; UpscaleQuality = 'Profile'; Taa = 'Default'
     FrameRate = 'Profile'; FrameGen = 'Off'; AntiLag = 'On'; CrashFix = 'Auto'; MeshGuard = 'Profile'; Compile = 'Smooth'; ModMenu = 'Off'; Window = 'Borderless'
     D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'; D_screen_lighting = 'Profile'
+    D_local_shadow_quality = 'Profile'; D_tex_lod_scale_global = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'; DrawDistance = '100%'; CrowdDensity = '100%'; TrafficDensity = '100%'; D_directional_shadow_quality = 'Profile'; D_reflection_quality = 'Profile'; D_global_illumination_quality = 'Profile'; D_volumetrics_quality = 'Profile'; D_particle_quality = 'Profile'; D_hair_gpu_memory_budget = 'Profile'; D_rt_directional_shadows = 'Profile'; D_rt_dynamic_shadows = 'Profile'; D_motion_blur = 'Profile'; D_upscaler_sharpening = 'Profile'; D_lens_flare_intensity = 'Profile'; D_exposure = 'Profile'
     DsNative = 'Auto'; DsStrength = 'Strong'; DsLight = 'Dynamic'; DsHaptics = 'Auto'; DsGain = '8'; DsWireless = 'Off'; DsSpeaker = 'On'; DsRoute = 'Off'; DsGyro = 'Off'; DsTouch = 'Off'; DsSwipeUp = 'Up'; DsSwipeDown = 'Down'; DsSwipeLeft = 'Left'; DsSwipeRight = 'Right'
-    CrashReports = 'Ask'; Anisotropy = 'Game'; HdrPaperWhite = '200'; BackgroundFps = '30'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
+    CrashReports = 'Ask'; Anisotropy = 'Profile'; TextureSharpness = 'Profile'; HdrPaperWhite = '200'; BackgroundFps = '30'; PauseFps = '60'; LoadingFps = '60'; FsrFgPacing = 'Auto'; VSync = 'Off'; FixOwnOpti = 'On'; TesterKey = ''; CheckUpdatesOnPlay = 'Off'; AutoHideHelp = 'Off'; ShowUltraPill = 'Off'; Controls = 'Auto'; Overlay = 'Off'; OverlayCorner = 'Top left'; Intro = 'Skip'; Ultrawide = 'Off'; Prompts = 'Auto'; FirstPerson = 'Off'; Hdr = 'Auto'; FsrVersion = 'Auto'; RayTracing = 'Profile'; CrashData = 'Off'; Extra = ''; Shortcut = ''; CacheDir = ''; SmoothOnce = ''; Theme = 'Red'; Language = 'English'; UiScale = 'Auto'; CrashSeen = ''; StreamBudget = 'Auto'; Vignette = 'On'; CompileThreads = 'Auto'; WaveWidth = 'Auto'; Multiplayer = 'Off'; AddProne = 'Off'; AddHustling = 'Off'; AddGarage = 'Off'; AddEmotes = 'Off'; AddContractor = 'Off'; AddProtagonist = 'Off'; AddLeonida = 'Off'; AddPandaMart = 'Off'; AddViceNet = 'Off'; AddAutoUpdate = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Profile'; HeatHaze = 'Off'; WeatherFix = 'On'; RainFix = 'On'; Ultimate = 'On'; Mods = 'On'; ShaderOptSeen = ''; MemoryManagement = 'Auto'; Kerosene = 'Off'; DebugMode = 'Off'; Engine = 'Auto'
     AmdNrEnabled = 'Off'; AmdNrProxy = 'winmm.dll'; AmdNrMenuKey = 'Home (default)'; AmdNrSpoofing = 'Off (Recommended)'
     AmdNrFgMode = 'Off'; AmdNrDynamicMfg = 'Off'; AmdNrMfgTargetFps = 'Auto'; AmdNrFgPacing = 'Auto'
     AmdNrRayRegen = 'Off'; AmdNrRrPreRdna4 = 'Auto'; AmdNrRrPathTraced = 'Auto'; AmdNrRrSkinSmooth = 'Auto'; AmdNrRrStability = 'Auto'
@@ -690,6 +691,9 @@ function Load-Settings {
     if ($s.FlickerProtection -notin 'Auto','Off','Aggressive') { $s.FlickerProtection = 'Auto' }
     $s.LensExposure = Get-ExposureChoice $s.LensExposure
     if ($s.FastSimulation -notin 'Work batches','Background updates','Combined') { $s.FastSimulation = 'Off' }
+    if ($s.Quality -notin 'Low','Medium','High','Ultra') { $s.Quality = 'Auto' }
+    # Before there were levels Game was the default of this row, and nobody's pick.
+    if (!$script:savedPicks.ContainsKey('Quality') -and $s.Anisotropy -eq 'Game') { $s.Anisotropy = 'Profile' }
     # Read profiles saved by the single-selector preview too. Keep the two
     # established keys on disk so Auto can retain its numeric height limit.
     if ($LinkedUw.Contains("$($s.Resolution)") -and $s.Resolution -ne 'Off') {
@@ -772,13 +776,88 @@ $LowGame = @{
     local_shadow_quality = 'medium'
 }
 
-# Ultra (maxed PC): Series X base with every Detail setting at its top safe value. Global illumination stays high: at ultra it
-# speckles the reflections with coloured dots.
-$UltraGame = @{
-    texture_detail = 'full'; lod_scale = '1.5'; grass_lod = '1.5'; small_cull_threshold = '0'; rt_dynamic_shadows = 'on'
-    texture_streaming_quality = 'ultra'; directional_shadow_quality = 'ultra'; reflection_quality = 'ultra'
-    volumetrics_quality = 'ultra'; particle_quality = 'ultra'; hair_gpu_memory_budget = 'ultra'; rt_directional_shadows = 'ultra'
-    global_illumination_quality = 'high'
+# ---- the quality levels ----
+# What a row of the Detail page that says Profile stands for once Quality is not Auto: the same on every card. Auto is
+# $HighGame or $LowGame above, by the card. A level never touches size, upscaler, frame rate or frame generation.
+# This is the one table: pnpm sync writes it to launcher\schema\settings.json, where the Rust side and the window read it.
+# default: what the title sets itself on a Series X. That value stands in the column behind, for a start as a Series S
+# and for what the launcher says about the row. High is the better of the console's picture and of what a strong card
+# gets on Auto, and no row ever goes down from one level to the next (launcher\tests\quality.test.mjs).
+# Costs: '' where nobody measured it. 'memory' is video memory with nearly no time.
+$QualityLevels = 'Low', 'Medium', 'High', 'Ultra'
+$QualityRows = [ordered]@{
+    # Row                             Low             Medium     High       Ultra                  Series X   Costs
+    D_texture_detail              = '1 level down', 'full',    'full',    'full',                'full',    'memory'
+    D_texture_streaming_quality   = 'low',          'low',     'default', 'high',                'medium',  'memory'
+    D_tex_lod_scale_global        = 'default',      'default', '1.5',     '1.5',                 '1',       ''
+    Anisotropy                    = 'Game',         'Game',    'Game',    '16x (all textures)',  'Game',    'little'
+    D_lod_scale                   = '0.5',          '0.75',    'default', '1.5',                 '1',       'little'
+    DrawDistance                  = '100%',         '100%',    '100%',    '100%',                '100%',    ''
+    D_grass_lod                   = '0.25',         '0.5',     'default', '1.5',                 '1',       ''
+    D_small_cull_threshold        = '4',            '2',       'default', '0',                   '1',       ''
+    D_directional_shadow_quality  = 'low',          'medium',  'default', 'high',                'high',    ''
+    D_local_shadow_quality        = 'low',          'medium',  'default', 'high',                'high',    ''
+    ShadowDistance                = 'Auto',         'Auto',    'Auto',    'Auto',                'Auto',    ''
+    ShadowCascades                = 'Auto',         'Auto',    'Auto',    'Auto',                'Auto',    ''
+    D_rt_directional_shadows      = 'default',      'default', 'default', 'high',                'low',     'little'
+    D_rt_dynamic_shadows          = 'off',          'default', 'default', 'on',                  'on',      ''
+    D_reflection_quality          = 'default',      'default', 'medium',  'ultra',               'low',     ''
+    D_full_size_water             = 'off',          'off',     'off',     'on',                  'off',     'little'
+    D_global_illumination_quality = 'medium',       'medium',  'default', 'high',                'medium',  ''
+    # The console's sharper textures wait for picture pairs on a PC. Then this line goes in:
+    # TextureSharpness            = 'Soft',         'Soft',    'As on the console', 'As on the console', 'As on the console', 'little'
+    # The title's own is 4, above every choice of the row (high is 2) and the same on both consoles.
+    D_volumetrics_quality         = 'low',          'medium',  'default', 'default',             '',        'much'
+    D_particle_quality            = 'low',          'default', 'default', 'high',                'medium',  ''
+    D_hair_gpu_memory_budget      = 'low',          'low',     'default', 'high',                'high',    ''
+}
+# The steps of a row from the least to the most, where its choices do not stand in that order.
+$QualitySteps = @{
+    D_texture_detail = '2 levels down', '1 level down', 'full'; DrawDistance = '50%', '60%', '75%', '90%', '100%'
+    D_volumetrics_quality = 'low', 'medium', 'high', 'default'; D_small_cull_threshold = '4', '2', '1', '0'; ShadowDistance = 'low', 'Auto'; ShadowCascades = '1', '2', '3', 'Auto'
+}
+# Rows on which Ultra stays at High's value on purpose: the last step makes the picture no better. Seen on an RX 9070 XT,
+# native 1440p. The launcher says why in launcher\src\strings\quality.json (quality.held.*) and in the help of Quality.
+$QualityHeld = @(
+    'Anisotropy'                # looked the same, 2.4 of 54 FPS less
+    'D_rt_directional_shadows'  # the shadow in hair is missing against a low sun, 2.2 FPS less and 480 MiB more
+)
+# Rows the title never reads, once a PC has shown it. A line in here takes a row out of the levels, the count and both
+# launchers. Under suspicion: 'D_grass_lod' and 'D_volumetrics_quality' (another port says nothing reads the two fields).
+$UnreadRows = @(
+)
+foreach ($row in $UnreadRows) { $QualityRows.Remove($row) }
+# What the level picks for a row. Nothing on Auto, where the profile does.
+function Get-LevelPick($s, [string]$row) {
+    $level = 0..3 | Where-Object { $QualityLevels[$_] -eq $s.Quality } | Select-Object -First 1
+    if ($null -eq $level -or !$QualityRows.Contains($row)) { return }
+    if ($level -eq 3 -and $row -in $QualityHeld) { $level = 2 }
+    $QualityRows[$row][$level]
+}
+# Whether a row of the table has a pick of the player's own: one that is not what the level picks anyway. On Auto every
+# pick is, apart from those of the rows that are the same on every level.
+function Test-OwnRow($s, [string]$row) {
+    $value = Remove-Star "$($s[$row])"
+    if (!$value -or $value -eq 'Profile') { return $false }
+    $pick = Get-LevelPick $s $row
+    if (!$pick -and $row -notlike 'D_*') { $pick = $QualityRows[$row][2] }
+    if ($pick -eq 'default') { $pick = $QualityRows[$row][4] }
+    !$pick -or $value -ne $pick
+}
+# The level in words, with the number of such rows: "High", "Custom (High, 2 own rows)".
+function Get-LevelText($s) {
+    $level = $QualityLevels | Where-Object { $_ -eq $s.Quality } | Select-Object -First 1
+    if (!$level) { $level = 'Auto' }
+    $own = @($QualityRows.Keys | Where-Object { Test-OwnRow $s $_ }).Count
+    if (!$own) { return $level }
+    "Custom ($level, $own own row$(if ($own -gt 1) { 's' }))"
+}
+# What a player compares with others: the level, the size, the upscaler and the frame rate.
+function Get-SettingsLine($s) {
+    $size = if ($s.Ultrawide -and $s.Ultrawide -ne 'Off') { $s.Ultrawide } else { $s.Resolution }
+    $upscaler = @($s.Upscaler, $(if ($s.Upscaler -notin 'Off', 'Game') { $s.UpscaleQuality })) -ne 'Profile' -join ' '
+    $rate = if ($s.FrameRate -match '^\d+$') { "$($s.FrameRate) fps" } else { $s.FrameRate }
+    (@(Get-LevelText $s) + @(@($size, $upscaler, $rate) | Where-Object { $_ -and $_ -ne 'Profile' })) -join " $([char]0xB7) "
 }
 
 # First start, Detect and Profile use one output limit. Monitor is a separate manual
@@ -830,7 +909,7 @@ function Get-ProfileDisplay($hw, $s, $bounds = [System.Windows.Forms.Screen]::Pr
 # Save the automatic choices, not a snapshot of the first Windows adapter.
 # Get-Launch resolves them after the GPU check and on later hardware changes.
 function Reset-AutoSettings($s) {
-    foreach ($key in 'ProfileRules','Profile','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp','Console','Resolution','Upscaler','UpscaleQuality','Taa','FsrVersion',
+    foreach ($key in 'Quality','ProfileRules','Profile','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp','Console','Resolution','Upscaler','UpscaleQuality','Taa','FsrVersion',
         'FrameRate','FrameGen','AmdNrFgMode','AntiLag','Compile','ShaderOptimizer','CrashFix','CrashData','Window','StreamBudget','SpeckleFilter') {
         $s[$key] = $Defaults[$key]
     }
@@ -1800,7 +1879,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $oldEngine = Test-OldEngine $hw $s
     $pro = $s.Console -eq 'PS5 Pro' -and !$oldEngine
     $low = $prof -eq 'Low end'
-    $ultra = $prof -eq 'Ultra'
+    $leveled = $s.Quality -in $QualityLevels
     $e = [ordered]@{}; $opti = $null; $amdnr = $null
     # Clear previous launcher defaults so the title's named Pro preset owns detail.
     # Explicit Detail choices still win, and display and GPU policy stay independent.
@@ -1808,26 +1887,31 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $game = @{}
     foreach ($k in $GameKeys) {
         # Keep the lighter tier's texture and hair budgets on small cards.
-        $game[$k] = if ($pro -and $k -notin 'texture_detail','texture_streaming_quality','hair_gpu_memory_budget') { 'default' }
-            elseif ($ultra -and $UltraGame[$k]) { $UltraGame[$k] }
+        $level = Get-LevelPick $s "D_$k"
+        $game[$k] = if ($level) { $level }
+            elseif ($leveled) { 'default' }
+            elseif ($pro -and $k -notin 'texture_detail','texture_streaming_quality','hair_gpu_memory_budget') { 'default' }
             elseif ($detail[$k]) { $detail[$k] } else { 'default' }
     }
     # The Detail page's picks over the profile's (each written to the game's settings file).
     # The title's own motion blur (its Series X value) and FSR's own sharpening at 0.4: the
     # picture of the reference build, which measured 5-7% more detail at 0.4 and no frames lost.
-    # 2026-12-16: victory-bogdy V2.4's picks: motion blur off, FSR sharpening 1.0 (Ultra keeps 0.4).
+    # 2026-12-16: victory-bogdy V2.4's picks: motion blur off, FSR sharpening 1.0.
     # Optional layers stay saved independently. The engine gates both on full_size_reflections and GI High.
     $game['full_size_glass'] = 'off'
-    $game['full_size_water'] = 'off'
+    $level = Get-LevelPick $s 'D_full_size_water'
+    $game['full_size_water'] = if ($level) { $level } else { 'off' }
     $game['screen_lighting'] = 'off'
     $game['lens_flare_intensity'] = '1.0'
     if (!$pro) { $game['motion_blur'] = 'off' }
-    $game['upscaler_sharpening'] = if ($ultra) { '0.4' } else { '1' }
+    # The console's own sharpness of the textures (TextureSharpness below) needs less of the sharpening after it.
+    $consoleTextures = !$oldEngine -and $(if ($s.TextureSharpness -eq 'Profile') { Get-LevelPick $s 'TextureSharpness' } else { $s.TextureSharpness }) -eq 'As on the console'
+    $game['upscaler_sharpening'] = if ($consoleTextures) { '0.4' } else { '1' }
     # RX 6000 / RX 7000: sun shadows one step down (medium): players' fix for flickering shadows on these cards,
-    # and less GPU time. The Detail page still sets them.
-    if (!$pro -and $hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA3.5') { $game['directional_shadow_quality'] = 'medium' }
+    # and less GPU time. The Detail page still sets them. It holds on every quality level above Low too.
+    if (!$pro -and $hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA3.5' -and $game['directional_shadow_quality'] -ne 'low') { $game['directional_shadow_quality'] = 'medium' }
     foreach ($k in @($s.Keys)) { if ($k -like 'D_*' -and $s[$k] -and $s[$k] -ne 'Profile') { $game[$k.Substring(2)] = (Remove-Star $s[$k]) } }
-    Set-ReflectionSettings $game $s ($low -and !$pro)
+    Set-ReflectionSettings $game $s ($low -and !$pro -and !$leveled)
     # Draw distance / crowd / traffic (Detail page, as vodka-amd offers them; 100% = unchanged). Draw distance scales the
     # world detail distance picked above (the title's own 1 where none is); crowd and traffic thin the title's ambient
     # pedestrians and vehicles live (engine hooks, ported from larp-amd). Lower = more fps in busy streets.
@@ -1885,14 +1969,14 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     $nv4 = !$oldEngine -and !$pro -and $autoSeries -and !$legacyOff -and
         !$rxAdapter.IsAMD -and !$rxAdapter.ClassicVramGB -and $rxAdapter.VramGB -eq 4 -and
         $rxAdapter.Gpu -match '\b(?:GTX\s*(?:1050|1630|1650)|RTX\s*3050)(?:Ti|SUPER|M)?\b'
-    if ($nv4) {
-        if (!$env:JAXE_COMPACT_HEAPS) { $e.JAXE_COMPACT_HEAPS = '1' }
+    if ($nv4 -and !$env:JAXE_COMPACT_HEAPS) { $e.JAXE_COMPACT_HEAPS = '1' }
+    if ($nv4 -and !$leveled) {
         if ($s.D_texture_detail -eq 'Profile') { $game.texture_detail = '2 levels down' }
         if ($s.D_volumetrics_quality -eq 'Profile') { $game.volumetrics_quality = 'low' }
         if ($s.D_directional_shadow_quality -eq 'Profile') { $game.directional_shadow_quality = 'low' }
     }
     # Keep the 4 GB test build's smaller scene opt-in. The renderer also checks DXGI.
-    $tiny = $nv4 -and $legacyTrial -and !$ultra -and $extra.JAXE_NVIDIA_4GB -notin '0','off','false' -and
+    $tiny = $nv4 -and $legacyTrial -and $extra.JAXE_NVIDIA_4GB -notin '0','off','false' -and
         ($extra.Contains('JAXE_NVIDIA_4GB') -or $env:JAXE_NVIDIA_4GB -notin '0','off','false')
     if ($tiny) {
         $tinyGame = @{
@@ -1901,7 +1985,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         }
         if ($dd -eq 100) { $tinyGame.lod_scale = '0.5' }
         foreach ($k in $tinyGame.Keys) {
-            if (!$s["D_$k"] -or $s["D_$k"] -eq 'Profile') { $game[$k] = $tinyGame[$k] }
+            if (!$leveled -and (!$s["D_$k"] -or $s["D_$k"] -eq 'Profile')) { $game[$k] = $tinyGame[$k] }
         }
         $e.JAXE_NVIDIA_4GB = '1'
         if ($game.screen_lighting -in 'low','medium','high') { $e.JAXE_AMBIENT = '0' }
@@ -1920,6 +2004,13 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         else { Remove-Star $s.Console }
     if ($oldEngine -and $console -eq 'PS5 Pro') { $console = 'Series X' }
     if ($console -eq 'Ultra PC') { $console = 'Series X' }   # Ultra PC runs the game's native Series X mode
+    # A quality level is the same picture on every card: a start as a Series S gets the Series X values written out.
+    if ($leveled -and $console -eq 'Series S') {
+        foreach ($row in $QualityRows.Keys) {
+            $k = $row -replace '^D_', ''
+            if ($row -ne $k -and $QualityRows[$row][4] -and $game[$k] -eq 'default') { $game[$k] = $QualityRows[$row][4] }
+        }
+    }
     $rate = if ($tiny -and $s.FrameRate -eq 'Profile') { '30' } else { $s.FrameRate }
     $res = $s.Resolution
     $uq = $s.UpscaleQuality
@@ -2255,8 +2346,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
             # Held until it was compared in play: another light for both final gathers. Only with ray tracing off, on Radeon.
             JAXE_WORLD_LIGHTING = '0'
             # Held until a matched Windows A/B: materials are sampled one level finer at the native size and two at half of
-            # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer.
-            JAXE_UPSCALER_BIAS = '0'
+            # it. The game loads those levels anyway, but reading them costs the card time, and they can shimmer. The row
+            # Texture sharpness turns it on.
+            JAXE_UPSCALER_BIAS = if ($consoleTextures) { '1' } else { '0' }
             # Held until a matched Windows A/B: compute waits longer, for one signal behind all the parts of a submission.
             JAXE_BATCH_SIGNALS = '0'
             # Held until a matched Windows A/B: its author saw longer frames with a higher priority in some runs.
@@ -2273,7 +2365,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         }
         # Concrete is kept from that sharpening, which the engine has as one feature with it, on every card. Without it the
         # road shader stays as it was: gradients of its own on Radeon alone.
-        $sharp = @($extra.JAXE_UPSCALER_BIAS, $OwnSwitches.JAXE_UPSCALER_BIAS) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } |
+        $sharp = @($extra.JAXE_UPSCALER_BIAS, $OwnSwitches.JAXE_UPSCALER_BIAS, $held.JAXE_UPSCALER_BIAS) | Where-Object { ![string]::IsNullOrWhiteSpace($_) } |
             Select-Object -First 1
         $held.JAXE_ROAD_GRADIENTS = if ($sharp -eq '1') { 'protected' } else { 'auto' }
         foreach ($k in $held.Keys) {
@@ -2329,7 +2421,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($corner) { $e.JAXE_PERF_CORNER = $corner }
     # Texture filtering (Graphics > Picture): the title's anisotropic samplers at this level at least; 'all textures'
     # also the trilinear ones (as a driver's forced 16x). Game: the title's own (2x-8x).
-    if ($s.Anisotropy -match '^(\d+)x') { $e.JAXE_ANISOTROPY = $Matches[1]; if ($s.Anisotropy -match 'all') { $e.JAXE_ANISOTROPY_ALL = 1 } }
+    $filtering = if ($s.Anisotropy -eq 'Profile') { Get-LevelPick $s 'Anisotropy' } else { $s.Anisotropy }
+    if ($filtering -match '^(\d+)x') { $e.JAXE_ANISOTROPY = $Matches[1]; if ($filtering -match 'all') { $e.JAXE_ANISOTROPY_ALL = 1 } }
     # V-Sync (Graphics > Picture): every frame waits for the screen's refresh (no tearing without FreeSync / G-SYNC).
     if ($s.VSync -eq 'On') { $e.JAXE_VSYNC = 1 }
     # FSR 2x pacing (Frame generation page): AMD's frame generation swap chain makes and paces the generated frame
@@ -2569,14 +2662,14 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         # Check the detected adapter even under Classic rules. The engine
         # still checks RT support and the actual preset.
         $family = Get-Series $rxAdapter
-        $eligible = $pro -and ($null -eq $proDetail -or $proDetail -eq '1') -and !$low -and !$script:IrradianceLimit -and
+        $eligible = $pro -and $s.Quality -notin 'Low','Medium' -and ($null -eq $proDetail -or $proDetail -eq '1') -and !$low -and !$script:IrradianceLimit -and
             $s.GenericProfile -ne 'On' -and !$s.Contains('_Bench') -and "$rt".Trim() -notin 'off','0','false' -and
             ($family -in 'RX 6000','RX 7000','RX 9000','Intel Arc' -or $family -like 'RTX *') -and
             $rxAdapter.Gpu -and !$rxAdapter.ClassicVramGB -and $rxAdapter.VramGB -ge 16 -and $rxAdapter.RamGB -ge 23 -and
             $rxAdapter.Gpu -notmatch '\bLaptop\b|\bRX\s*\d{4}\s*[MS]\b' -and (Get-Profile $rxAdapter $s) -eq 'High end'
         # Also mask an inherited request on a fallback launch.
         $e.JAXE_PRO_DETAIL = if ($eligible) { '1' } else { '0' }
-        if ($eligible) {
+        if ($eligible -and !$leveled) {
             if ($s.D_volumetrics_quality -eq 'Profile') { $game.volumetrics_quality = 'high' }
             if ($s.D_texture_streaming_quality -eq 'Profile') { $game.texture_streaming_quality = 'high' }
             # Full-size car paint forces GI High. Never override a manual GI choice.
@@ -2628,7 +2721,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # The low profile's fixed drop masks distance-based recovery. Keep the
     # conservative starting detail below 6 GB and respect manual picks.
     $memoryAuto = if ($e.Contains('JAXE_MEMORY_AUTO')) { $e.JAXE_MEMORY_AUTO } else { $env:JAXE_MEMORY_AUTO }
-    if (!$oldEngine -and $low -and $hw.VramGB -ge 6 -and "$memoryAuto".Trim() -notin '0','off','false' -and
+    if (!$oldEngine -and $low -and !$leveled -and $hw.VramGB -ge 6 -and "$memoryAuto".Trim() -notin '0','off','false' -and
         $s.D_texture_detail -eq 'Profile') {
         $game.texture_detail = 'full'
     }
@@ -2654,6 +2747,7 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     if ($autoSeries -and $rxAdapter.Gen -eq 'RDNA1' -and !$rx5000Auto) { $gpuProfile = 'Other' }
     $e.JAXE_GPU_PROFILE_SHOWN = if ($gpuProfile -eq 'RX 400/500') { 'Legacy' } else { $gpuProfile }
     $sum = "$gpuProfile$(if ($nv4) { ' / NVIDIA 4 GB' })$(if ($low) { ' (lighter)' })  |  $console, $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, $rate fps"
+    $headline = (Get-LevelText $s), $(if ($res -eq 'Game') { "game's own size" } else { $res }), $upSum, "$rate fps" -join " $([char]0xB7) "
     if ($oldEngine -and $s.Console -eq 'PS5 Pro') { $sum += ', PS5 Pro requires the newest engine' }
     if ($e.JAXE_RADEON_LIGHTING -eq '1') {
         $sum += ', Radeon lighting'
@@ -2779,7 +2873,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         $sum += ', BENCHMARK RUN'
     }
     if ($s.GraphicsDriver -like 'RADV*') { $sum += ', RADV not available (DX12)' }
-    $l = [pscustomobject]@{ Env = $e; Cmd = $cmd; Game = $game; Summary = $sum; GpuProfile = $gpuProfile; Nvidia4GB = $nv4; AutoDlss = ($up -eq 'DLSS'); Opti = $opti; AmdNr = $amdnr; Release = $release
+    # The log says which level it was. Nothing for Auto, whose line is as it was before there were levels.
+    if ($leveled) { $sum += ", quality $(Get-LevelText $s)" }
+    $l = [pscustomobject]@{ Env = $e; Cmd = $cmd; Game = $game; Summary = $sum; Headline = $headline; GpuProfile = $gpuProfile; Nvidia4GB = $nv4; AutoDlss = ($up -eq 'DLSS'); Opti = $opti; AmdNr = $amdnr; Release = $release
         CaptureOnce = $captureOnce; CpuPolicy = $cpuPolicy
         FlickerEngine = $flickerEngine; NvidiaMeshAvailable = $nvidiaMeshAvailable
         LightingAvailable = $lightingAvailable; LightingDefault = $lightingDefault; LightingConflicts = $lightingConflicts }
@@ -3011,7 +3107,8 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
     # Treat a migrated Other stamp like the corresponding saved setting.
     if ($wrote.pick_Profile -eq 'Other') { $wrote.pick_Profile = 'Auto' }
     $samePreset = (!$wrote.ContainsKey('pick_Console') -or $wrote.pick_Console -eq $s.Console) -and
-                  (!$wrote.ContainsKey('pick_Profile') -or $wrote.pick_Profile -eq $s.Profile)
+                  (!$wrote.ContainsKey('pick_Profile') -or $wrote.pick_Profile -eq $s.Profile) -and
+                  (!$wrote.ContainsKey('pick_Quality') -or $wrote.pick_Quality -eq $s.Quality)
     $presetValues = @{}
     $pro = $s.Console -eq 'PS5 Pro' -and !(Test-OldEngine $hw $s)
     $write = [ordered]@{}
@@ -3031,14 +3128,17 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
         # Clear Series X defaults on entry to Pro, but leave independent F10
         # picks alone. These settings have no corresponding Detail control.
         if ($pro -and $game[$k] -eq 'default' -and $inFile -and $inFile -ne $wrote[$k] -and
-            $k -in 'bvh_quality','rt_local_shadows','rt_lod_light_shadows','local_shadow_quality','tex_lod_scale_global') {
+            $k -in 'bvh_quality','rt_local_shadows','rt_lod_light_shadows','local_shadow_quality','tex_lod_scale_global' -and
+            # A change beside the preset's own value goes to the Detail page below.
+            !($s.Contains($d) -and $wrote.ContainsKey($k) -and $game[$k] -eq $wrote[$k])) {
             $game.Remove($k)
             continue
         }
         $take = $wrote.ContainsKey($k) -and $inFile -ne $wrote[$k] -and $game[$k] -eq $wrote[$k]
-        # These F10 choices have no Detail control. Keep the preset value in
-        # the stamp so the same edit is still recognized on subsequent plays.
-        if ($take -and !$TuneStep -and $samePreset -and
+        # F10 has more steps of these than the Detail page, which takes the others as from every row. Keep the preset
+        # value in the stamp so the same edit is still recognized on subsequent plays.
+        $listed = $s.Contains($d) -and $choices.ContainsKey($d) -and @($choices[$d] | Where-Object { (Remove-Star $_) -eq $inFile }).Count -gt 0
+        if ($take -and !$TuneStep -and $samePreset -and !$listed -and
             (($k -eq 'tex_lod_scale_global' -and $inFile -in 'default','0.25','0.5','0.75','1','1.5','2','4') -or
              ($k -eq 'local_shadow_quality' -and $inFile -in 'default','low','medium','high','ultra'))) {
             $presetValues[$k] = $game[$k]
@@ -3090,8 +3190,10 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
             $take = $same -and $inFile -ne $wrote[$k] -and $inFile -ne 'Profile'
         }
         # A start without the window (F10 > Restart the game) does not know every Detail row. Keep the edit, and the
-        # preset's value in the stamp, so the next Play from the window can take it.
-        if ($take -and !$TuneStep -and $inFile -and $inFile -ne 'default' -and $s.Contains($d) -and !$choices.ContainsKey($d)) {
+        # preset's value in the stamp, so the next Play from the window can take it. The two with steps of their own in
+        # F10 were looked at above: what is left of them is no step, or a pick beside another preset.
+        if ($take -and !$TuneStep -and $inFile -and $inFile -ne 'default' -and $s.Contains($d) -and !$choices.ContainsKey($d) -and
+            $k -notin 'tex_lod_scale_global','local_shadow_quality') {
             $presetValues[$k] = $game[$k]
             $game[$k] = $inFile
             continue
@@ -3113,7 +3215,7 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
         $reflectionChanged = $true
     }
     if ($reflectionChanged -and $game.Contains('full_size_reflections')) {
-        Set-ReflectionSettings $game $s (!$pro -and (Get-Profile $hw $s) -eq 'Low end')
+        Set-ReflectionSettings $game $s (!$pro -and $s.Quality -notin 'Low','Medium','High','Ultra' -and (Get-Profile $hw $s) -eq 'Low end')
     }
     foreach ($k in $write.Keys) {
         if ($write[$k]) { $text = [regex]::Replace($text, "(?m)^[ \t]*$k[ \t]*=[^\r\n]*", "$k = $($game[$k])") }
@@ -3132,7 +3234,7 @@ function Set-GameSettings($game, [switch]$TuneStep, $SettingsRoot = $DataRoot, [
                 if ($presetValues.ContainsKey($k)) { "$k=$($presetValues[$k])" } else { "$k=$($game[$k])" }
             }
             [IO.File]::WriteAllLines($wroteFile, [string[]](@($flareStamp | Where-Object { $_ }) + @($gameStamp) +
-                @('Console', 'Profile', 'UpscaleQuality', 'FsrVersion', 'Upscaler', 'Taa', 'FrameGen', 'Resolution', 'Ultrawide', 'CameraFov', 'Window', 'FrameRate', 'AntiLag', 'D_upscaler_sharpening', 'D_texture_detail', 'D_reflection_quality', 'D_full_size_glass', 'D_full_size_water', 'D_screen_lighting', 'D_directional_shadow_quality', 'D_rt_directional_shadows', 'D_rt_dynamic_shadows', 'D_global_illumination_quality' | ForEach-Object { "pick_$_=$($s[$_])" })))
+                @('Console', 'Profile', 'Quality', 'UpscaleQuality', 'FsrVersion', 'Upscaler', 'Taa', 'FrameGen', 'Resolution', 'Ultrawide', 'CameraFov', 'Window', 'FrameRate', 'AntiLag', 'D_upscaler_sharpening', 'D_texture_detail', 'D_reflection_quality', 'D_full_size_glass', 'D_full_size_water', 'D_screen_lighting', 'D_directional_shadow_quality', 'D_rt_directional_shadows', 'D_rt_dynamic_shadows', 'D_global_illumination_quality' | ForEach-Object { "pick_$_=$($s[$_])" })))
             break
         } catch { if ($try -eq 5) { throw }; Start-Sleep -Milliseconds 200 }
     }
@@ -5389,10 +5491,10 @@ function Install-Radio($RadioUrl, $RadioSha, $Bin) {
 $BenchPreset = [ordered]@{
     Intro = 'Skip'
     FastSimulation = 'Off'
-    Profile = 'High end'; GenericProfile = 'Off'; Console = 'Series X'; Resolution = '1080p'; Upscaler = 'FSR'; UpscaleQuality = 'Native'; FsrVersion = '4.1 (FSR 4)'; Taa = 'Default'
+    Quality = 'Auto'; Profile = 'High end'; GenericProfile = 'Off'; Console = 'Series X'; Resolution = '1080p'; Upscaler = 'FSR'; UpscaleQuality = 'Native'; FsrVersion = '4.1 (FSR 4)'; Taa = 'Default'
     FrameRate = '60'; BackgroundFps = 'Off'; FrameGen = 'Off'; AntiLag = 'Off'; Hdr = 'Off'; Ultrawide = 'Off'; Window = 'Borderless'; RayTracing = 'Profile'
     MemoryManagement = 'Auto'; StreamBudget = 'Auto'; Vignette = 'Off'; DepthOfField = 'Off'; SpeckleFilter = 'Off'; HeatHaze = 'Off'; ModMenu = 'Off'; Kerosene = 'Off'; Multiplayer = 'Off'; Overlay = 'Off'
-    D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'; D_screen_lighting = 'Profile'
+    D_full_size_glass = 'Profile'; D_full_size_water = 'Profile'; D_screen_lighting = 'Profile'; D_local_shadow_quality = 'Profile'; D_tex_lod_scale_global = 'Profile'
     D_texture_detail = 'Profile'; D_texture_streaming_quality = 'Profile'; D_lod_scale = 'Profile'; D_grass_lod = 'Profile'; D_small_cull_threshold = 'Profile'
     D_directional_shadow_quality = 'Profile'; D_reflection_quality = 'Profile'; D_global_illumination_quality = 'Profile'; D_volumetrics_quality = 'Profile'
     D_particle_quality = 'Profile'; D_hair_gpu_memory_budget = 'Profile'; D_rt_directional_shadows = 'Profile'; D_rt_dynamic_shadows = 'Profile'
@@ -5545,6 +5647,8 @@ function Get-FlickerPlan($hw, $s, $launch) {
         $launch.Cmd[1] -notin 'series-s','series-x','ps5-pro' -or $s.Contains('_Bench')) { return }
     $pro = $launch.Cmd[1] -eq 'ps5-pro'
     $sun = Remove-Star $s.D_rt_directional_shadows
+    # A value of the quality level stands for a manual pick here.
+    if ($sun -eq 'Profile' -and $launch.Game.rt_directional_shadows -in 'medium','high') { $sun = $launch.Game.rt_directional_shadows }
     $changes = @{}
     # Low GI can flicker even with a still camera and either RT sun setting.
     # Ultra reflections force High in the engine, regardless of the stored pick.
@@ -5566,7 +5670,7 @@ function Get-FlickerPlan($hw, $s, $launch) {
             $action = 'both'
             $changes.directional_shadow_quality = 'medium'
         }
-    } elseif ((Remove-Star $s.D_rt_dynamic_shadows) -eq 'Profile') {
+    } elseif ((Remove-Star $s.D_rt_dynamic_shadows) -eq 'Profile' -and $launch.Game.rt_dynamic_shadows -ne 'off') {
         # Series X already owns the sun value. Isolate moving shadows instead.
         $action = 'moving'
         $changes.rt_dynamic_shadows = 'off'
@@ -5649,7 +5753,7 @@ function Get-PlayRecovery($settings, $hw, $engineHash) {
         $picks = [ordered]@{}
         foreach ($k in 'Resolution','Upscaler','UpscaleQuality','Taa','FrameRate','FrameGen','AntiLag',
             'Window','Hdr','Ultrawide','FsrVersion','RayTracing','VSync','StreamBudget','Compile',
-            'MemoryManagement','D_texture_detail','D_texture_streaming_quality','D_lod_scale',
+            'MemoryManagement','Quality','D_texture_detail','D_texture_streaming_quality','D_lod_scale',
             'D_reflection_quality','D_full_size_glass','D_full_size_water','D_screen_lighting','D_global_illumination_quality') {
             if ($choices.Contains($k) -and $settings[$k] -in $choices[$k]) { $picks[$k] = [string]$settings[$k] }
         }
@@ -5846,7 +5950,7 @@ function Get-RecipeId($settings, $hw, $engineHash) {
 
 function Get-RecipeKeys($settings) {
     foreach ($k in $choices.Keys) {
-        if ($k -match '^(?:D_\w+|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|Hdr|HdrPaperWhite|VSync|Ultrawide|FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$' -and
+        if ($k -match '^(?:D_\w+|Quality|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|TextureSharpness|Hdr|HdrPaperWhite|VSync|Ultrawide|FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|MeshGuard|Overlay|OverlayCorner|Prompts|SmoothOnce|UploadMode)$' -and
             $settings.Contains($k) -and $settings[$k] -in $choices[$k]) { $k }
     }
 }
@@ -7521,6 +7625,10 @@ function Import-LauncherSettings($settings, [string]$path) {
     # unrelated choices intact.
     if ($accepted.Contains('Resolution') -and $accepted.Contains('UpscaleQuality') -and $accepted.Contains('FrameRate')) {
         if (!$accepted.Contains('ProfileRules')) { $settings.ProfileRules = 'Classic' }
+        if (!$accepted.Contains('Quality')) {
+            $settings.Quality = 'Auto'
+            if ($accepted.Anisotropy -eq 'Game') { $accepted.Anisotropy = 'Profile' }
+        }
         if ($accepted.Contains('Compile') -and !$accepted.Contains('ShaderOptimizer')) {
             $settings.ShaderOptimizer = $Defaults.ShaderOptimizer
         }
@@ -9050,11 +9158,12 @@ function TL($key, $en) {
 
 # ---- help texts (shown in the help panel while the mouse is over a setting) ----
 $help = @{
+    Quality        = "How good the picture is, the same on every graphics card. Auto picks for your PC. Low and Medium are for cards that need them, High is at least the picture of the Xbox Series X in every setting, Ultra takes each setting as high as it makes the picture better. Two stay lower on purpose: 16x filtering on all textures looked the same and costs FPS, and ray-traced sun shadows at High lose the shadow in hair. You can pick them yourself.`nA level sets textures, distances, shadows, reflections, ray tracing and effects. It does not change resolution, upscaler, frame rate or frame generation. A setting you pick yourself wins over the level."
     ProfileRules   = "Classic keeps the previous automatic settings. Updated uses the GPU selected by the engine and adjusts detail, output, render scale and frame cap. Manual picks stay in place. Switch back at any time."
-    Console        = "Profile chooses Series X or Series S for your PC. PS5 Pro uses ray-traced shadows and needs the newest engine and more video memory. Selecting PS5 Pro also increases detail automatically on compatible desktops. Try Series S if memory runs short. Restart the game to apply changes."
+    Console        = "Auto chooses Series X or Series S for your PC. PS5 Pro uses ray-traced shadows and needs the newest engine and more video memory. Selecting PS5 Pro also increases detail automatically on compatible desktops. Try Series S if memory runs short. Restart the game to apply changes."
     CameraFov      = "Gameplay field of view. Select 1.0 to restore the original scale. Restart to enable live F10 changes. Default uses your ultrawide options when active. Tight scopes and separate cinematic cameras keep their own view."
     Resolution     = "Classic follows the monitor. Updated fits the display and memory budget, up to 1440p. Monitor allows up to 4K, capped at 1440p below 10 GB VRAM. Game uses the game's own output size. Auto keeps the last standard height limit on wide monitors."
-    Upscaler       = "Profile and FSR use stock FSR. Choose an Exact pack explicitly and restart. Choose XeSS, the game's own upscaling or Off for native output. Frame generation requires FSR or XeSS. Lite requests a smaller model via OptiScaler. Detail may suffer. Check Home after launch. Other proxy modes take priority."
+    Upscaler       = "Auto and FSR use stock FSR. Choose an Exact pack explicitly and restart. Choose XeSS, the game's own upscaling or Off for native output. Frame generation requires FSR or XeSS. Lite requests a smaller model via OptiScaler. Detail may suffer. Check Home after launch. Other proxy modes take priority."
     NoExcuseMode   = 'RX 6000/7000 only. Choose the OptiScaler plugin in the official installer. Home opens its controls.'
     Fp8Exact       = 'RX 9000 only. Needs an FP8 Exact pack that was approved on this PC. Without one, standard FSR 4 runs. Guide: docs/native-fsr-exact.md in the BUNT repository on GitHub.'
     DittoSR        = 'DittoSR needs the separate 0.7.1 DLL and offline play.'
@@ -9066,13 +9175,13 @@ $help = @{
     FrameGen       = "Extra generated frames between the game's own: smoother motion, not faster game speed or input. Use only from about 40 real fps up; below that it smears.`nFSR 2x / XeSS 2x: any card. XeSS 3x / 4x: Intel Arc only (other cards get 2x). XeSS 3x / 4x (OptiScaler): any card via OptiFG -> XeFG with XeLL low latency (Home opens menu). XeSS 5x / 6x (AMD-NR): up to 6x Multi-Frame Generation via AMD-NR (3zwr1/AMD-NR---OptiScaler; downloaded on demand). ANR 2x / 3x / 4x (OptiScaler): Apex Neural Rendering FG, downloaded on demand, any card. Selecting ANR uses standalone OptiScaler and skips AMD-NR Suite for that launch.`nTurns FSR on if the upscaler is Game. Turns Anti-Lag 2 off."
     AntiLag        = "AMD Radeon Anti-Lag 2: less delay between your input and the picture.`nAMD cards with a 2024 or newer driver only (RX 6000 and up). Works with Frame generation Off or FSR 2x (for a steady 60 shown: frame rate '30 game, 60 shown' with Frame generation FSR 2x); not with XeSS, ANR or OptiScaler frame generation."
     Engine         = "Which jaxe engine runs the game.`nAuto: the newest engine on every card; on RX 6000 it uses the RX 6000 shader set (downloaded once). If your RX 6000 card crashes on it, pick RX 6000 build (the engine of 2026.12.12.2). Newest: the latest engine on any card. RX 6000 build: the older engine on any card. The RX 6000 build has its own shader cache, so the first start after a change prepares shaders again. The ultrawide output needs Newest, and the Benchmark button always runs Newest."
-    MeshGuard      = "On RX 7900 XT and XTX, Profile checks and orders three reported shader pairs and groups full-thickness cable draws in eights. Auto checks all pairs on RX 6700M, 6700 XT, 7900 XT and XTX. On checks all pairs on any GPU. Full checks can reduce FPS substantially. Choose Off to disable."
+    MeshGuard      = "On RX 7900 XT and XTX, By card checks and orders three reported shader pairs and groups full-thickness cable draws in eights. Auto checks all pairs on RX 6700M, 6700 XT, 7900 XT and XTX. On checks all pairs on any GPU. Full checks can reduce FPS substantially. Choose Off to disable."
     CrashFix       = "Fix for AMD cards that crash with 'device removed' a few seconds into the world (RX 6000 mostly; also helped an RX 9000 at the gun shop).`nAuto: on for RX 6000. On: every AMD card: pick it if the game crashes at the gun shop, diving or the shooting range (it can make shadows flicker on RX 9000). The first start after a change rebuilds shaders. Off: only if it causes problems. No effect on NVIDIA or Intel."
     CompileThreads = "Controls CPU threads for both Compile Shaders and Play. Auto adapts to your CPU and GPU. Max uses up to 32 threads, Fewer about half your CPU threads and Few about a quarter.`nMemory and driver limits still apply. If compilation crashes, try Few."
     ShaderOptimizer = "On every GPU, Auto and Combined apply PLACE followed by Split Joins to the screen probe lighting shader. Original disables both passes."
     WaveWidth      = "Advanced. How many lanes each shader wave uses on your card (Radeon runs 32 or 64, NVIDIA and Intel only 32).`nAuto: the widest your card runs (64 on Radeon), what every build has used so far. 32: shaders translated for 32-lane waves; on some Radeon cards and drivers this changes speed or fixes shader glitches (flicker, blocky reflections), on others it is slower.`nWARNING: changing this rebuilds every shader once (the first start after it takes as long as a fresh install), and again when you change it back. Leave it on Auto unless you are testing a shader problem."
     Multiplayer    = "FasterMP online multiplayer (formerly sixm; BUNT's own build with story-mode traffic, people and police shared; GPL-3.0; downloaded from the BUNT release). On: in free roam its server browser opens by itself, or press F7 (controller: RB + d-pad up). Up/Down choose, Enter joins, R refreshes. F8 opens its console (it also toggles the car camera's auto-center). Story missions are off while it is on (console: story on). The mod menu (VISE) is not loaded while it is on (the two together crash at start).`nTools > Update Multiplayer gets its newest version. Turn on Mods (mods folder) on the Mods page. Off: not loaded."
-    SpeckleFilter  = "Profile filters shade on RX 5000 and leaves the filter off on other cards. On also smooths dots under moving vehicles and can soften small details."
+    SpeckleFilter  = "Auto filters shade on RX 5000 and leaves the filter off on other cards. On also smooths dots under moving vehicles and can soften small details."
     DepthOfField   = "The game's depth of field (the background or foreground blurred around what is in focus, in aiming, cutscenes and the phone camera). Off by default: everything sharp. Changing it rebuilds a few shaders once (seconds)."
     HeatHaze       = "The shimmer over hot roads and engines (heat haze). On by default, as the game has it. Off takes the game's own no-haze path: the picture and the sky stay as they were, without the wobble. Changing it rebuilds a few shaders once (seconds). Ported from VODKA (skuza)."
     Window         = "Fullscreen uses Borderless.`nWindowed opens a framed window. Alt+Enter switches between windowed and full screen.`nIf a 240 Hz or faster monitor loses signal, try Borderless (No Signal fix). It makes the window one pixel shorter and the taskbar may stay visible."
@@ -9102,15 +9211,18 @@ $help = @{
     D_texture_detail = "Texture sharpness. Lower settings save video memory."
     D_texture_streaming_quality = "How fast and how much the game streams textures in. Higher needs more video memory and disk speed."
     D_lod_scale = "How far away buildings and objects keep full detail. Lower is faster (0.5 = +2 to 3 fps)."
+    TextureSharpness = "Soft reads textures a step coarser than the game asks for and sharpens the finished picture. As on the console reads them as the game asks for under its upscaler, one step finer at full size, and sharpens less. Costs about half a frame per second and can shimmer in motion. Restart to apply. Not for the RX 6000 build."
+    D_tex_lod_scale_global = "How far away ground, roads and walls keep their sharp textures. Higher needs more video memory."
     D_grass_lod = "How far grass and plants are drawn. Lower is faster."
     D_small_cull_threshold = "Small far objects skipped sooner with higher numbers (faster, more pop-in). 0: all drawn."
     D_directional_shadow_quality = "Sun shadow detail. Big GPU cost at ultra."
+    D_local_shadow_quality = "Shadows of lamps, headlights and other lights nearby. Seen most at night and indoors."
     ShadowDistance = "Low reduces extended shadow distance. Auto uses the game setting."
     ShadowCascades = "Limit the number of sun shadow cascades. Auto keeps the original count."
     D_reflection_quality = "Ultra automatically uses High global illumination and full-resolution reflection filters for car paint. Glass and water have separate switches. May lower FPS. Game build 1.0.2.1 only."
-    D_full_size_glass = "Requires Ultra reflections and High global illumination. Traces glass at full render size. Reflected shadows are missing and glass can look blocky. May lower FPS. Profile is off. Restart required. Game build 1.0.2.1 only."
-    D_screen_lighting = "Profile and Off keep normal lighting. Low, Medium and High turn off ray tracing. Use an upscaler, SDR and no frame generation. Medium adds reflections and High adds scattering. Restart to apply."
-    D_full_size_water = "Requires Ultra reflections and High global illumination. Traces water at full render size. May lower FPS. Profile is off. Restart required. Game build 1.0.2.1 only."
+    D_full_size_glass = "Requires Ultra reflections and High global illumination. Traces glass at full render size. Reflected shadows are missing and glass can look blocky. May lower FPS. Auto is off. Restart required. Game build 1.0.2.1 only."
+    D_screen_lighting = "Auto and Off keep normal lighting. Low, Medium and High turn off ray tracing. Use an upscaler, SDR and no frame generation. Medium adds reflections and High adds scattering. Restart to apply."
+    D_full_size_water = "Requires Ultra reflections and High global illumination. Traces water at full render size. May lower FPS. Off unless the quality level turns it on. Restart required. Game build 1.0.2.1 only."
     D_global_illumination_quality = "Ultra reflections lock global illumination to High. Lower reflections to change the quality of bounced light. Low is faster but can flicker. Medium is the Low end default. Ultra GI is unavailable because it causes coloured speckles in reflections."
     D_volumetrics_quality = "Fog, clouds and light shafts. A big GPU cost at high and ultra."
     D_particle_quality = "Smoke, sparks and explosions."
@@ -9124,7 +9236,7 @@ $help = @{
     FixOwnOpti = "Repairs your own OptiScaler (XeSS) files in bin\ when needed. Keep On unless you manage OptiScaler manually."
     D_rt_directional_shadows = "Ray-traced sun shadows (Series X or PS5 Pro)."
     D_rt_dynamic_shadows = "Ray-traced shadows of moving objects (Series X or PS5 Pro). Off is faster."
-    D_motion_blur = "The game's motion blur. Off by default on every PC (Profile = off); on brings it back."
+    D_motion_blur = "The game's motion blur. Off by default on every PC; on brings it back."
     Vignette = "The game's darkened screen edges and its light gradient from top to bottom, on by default as on the console. Off leaves both out, which changes the whole picture."
     D_upscaler_sharpening = "Applies to FSR and DLSS. XeSS and the game's own upscaler ignore this setting. Adjust in 10% steps from 0% (off) to 100%."
     RayTracing     = "The game's ray-traced lighting, reflections and shadows. Not a launcher choice: with it off the lighting turns black.`nOn: the game's own. Off: runs the Series S profile, the game's own mode without ray tracing (fastest, a little less detail).`nProfile: On with High end (Series X), Off with Low end (Series S)."
@@ -9171,7 +9283,7 @@ $help = @{
     LensPrecision = "Tests more precise glare or bloom calculations. Try Glare for shimmering streaks or Bloom for flickering highlights. Default keeps the usual calculations."
     LensExposure = "Tests a fix for flashes when lighting changes. Upscaler auto exposure asks FSR or DLSS to meter the scene. Default follows the game."
     D_lens_flare_intensity = "Scales lens flares and light halos in 5% steps. 100% keeps the selected preset. At 0% the lamps and their beams stay lit. Adjust live in F10 > Picture on build 1.0.2.1."
-    D_exposure     = "Profile keeps the exposure set in the game under F10 > Picture. Drag the slider in 0.25 EV steps (-1.00 to +1.00). Negative values darken the picture and positive values brighten it."
+    D_exposure     = "Auto keeps the exposure set in the game under F10 > Picture. Drag the slider in 0.25 EV steps (-1.00 to +1.00). Negative values darken the picture and positive values brighten it."
     SupportPack    = "Auto selects options for the detected CPU, graphics memory and system RAM. Custom lets you choose. Off disables this pack. Restart the game to apply changes."
     PackStorage    = "Keep late-read protection with a manual worker count matching Auto on small CPUs. Auto already has it."
     PackTextures   = "Use 16 MiB texture blocks on 6-8 GB dedicated cards already using compact pools. May increase allocation stalls."
@@ -11501,6 +11613,11 @@ function Invoke-RowChanged([string]$key) {
         try { Set-Val 'AmdNrRuntime' } finally { $script:uiSetting = $false }
     }
     $s[$key] = Get-Val $boxes[$key]
+    # A level takes its rows along: picks of one's own before it would hide what it does.
+    if ($key -eq 'Quality') {
+        $script:uiSetting = $true
+        try { foreach ($row in $QualityRows.Keys) { $s[$row] = Get-BaseVal $row; Set-Val $row } } finally { $script:uiSetting = $false }
+    }
     # Keep manual choices consistent with Get-Launch. Only an explicit edit
     # resolves a conflict, so opening a saved profile leaves it untouched.
     if ($s.Taa -in 'Native TAA (no upscaler)', 'Off' -and $s.Upscaler -in 'FSR', 'XeSS', 'FSR 4.1.2 Lite (Experimental)', 'DittoSR (Experimental)', 'NoExcuse-SR', 'FSR 4 INT8 Exact (RX 6000/7000)', 'FSR 4 FP8 Exact (RX 9000)') {
@@ -12383,6 +12500,8 @@ function Update-SlotButtons {
             $when = ''; try { $when = ([datetime]$sl.Saved).ToString('yyyy-MM-dd  HH:mm') } catch { }
             $u.State.Text = $(if ($when) { (TL 'ui.slotSaved' 'Saved {0}') -f $when } else { TL 'ui.slotFull' 'Saved' })
             $u.State.ToolTip = "$($sl.Profile)"
+            $kept = @{}; foreach ($prop in $sl.Settings.PSObject.Properties) { $kept[$prop.Name] = [string]$prop.Value }
+            $u.State.Text += "$([char]10)$(Get-SettingsLine $kept)"
             Res $u.Dot 'Fill' 'AccentBrush'; $u.Load.IsEnabled = $true
         } else {
             $u.Name.ToolTip = $null; $u.Name.Cursor = $null
@@ -12419,6 +12538,11 @@ function Restore-ProfileSlot($num) {
             $s.ShaderOptimizer = $Defaults.ShaderOptimizer
             Set-Val 'ShaderOptimizer'
         }
+        # Nor one from before the quality levels the level that is on now.
+        if ($slot.Settings.Quality -notin $choices.Quality) {
+            $s.Quality = 'Auto'
+            Set-Val 'Quality'
+        }
         # Slots from earlier launchers predate the profile selector.
         if ($slot.Settings.ProfileRules -notin 'Classic','Updated') {
             $s.ProfileRules = 'Classic'
@@ -12429,6 +12553,8 @@ function Restore-ProfileSlot($num) {
             if ($k -in 'Theme','Language','AutoHideHelp','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' -or -not $choices.Contains($k)) { continue }
             if ($k -eq 'KeroseneChannel' -and (Remove-Star $v) -eq 'Latest upstream') { continue } # Asked about first.
             if ($k -eq 'LensExposure') { $v = Get-ExposureChoice $v }
+            # The default of this row before there were levels.
+            if ($k -eq 'Anisotropy' -and $v -eq 'Game' -and !$slot.Settings.Quality) { $v = 'Profile' }
             $ok = ($choices[$k] -contains $v) -or (@($choices[$k] | Where-Object { (Remove-Star $_) -eq (Remove-Star $v) }).Count -gt 0) -or ($k -eq 'StreamBudget' -and $v -match '^\d+(\s*MB)?$')
             if ($ok) { $s[$k] = $v; Set-Val $k }
         }
@@ -12443,15 +12569,16 @@ function Restore-ProfileSlot($num) {
 }
 
 # =============================== Graphics, Detail, System ===============================
-$pGr = New-UiPage 'Graphics' "Profile lets Jaxe choose settings for your PC. Point at a setting to see the value." 'E7F4' $true
+$pGr = New-UiPage 'Graphics' "Quality sets the picture. Auto lets BUNT choose for your PC. Point at a setting to see the value." 'E7F4' $true
 $sec = New-UiSection $pGr 'Picture'
+Add-Choice $sec 'Quality' 'Quality' (@('Auto') + $QualityLevels)
 Add-Choice $sec 'Automatic profiles' 'ProfileRules' @('Classic', 'Updated') -Combo
 Add-Choice $sec 'Console profile' 'Console' @('Profile', 'Series X', 'Series S', 'PS5 Pro')
 Add-Choice $sec 'Resolution' 'Resolution' (@('Profile', 'Monitor', 'Game', '4K', '1440p', '1080p', '936p', '720p') + @($LinkedUw.Keys | Where-Object { $_ -ne 'Off' })) -Combo
 Add-Slider $sec 'Camera FOV' 'CameraFov' @($LinkedFov.Keys)
 Add-Choice $sec 'HDR' 'Hdr' @('Auto', 'Off', 'On')
 Add-Choice $sec 'HDR paper white (nits)' 'HdrPaperWhite' @('100', '150', '200', '250', '300', '400', '500')
-Add-Choice $sec 'Texture filtering' 'Anisotropy' @('Game', '4x', '8x', '16x', '16x (all textures)')
+Add-Choice $sec 'Texture filtering' 'Anisotropy' @('Profile', 'Game', '4x', '8x', '16x', '16x (all textures)')
 Add-Choice $sec 'V-Sync' 'VSync' @('Off', 'On')
 $sec = New-UiSection $pGr 'Upscaling'
 Add-Choice $sec 'Upscaler' 'Upscaler' @('Profile', 'Game', 'FSR', 'FSR 4.1.2 Lite (Experimental)', 'DittoSR (Experimental)', 'NoExcuse-SR', 'FSR 4 INT8 Exact (RX 6000/7000)', 'FSR 4 FP8 Exact (RX 9000)', 'XeSS', 'Off') -Combo
@@ -12475,28 +12602,31 @@ Add-Choice $sec 'AMD crash fix' 'CrashFix' @('Auto', 'On (all AMD cards)', 'Off'
 Add-Choice $sec 'Indirect mesh dispatch guard' 'MeshGuard' @('Profile', 'Auto', 'On', 'Off')
 Add-Choice $sec 'Engine' 'Engine' @('Auto', 'Newest', 'RX 6000 build')
 
-$pDe = New-UiPage 'Detail' "Profile picks a value for each setting. Point at a setting to see what Jaxe chose." 'E790' $true
+$pDe = New-UiPage 'Detail' "By level takes what Graphics > Quality picks. Point at a setting to see the value." 'E790' $true
 $sec = New-UiSection $pDe 'Textures and world'
-Add-Choice $sec 'Textures' 'D_texture_detail' @('Profile', ($Star + 'full'), '1 level down', '2 levels down')
+Add-Choice $sec 'Textures' 'D_texture_detail' @('Profile', 'full', '1 level down', '2 levels down')
 Add-Choice $sec 'Texture streaming' 'D_texture_streaming_quality' @('Profile', 'low', 'medium', 'high')
-Add-Choice $sec 'World detail (LOD)' 'D_lod_scale' @('Profile', '0.5', '0.75', '1', ($Star + '1.5'))
+Add-Choice $sec 'World detail (LOD)' 'D_lod_scale' @('Profile', '0.5', '0.75', '1', '1.5')
+Add-Choice $sec 'Texture sharpness' 'TextureSharpness' @('Profile', 'Soft', 'As on the console')
+Add-Choice $sec 'Texture distance' 'D_tex_lod_scale_global' @('Profile', '0.5', '0.75', '1', '1.5')
 Add-Choice $sec 'Draw distance' 'DrawDistance' @('100%', '90%', '75%', '60%', '50%')
 Add-Choice $sec 'Crowd density' 'CrowdDensity' @('100%', '75%', '50%', '25%', '0%')
 Add-Choice $sec 'Traffic density' 'TrafficDensity' @('100%', '75%', '50%', '25%', '0%')
 Add-Choice $sec 'Fast simulation' 'FastSimulation' @('Off', 'Work batches', 'Background updates', 'Combined') -Combo
-Add-Choice $sec 'Grass detail' 'D_grass_lod' @('Profile', '0.25', '0.5', '1', ($Star + '1.5'))
-Add-Choice $sec 'Small objects' 'D_small_cull_threshold' @('Profile', ($Star + '0'), '1', '2', '4')
+Add-Choice $sec 'Grass detail' 'D_grass_lod' @('Profile', '0.25', '0.5', '1', '1.5')
+Add-Choice $sec 'Small objects' 'D_small_cull_threshold' @('Profile', '0', '1', '2', '4')
 $sec = New-UiSection $pDe 'Lighting and shadows'
-Add-Choice $sec 'Shadows' 'D_directional_shadow_quality' @('Profile', 'low', 'medium', 'high')
+Add-Choice $sec 'Sun shadows' 'D_directional_shadow_quality' @('Profile', 'low', 'medium', 'high')
+Add-Choice $sec 'Local shadows' 'D_local_shadow_quality' @('Profile', 'low', 'medium', 'high')
 Add-Choice $sec 'Shadow distance' 'ShadowDistance' @('Auto','low')
 Add-Choice $sec 'Sun cascades' 'ShadowCascades' @('Auto','1','2','3')
 Add-Choice $sec 'Reflections' 'D_reflection_quality' @('Profile', 'low', 'medium', 'high', 'ultra')
 Add-Choice $sec 'Experimental lighting' 'D_screen_lighting' @('Profile', 'off', 'low', 'medium', 'high')
-Add-Choice $sec 'Global illumination' 'D_global_illumination_quality' @('Profile', 'low', 'medium', ($Star + 'high'))
+Add-Choice $sec 'Global illumination' 'D_global_illumination_quality' @('Profile', 'low', 'medium', 'high')
 Add-Choice $sec 'Full-size glass reflections' 'D_full_size_glass' @('Profile', 'off', 'on')
 Add-Choice $sec 'Full-size water reflections' 'D_full_size_water' @('Profile', 'off', 'on')
 Add-Choice $sec 'RT sun shadows' 'D_rt_directional_shadows' @('Profile', 'low', 'medium', 'high')
-Add-Choice $sec 'RT moving shadows' 'D_rt_dynamic_shadows' @('Profile', 'off', ($Star + 'on'))
+Add-Choice $sec 'RT moving shadows' 'D_rt_dynamic_shadows' @('Profile', 'off', 'on')
 $sec = New-UiSection $pDe 'Effects'
 Add-Choice $sec 'Volumetrics (fog, clouds)' 'D_volumetrics_quality' @('Profile', 'low', 'medium', 'high')
 Add-Choice $sec 'Particles' 'D_particle_quality' @('Profile', 'low', 'medium', 'high')
@@ -13711,6 +13841,7 @@ Add-Tool 'Settings' 'E8C8' 'Copy Launch Info' "Copies your detected GPU/VRAM, ac
         $liL = Get-Launch $hw $s
         $liRows = New-Object Collections.ArrayList
         [void]$liRows.Add('BUNT launch info (' + (Get-Date -Format 's') + ')')
+        [void]$liRows.Add('Picture: ' + [string]$liL.Headline + ' on ' + [string]$hw.Gpu)
         [void]$liRows.Add('GPU: ' + [string]$hw.Gpu + ' (' + [string]$hw.Gen + ')')
         [void]$liRows.Add($script:barChip.Label.Text + [Environment]::NewLine + $script:barChip.ToolTip)
         [void]$liRows.Add('VRAM: ' + $(if ($hw.VramGB -and !$hw.ClassicVramGB) { "$($hw.VramGB) GB" } else { 'unknown' }))
@@ -14426,7 +14557,7 @@ function Clear-Desc {
     $t = New-Tb (TL 'ui.helpTitle' 'Settings help') 19 'TextBrush' 'SemiBold'; $t.FontFamily = Sty 'Display'; $t.Margin = '0,18,0,0'
     $d = New-Tb (TL 'ui.helpIdle' 'Point at any setting to see what it does, what it is set to and what it was by default.') 13.5 'MutedBrush' -Wrap; $d.Margin = '0,8,0,0'; $d.LineHeight = 21
     $tips = New-Stack; $tips.Margin = '0,26,0,0'
-    foreach ($tp in @(@('E8FB', (TL 'ui.tipProfile' "Profile lets Jaxe choose a value for each setting. Game default means the game chooses.")),
+    foreach ($tp in @(@('E8FB', (TL 'ui.tipProfile' "Auto and By level let BUNT choose the value. Game default means the game chooses.")),
             @('E91F', (TL 'ui.tipDot' 'A dot next to a setting means it differs from the default; the tabs count them.')),
             @('E721', (TL 'ui.tipSearch' 'Ctrl+F searches every setting, tool and fix at once.')))) {
         $g = New-Grid @('Auto', '*'); $g.Margin = '0,0,0,14'
@@ -14457,7 +14588,7 @@ function Set-Desc($key) {
     $tip = $script:uiRows[$key].Border.ToolTip
     if ($base -eq 'Profile' -and $script:autoHideApplied -and $tip -is [Windows.Controls.ToolTip]) {
         $title = $labels[$key]
-        if ($resolved) { $title += "`n$(TL 'opt.Profile' 'Profile') $([char]0x2192) $resolved" }
+        if ($resolved) { $title += "`n$(Get-ProfileWord $key) $([char]0x2192) $resolved" }
         $tip.Content.Text = "$title`n`n$($help[$key])"
     }
     $vg = New-Grid @('*', '10', '*'); $vg.Margin = '0,18,0,0'
@@ -14469,7 +14600,7 @@ function Set-Desc($key) {
         $l1 = New-Tb $pair[0] 10.5 'FaintBrush' 'Bold'
         $showValue = $resolved -and $i -eq 0
         $text = if ($showValue) { $resolved }
-            elseif ($resolved) { TL 'opt.Profile' 'Profile' }
+            elseif ($resolved) { Get-ProfileWord $key }
             else { Get-ValDisplay $key ([string]$pair[1]) }
         $l2 = New-Tb $text 14 $(if ($pair[2]) { 'AccentBrush' } else { 'TextBrush' }) 'SemiBold'
         $l2.Margin = '0,3,0,0'
@@ -14757,9 +14888,26 @@ $uiTweakChip.Add_MouseLeftButtonUp({
     # The first page with changes.
     foreach ($pg in $script:uiPages) { if ($pg.Settings -and $pg.Badge.Visibility -eq 'Visible') { Select-Page $pg.Index; return } }
 })
-function Set-DockSummary([string]$sum) {
+# What stands beside the player's choice: for which card the launcher set things up, then what else the start uses. The
+# window of BUNT.exe has the same in src/areas/launch/line.ts.
+function Get-DockLine([string]$sum, [string]$headline, [string]$gpu) {
+    $dot = " $([char]0xB7) "
+    $start, $rest = $sum -split '\s+\|\s+', 2
+    $level, $chosen = $headline -split $dot
+    $console, $more = $rest -split [regex]::Escape(', ' + ($chosen -join ', ')), 2
+    $frames = ''
+    if ($more -match '^ \+ (.+?) frame gen') { $frames = "$($Matches[1]) frame generation"; $more = $more.Substring($Matches[0].Length) }
+    (@($(if ($gpu) { "Tuned for $($gpu -replace '^(AMD Radeon|NVIDIA GeForce)\s+', '')" } else { $start -replace '\s*\(lighter\)$', '' })
+        # A level has said how much detail there is.
+        if ($level -like 'Auto*' -and $start -like '*(lighter)') { 'lighter detail' }
+        if ($console -ne 'Series X') { $console }
+        $frames) + @($more -split ',\s+(?![^(]*\))' | Where-Object { $_ -notlike 'quality *' }) | Where-Object { $_ }) -join $dot
+}
+function Set-DockSummary([string]$sum, [string]$headline, [string]$gpu) {
     $uiDockSummary.Inlines.Clear()
     $parts = $sum -split '\s+\|\s+', 2
+    # First what the player chose.
+    if ($headline -and $parts.Count -gt 1) { $parts = $headline, (Get-DockLine $sum $headline $gpu) }
     $r1 = New-Object Windows.Documents.Run $parts[0].Trim(); $r1.FontWeight = 'SemiBold'; Res $r1 'Foreground' 'TextBrush'
     $uiDockSummary.Inlines.Add($r1)
     if ($parts.Count -gt 1) {
@@ -14865,6 +15013,7 @@ function Show-Tier([switch]$FromEdit) {
 
     # Settings changed from their default: an accent dot by the name; counts on the sidebar tabs.
     $modCount = @{}
+    $others = 0
     foreach ($rec in $script:uiRows.Values) {
         $key = $rec.Key
         if ($key -in 'Theme','Language') { continue }
@@ -14880,19 +15029,20 @@ function Show-Tier([switch]$FromEdit) {
             if ($rec.Dot) { $rec.Dot.Visibility = $(if ($isMod) { 'Visible' } else { 'Collapsed' }) }
         }
         if ($isMod) { $modCount[$keyPage[$key]] = 1 + [int]$modCount[$keyPage[$key]] }
+        # The level has its own word for the rows it sets.
+        if ($isMod -and $key -ne 'Quality' -and !$QualityRows.Contains($key)) { $others++ }
     }
-    $tot = 0
     foreach ($pg in $script:uiPages) {
         if (-not $pg.Settings) { continue }
-        $n = [int]$modCount[$pg.Key]; $tot += $n
+        $n = [int]$modCount[$pg.Key]
         $pg.Badge.Visibility = $(if ($n -gt 0) { 'Visible' } else { 'Collapsed' })
         $pg.BadgeText.Text = [string]$n
         $pg.Badge.ToolTip = "$n " + $(if ($n -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
     }
-    # Launch dock: a chip when anything differs from the defaults.
-    $uiTweakChip.Visibility = $(if ($tot -gt 0) { 'Visible' } else { 'Collapsed' })
-    $uiTweakText.Text = "$tot " + $(if ($tot -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
-    Set-DockSummary $launchSummary
+    # Launch dock: a chip when anything beside the quality level differs from the defaults.
+    $uiTweakChip.Visibility = $(if ($others -gt 0) { 'Visible' } else { 'Collapsed' })
+    $uiTweakText.Text = "$others " + $(if ($s.Language -eq 'English') { "other setting$(if ($others -ne 1) { 's' }) changed" } elseif ($others -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
+    Set-DockSummary $launchSummary $preview.Headline $(if ($script:detectedSeries -ne 'Other' -and $s.GenericProfile -ne 'On') { $script:updatedHardware.Gpu })
     Update-PlayState
     if ($script:uiDescKey) { Set-Desc $script:uiDescKey }
     try { Sync-DiscordPresence } catch { Write-Verbose $_ }

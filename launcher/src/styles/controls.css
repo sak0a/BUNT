@@ -151,6 +151,27 @@
   color: var(--text);
 }
 
+/* Who picks, and under it what that is now. */
+.seg-item.picks {
+  display: grid;
+  align-content: center;
+  line-height: 1.15;
+}
+
+.seg-item.picks small {
+  font-size: calc(var(--f11-5) * 0.94);
+  font-weight: var(--weight);
+}
+
+/* What the console has. */
+.console-sign {
+  display: inline-block;
+  margin-left: 4px;
+  line-height: 0;
+  opacity: 0.75;
+  vertical-align: -1px;
+}
+
 .seg-item::before {
   position: absolute;
   inset: 0;

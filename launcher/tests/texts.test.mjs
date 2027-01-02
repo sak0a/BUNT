@@ -56,7 +56,7 @@ test("every text the window and the backend ask for exists, and every own text i
   assert.ok(asked.length > 40);
   assert.deepEqual(asked.filter((key) => !has(key)), []);
   // Keys put together at run time. theme.test.mjs looks at those of the themes, controls.test.mjs at those of the keys, mods-page.test.mjs at the mods to find.
-  const built = /^(app\.(none|missing|unreadable)|nav\.(Saves|Shaders|Customization)|page\.(Saves|Shaders|Customization)\.(title|sub)|sec\..+|themes\.(group|token|choice)\..+|controls\.(act|key|reserved)\..+|discover\..+)$/;
+  const built = /^(app\.(none|missing|unreadable)|nav\.(Saves|Shaders|Customization)|page\.(Saves|Shaders|Customization)\.(title|sub)|sec\..+|part\..+|quality\.(Auto|Low|Medium|High|Ultra|(about|line|cost|held)\..+)|themes\.(group|token|choice)\..+|controls\.(act|key|reserved)\..+|discover\..+)$/;
   assert.deepEqual(Object.keys(strings).filter((key) => !built.test(key) && !code.includes(`"${key}"`)), []);
 });
 
@@ -103,7 +103,7 @@ test("German is complete but for open.json, and its own file has only what jaxe.
   const all = { ...english, ...strings };
   const [theirs, own] = [lower(others.de), lower(translations.de)];
   assert.deepEqual(wrongWithOpen(all, new Set([...theirs, ...own]), open.de), []);
-  // The other languages may lack texts. What they list has to be open too. tools/test_launcher_turkish.ps1 looks for what Turkish lacks.
+  // The other languages may lack texts. What they list has to be open too.
   for (const [code, list] of Object.entries(open)) {
     context.diagnostic(`${code}: ${list.length} texts wait for a translation${list.length > 0 ? `: ${list.join(", ")}` : ""}`);
     if (code === "de") continue;
@@ -114,6 +114,14 @@ test("German is complete but for open.json, and its own file has only what jaxe.
   assert.deepEqual(Object.keys(translations.de).filter((key) => theirs.has(key.toLowerCase())), [], "now in lang-de.ps1: remove them here");
   const lines = (text) => text.split("\n").length;
   assert.deepEqual(Object.keys(translations.de).filter((key) => lines(translations.de[key]) !== lines(all[key])), []);
+});
+
+test("Turkish is complete but for open.json on every page of the Classic launcher", () => {
+  // As tools/test_launcher_turkish.ps1 finds it, which needs Windows. That launcher has a Turkish text about Native Mochi, which sync.mjs leaves out.
+  const pages = Object.entries(english).filter(([key]) => /^(help|lbl|nav|page|sec|opt|tool|tooldesc|fix)\./.test(key) && key !== "help.AmdNrQuickNr");
+  assert.ok(pages.length > 500);
+  const list = open.tr.filter((key) => pages.some(([own]) => own === key));
+  assert.deepEqual(wrongWithOpen(Object.fromEntries(pages), lower(others.tr), list), []);
 });
 
 test("a language translates what it has and leaves the rest in English", async () => {

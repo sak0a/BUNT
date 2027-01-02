@@ -25,7 +25,7 @@ foreach ($name in 'Test-WantOldEngine', 'Test-Rx6000Package', 'Test-OldEngine', 
     'Get-ProfileDisplay', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-ThemeHex', 'Resolve-AmdNrQuick', 'Get-LinkedFrameGen',
     'Set-RadeonLighting', 'Test-MeshGuardGpu', 'Set-UploadPolicy', 'Set-StreamPolicy', 'Get-LensEffectsIssue', 'Set-LensEffects',
     'Get-IntelModel', 'Get-CpuWorkerPlan', 'Get-CpuBalance', 'Set-ReflectionSettings', 'Set-LearnedFsrScale', 'Get-HardwareSupport', 'Get-UltrawideSize', 'Get-GameDisplay',
-    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
+    'Get-GameResolution', 'Get-GameUltrawide', 'Get-GameQuality', 'Get-GameFsrVersion', 'Set-FrameGenKey', 'Get-LevelPick', 'Test-OwnRow', 'Get-LevelText', 'Get-Launch', 'Get-LaunchPreview', 'Protect-ReportSecrets') {
     $text = (Find-Function $name).Extent.Text
     $pairs = $swaps[$name]
     for ($n = 0; $n -lt $pairs.Count; $n += 2) {
@@ -40,8 +40,9 @@ function Get-Assignment([string]$name) {
     if (!$piece) { throw "The launcher no longer sets `$$name" }
     New-Piece $piece.Extent.Text
 }
-foreach ($name in 'GameKeys', 'HighGame', 'LowGame', 'UltraGame', 'SeriesProfiles', 'Rx6000Ver', 'LinkedQuality', 'LinkedFsr',
+foreach ($name in 'GameKeys', 'HighGame', 'LowGame', 'QualityLevels', 'QualityRows', 'QualityHeld', 'UnreadRows', 'SeriesProfiles', 'Rx6000Ver', 'LinkedQuality', 'LinkedFsr',
     'LinkedFrameGen', 'LinkedRes', 'LinkedUw', 'LinkedDisplay', 'LinkedRate', 'LinkedFov', 'LinkedAntiLag') { . (Get-Assignment $name) }
+foreach ($row in $UnreadRows) { $QualityRows.Remove($row) }
 $places = foreach ($name in 'Root', 'Bin', 'Exe', 'ExeMain', 'ExeRx6000', 'Rx6000Stamp', 'UwDir', 'UwIni', 'Version') { Get-Assignment $name }
 $FlareEngines = @{}
 
@@ -118,7 +119,7 @@ foreach ($line in ($json | Select-Object -Skip 1)) {
         # In quotes: an if without a result is left out of a list.
         $lines.Add((@(
             'plan', $neural, $engine, $lens, (Join-Table $l.Env $l.Env.Keys), ($l.Cmd -join $part),
-            (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, "$opti", "$suite", $l.Release, $l.CaptureOnce,
+            (Join-Table $l.Game ($l.Game.Keys | Sort-Object)), $l.Summary, $l.Headline, "$opti", "$suite", $l.Release, $l.CaptureOnce,
             $l.CpuPolicy, "$($l.FlickerEngine)", $l.NvidiaMeshAvailable, $l.LightingAvailable, $l.LightingDefault,
             ($l.LightingConflicts -join $part), [bool]$l.Nvidia4GB, $l.AutoDlss, "$($s['_Bench'])", "$first", "$preview", "$dry") -join $field))
     } catch { $lines.Add(('error', $neural, "$_" -join $field)) }

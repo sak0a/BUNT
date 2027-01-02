@@ -12,12 +12,9 @@ import { draggable, positionBoard } from "./placement.ts";
 import { resizeGrip } from "./resize.ts";
 import { tileName } from "./components.ts";
 import { folderCard } from "./folder.ts";
-import { chooseLayout, loadLayout, makeTile, phaseOf, tilesFor, visibility, visibleIn, type HomeLayout, type Tile } from "./layout.ts";
+import { chooseLayout, loadLayout, phaseOf, tilesFor, visibility, visibleIn, type HomeLayout, type Tile } from "./layout.ts";
 import { layoutName, nameLayout, persist } from "./share.ts";
 import { widgets, type Grid } from "./widgets.ts";
-
-const setup = [makeTile("folder", "half", "detailed"), makeTile("hardware", "half", "detailed"),
-  makeTile("profiles", "full", "detailed"), makeTile("quick", "full", "detailed")];
 
 export function playHome(app: App, grid: Grid): View {
   const element = h("div", { class: "play-home" });
@@ -25,7 +22,6 @@ export function playHome(app: App, grid: Grid): View {
   const link = assistantLink(app);
   let layout = loadLayout(app.preview);
   let editor = drafts.get(app.facts);
-  let configuring = false;
   let views: View[] = [];
   let previous = "";
   let stopPlacement = () => {};
@@ -71,24 +67,19 @@ export function playHome(app: App, grid: Grid): View {
         if (copy && element.isConnected) finish(copy);
       }, "saveAs");
       main(t("home.save"), "E74E", () => finish(editor?.state.layout), "save", true);
-    } else if (configuring) {
-      main(t("home.back"), "E7F4", () => { configuring = false; draw("setup"); }, "back");
     } else {
       actions.append(...quickBackground(app));
-      main(t("home.setup"), "E713", () => { configuring = true; draw("back"); }, "setup");
       main(t("home.edit"), "E70F", () => {
         editor = new Editor(layout);
         drafts.set(app.facts, editor);
         draw("preset");
       }, "edit");
     }
-    const title = configuring ? t("home.setup") : t("page.Play.title");
-    const heading = h("div", {}, h("h1", {}, title));
+    const heading = h("div", {}, h("h1", {}, t("page.Play.title")));
     if (editor) {
       const name = editor.state.layout.active;
       heading.append(h("p", {}, editor.proposal ? t("home.aiEditing", name ?? "") : name ? t("home.editing", name) : t("home.instructions")));
-    } else if (configuring) heading.append(h("p", {}, t("home.setupAbout")));
-    else {
+    } else {
       const picker = layoutPicker(layout, "switch", (key) => {
         layout = chooseLayout(layout, key);
         persist(app, layout);
@@ -110,14 +101,14 @@ export function playHome(app: App, grid: Grid): View {
     const phase = preview === "all" || preview === "issue" ? real.phase : preview;
     const issue = editor ? preview === "issue" : real.issue;
     const editing = editor;
-    const tiles = editing ? editing.tiles : configuring ? setup : tilesFor(layout);
+    const tiles = editing ? editing.tiles : tilesFor(layout);
     const board = h("div", { class: "home-board", attrs: { "data-layout": editing ? "editor" : layout.preset } });
     if (editing) board.dataset.movement = editing.movement;
     const body = h("div", { class: editing ? "home-body editing" : "home-body" }, board);
     const children = [header()];
     if (editing) children.push(editorBar(editing, draw));
     const suggestion = link.proposal;
-    if (suggestion && !editor && !configuring) {
+    if (suggestion && !editor) {
       const review = previewProposal(layout, suggestion);
       const message = review ? t(review.conflict ? "home.aiConflict" : review.replace ? "home.aiEdit" : "home.aiCreate", layoutName(review.layout)) : t("home.aiFailed");
       const bar = h("div", { class: "card ai-review" }, icon("E728", 20), h("p", {}, message));
@@ -217,11 +208,11 @@ export function playHome(app: App, grid: Grid): View {
       if (inspector && oldPanel) inspector.scrollTop = scroll;
       target?.focus({ preventScroll: true });
       if (focus === "tile") target?.closest(".home-tile")?.scrollIntoView({ block: "nearest" });
-      else if (["preset", "edit", "setup", "back"].includes(focus)) element.closest("main")?.scrollTo(0, 0);
+      else if (["preset", "edit"].includes(focus)) element.closest("main")?.scrollTo(0, 0);
     }
   }
 
-  const showProposal = () => { if (!editor && !configuring) draw(); };
+  const showProposal = () => { if (!editor) draw(); };
   link.notify = showProposal;
   draw();
   return {

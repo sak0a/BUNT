@@ -11,6 +11,7 @@ import { PROFILE, standsFor } from "../state/profile.ts";
 import { baseOf, isOther, resets, shown } from "../state/rules.ts";
 import { rows } from "../state/schema.ts";
 import { changesFor } from "../state/values.ts";
+import { facts } from "../areas/quality/texts.ts";
 
 /** `from`: the choice that leads to the value, when that is not the value itself. */
 function valueBox(name: string, text: string, from: string, changed: boolean): HTMLElement {
@@ -24,13 +25,14 @@ export function helpDetails(app: App, key: string): HTMLElement[] {
   const { row } = rows.get(key)!;
   const world = app.world();
   const base = baseOf(row, world);
-  const stands = standsFor(row, world.facts.launch);
+  const stands = standsFor(row, world.facts.launch, world.values);
   const { editable } = app.settings;
   const changed = isOther(row, world);
+  const console = facts(key);
   /** A setting on the profile shows what the profile picks, not only that it does. */
   const box = (name: string, value: string, other: boolean) => {
-    const own = choiceText(key, value);
-    return value === PROFILE && stands ? valueBox(name, stands.text, own, other) : valueBox(name, own, "", other);
+    const own = value === PROFILE && stands ? stands.label : choiceText(key, value);
+    return value === PROFILE && stands?.text ? valueBox(name, stands.text, own, other) : valueBox(name, own, "", other);
   };
   const parts: HTMLElement[] = [
     h(
@@ -38,6 +40,8 @@ export function helpDetails(app: App, key: string): HTMLElement[] {
       { class: "values" },
       box(t("ui.now"), shown(row, world), changed),
       box(t("ui.default"), key === "Language" ? "English" : base, false),
+      console && valueBox(t("quality.console"), console.console, "", false),
+      console?.costs && valueBox(t("quality.costs"), console.costs, "", false),
     ),
   ];
   if (editable && resets(row, world)) {

@@ -132,6 +132,11 @@ fn case(pick: &mut Picker) -> Case {
         game.set("global_illumination_quality", pick.of(&["low", "high"]));
         game.set("full_size_reflections", pick.of(&["on", "off"]));
     }
+    // What a quality level writes for the rows on Profile.
+    if pick.number(4) == 0 {
+        game.set("rt_directional_shadows", pick.of(&["default", "high"]));
+        game.set("rt_dynamic_shadows", pick.of(&["default", "off", "on"]));
+    }
     // Now and then something flicker protection is not for.
     let gpu = if pick.number(10) == 0 {
         pick.of(&["", "(??)"])

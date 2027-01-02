@@ -25,9 +25,9 @@ const status: PlayStatus = {
 };
 
 let setups: Setup[] = [
-  { full: true, name: "Quiet evening", saved: "2026-12-20T21:14:00", profile: "Auto" },
-  { full: true, name: null, saved: "2026-12-02T18:03:00", profile: "RX 9000" },
-  ...[3, 4, 5].map(() => ({ full: false, name: null, saved: null, profile: "" })),
+  { full: true, name: "Quiet evening", saved: "2026-12-20T21:14:00", profile: "Auto", line: "Medium · 1080p · FSR Performance · 60 fps" },
+  { full: true, name: null, saved: "2026-12-02T18:03:00", profile: "RX 9000", line: "High · 4K" },
+  ...[3, 4, 5].map(() => ({ full: false, name: null, saved: null, profile: "", line: "" })),
 ];
 const kept = new Map<number, Record<string, string>>([[1, { Console: "Series S", FrameGen: "Off" }], [2, { Resolution: "4K" }]]);
 
@@ -60,7 +60,7 @@ export const preview: PreviewArea = {
     saveSlot: ({ slot }: { slot: number }, world) => {
       const { Theme: _theme, Language: _language, AutoHideHelp: _help, ...values } = world.values;
       kept.set(slot, values);
-      set(world, slot, { full: true, saved: "2026-12-24T18:30:00", profile: world.values.Profile ?? "Auto" });
+      set(world, slot, { full: true, saved: "2026-12-24T18:30:00", profile: world.values.Profile ?? "Auto", line: `${world.values.Quality ?? "Auto"} · ${world.values.Resolution}` });
     },
     loadSlot: ({ slot }: { slot: number }, world) => world.change(kept.get(slot) ?? {}),
     renameSlot: ({ slot, name }: { slot: number; name: string }, world) => set(world, slot, { name: name || null }),

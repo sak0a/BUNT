@@ -69,8 +69,8 @@ fn identity(
 fn keys(settings: &Settings) -> impl Iterator<Item = &'static str> {
     static KEPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
-            r"(?i)^(?:D_\w+|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|",
-            r"ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|Hdr|HdrPaperWhite|VSync|Ultrawide|",
+            r"(?i)^(?:D_\w+|Quality|Console|Resolution|Upscaler|UpscaleQuality|Taa|FrameRate|FrameGen|AntiLag|Profile|",
+            r"ProfileRules|Window|CameraFov|DrawDistance|CrowdDensity|Anisotropy|TextureSharpness|Hdr|HdrPaperWhite|VSync|Ultrawide|",
             r"FsrVersion|RayTracing|StreamBudget|Compile|CompileThreads|MemoryManagement|ShaderOptimizer|WaveWidth|",
             r"Intro|FsrFgPacing|Vignette|DepthOfField|SpeckleFilter|HeatHaze|LensEffects|WeatherFix|RainFix|Ultimate|",
             r"TrafficDensity|FastSimulation|BackgroundFps|PauseFps|LoadingFps|Controls|CrashFix|DirectObjects|FirstPerson|Fw\w+|",

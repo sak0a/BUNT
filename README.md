@@ -21,7 +21,7 @@
 2. Download **`BUNT-Setup-v*.exe`** from [BUNT’s releases](https://github.com/sak0a/BUNT/releases). It has everything: launcher, engine, shaders and the optional multiplayer files.
 3. Run it and pick a new, empty folder. The suggested one, `%LOCALAPPDATA%\Programs\BUNT`, is fine. [Windows may warn](#if-windows-warns-about-setup), because BUNT is not signed.
 4. Open **BUNT** from the desktop or Start menu. Click **Choose game folder** and pick the one with `MicrosoftGame.Config` and the game’s `.exe`.
-5. Keep the profile marked **Detected** and press **Play**. The [first start](#first-start) is long. Let it finish.
+5. Leave **Quality** on **Auto** and press **Play**. The [first start](#first-start) is long. Let it finish.
 
 ![Arranging the Play page of BUNT.exe](docs/bunt-play.png)
 
@@ -70,7 +70,7 @@ Never switch your antivirus, SmartScreen or Smart App Control off for BUNT. With
 1. Press **Play**. A display shows how far the preparation is. Let it finish.
 2. **Shaders → Compile Shaders** does the same work without the game, for example after an update. It needs a start of the game before: until then it says that there is nothing to prepare yet.
 3. Expect hitches and objects that appear late whenever you reach something new. They get fewer on later visits.
-4. Leave the settings on the profile for your card until the game runs. Then change one thing at a time. **F10** opens the settings in the game, **F1** shows the frame rate.
+4. Leave **Quality** on **Auto** until the game runs. Then pick a level, or change one thing at a time. **F10** opens the settings in the game, **F1** shows the frame rate.
 
 If the game closes by itself or never shows a picture, look at [Troubleshooting](#troubleshooting) or [report it](#report-a-bug).
 
@@ -153,7 +153,7 @@ BUNT now / BUNT 2026.12.31.3 / Jaxe:
 
 | Try this | Where to start |
 | --- | --- |
-| **Tune the game for your PC** | Start with a Series X, Series S or PS5 Pro graphics preset. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
+| **Tune the game for your PC** | Pick a [quality level](#quality-levels): High is at least the picture of the Xbox Series X. Adjust [field of view, ultrawide output, HDR and ray-traced shadows](#launcher-settings). |
 | **Choose how frames are rendered** | Use FSR or XeSS upscaling, combine frame generation with frame warp or try [neural rendering](#neural-rendering) on supported hardware. |
 | **Switch from driving to screenshots** | Name up to three [picture presets](#in-game-settings), load one with your controller and press **Print Screen** for a full-resolution PNG. |
 | **Benchmark a road you know** | [Bookmark a scene](#benchmark-a-favorite-spot) and send the next automated run through that area. Keep a local history of routes, results, playtime and unlocks. |
@@ -252,10 +252,8 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 
 | Page | What you can change |
 | --- | --- |
-| **Play** | Choose a layout, compare runs, view benchmark history and save up to five game setups. |
-| **Graphics** | Choose a Series X, Series S or PS5 Pro profile. Set resolution, camera FOV, ultrawide output, HDR, V-Sync, frame caps, upscaling, native TAA and memory options. |
-| **Detail** | Adjust traffic, crowds, draw distance, textures, ray-traced shadows, weather and [lens effects](docs/lighting/lens-effects.md). Try [Fast simulation](docs/fast-simulation.md) in single player. |
-| **Frame generation** | FSR 2×, XeSS 2×–4×, ANR via OptiScaler and AMD-NR up to 6×, depending on hardware. Adjust pacing, target FPS and AMD Anti-Lag 2. |
+| **Play** | Pick the [quality](#quality-levels), resolution, upscaler and frame rate. Choose a layout, compare runs, view benchmark history and save up to five game setups. |
+| **Graphics** | Everything about the picture, in five parts: **Quality**, **Display** (resolution, ultrawide output, camera FOV, HDR, V-Sync, frame caps), **Upscaling** (upscaler, TAA, [frame generation](#launcher-settings)), **Detail** (each setting of a level, streets, weather, camera, [lens effects](docs/lighting/lens-effects.md)) and **Expert** (console profile, memory, engine, shaders). |
 | **Neural Rendering** | Turn on [AMD-NR](#neural-rendering) and manage its optional components. |
 | **Frame warp** | Update camera turns just before display while keeping the HUD still. Enable **With frame generation** to combine the two. |
 | **Controls** | Mix keyboard, mouse and controller input, switch button icons or enable Steam Controller Support. |
@@ -268,7 +266,22 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 | **Fixes** | Try [Radeon flicker protection](#testing-radeon-lighting-and-shadow-flicker) for one game before saving a change. |
 | **Changelog** | Read about launcher changes. |
 
-**Play → Game setup** has the game folder, this PC’s hardware, the profile for your card and **Quick setup**, which can detect a profile or tune settings toward a target frame rate. **Play → Start Benchmark Preset** runs a [benchmark](#benchmark-a-favorite-spot). **Detect now** asks before resetting overrides. Save your current setup first if you want to compare.
+### Quality levels
+
+**Quality** sets how good the picture is, and a level is the same on every graphics card. So "High at 1440p" can be compared between a Radeon and a GeForce.
+
+| Level | For |
+|---|---|
+| **Auto** | The default: BUNT picks for your PC, and says which level that comes closest to |
+| **Low**, **Medium** | Cards with little memory, and cards with about 8 GB |
+| **High** | In every setting at least the picture of the Xbox Series X |
+| **Ultra** | Every setting as high as it makes the picture better. Two stay lower on purpose, and the launcher says why |
+
+A level sets textures, distances, shadows, reflections, ray tracing and effects. It never changes resolution, upscaler, frame rate or frame generation. The bars under the levels show how far each setting goes, and below them stands what is lower than its maximum. Change a setting yourself and the level becomes **Custom**. **Back to High** takes your changes back. A small console marks the value the Xbox Series X uses.
+
+What your graphics card needs, such as fixes and memory limits, is found without a question and is no part of the level. Where a card cannot take a step, the setting says why.
+
+**System** has the game folder, this PC’s hardware and **Detect best settings**. **Graphics → Quality** can tune settings toward a target frame rate. **Play → Start Benchmark Preset** runs a [benchmark](#benchmark-a-favorite-spot). **Detect now** asks before resetting overrides. Save your current setup first if you want to compare.
 
 **Play → Saved setups** stores up to five launcher configurations. Use them to switch several options together before launch. The three **F10** presets cover the **Picture** page and can be loaded while playing.
 
@@ -286,15 +299,15 @@ Under **System → Window**, **Fullscreen** and **Borderless** both cover the mo
 
 Under **Graphics → Frame rate**, set separate caps for gameplay, pause menus, loading screens and background play. Pause and loading each default to **60 FPS**. Choose **Off** to follow the gameplay cap. Loading covers preload and the wait for the local player where supported. A stricter background limit still applies.
 
-Where supported, open **Detail → Lighting and shadows**. Set **Shadow distance** to **Low** to shorten distant shadows, or limit **Sun cascades** to **1**, **2** or **3**. Each setting defaults to **Auto**, which keeps the game’s value. Restart to apply changes.
+Where supported, open **Graphics → Detail → Lighting and shadows**. Set **Shadow distance** to **Low** to shorten distant shadows, or limit **Sun cascades** to **1**, **2** or **3**. Each setting defaults to **Auto**, which keeps the game’s value. Restart to apply changes.
 
 ### Launch profiles and recovery
 
-**Graphics → Automatic profiles** starts on **Classic**. Existing setups keep their saved choice. Choose **Updated** to try hardware-based resolution, detail and frame cap rules. You can switch back at any time. Both modes keep manual settings.
+**Graphics → Expert → Automatic profiles** starts on **Classic**. Existing setups keep their saved choice. Choose **Updated** to try hardware-based resolution, detail and frame cap rules. You can switch back at any time. Both modes keep manual settings.
 
-**Profile** lets Jaxe choose a value for each setting. Point at a setting in **Graphics** or **Detail** to see its value under **Now** in the help panel, or in the tooltip if the panel is hidden. For example, Shadows can show **Medium** while Texture streaming shows **Low**. **Game default** means the game chooses that value.
+**Auto** and **By level** let BUNT choose the value of a setting, and show it beside the word. Point at a setting to see its value under **Now** in the help panel, or in the tooltip if the panel is hidden. For example, Sun shadows can show **Medium** while Texture streaming shows **Low**. In the file `jaxe.ini` and in the other languages this choice is called **Profile**. **Game default** means the game chooses that value.
 
-Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic**. Picking a card under **Play → Game setup** resets settings that offer **Profile**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
+Saved setups and exported settings remember this choice. Older saved setups and complete exports load with **Classic** and with **Quality** on **Auto**, so their picture stays what it was. Picking a card under **Graphics → Expert**, which is there only for a card BUNT does not know, resets settings that offer **Auto**. Hardware fixes still follow the detected GPU. Keep a copy under **Play → Saved setups** or use **System → Export Settings** and **Import Settings**.
 
 - **Play → Preview Launch** shows the resolved command, game hash, save profile, settings and engine switches. Review which advanced values were applied or overridden. Setup, including package checks, happens before this preview. Cancel to leave the game settings file unchanged and skip launch. For an estimate before device and package checks, run `.\jaxe.ps1 -NoGui -PreviewLaunch`.
 - **Play → Resume Previous Launch** previews the last regular Play choices for one run with a separate in-game settings file. It keeps your current choices and checks the game, engine, GPU, cache, save profile and advanced overrides. If those changed, use Play again. This restores settings only. Your progress comes from the active save.
@@ -309,13 +322,13 @@ With the current engine, **Skip** reads missing `Player` and `SettingsProfileSet
 
 | Choice | What happens |
 | --- | --- |
-| **Play → Game setup → Detect now** | Asks for confirmation before applying **Updated** and resetting graphics and detail overrides, including the frame cap, TAA, upscaling and frame generation. Cancel to leave your setup alone. |
-| **Play → Game setup → Run tune** | Loads your save at 1080p with FSR and frame generation off. Tune starts at your selected render scale and compares median gameplay FPS with the target. It skips duplicate settings and keeps the first result that reaches the target, or the fastest one if none do. Your frame generation choice is restored. Leave the controls alone until the result appears. If a step has too few gameplay readings, Tune stops and keeps your launcher settings. Load your save once in normal Play before retrying. The result names the report in `logs/tune-*.txt` and the game log for each step. |
+| **System → Detect now** | Asks for confirmation before applying **Updated** and resetting graphics and detail overrides, including the frame cap, TAA, upscaling and frame generation. Cancel to leave your setup alone. |
+| **Graphics → Quality → Run tune** | Loads your save at 1080p with FSR and frame generation off. Tune starts at your selected render scale and compares median gameplay FPS with the target. It skips duplicate settings and keeps the first result that reaches the target, or the fastest one if none do. Your frame generation choice is restored. Leave the controls alone until the result appears. If a step has too few gameplay readings, Tune stops and keeps your launcher settings. Load your save once in normal Play before retrying. The result names the report in `logs/tune-*.txt` and the game log for each step. |
 | **Play → Start Benchmark Preset** | Runs one lap along the standard route or through a [bookmarked scene](#benchmark-a-favorite-spot) with fixed settings, closes the game and writes `logs\bench-<timestamp>\result.txt`. Your normal settings stay in place. |
 
 **How does Updated choose?** It uses lighter detail below 10 GB of video memory or 15 GB of system RAM, on selected mobile GPUs, and when memory is unknown. Output is normally 1080p. It drops to 936p or 720p on smaller screens and goes up to 1440p with at least 16 GB of VRAM on the higher detail tier. The frame cap is 40 FPS below 12 logical processors and 60 otherwise.
 
-**Profile** and **FSR** use stock FSR even when an Exact pack is installed. For offline play, choose [INT8 Exact, FP8 Exact or NoExcuse-SR](docs/native-fsr-exact.md) under **Graphics → Upscaling → Upscaler** and restart. Each requires a separate compatible installation. Choose **FSR** and restart to switch back.
+**Auto** and **FSR** use stock FSR even when an Exact pack is installed. For offline play, choose [INT8 Exact, FP8 Exact or NoExcuse-SR](docs/native-fsr-exact.md) under **Graphics → Upscaling → Upscaler** and restart. Each requires a separate compatible installation. Choose **FSR** and restart to switch back.
 
 At 1080p on a 1080p desktop, an 8 GB RX 7600 and a 12 GB RX 7700 XT both use FSR Quality. A wider desktop can lower the scale on the lighter tier. Choose a specific **Resolution** or **Upscale quality** under **Graphics** to override it. New automatic selections follow the hardware on restart. Manual settings and changes made in F10 stay in place. If an earlier launcher saved a fixed resolution, set **Resolution → Profile** to let the launcher choose that value again.
 
@@ -326,7 +339,7 @@ On Ryzen PCs with 8–16 logical processors, the current engine starts with CPU 
 <details>
 <summary><strong>Try DittoSR (experimental)</strong></summary>
 
-For offline play, Jaxe can request [Vancete’s DittoSR 0.7.1](https://github.com/Vancete/DittoSR/releases/tag/v0.7.1) through the bundled OptiScaler. **Profile** still uses FSR.
+For offline play, Jaxe can request [Vancete’s DittoSR 0.7.1](https://github.com/Vancete/DittoSR/releases/tag/v0.7.1) through the bundled OptiScaler. **Auto** still uses FSR.
 
 1. Close the game. From `DittoSR.zip`, copy only `DittoSR\build\amd_fidelityfx_dx12.dll` into `bin\OptiScaler\custom\DittoSR\ffx\` under Jaxe. Create the folders if needed. Leave the AMD files in `bin\fsr` alone.
 2. Select **Graphics → Upscaling → Upscaler → DittoSR (Experimental)** and choose **Upscale quality**. Start with frame generation off. Press **Play**, then **Home** to check the selected provider. You can enable the DittoSR indicator in its **F7** menu.
@@ -340,23 +353,23 @@ Jaxe checks the DLL against the 0.7.1 release. A missing, different or extra DLL
 <summary><strong>VRAM, Radeon profiles and lighting</strong></summary>
 
 - The current engine starts GPU buffer heaps at **8 MiB** on all profiles. Larger requests can use 16 or 32 MiB. If you see more stutter or higher VRAM use, enter `JAXE_CARD_HEAP_MB=0` in **Advanced switches** and restart the game to restore the previous sizing. Remove the entry and restart to return to automatic sizing. The separate legacy RX 6000 executable keeps its own allocator.
-- Leave **Graphics → Memory and stability → Memory management** on **Auto** to manage texture streaming against the Windows GPU budget on discrete GPUs. Auto uses the reported VRAM capacity to choose a starting pool and adjusts detail under pressure. The expanded policy is experimental. Below 8 GB, **Play → Game setup → Series S without frame generation** offers a lower-memory option. Profile keeps Series X until you choose otherwise.
+- Leave **Graphics → Expert → Memory and stability → Memory management** on **Auto** to manage texture streaming against the Windows GPU budget on discrete GPUs. Auto uses the reported VRAM capacity to choose a starting pool and adjusts detail under pressure. The expanded policy is experimental. Below 8 GB, the **Profile** card of your own Play layout offers **Series S without frame generation**. Auto keeps Series X until you choose otherwise.
 - Choosing **FSR**, **FSR Lite**, **DittoSR** or **XeSS** switches incompatible **Native TAA** or **TAA Off** back to **Default**. With frame generation off, choosing either native mode last turns upscaling off.
 - With **Series S** and **Upscaler → Game**, choose **1080p** to use the game's built-in FSR4. At other explicit resolutions Jaxe keeps the selected output size and uses the game's temporal upscaler. Jaxe's own FSR and XeSS options remain available.
-- For **PS5 Pro**, choose **Graphics → Console profile → PS5 Pro** and restart, or use `--console ps5-pro` with `jaxe run`. Jaxe loads the game's built-in Pro graphics preset, including ray-traced sun, local and distant light shadows, while keeping the Series X hardware model. The older RX 6000 executable falls back to Series X and keeps your choice for the newest engine.
-- When you select **PS5 Pro** in the launcher, compatible desktops also get [enhanced reflections, textures and volumetrics](docs/graphics-trials.md#ps5-pro-detail-defaults) automatically. Leave the console on **Profile** to keep automatic console selection. To keep PS5 Pro with standard detail, set `JAXE_PRO_DETAIL=0` in Advanced variables and restart.
-- Leave **Detail** choices on **Profile** to use the Pro settings. Explicit overrides still apply. The lighter tier keeps its texture and hair memory limits. Resolution, upscaling and frame generation stay independent. Start at 1080p or 1440p because native 4K can run out of graphics memory. To switch back, choose **Profile** and restart.
+- For **PS5 Pro**, choose **Graphics → Expert → Console profile → PS5 Pro** and restart, or use `--console ps5-pro` with `jaxe run`. Jaxe loads the game's built-in Pro graphics preset, including ray-traced sun, local and distant light shadows, while keeping the Series X hardware model. The older RX 6000 executable falls back to Series X and keeps your choice for the newest engine.
+- When you select **PS5 Pro** in the launcher, compatible desktops also get [enhanced reflections, textures and volumetrics](docs/graphics-trials.md#ps5-pro-detail-defaults) automatically. Leave the console on **Auto** to keep automatic console selection. To keep PS5 Pro with standard detail, set `JAXE_PRO_DETAIL=0` in Advanced variables and restart.
+- Leave **Quality** on **Auto** and the settings under **Detail** too to use the Pro settings. Explicit overrides still apply. The lighter tier keeps its texture and hair memory limits. Resolution, upscaling and frame generation stay independent. Start at 1080p or 1440p because native 4K can run out of graphics memory. To switch back, choose **Auto** and restart.
 - On **NVIDIA**, Play enables **Fixes → Low memory during shader setup (NVIDIA)** automatically on the current Windows engine. Below 512 MiB of remaining Windows commit, Jaxe delays optional mesh pipeline builds until first use. If you see stutter or pop-in, choose **Turn off** and restart the game. **Reset** restores automatic behavior. Requested draws, offline precompilation and strict benchmarks keep their usual behavior. If you see mesh pipeline errors (`0x8007000E`), close memory-heavy apps before restarting.
-- On **GTX 10 series and Vega 56/64**, [Play → Game setup → Older graphics cards](docs/legacy-gpu.md) defaults to **Auto** for experimental mesh emulation on compatible hardware. **Experimental** also tries GTX 16 lighting, Polaris interpolation and memory or transfer tuning on eligible cards. **Off** restores the earlier behavior. Restart after switching.
+- On **GTX 10 series and Vega 56/64**, [Graphics → Expert → Older graphics cards](docs/legacy-gpu.md) defaults to **Auto** for experimental mesh emulation on compatible hardware. **Experimental** also tries GTX 16 lighting, Polaris interpolation and memory or transfer tuning on eligible cards. **Off** restores the earlier behavior. Restart after switching.
 - On **RX 5000**, Auto selects the experimental [RDNA 1 profile](docs/amd/rdna1.md) with Series S, FSR Performance and a streaming budget based on video memory. The current engine checks the selected adapter before enabling mesh emulation.
 - The **RX 6000** profile, including Auto, requests extra tuning on a matching discrete RX 6000 under native Windows. It adjusts compute shader translation with the normal pixel guards active and skips unchanged ends of eligible staged buffer uploads. With automatic memory management, 4–8 GB cards use smaller texture blocks, 4–12 GB cards can compact static ray-tracing structures, and 16 GB cards can reserve whole ray-tracing buffers when the starting budget has enough room. The first launch can rebuild shaders. To compare the previous behavior, set `JAXE_RX6000_TUNING=0` in **Advanced switches** and restart. Remove it and restart to restore Auto. The separate older engine is unchanged.
-- On **RX 6000**, leave **Engine**, **Streaming memory** and **AMD crash fix** on **Auto** for the current engine, crash guards and texture edge protection and matching replacement shaders when available. **Play → Game setup → Detect now** restores Auto and clears the listed shader overrides on confirmation. **RX 6000 build** selects the older engine.
-- Where supported, go to **Detail → Lighting and shadows**. Set **Reflections** to **Ultra** for full-resolution car paint. Enable **Full-size glass reflections** and **Full-size water reflections** independently if desired. Both default to off. Restart after changing these settings. The launcher and F10 show **High** global illumination while Ultra controls it. To change it, leave Ultra and restart. Your saved GI choice returns automatically. Full size follows the internal render resolution. Glass can still lose reflected shadows. Full-size reflections may lower FPS.
-- Where supported, **Detail → Effects → Dynamic Weather Fix** checks the season during loading. If a mission or cutscene controls the sky, Jaxe waits at least 15 seconds after it ends. For a late season correction, Jaxe asks the game to blend toward its forecast over 45 seconds. Turn the fix off and restart to use the original weather cycle.
-- **Detail → Effects → Rain Fix** handles free-roam rain separately. It adjusts rainfall to the current weather blend and clears conflicting sunny skies on wet weather types. Use **F10 → Picture → Rain Fix override** to change it while playing. **Default** follows the launcher.
+- On **RX 6000**, leave **Engine**, **Streaming memory** and **AMD crash fix** on **Auto** for the current engine, crash guards and texture edge protection and matching replacement shaders when available. **System → Detect now** restores Auto and clears the listed shader overrides on confirmation. **RX 6000 build** selects the older engine.
+- Where supported, go to **Graphics → Detail → Lighting and shadows**. Set **Reflections** to **Ultra** for full-resolution car paint. Enable **Full-size glass reflections** and **Full-size water reflections** independently if desired. Both default to off. Restart after changing these settings. The launcher and F10 show **High** global illumination while Ultra controls it. To change it, leave Ultra and restart. Your saved GI choice returns automatically. Full size follows the internal render resolution. Glass can still lose reflected shadows. Full-size reflections may lower FPS.
+- Where supported, **Graphics → Detail → Effects → Dynamic Weather Fix** checks the season during loading. If a mission or cutscene controls the sky, Jaxe waits at least 15 seconds after it ends. For a late season correction, Jaxe asks the game to blend toward its forecast over 45 seconds. Turn the fix off and restart to use the original weather cycle.
+- **Graphics → Detail → Effects → Rain Fix** handles free-roam rain separately. It adjusts rainfall to the current weather blend and clears conflicting sunny skies on wet weather types. Use **F10 → Picture → Rain Fix override** to change it while playing. **Default** follows the launcher.
 - Under **F10 → Untested → Volumetric raymarch quality**, choose **Low**, **Medium**, **High** or **Ultra** to adjust sampling for fog, haze and clouds. Choose **title** (for example, **title (medium)**) to restore the game's default. Lighting quality and full resolution stay independent.
-- Use **Graphics → Upscaling → Sharpening** or **F10 → Picture → Upscaler sharpening**. F10 changes carry over to the next launch unless you change the launcher slider. F10's default turns sharpening off. **Profile** restores your launcher's profile value. This control applies to FSR and DLSS. XeSS and the game's own upscaler ignore it.
-- Under **Detail → Lighting & effects → Lens effects**, choose **Native**, **Soft** or **Custom** and restart the game. Adjust **F10 → Picture → Lens flare intensity** while playing. **Native** and **100%** restore the original look.
+- Use **Graphics → Upscaling → Sharpening** or **F10 → Picture → Upscaler sharpening**. F10 changes carry over to the next launch unless you change the launcher slider. F10's default turns sharpening off. **Auto** restores the launcher's own value. This control applies to FSR and DLSS. XeSS and the game's own upscaler ignore it.
+- Under **Graphics → Detail → Lighting & effects → Lens effects**, choose **Native**, **Soft** or **Custom** and restart the game. Adjust **F10 → Picture → Lens flare intensity** while playing. **Native** and **100%** restore the original look.
 - Fog now uses less light from previous frames to reduce trails behind moving lights. On AMD, Jaxe also keeps fog tile coordinates as integers to reduce gaps in low fog. Both changes are on by default where supported. To disable them, set `JAXE_FOG_FIX=0` in **System → Diagnostics → Advanced switches** and restart. Remove the entry and restart to restore the default. See [fog comparisons](docs/lighting/lens-effects.md#fog-comparisons) to try each change separately.
 
 **Experimental FSR HUD test**
@@ -666,9 +679,9 @@ The launcher picks the first matching test.
 | Current settings | One-game change |
 | --- | --- |
 | Low global illumination on Series S, Series X or PS5 Pro | Raise global illumination to Medium. Shadow settings stay the same. FPS may drop. |
-| Manual RT sun shadows on Series X or PS5 Pro | Return RT sun shadows to Profile. |
-| PS5 Pro with RT sun shadows on Profile | Set RT sun shadows to Low. On RDNA 2, 3 and 3.5, also set regular sun shadows to Medium if on Profile. |
-| Series X with RT sun and moving shadows on Profile | Turn off RT moving shadows. Moving objects may lose shadows. |
+| Manual RT sun shadows on Series X or PS5 Pro | Return RT sun shadows to By level or Auto. |
+| PS5 Pro with RT sun shadows on Auto | Set RT sun shadows to Low. On RDNA 2, 3 and 3.5, also set regular sun shadows to Medium if on Auto. |
+| Series X with RT sun and moving shadows on Auto | Turn off RT moving shadows. Moving objects may lose shadows. |
 
 Ultra reflections already force High global illumination. Series S only offers the global illumination test.
 

@@ -12,9 +12,11 @@ use crate::addons::Prepared;
 use crate::files;
 use crate::hardware::engine::{LENS, knows};
 use crate::hardware::{Gen, Hardware};
+use crate::ini::Document;
 use crate::launch::holds::rdna4;
 use crate::launch::policy::LIGHTING;
 use crate::launch::{self as plans, Menus, Opti, Plan, Run};
+use crate::pairs::Pairs;
 use crate::settings::Settings;
 use crate::testing::{self, Test};
 use crate::title::Title;
@@ -23,6 +25,7 @@ use crate::ui::{Script, Stop};
 
 use super::command::Launch;
 use super::engine::fetch;
+use super::game_settings::{Rules, resolve};
 use super::recovery::{self, Proof};
 use super::run::{Basis, How, finish_update, free_stamp};
 
@@ -310,6 +313,58 @@ fn a_pick_in_f10_without_a_setting_of_the_launcher_survives_every_play() {
         assert!(lost.is_empty(), "Play {play} discarded {lost:?}");
         // What the launcher has a setting for is still its own.
         assert!(text.contains("reflection_quality = medium"), "{text}");
+    }
+}
+
+/// A start without the window, as for F10's restart, has no list of the rows. For these two F10's own steps stand in.
+#[test]
+fn a_restart_keeps_only_a_step_of_f10_beside_the_same_preset() {
+    const PRESET: [(&str, &str); 3] = [
+        ("tex_lod_scale_global", "1.5"),
+        ("local_shadow_quality", "medium"),
+        ("particle_quality", "low"),
+    ];
+    let hardware = card("AMD Radeon RX 9070 XT", Gen::Rdna4, 16);
+    let settings = Settings::read(&Document::parse(""));
+    let wanted: Pairs = PRESET.into_iter().collect();
+    for (console, distance, shadows, stays) in [
+        ("Profile", "1", "high", true),
+        ("Series S", "1", "high", false),
+        ("Profile", "3", "odd", false),
+    ] {
+        let wrote: Pairs = PRESET
+            .into_iter()
+            .chain([("pick_Console", console)])
+            .collect();
+        let text = format!(
+            "tex_lod_scale_global = {distance}\r\nlocal_shadow_quality = {shadows}\r\nparticle_quality = high\r\n"
+        );
+        let rules = Rules {
+            hardware: &hardware,
+            fixed: false,
+            old_engine: false,
+            window: false,
+            unsaved: &[],
+        };
+        let after = resolve(&text, &wrote, &wanted, &settings, &rules);
+        let value = |key| after.game.text(key);
+        let found = (value(PRESET[0].0), value(PRESET[1].0));
+        let due = if stays {
+            (distance, shadows)
+        } else {
+            ("1.5", "medium")
+        };
+        assert_eq!(found, due, "{console} {distance} {shadows}");
+        assert!(
+            after
+                .text
+                .contains(&format!("local_shadow_quality = {}\r\n", due.1))
+        );
+        // Every other row keeps its edit, and the next Play from the window takes it.
+        assert_eq!(
+            (value("particle_quality"), &after.kept[..]),
+            ("high", &["particle_quality".to_owned()][..])
+        );
     }
 }
 

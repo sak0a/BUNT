@@ -1,0 +1,515 @@
+/* The quality levels. The card is the same on the Graphics page and on Play, which has less room for it. */
+.quality {
+  container: quality / inline-size;
+}
+
+.quality .play-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4) var(--s16);
+}
+
+.quality-card {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  color: var(--muted);
+  font-size: var(--f12-5);
+}
+
+.quality-card .icon {
+  flex: none;
+  color: var(--good);
+}
+
+.quality-card.warn .icon {
+  color: var(--warn);
+}
+
+.quality-panel {
+  padding: var(--s14);
+}
+
+.quality-levels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s10);
+}
+
+.quality-level {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  grid-template: "sign tag" auto "name name" auto "about about" auto / auto minmax(0, 1fr);
+  gap: var(--s4) var(--s8);
+  padding: var(--s14) var(--s14) var(--s12);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--r2);
+  background: color-mix(in srgb, var(--surface2) 55%, transparent);
+  text-align: left;
+  transition: background-color var(--pace) var(--ease), border-color var(--pace) var(--ease);
+}
+
+.quality-level:hover:enabled:not([aria-checked="true"]) {
+  border-color: var(--line2);
+  background: var(--surface2);
+}
+
+.quality-level.closest {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.quality-level[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.quality-level:disabled {
+  opacity: 0.6;
+}
+
+.quality-sign {
+  display: inline-flex;
+  height: 22px;
+  grid-area: sign;
+  align-items: flex-end;
+  gap: 3px;
+  color: var(--accent);
+}
+
+.quality-sign i {
+  width: 5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+.quality-sign i:nth-child(1) { height: 7px; }
+.quality-sign i:nth-child(2) { height: 12px; }
+.quality-sign i:nth-child(3) { height: 17px; }
+.quality-sign i:nth-child(4) { height: 22px; }
+
+.quality-sign i.on {
+  background: var(--accent);
+}
+
+.quality-sign.auto {
+  align-items: center;
+}
+
+.quality-tag {
+  overflow: hidden;
+  grid-area: tag;
+  align-self: center;
+  justify-self: end;
+  max-width: 100%;
+  padding: 1px var(--s6) 2px;
+  border-radius: var(--r1);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--f11-5);
+  font-weight: var(--strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quality-name {
+  grid-area: name;
+  font: var(--heading-weight) var(--h16)/1.3 var(--display);
+}
+
+.quality-about {
+  grid-area: about;
+  color: var(--muted);
+  font-size: var(--f12);
+  line-height: 1.35;
+}
+
+.quality-state {
+  display: grid;
+  gap: var(--s10);
+  margin-top: var(--s14);
+  padding: 0 var(--s4) var(--s4);
+}
+
+.quality-head {
+  display: flex;
+  min-height: 34px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s10);
+}
+
+.quality-now {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s6);
+  font: var(--heading-weight) var(--h15)/1.3 var(--display);
+}
+
+.quality-now .icon {
+  flex: none;
+  color: var(--good);
+}
+
+.quality-count {
+  color: var(--muted);
+  font-size: var(--f12-5);
+}
+
+.quality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s6);
+  margin-left: auto;
+}
+
+.quality-actions .button {
+  min-height: 32px;
+  padding-block: var(--s4);
+}
+
+/* One bar for each row, in the groups of the page, with their names under them. */
+.quality-meter {
+  display: flex;
+  gap: var(--s12);
+}
+
+.quality-group {
+  display: grid;
+  min-width: 0;
+  flex: var(--bars) 1 0;
+  gap: var(--s4);
+}
+
+.quality-group small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--f11-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quality-bars {
+  display: flex;
+  height: 30px;
+  gap: 4px;
+}
+
+.quality-bar {
+  position: relative;
+  min-width: 3px;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  cursor: pointer;
+}
+
+.quality-bar i {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--level) * 100%);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text) 38%, transparent);
+  transition: height calc(var(--pace) * 2) var(--ease), background-color var(--pace) var(--ease);
+}
+
+.quality-bar.top i {
+  background: var(--accent);
+}
+
+.quality-bar.held i {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 42%, transparent) 0 3px, transparent 3px 6px);
+}
+
+/* There is a step more, and it is not better. */
+.quality-bar.beyond::before {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accentfg) 62%, transparent);
+  content: "";
+  translate: -50% 0;
+}
+
+/* The player's own, also at its maximum. */
+.quality-bar.own::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--warn);
+  border-radius: 3px;
+  content: "";
+}
+
+.quality-bar.own:not(.top) i {
+  background: var(--warn);
+}
+
+.quality-bar:hover i {
+  filter: brightness(1.25);
+}
+
+.quality-line {
+  color: var(--muted);
+  font-size: var(--f12-5);
+  line-height: var(--l18);
+}
+
+.quality-line.warn {
+  color: var(--warn);
+}
+
+.quality-lower {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s6);
+}
+
+.quality-lower-word {
+  color: var(--muted);
+  font-size: var(--f12-5);
+}
+
+.quality-row {
+  display: inline-flex;
+  gap: var(--s6);
+  padding: 3px var(--s10) 4px;
+  border: var(--line-width) solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--f12);
+  transition: border-color var(--pace) var(--ease), color var(--pace) var(--ease);
+}
+
+.quality-row b {
+  color: var(--text);
+  font-weight: var(--strong);
+}
+
+.quality-row:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.quality-row.own {
+  border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+.quality-row.held {
+  border-style: dashed;
+}
+
+.quality-held {
+  display: grid;
+  gap: var(--s6);
+}
+
+@container quality (width < 700px) {
+  .quality-levels {
+    gap: var(--s6);
+  }
+
+  .quality-level {
+    padding: var(--s10) var(--s10) var(--s8);
+  }
+
+  .quality-about {
+    font-size: var(--f11-5);
+  }
+}
+
+@container quality (width < 560px) {
+  .quality-levels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .quality-level.auto {
+    grid-column: 1 / -1;
+    grid-template: "sign name about tag" auto / auto auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .quality-level:not(.auto) :is(.quality-about, .quality-tag) {
+    display: none;
+  }
+}
+
+/* On Play: the levels lower, the sentence away. */
+.home-tile[data-density="compact"] :is(.quality-about, .quality-line, .quality-meter, .quality-held),
+.home-tile[data-density="standard"] .quality-line {
+  display: none;
+}
+
+.home-tile[data-density="standard"] .quality-line.warn {
+  display: block;
+}
+
+/* Beside a row's name: a dot for each step. */
+.steps {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s6);
+  margin-left: var(--s10);
+}
+
+.steps-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.steps-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+
+.steps-dots i.on {
+  background: color-mix(in srgb, var(--text) 60%, transparent);
+}
+
+.steps.top .steps-dots i {
+  background: var(--accent);
+}
+
+.steps.top .steps-dots i.beyond {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.steps-word {
+  color: var(--muted);
+  font-size: var(--f11-5);
+  font-weight: var(--strong);
+  white-space: nowrap;
+}
+
+.steps.top .steps-word {
+  color: var(--accent);
+}
+
+/* The parts of the Graphics page. Nothing shows between the window's top and the bar. */
+.scroll:has(.part-bar) {
+  padding-top: 0;
+}
+
+.page:has(.part-bar) {
+  padding-top: var(--s14);
+}
+
+.parts {
+  --part-bar: 46px;
+}
+
+.part-bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--s20);
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* The rows go by under it. */
+.part-bar.card {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(22px);
+}
+
+.part-tab {
+  flex: 1 0 auto;
+  padding: var(--s8) var(--s14);
+  text-align: center;
+  border-radius: var(--r2-in);
+  color: var(--muted);
+  font-size: var(--f13);
+  font-weight: var(--strong);
+  transition: background-color var(--pace) var(--ease), color var(--pace) var(--ease);
+}
+
+.part-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.part-tab[aria-current] {
+  background: var(--solid, var(--accent));
+  color: var(--solidfg, var(--accentfg));
+}
+
+.part {
+  margin-bottom: var(--s26);
+  scroll-margin-top: calc(var(--part-bar) + var(--s26));
+}
+
+.part:last-child {
+  margin-bottom: 0;
+}
+
+.part > .cards {
+  margin-top: var(--s20);
+}
+
+.row.found::before {
+  background: var(--accent-soft);
+  opacity: 1;
+}
+
+.expert > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s14);
+  padding: var(--s16) var(--s20);
+  cursor: pointer;
+  list-style: none;
+}
+
+.expert > summary::-webkit-details-marker {
+  display: none;
+}
+
+.expert .item-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s8);
+}
+
+.expert > summary > .icon:last-child {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--pace) var(--ease);
+}
+
+.expert[open] > summary > .icon:last-child {
+  transform: rotate(180deg);
+}
+
+.expert-body {
+  margin-top: var(--s24);
+}
+
+/* Beside a long name the steps go below it, rather than breaking the name. */
+.row-name:has(.steps) {
+  flex-wrap: wrap;
+}
+
+.row-name:has(.steps) > span:not(.dot, .steps) {
+  margin-right: var(--s10);
+}
+
+.row-name > .steps {
+  margin-left: 0;
+}

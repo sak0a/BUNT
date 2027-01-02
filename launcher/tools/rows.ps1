@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory)][string]$Out,
     # The situations for Show-Tier as JSON: [{ set: { key: value }, old, flare, starburst }].
     [Parameter(Mandatory)][string]$States,
+    # Plans for the line in the launch bar as JSON: [{ summary, headline, gpu }].
+    [string]$Plans,
     # A language besides English to read the choices in.
     [string]$Language = 'Deutsch'
 )
@@ -121,11 +123,11 @@ $uiProfNoteText = New-Fake; $smallCardBtn = New-Fake; $script:uiProfNote = New-F
 $script:uiProfCards = @(); $script:uiDescKey = $null; $gt = $null
 
 foreach ($name in 'Get-NeuralChoices', 'Remove-Star', 'New-UiRow', 'Add-Choice', 'Add-Slider', 'New-ChoiceControl', 'New-SliderControl', 'Set-SliderState',
-        'Get-SliderText', 'Get-OptDisplay', 'Get-LangLabel', 'Get-LangKey', 'Get-Val', 'Set-Val', 'Read-Form', 'Get-BaseVal', 'Get-HelpHint', 'T', 'TL',
+        'Get-SliderText', 'Get-ProfileWord', 'Get-OptDisplay', 'Get-LangLabel', 'Get-LangKey', 'Get-Val', 'Set-Val', 'Read-Form', 'Get-BaseVal', 'Get-HelpHint', 'T', 'TL',
         'Initialize-LauncherLanguage', 'Get-LinkedFrameGen', 'Resolve-AmdNrQuick', 'Invoke-RowChanged', 'Get-LensEffectsIssue', 'Update-LensEffectsView',
         'Update-ShaderOptimizerView', 'Update-NoExcuseView', 'Reset-Tab') { . (New-Piece (Find-Function $name).Extent.Text) }
 
-$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'help', 'uiThemes'
+$data = 'QualityLevels', 'QualityRows', 'UnreadRows', 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'help', 'uiThemes'
 # Not the loops over them: they only fill in texts.
 function Test-Looped($node) {
     for ($p = $node.Parent; $p; $p = $p.Parent) { if ($p -is [Management.Automation.Language.ForEachStatementAst]) { return $true } }
@@ -266,5 +268,8 @@ $situations = @(foreach ($case in (ConvertFrom-Json ([IO.File]::ReadAllText($Sta
     [ordered]@{ set = $case.set; rows = $rows }
 })
 
-$result = [ordered]@{ shown = $shown; starts = $starts; resets = $resets; sliders = $sliders; texts = $texts; situations = $situations }
+. (New-Piece (Find-Function 'Get-DockLine').Extent.Text)
+$dock = @(if ($Plans) { foreach ($plan in ([IO.File]::ReadAllText($Plans) | ConvertFrom-Json)) { Get-DockLine $plan.summary $plan.headline $plan.gpu } })
+
+$result = [ordered]@{ dock = [string[]]$dock; shown = $shown; starts = $starts; resets = $resets; sliders = $sliders; texts = $texts; situations = $situations }
 [IO.File]::WriteAllText($Out, ($result | ConvertTo-Json -Depth 8 -Compress), (New-Object Text.UTF8Encoding $false))

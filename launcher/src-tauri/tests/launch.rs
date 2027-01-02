@@ -33,13 +33,14 @@ use rooms::{Room, Rooms};
 /// Between the parts of a result, and inside a part.
 const FIELD: char = '\u{1e}';
 const PART: char = '\u{1f}';
-const FIELDS: [&str; 22] = [
+const FIELDS: [&str; 23] = [
     "engine",
     "lens effects",
     "env",
     "cmd",
     "game",
     "summary",
+    "headline",
     "opti",
     "amdnr",
     "release",
@@ -247,6 +248,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         cmd,
         game,
         summary,
+        headline,
         opti,
         amdnr,
         release,
@@ -290,6 +292,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         join(&cmd),
         sorted(&game),
         summary,
+        headline,
         opti.unwrap_or_default(),
         amdnr.as_ref().map(table).unwrap_or_default(),
         release,

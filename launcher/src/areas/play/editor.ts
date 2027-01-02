@@ -185,7 +185,7 @@ export function editorPanel(editor: Editor, draw: Draw, app: App): HTMLElement {
       const id = available.find((id) => id === key);
       if (!id) return;
       editor.preview = "all";
-      editor.update([...tiles, makeTile(id, ["everyday", "banner", "profiles"].includes(id) ? "full" : "half")], id);
+      editor.update([...tiles, makeTile(id, ["everyday", "quality", "banner", "profiles"].includes(id) ? "full" : "half")], id);
       close();
     }));
     const id = slots.find((key) => !tiles.some((item) => item.id === key));

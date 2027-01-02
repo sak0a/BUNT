@@ -28,7 +28,7 @@ test("Ultra reflections show High global illumination and keep the saved pick", 
   const light = row("D_global_illumination_quality");
   const ultra = world({ D_reflection_quality: "Ultra", D_global_illumination_quality: "low" }, newest);
   assert.deepEqual(availability(light, ultra), { enabled: false });
-  assert.equal(shown(light, ultra), "★ high");
+  assert.equal(shown(light, ultra), "high");
   assert.equal(ultra.values.D_global_illumination_quality, "low");
   assert.equal(isChanged(light, ultra), true);
 

@@ -10,7 +10,11 @@ import { defaults, schema } from "../src/state/schema.ts";
 import { choices } from "../src/state/values.ts";
 import { runScript } from "../tools/powershell.mjs";
 
-const rows = schema.pages.filter(({ key }) => key === "Neural" || key === "Frame generation").flatMap(({ key: page, sections }) => sections.flatMap((s) => s.rows.map((row) => ({ page, ...row }))));
+/** jaxe.ps1 has these on a page of their own. */
+const frames = new Set(["FrameGen", "FsrFgPacing", "AntiLag", "AmdNrFgMode", "AmdNrDynamicMfg", "AmdNrMfgTargetFps", "AmdNrFgPacing"]);
+const rows = schema.pages
+  .flatMap(({ key: page, sections }) => sections.flatMap((s) => s.rows.map((row) => ({ page: frames.has(row.key) ? "Frame generation" : page, ...row }))))
+  .filter(({ page }) => page === "Neural" || page === "Frame generation");
 
 /** Every combination of what the rules look at, with other rows left at their defaults or changed. */
 function picks() {

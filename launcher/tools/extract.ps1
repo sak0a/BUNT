@@ -38,6 +38,7 @@ function New-UiSection($page, [string]$title) {
     $section
 }
 function New-UiRow($section, [string]$label, [string]$key, $kind = 'text') {
+    if ($key -in $UnreadRows) { return [pscustomobject]@{ Combo = $false; Swatch = $false; Choices = @() } }
     Set-English "lbl.$key" $label $true
     $row = [pscustomobject]@{ Key = $key; Kind = $kind; Combo = $false; Swatch = $false; Choices = @() }
     [void]$section.rows.Add($row)
@@ -66,7 +67,7 @@ function Add-Tool([string]$group, [string]$glyph, [string]$caption, [string]$des
 $hw = @{ IsAMD = $true; Gen = 'RDNA4' }
 $s = @{ Language = 'English'; AmdNrQuickNr = 'Off' }
 $script:uiCtlW = 380
-$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'i18n', 'help', 'uiThemes', 'FixList', 'FixListKeys', 'IssuesUrl', 'logMods'
+$data = 'Defaults', 'Star', 'LinkedUw', 'LinkedFov', 'LinkedSharpening', 'FlareChoices', 'gainSteps', 'LangShow', 'i18n', 'help', 'uiThemes', 'FixList', 'FixListKeys', 'IssuesUrl', 'logMods', 'QualityLevels', 'QualityRows', 'QualitySteps', 'QualityHeld', 'UnreadRows'
 $builders = 'New-UiPage', 'New-UiSection', 'New-UiRow'
 $adders = 'Add-Choice', 'Add-Slider', 'Add-Tool'
 . (New-Piece (Find-Function 'Get-NeuralChoices').Extent.Text)
@@ -228,6 +229,15 @@ $result = [ordered]@{
         })
         $o
     })
+    # The quality levels: what each picks for a row, what the console has, the row's steps from the least to the most.
+    quality = [ordered]@{
+        levels = [string[]]$QualityLevels
+        rows = [object[]]@(foreach ($key in @($QualityRows.Keys | Where-Object { $_ -notin $UnreadRows })) {
+            $pick = $QualityRows[$key]
+            $steps = if ($QualitySteps.ContainsKey($key)) { $QualitySteps[$key] } else { $choices[$key] | Where-Object { $_ -ne 'Profile' } | ForEach-Object { $_ -replace "^$Star\s*", '' } }
+            [ordered]@{ key = $key; picks = [string[]]$pick[0..3]; console = $pick[4]; costs = $pick[5]; held = $key -in $QualityHeld; steps = [string[]]@($steps) }
+        })
+    }
     tools = [object[]]@($tools | ForEach-Object { [ordered]@{ group = $_.group; icon = $_.icon; name = $_.name } })
     # A fix sets switches (name, value) or settings (key, value for on, value for off).
     fixes = [object[]]@(foreach ($fix in $FixList) {

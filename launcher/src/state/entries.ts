@@ -2,7 +2,7 @@
 // texts, in the language of now.
 import raw from "../../schema/controls.json" with { type: "json" };
 import { choiceText, has, helpParagraphs, t } from "./i18n.ts";
-import { rows, schema, type Page, type Row } from "./schema.ts";
+import { rows, schema, type Page, type Row, type Section } from "./schema.ts";
 import type { Entry } from "./search.ts";
 import { withoutStar } from "./values.ts";
 
@@ -10,7 +10,7 @@ const controls = raw.controls as [string, string[]][];
 
 export interface Card {
   /** The page it belongs to. A switch of the guide belongs to System, where the guide opens. */
-  page: "Graphics" | "Frame generation" | "Saves" | "Shaders" | "Mods" | "Neural" | "Tools" | "Fixes" | "Controls" | "Play" | "Customization" | "System";
+  page: "Graphics" | "Saves" | "Shaders" | "Mods" | "Neural" | "Tools" | "Fixes" | "Controls" | "Play" | "Customization" | "System";
   id: string;
   group: string;
   glyph: string;
@@ -21,8 +21,7 @@ export interface Card {
 // Keep the tool IDs stable for search and the backend while grouping actions by task.
 const destinations: Partial<Record<Card["page"], string[]>> = {
   Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Launch Info"],
-  Graphics: ["Get XeSS"],
-  "Frame generation": ["AMD Fluid Motion Frames"],
+  Graphics: ["Get XeSS", "AMD Fluid Motion Frames"],
   Controls: ["Export Bindings", "Import Bindings"],
   System: ["Export Settings", "Import Settings", "Reset Game Settings", "Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
   Neural: ["Get AMD-NR Suite", "Get AMD-NR Mochi", "Get AMD-NR Launcher", "Open AMD-NR Folder", "Get ANR FG"],
@@ -122,6 +121,7 @@ const extra: Record<string, string> = {
   Theme: "look glass",
   LensEffects: "starburst streaks ghosts bloom flare glare precision exposure",
   AmdNrQuickNr: "dlss 5 dlss5 mochi amd-nr",
+  Quality: "detail preset level graphics quality low medium high ultra",
 };
 
 /**
@@ -129,6 +129,7 @@ const extra: Record<string, string> = {
  * Typed as a whole, one of them finds its setting or card before everything that only mentions the word.
  */
 export const otherNames: Record<string, string> = {
+  Quality: "graphics quality, quality preset, preset, detail, details, gpu profile, profile, rx 9000, rx 7000, rx 6000, maximum",
   Resolution: "res, screen resolution, display resolution",
   CameraFov: "fov, field of view",
   Hdr: "hdr10, high dynamic range",
@@ -271,19 +272,19 @@ const MANY = 6;
 
 function choicesOf(shared: ReadonlyMap<string, number>, { key, kind, choices }: Row): string[] {
   if (kind === "slider" || kind === "text") return [];
-  const own = choices.filter((value) => (shared.get(withoutStar(value)) ?? 0) <= MANY);
+  const own = choices.filter((value) => (shared.get(withoutStar(value).toLowerCase()) ?? 0) <= MANY);
   return [...new Set(own.flatMap((value) => [withoutStar(value), withoutStar(choiceText(key, value))]))];
 }
 
 /** One entry per setting, by its key, then one per card, by its id. */
 export function searchEntries(cards: readonly Card[]): Entry[] {
   const shared = new Map<string, number>();
-  for (const { row } of rows.values()) for (const value of new Set(row.choices.map(withoutStar))) shared.set(value, (shared.get(value) ?? 0) + 1);
+  for (const { row } of rows.values()) for (const value of new Set(row.choices.map((choice) => withoutStar(choice).toLowerCase()))) shared.set(value, (shared.get(value) ?? 0) + 1);
   return [
     ...[...rows].map(([key, { row, section }]) => ({
       id: key,
       name: t(`lbl.${key}`),
-      text: [...helpParagraphs(key), t(`sec.${section.title}`), extra[key] ?? ""].join(" "),
+      text: [...helpParagraphs(key), t(`sec.${section.title}`), section.part ? t(`part.${section.part}`) : "", extra[key] ?? ""].join(" "),
       keys: [key, ...list(switchesOf[key], " ")],
       alias: list(otherNames[key], ","),
       choices: choicesOf(shared, row),
@@ -295,11 +296,16 @@ export function searchEntries(cards: readonly Card[]): Entry[] {
 
 export interface Found {
   page: Page;
+  /** The part of the page, when it has parts. */
+  part?: string;
   rows: Row[];
   cards: Card[];
   /** Its cards stand above its rows: the best of them is a better hit than every row. */
   cardsFirst: boolean;
 }
+
+/** The part of Graphics that has its tools. */
+const TOOLS = "Upscaling";
 
 /**
  * What a search found, for showing it: the pages in the order of their best hit, and the rows and the cards of each in
@@ -308,15 +314,19 @@ export interface Found {
 export function foundByPage(ids: readonly string[], cards: readonly Card[], shown: (card: Card) => boolean = () => true): Found[] {
   const place = new Map(ids.map((id, at) => [id, at]));
   const at = (id: string) => place.get(id) ?? Infinity;
-  return schema.pages
-    .map((page) => {
-      const own = page.sections
+  const places = schema.pages.flatMap((page): { page: Page; part?: string; sections: readonly Section[] }[] => {
+    const parts = [...new Set(page.sections.flatMap(({ part }) => part ?? []))];
+    return parts.length ? parts.map((part) => ({ page, part, sections: page.sections.filter((section) => section.part === part) })) : [{ page, sections: page.sections }];
+  });
+  return places
+    .map(({ page, part, sections }) => {
+      const own = sections
         .flatMap((section) => section.rows)
         .filter((row) => place.has(row.key))
         .sort((a, b) => at(a.key) - at(b.key));
-      const found = cards.filter((card) => card.page === page.key && place.has(card.id) && shown(card)).sort((a, b) => at(a.id) - at(b.id));
+      const found = cards.filter((card) => card.page === page.key && (!part || part === TOOLS) && place.has(card.id) && shown(card)).sort((a, b) => at(a.id) - at(b.id));
       const [row, card] = [own[0] ? at(own[0].key) : Infinity, found[0] ? at(found[0].id) : Infinity];
-      return { best: Math.min(row, card), found: { page, rows: own, cards: found, cardsFirst: card < row } };
+      return { best: Math.min(row, card), found: { page, ...(part && { part }), rows: own, cards: found, cardsFirst: card < row } };
     })
     .filter(({ best }) => best !== Infinity)
     .sort((a, b) => a.best - b.best)

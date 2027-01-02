@@ -63,6 +63,8 @@ export interface Setup {
   /** Local time, "2026-12-24T18:30:00". */
   saved: string | null;
   profile: string;
+  /** Level, size, upscaler and frame rate, with " · " between. */
+  line: string;
 }
 
 export interface Session {

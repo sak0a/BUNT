@@ -8,7 +8,7 @@ if ($errors) { throw "$errors" }
 foreach ($node in $ast.EndBlock.Statements) {
     if ($node -is [Management.Automation.Language.FunctionDefinitionAst]) {
         if ($node.Name -in 'Get-Profile','Get-Series','Get-SeriesProfile','Get-ProfileDisplay','Reset-AutoSettings',
-            'Set-LearnedFsrScale','Get-HardwareSupport','Get-Launch','Get-LinkedFrameGen','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
+            'Set-LearnedFsrScale','Get-HardwareSupport','Get-LevelPick','Test-OwnRow','Get-LevelText','Get-Launch','Get-LinkedFrameGen','Set-UploadPolicy','Get-GameResolution','Get-GameUltrawide',
             'Get-GameQuality','Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Set-StreamPolicy',
             'Set-LensEffects','Set-ReflectionSettings','Resolve-AmdNrQuick','Get-ThemeHex','Remove-Star',
             'Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Get-RamNotice','Get-Hardware','Get-GpuGeneration',
@@ -22,7 +22,7 @@ foreach ($node in $ast.EndBlock.Statements) {
             }, $false)
         }
     }
-    if ($node.Extent.Text -match '^\$(Defaults|NativeFsrHashes|StockFsr412Hash|NoExcuseHash|DittoSrHash|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles) = ') {
+    if ($node.Extent.Text -match '^\$(Defaults|NativeFsrHashes|StockFsr412Hash|NoExcuseHash|DittoSrHash|Linked\w+|GameKeys|HighGame|LowGame|Quality\w+|SeriesProfiles) = ') {
         . ([scriptblock]::Create($node.Extent.Text.Replace('[System.Windows.Forms.Screen]::PrimaryScreen.Bounds', '$script:screen')))
     }
 }

@@ -3,7 +3,7 @@ param([string]$Launcher = "$PSScriptRoot\..\release\jaxe.ps1")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 $ast = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path $Launcher).Path, [ref]$null, [ref]$null)
-$functions = 'Set-LearnedFsrScale','Get-HardwareSupport','Get-Launch','Set-ReflectionSettings','Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Set-GameSettings',
+$functions = 'Set-LearnedFsrScale','Get-HardwareSupport','Get-LevelPick','Test-OwnRow','Get-LevelText','Get-Launch','Set-ReflectionSettings','Get-UserSwitches','Get-ExposureChoice','Get-ExactChoice','Load-Settings','Save-Settings','Set-GameSettings',
     'Sync-FromGameNow','Sync-FromRestart','Get-LinkedFrameGen','Set-UploadPolicy','Set-RadeonLighting','Resolve-AmdNrQuick','Get-Profile','Get-ProfileDisplay',
     'Get-Series','Get-SeriesProfile','Remove-Star','Get-GameResolution','Get-GameUltrawide','Get-GameQuality',
     'Get-GameDisplay','Get-GameFsrVersion','Set-FrameGenKey','Get-ThemeHex','Set-StreamPolicy','Set-LensEffects',
@@ -11,7 +11,7 @@ $functions = 'Set-LearnedFsrScale','Get-HardwareSupport','Get-Launch','Set-Refle
 foreach ($node in $ast.EndBlock.Statements) {
     if (($node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in $functions) -or
         ($node -is [Management.Automation.Language.AssignmentStatementAst] -and
-            $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|UltraGame|SeriesProfiles|FlareChoices)$')) {
+            $node.Left.Extent.Text -match '^\$(Defaults|Linked\w+|GameKeys|HighGame|LowGame|Quality\w+|SeriesProfiles|FlareChoices)$')) {
         . ([scriptblock]::Create($node.Extent.Text))
     }
 }

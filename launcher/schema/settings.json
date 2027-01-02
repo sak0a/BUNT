@@ -33,6 +33,7 @@
     ["PackApu", "Off"],
     ["PackDsp", "Off"],
     ["ShaderDriverSeen", ""],
+    ["Quality", "Auto"],
     ["Console", "Profile"],
     ["Resolution", "Profile"],
     ["Upscaler", "Profile"],
@@ -49,6 +50,8 @@
     ["D_full_size_glass", "Profile"],
     ["D_full_size_water", "Profile"],
     ["D_screen_lighting", "Profile"],
+    ["D_local_shadow_quality", "Profile"],
+    ["D_tex_lod_scale_global", "Profile"],
     ["D_texture_detail", "Profile"],
     ["D_texture_streaming_quality", "Profile"],
     ["D_lod_scale", "Profile"],
@@ -84,7 +87,8 @@
     ["DsSwipeLeft", "Left"],
     ["DsSwipeRight", "Right"],
     ["CrashReports", "Ask"],
-    ["Anisotropy", "Game"],
+    ["Anisotropy", "Profile"],
+    ["TextureSharpness", "Profile"],
     ["HdrPaperWhite", "200"],
     ["BackgroundFps", "30"],
     ["PauseFps", "60"],
@@ -424,6 +428,12 @@
           "title": "Picture",
           "rows": [
             {
+              "key": "Quality",
+              "kind": "seg",
+              "base": "Auto",
+              "choices": ["Auto", "Low", "Medium", "High", "Ultra"]
+            },
+            {
               "key": "ProfileRules",
               "kind": "combo",
               "base": "Classic",
@@ -462,8 +472,8 @@
             {
               "key": "Anisotropy",
               "kind": "combo",
-              "base": "Game",
-              "choices": ["Game", "4x", "8x", "16x", "16x (all textures)"]
+              "base": "Profile",
+              "choices": ["Profile", "Game", "4x", "8x", "16x", "16x (all textures)"]
             },
             {
               "key": "VSync",
@@ -610,7 +620,7 @@
               "key": "D_texture_detail",
               "kind": "combo",
               "base": "Profile",
-              "choices": ["Profile", "★ full", "1 level down", "2 levels down"]
+              "choices": ["Profile", "full", "1 level down", "2 levels down"]
             },
             {
               "key": "D_texture_streaming_quality",
@@ -622,7 +632,19 @@
               "key": "D_lod_scale",
               "kind": "seg",
               "base": "Profile",
-              "choices": ["Profile", "0.5", "0.75", "1", "★ 1.5"]
+              "choices": ["Profile", "0.5", "0.75", "1", "1.5"]
+            },
+            {
+              "key": "TextureSharpness",
+              "kind": "combo",
+              "base": "Profile",
+              "choices": ["Profile", "Soft", "As on the console"]
+            },
+            {
+              "key": "D_tex_lod_scale_global",
+              "kind": "seg",
+              "base": "Profile",
+              "choices": ["Profile", "0.5", "0.75", "1", "1.5"]
             },
             {
               "key": "DrawDistance",
@@ -652,13 +674,13 @@
               "key": "D_grass_lod",
               "kind": "seg",
               "base": "Profile",
-              "choices": ["Profile", "0.25", "0.5", "1", "★ 1.5"]
+              "choices": ["Profile", "0.25", "0.5", "1", "1.5"]
             },
             {
               "key": "D_small_cull_threshold",
               "kind": "seg",
               "base": "Profile",
-              "choices": ["Profile", "★ 0", "1", "2", "4"]
+              "choices": ["Profile", "0", "1", "2", "4"]
             }
           ]
         },
@@ -667,6 +689,12 @@
           "rows": [
             {
               "key": "D_directional_shadow_quality",
+              "kind": "seg",
+              "base": "Profile",
+              "choices": ["Profile", "low", "medium", "high"]
+            },
+            {
+              "key": "D_local_shadow_quality",
               "kind": "seg",
               "base": "Profile",
               "choices": ["Profile", "low", "medium", "high"]
@@ -699,7 +727,7 @@
               "key": "D_global_illumination_quality",
               "kind": "seg",
               "base": "Profile",
-              "choices": ["Profile", "low", "medium", "★ high"]
+              "choices": ["Profile", "low", "medium", "high"]
             },
             {
               "key": "D_full_size_glass",
@@ -723,7 +751,7 @@
               "key": "D_rt_dynamic_shadows",
               "kind": "seg",
               "base": "Profile",
-              "choices": ["Profile", "off", "★ on"]
+              "choices": ["Profile", "off", "on"]
             }
           ]
         },
@@ -1632,6 +1660,171 @@
       "sections": []
     }
   ],
+  "quality": {
+    "levels": ["Low", "Medium", "High", "Ultra"],
+    "rows": [
+      {
+        "key": "D_texture_detail",
+        "picks": ["1 level down", "full", "full", "full"],
+        "console": "full",
+        "costs": "memory",
+        "held": false,
+        "steps": ["2 levels down", "1 level down", "full"]
+      },
+      {
+        "key": "D_texture_streaming_quality",
+        "picks": ["low", "low", "default", "high"],
+        "console": "medium",
+        "costs": "memory",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "D_tex_lod_scale_global",
+        "picks": ["default", "default", "1.5", "1.5"],
+        "console": "1",
+        "costs": "",
+        "held": false,
+        "steps": ["0.5", "0.75", "1", "1.5"]
+      },
+      {
+        "key": "Anisotropy",
+        "picks": ["Game", "Game", "Game", "16x (all textures)"],
+        "console": "Game",
+        "costs": "little",
+        "held": true,
+        "steps": ["Game", "4x", "8x", "16x", "16x (all textures)"]
+      },
+      {
+        "key": "D_lod_scale",
+        "picks": ["0.5", "0.75", "default", "1.5"],
+        "console": "1",
+        "costs": "little",
+        "held": false,
+        "steps": ["0.5", "0.75", "1", "1.5"]
+      },
+      {
+        "key": "DrawDistance",
+        "picks": ["100%", "100%", "100%", "100%"],
+        "console": "100%",
+        "costs": "",
+        "held": false,
+        "steps": ["50%", "60%", "75%", "90%", "100%"]
+      },
+      {
+        "key": "D_grass_lod",
+        "picks": ["0.25", "0.5", "default", "1.5"],
+        "console": "1",
+        "costs": "",
+        "held": false,
+        "steps": ["0.25", "0.5", "1", "1.5"]
+      },
+      {
+        "key": "D_small_cull_threshold",
+        "picks": ["4", "2", "default", "0"],
+        "console": "1",
+        "costs": "",
+        "held": false,
+        "steps": ["4", "2", "1", "0"]
+      },
+      {
+        "key": "D_directional_shadow_quality",
+        "picks": ["low", "medium", "default", "high"],
+        "console": "high",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "D_local_shadow_quality",
+        "picks": ["low", "medium", "default", "high"],
+        "console": "high",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "ShadowDistance",
+        "picks": ["Auto", "Auto", "Auto", "Auto"],
+        "console": "Auto",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "Auto"]
+      },
+      {
+        "key": "ShadowCascades",
+        "picks": ["Auto", "Auto", "Auto", "Auto"],
+        "console": "Auto",
+        "costs": "",
+        "held": false,
+        "steps": ["1", "2", "3", "Auto"]
+      },
+      {
+        "key": "D_rt_directional_shadows",
+        "picks": ["default", "default", "default", "high"],
+        "console": "low",
+        "costs": "little",
+        "held": true,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "D_rt_dynamic_shadows",
+        "picks": ["off", "default", "default", "on"],
+        "console": "on",
+        "costs": "",
+        "held": false,
+        "steps": ["off", "on"]
+      },
+      {
+        "key": "D_reflection_quality",
+        "picks": ["default", "default", "medium", "ultra"],
+        "console": "low",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high", "ultra"]
+      },
+      {
+        "key": "D_full_size_water",
+        "picks": ["off", "off", "off", "on"],
+        "console": "off",
+        "costs": "little",
+        "held": false,
+        "steps": ["off", "on"]
+      },
+      {
+        "key": "D_global_illumination_quality",
+        "picks": ["medium", "medium", "default", "high"],
+        "console": "medium",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "D_volumetrics_quality",
+        "picks": ["low", "medium", "default", "default"],
+        "console": "",
+        "costs": "much",
+        "held": false,
+        "steps": ["low", "medium", "high", "default"]
+      },
+      {
+        "key": "D_particle_quality",
+        "picks": ["low", "default", "default", "high"],
+        "console": "medium",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      },
+      {
+        "key": "D_hair_gpu_memory_budget",
+        "picks": ["low", "low", "default", "high"],
+        "console": "high",
+        "costs": "",
+        "held": false,
+        "steps": ["low", "medium", "high"]
+      }
+    ]
+  },
   "tools": [
     {
       "group": "Saves",

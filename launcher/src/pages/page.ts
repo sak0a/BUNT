@@ -14,6 +14,7 @@ import { allCards, type Card } from "../state/entries.ts";
 import { t } from "../state/i18n.ts";
 import type { Page } from "../state/schema.ts";
 import { resetChanges } from "../state/values.ts";
+import { graphicsParts } from "./graphics.ts";
 import { openKeybindsGuide, openSwitchesGuide } from "./guides.ts";
 import { settingRow, type View } from "./row.ts";
 
@@ -92,7 +93,8 @@ function settingsPage(app: App, page: Page): View {
     .map((extra) => extra(app));
   const below = (title: string) => areas.flatMap((area) => area.below?.[`${page.key}/${title}`] ?? []).map((extra) => extra(app));
   const tools = pageTools(page);
-  const sections = page.key === "Mods" ? [modManager(app, page, toolGrid(app, tools))] : page.sections.flatMap((own) => [section(t(`sec.${own.title}`), own.rows.map((row) => settingRow(app, row))), ...below(own.title)]);
+  const parted = page.sections.some(({ part }) => part) ? graphicsParts(app, page) : undefined;
+  const sections = parted ? [parted] : page.key === "Mods" ? [modManager(app, page, toolGrid(app, tools))] : page.sections.flatMap((own) => [section(t(`sec.${own.title}`), own.rows.map((row) => settingRow(app, row))), ...below(own.title)]);
   const reset = button({ text: page.key === "Customization" ? t("home.resetAppearance") : t("btn.resetTab"), glyph: "E777", look: "ghost", click: () => void resetPage(app, page) });
   const actions = each("actions", page.key).flatMap((make) => make(app));
   if (page.key === "System" || page.key === "Controls") {
@@ -100,7 +102,7 @@ function settingsPage(app: App, page: Page): View {
   }
   if (page.key === "System") actions.push(button({ text: t("btn.switches"), glyph: "E8FD", click: () => openSwitchesGuide(app) }));
   const parts = [...above, ...sections];
-  if (tools.length && page.key !== "Mods") parts.push(toolsPage(app, page, tools));
+  if (tools.length && page.key !== "Mods" && !parted) parts.push(toolsPage(app, page, tools));
   return {
     element: h("div", {}, pageHead(t(`page.${page.key}.title`), t(`page.${page.key}.sub`), ...actions, reset), ...parts.map((view) => view.element), page.key === "System" && h("p", { class: "credit" }, t("app.credit"))),
     sync: () => {
@@ -108,6 +110,7 @@ function settingsPage(app: App, page: Page): View {
       for (const view of parts) view.sync();
     },
     close: () => parts.forEach((view) => view.close?.()),
+    ...(parted && { reveal: parted.reveal }),
   };
 }
 

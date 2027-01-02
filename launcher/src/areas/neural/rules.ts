@@ -54,9 +54,12 @@ export const stillNeeded = (packages?: Packages): PackageId[] => (["suite", "moc
 /** The packages belong to AMD-NR, so their card goes with its rows. */
 export const hasAmdNr = (values: Values) => isQuick(values) || (isOn(values, "AmdNrEnabled") && !isNative(values));
 
+/** The suite's own frame generation, which runs without its neural rendering too. */
+const frames = new Set(["AmdNrFgMode", "AmdNrDynamicMfg", "AmdNrMfgTargetFps", "AmdNrFgPacing"]);
+
 export const rules: Rules = {
   visible({ key }, { values }) {
-    if (key === "AmdNrQuickNr" || rows.get(key)?.page.key !== "Neural") return;
+    if (key === "AmdNrQuickNr" || frames.has(key) || rows.get(key)?.page.key !== "Neural") return;
     return key === "AmdNrQuickPreset" ? isQuick(values) : hasAmdNr(values);
   },
   availability({ key }, { values }) {

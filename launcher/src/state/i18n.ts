@@ -51,6 +51,10 @@ export const adjust = (key: string, change: (text: string) => string): void => v
 adjust("nav.Tools", () => t("manage.supportTitle"));
 adjust("page.Tools.title", () => t("manage.supportTitle"));
 adjust("page.Tools.sub", () => t("manage.supportAbout"));
+adjust("page.Graphics.sub", () => t("part.about"));
+// Detail is no page of its own any more.
+adjust("search.found.one", (text) => (code === "en" ? t("search.one") : text));
+adjust("search.found.many", (text) => (code === "en" ? t("search.many") : text));
 
 // Some help inherited from the PowerShell launcher still points to its old Tools menu.
 for (const key of ["fix.crashData.desc", "help.CrashData", "help.DebugMode", "msg.reportFail"]) {
@@ -88,6 +92,17 @@ export const say = ({ key, args }: Text): string => t(key, ...args.map((arg) => 
 
 export const upper = (text: string) => text.toLocaleUpperCase(languageTag());
 
+/**
+ * Get-ProfileWord: the choice that is saved as Profile, in a word that says who picks. `leveled`: a quality level is on.
+ * The other languages keep the word that their help texts use.
+ */
+export function profileWord(key: string, leveled = true): string {
+  if (code !== "en") return t("opt.Profile");
+  if (leveled && schema.quality.rows.some((row) => row.key === key)) return t("quality.byLevel");
+  // A row that has Auto besides.
+  return rows.get(key)?.row.choices.includes("Auto") ? t("quality.byCard") : t("opt.Auto");
+}
+
 /** A choice as a control shows it: Get-OptDisplay and Get-SliderText. The values themselves are English. */
 export function choiceText(key: string, value: string): string {
   if (key === "Extra") return value || t("ui.empty");
@@ -97,8 +112,10 @@ export function choiceText(key: string, value: string): string {
   // It is a window without a frame, as large as the screen.
   if (key === "Window" && value === "Fullscreen") return `${t("opt.Fullscreen")} (${t("opt.Borderless")})`;
   if (rows.get(key)?.row.kind === "slider" && value !== "Default") return sliderText(key, value);
-  if (code === "en") return value;
+  if (value === "Profile" && rows.has(key)) return profileWord(key);
   const plain = withoutStar(value);
+  // The levels are the engine's own words: low, medium, high.
+  if (code === "en") return /^[a-z]{2,6}$/.test(plain) ? value.replace(plain, plain.charAt(0).toUpperCase() + plain.slice(1)) : value;
   const text = find(`opt.${plain}`) ?? plain;
   return plain === value ? text : `★ ${text}`;
 }
@@ -106,7 +123,7 @@ export function choiceText(key: string, value: string): string {
 /** Get-SliderText: the values are the engine's own numbers. */
 function sliderText(key: string, value: string): string {
   if (key === "CameraFov") return `${value}×`;
-  if (value === "Profile") return key === "D_lens_flare_intensity" ? "100%" : t("opt.Profile");
+  if (value === "Profile") return key === "D_lens_flare_intensity" ? "100%" : profileWord(key);
   if (value === "off") return t("ui.sliderOff");
   const number = Number(value);
   if (!value || Number.isNaN(number)) return value;

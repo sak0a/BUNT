@@ -21,6 +21,26 @@ pub struct Schema {
     pages: Vec<Page>,
     /// The engine's switches the guide lists.
     pub switches: Vec<Switch>,
+    pub quality: Quality,
+}
+
+/// The quality levels of the picture, `$QualityLevels` and `$QualityRows`.
+#[derive(Deserialize)]
+pub struct Quality {
+    /// From the least to the most. *Auto* is none of them.
+    pub levels: Vec<String>,
+    pub rows: Vec<QualityRow>,
+}
+
+#[derive(Deserialize)]
+pub struct QualityRow {
+    pub key: String,
+    /// What each level picks.
+    pub picks: [String; 4],
+    /// What the game sets itself on a Series X, "" where its file has no word for it.
+    pub console: String,
+    /// Ultra waits at High's value.
+    pub held: bool,
 }
 
 #[derive(Deserialize)]
@@ -80,6 +100,34 @@ struct Row {
     /// The choice "Back to default" takes.
     base: String,
     choices: Vec<String>,
+}
+
+/// `schema/window.json`: where the window has the rows.
+#[derive(Deserialize)]
+pub struct Window {
+    /// The pages of the PowerShell launcher that the window does not have.
+    pub gone: Vec<String>,
+    pub pages: Vec<WindowPage>,
+}
+
+#[derive(Deserialize)]
+pub struct WindowPage {
+    pub key: String,
+    pub sections: Vec<WindowSection>,
+}
+
+#[derive(Deserialize)]
+pub struct WindowSection {
+    pub title: String,
+    pub rows: Option<Vec<String>>,
+}
+
+pub fn window() -> &'static Window {
+    static WINDOW: OnceLock<Window> = OnceLock::new();
+    WINDOW.get_or_init(|| {
+        serde_json::from_str(include_str!("../../schema/window.json"))
+            .expect("schema/window.json names pages with sections")
+    })
 }
 
 /// A row and where the window has it.

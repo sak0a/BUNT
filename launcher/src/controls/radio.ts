@@ -1,7 +1,10 @@
 // One choice of several shown side by side: the segmented control and the theme swatches. One tab stop; the arrow keys
 // pick, as in a group of radio buttons.
 import { arrowTarget, h, setAttributes } from "../dom.ts";
-import { choiceText } from "../state/i18n.ts";
+import { icon } from "../icons/index.ts";
+import { choiceText, t } from "../state/i18n.ts";
+import { PROFILE } from "../state/profile.ts";
+import { isConsole } from "../state/values.ts";
 import { themeOf } from "../theme/theme.ts";
 import { setTip } from "./tooltip.ts";
 import type { Control, ControlOptions } from "./types.ts";
@@ -64,7 +67,28 @@ function group(name: string, { choices, labelledBy, describedBy, pick }: Control
 }
 
 export function segmented(options: ControlOptions): Control {
-  const control = group("seg", options, (choice, item) => item.append(choiceText(options.key, choice)));
+  // Who picks, and what comes of it.
+  const word = h("span", {}, choiceText(options.key, PROFILE));
+  const now = h("small");
+  const control = group("seg", options, (choice, item) => {
+    if (choice === PROFILE) {
+      item.classList.add("picks");
+      item.append(word, now);
+      return;
+    }
+    item.append(choiceText(options.key, choice));
+    if (!isConsole(options.key, choice)) return;
+    item.append(h("span", { class: "console-sign" }, icon("E7FC", 11)));
+    setTip(item, t("quality.consoleHas"));
+  });
+  const { show } = control;
+  control.show = (value, offered, stands) => {
+    show(value, offered);
+    if (!stands) return;
+    if (word.textContent !== stands.label) word.textContent = stands.label;
+    if (now.textContent !== stands.text) now.textContent = stands.text;
+    now.hidden = !stands.text;
+  };
   control.element.style.setProperty("--least", `${Math.min(380, Math.max(190, 96 * options.choices.length))}px`);
   return control;
 }

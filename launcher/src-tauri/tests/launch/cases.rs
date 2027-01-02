@@ -295,6 +295,47 @@ fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     }
 }
 
+/// Each level on every PC, with every console, with picks of the player's own and where the level does not count.
+fn quality_levels(cases: &mut Vec<Case>, pcs: &[Hardware]) {
+    for (pc, hardware) in pcs.iter().enumerate().take(pcs::CARDS.len()) {
+        for level in ["Low", "Medium", "High", "ultra", "Nonsense"] {
+            let case = Case {
+                name: format!("quality/{level}/{pc} {}", hardware.gpu),
+                pc,
+                ..Case::default()
+            };
+            let case = case.with(&[("Quality", level), ("Anisotropy", "Profile")]);
+            cases.push(case.clone());
+            for console in ["Series S", "PS5 Pro"] {
+                cases.push(case.clone().with(&[("Console", console)]));
+            }
+            cases.push(case.clone().with(&[
+                ("D_lod_scale", "1"),
+                ("DrawDistance", "75%"),
+                ("D_reflection_quality", "ultra"),
+                ("D_directional_shadow_quality", "high"),
+                ("Anisotropy", "Game"),
+            ]));
+            cases.push(case.clone().with(&[
+                ("LegacyGpu", "Experimental"),
+                ("D_reflection_quality", "low"),
+                ("D_tex_lod_scale_global", "0.5"),
+                ("D_local_shadow_quality", "low"),
+                ("D_full_size_water", "on"),
+            ]));
+            cases.push(Case {
+                room: OLD,
+                run: Run::Play,
+                ..case.clone().with(&[("Engine", "RX 6000 build")])
+            });
+            cases.push(Case {
+                run: Run::Bench { custom: false },
+                ..case
+            });
+        }
+    }
+}
+
 fn screens(cases: &mut Vec<Case>) {
     let sizes = [
         (0, 1080),
@@ -983,6 +1024,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     each_choice(&mut cases);
     odd_values(&mut cases);
     every_pc(&mut cases, pcs);
+    quality_levels(&mut cases, pcs);
     screens(&mut cases);
     advanced_switches(&mut cases);
     polaris(&mut cases);

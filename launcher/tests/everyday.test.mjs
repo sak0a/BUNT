@@ -210,9 +210,9 @@ test("every row of the group unfolds its help with a button, for the page has no
 test("the group leads to the pages of its settings", () => {
   const { state, group } = open();
   const links = group.element.all((element) => element.className === "play-everyday-pages")[0].all(({ tag }) => tag === "button");
-  assert.deepEqual(links.map((link) => link.text), ["Graphics", "Frame generation", "System"].map((key) => t(`nav.${key}`)));
+  assert.deepEqual(links.map((link) => link.text), ["Graphics", "System"].map((key) => t(`nav.${key}`)));
   links.forEach(click);
-  assert.deepEqual(state.pages, ["Graphics", "Frame generation", "System"]);
+  assert.deepEqual(state.pages, ["Graphics", "System"]);
   for (const link of links) assert.equal(link.attributes["aria-description"], t("play.everydayPage", link.text));
 });
 
@@ -223,7 +223,7 @@ test("the Play page mounts the compact everyday selection and keeps full control
     () => ({element: document.createElement("div"), sync() {}}));
   const [group] = page.element.all((element) => element.className === "section play-everyday");
   assert.ok(group);
-  assert.deepEqual(group.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), ["Resolution", "Upscaler", "FrameGen"]);
+  assert.deepEqual(group.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), ["Resolution", "Upscaler", "UpscaleQuality", "FrameRate", "FrameGen"]);
   const expanded = everydaySection(app, EVERYDAY);
   assert.deepEqual(expanded.element.all((element) => element.className === "row").map((row) => row.attributes["data-key"]), EVERYDAY);
   assert.equal(part(page.element, "play-folder"), undefined);

@@ -1,6 +1,6 @@
 # Older NVIDIA and Radeon graphics cards
 
-Open **Play → Older graphics cards** on a supported PC. Start with **Auto**. You can still change individual settings, including the frame cap, resolution, upscaler and streaming budget. A green model card means the launcher recognized the adapter. The renderer checks the device Windows actually selected before it changes the shader path.
+Open **Graphics → Expert → Older graphics cards** on a supported PC. Start with **Auto**. You can still change individual settings, including the frame cap, resolution, upscaler and streaming budget. A green model card means the launcher recognized the adapter. The renderer checks the device Windows actually selected before it changes the shader path.
 
 | Selection | What changes |
 | --- | --- |
@@ -14,7 +14,7 @@ Restart after changing the setting. The choice is saved on this PC and excluded 
 
 For 4 GB GTX 1050, 1630, 1650 and RTX 3050 models, look for **NVIDIA 4 GB** on the detected card. **Auto** keeps Series S, 720p, FSR Performance, compact heaps, lower texture detail, low volumetrics and low directional shadows.
 
-To try the lighting, shadow and memory changes adapted from the separate 4 GB test build, leave the graphics settings on Profile, choose **Play → Older graphics cards → Experimental** and restart. Wait for shader preparation. Keep the matching shader folder with the engine.
+To try the lighting, shadow and memory changes adapted from the separate 4 GB test build, leave **Quality** and the graphics settings on **Auto**, choose **Graphics → Expert → Older graphics cards → Experimental** and restart. Wait for shader preparation. Keep the matching shader folder with the engine.
 
 - Experimental uses a 30 FPS cap and reduces grass, object distance, shadows, particles and reflections. For a lower cap, select 15 or 20 FPS in Graphics or F10. A cap is a limit, not a measured frame rate.
 - With frame generation off, an RTX card can use DLSS when the NVIDIA library is present at `bin/dlss/nvngx_dlss.dll`. The engine can fall back to FSR. Manual upscaler and quality choices still apply.

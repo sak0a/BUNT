@@ -48,9 +48,8 @@ test("Support & Updates has six actions and the other eight are searchable on th
   for (const [page, names] of Object.entries({
     System: ["Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
     Play: ["Copy Launch Info"],
-    Graphics: ["Get XeSS"],
+    Graphics: ["Get XeSS", "AMD Fluid Motion Frames"],
     Mods: ["Get Custom Radio"],
-    "Frame generation": ["AMD Fluid Motion Frames"],
   })) {
     for (const name of names) {
       const card = cards.find(({ id }) => id === "Tools/" + name);
@@ -86,8 +85,8 @@ test("tools and fixes are found with the settings, each page in the order of its
   const hits = find("shader");
   assert.ok(hits.some((id) => rows.has(id)) && hits.some((id) => id.startsWith("Tools/")) && hits.some((id) => id.startsWith("Fixes/")));
   const pages = foundByPage(hits, allCards());
-  // System has the settings that are named after shaders, so it is the first page, not the first in the sidebar.
-  assert.equal(pages[0].page.key, "System");
+  // Expert has the settings that are named after shaders, so it is the first part, not the first of its page.
+  assert.deepEqual([pages[0].page.key, pages[0].part], ["Graphics", "Expert"]);
   assert.equal(pages[0].rows[0].key, hits[0]);
   assert.deepEqual(pages.flatMap(({ rows: own, cards }) => [...own.map(({ key }) => key), ...cards.map(({ id }) => id)]).sort(), [...hits].sort(), "every hit has its place");
   for (const { rows: own, cards } of pages) {

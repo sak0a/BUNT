@@ -1,6 +1,6 @@
 // Home layouts are local UI preferences. They never change the game's settings, files or profiles.
 export const labels = {
-  banner: "home.banner", session: "sec.Last session", everyday: "play.everyday", benchmarks: "play.benchmarks",
+  banner: "home.banner", quality: "quality.title", session: "sec.Last session", everyday: "play.everyday", benchmarks: "play.benchmarks",
   launch: "play.launchTools", setups: "sec.Saved setups", mods: "home.mods", cache: "manage.cache",
   diagnostics: "manage.diagnostics", folder: "play.gameFolder", profiles: "play.profile", hardware: "hardware.thisPc", quick: "sec.Quick setup",
 };
@@ -74,13 +74,16 @@ export const makeTile = (id: Id, size: Tile["size"] = "half", density: Density =
 export function starter(name: Preset): Tile[] {
   const hero = makeTile("banner", "full");
   const session = makeTile("session", "half", "standard");
+  const quality = makeTile("quality", "full");
   const everyday = makeTile("everyday", "full", "compact");
+  /** Beside the quality stands what it does not set: the pace. */
+  const pace = { ...everyday, fields: ["Resolution", "Upscaler", "UpscaleQuality", "FrameRate", "FrameGen"] };
   const bench = makeTile("benchmarks", "half", "compact");
   const launch = makeTile("launch", "half", "compact");
   const setups = makeTile("setups", "half", "compact");
   switch (name) {
     case "minimal": return [makeTile("banner", "full", "compact"), makeTile("session", "full", "compact", "after")];
-    case "performance": return [makeTile("session", "full", "detailed"), makeTile("everyday", "full", "detailed"), bench, makeTile("cache"), launch, makeTile("quick")];
+    case "performance": return [makeTile("session", "full", "detailed"), quality, makeTile("everyday", "full", "detailed"), bench, makeTile("cache"), launch, makeTile("quick")];
     case "modder": return [makeTile("mods", "full", "detailed"), setups, launch, makeTile("folder", "half", "compact"), session];
     case "studio": return [
       { ...makeTile("widget1", "full"), width: 667, height: 142, component: { kind: "info", title: "Run snapshot", fields: ["profile", "viseLatest", "peak"] } },
@@ -91,7 +94,7 @@ export function starter(name: Preset): Tile[] {
     ];
     case "tester": return [makeTile("diagnostics", "full"), makeTile("session", "full", "detailed"), bench, launch, makeTile("hardware"), makeTile("cache", "half", "detailed")];
     case "custom": return [hero, session, bench, everyday];
-    case "standard": return [hero, session, bench, everyday, launch, setups];
+    case "standard": return [hero, quality, pace, session, bench, launch, setups];
   }
 }
 

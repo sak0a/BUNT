@@ -1,6 +1,6 @@
 # Fast simulation
 
-**Off by default with the launchers.** They send `0`. The engine started without them takes **Work batches**. Choose **Detail → Textures and world → Fast simulation** and restart the game. Try **Work batches** first if frame times rise on busy streets. Compare **Background updates** on its own before trying **Combined**. A gain in gameplay has yet to be verified.
+**Off by default with the launchers.** They send `0`. The engine started without them takes **Work batches**. Choose **Graphics → Detail → Streets → Fast simulation** and restart the game. Try **Work batches** first if frame times rise on busy streets. Compare **Background updates** on its own before trying **Combined**. A gain in gameplay has yet to be verified.
 
 | Launcher choice | `JAXE_FAST_SIM` | What changes |
 |---|---|---|

@@ -425,7 +425,7 @@ test("the number keys open the pages on every keyboard, but not the keypad's oth
     press("3", "Digit3");
     press('"', "Digit3");
     press("3", "Numpad3");
-    assert.deepEqual(opened, ["Detail", "Detail", "Detail"]);
+    assert.deepEqual(opened, ["Neural", "Neural", "Neural"]);
     press("PageDown", "Numpad3");
     press("3", "Digit3", { shiftKey: true });
     press("9", "Digit9");

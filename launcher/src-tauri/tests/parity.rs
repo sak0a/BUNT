@@ -231,7 +231,14 @@ fn exact_files_turned_on_before_are_read_as_the_same_upscaler() {
 #[test]
 fn choices_that_are_gone_are_read_alike() {
     let more = "Profile=off\nConsole= Ultra PC\nD_global_illumination_quality=ultra\nAmdNrRrStability=Responsive\n";
-    for (name, ini) in [("first", FIRST), ("first-more", more)] {
+    // The default of texture filtering before there were levels, and a pick of the same name after.
+    let filtering = ["Anisotropy=game\n", "Quality=high\nAnisotropy=Game\n"];
+    for (name, ini) in [
+        ("first", FIRST),
+        ("first-more", more),
+        ("filtering", filtering[0]),
+        ("filtering-level", filtering[1]),
+    ] {
         let case = Case::new(name, format!("\u{feff}{ini}").as_bytes());
         assert_eq!(case.here(), case.powershell(&[]), "{name}");
     }
