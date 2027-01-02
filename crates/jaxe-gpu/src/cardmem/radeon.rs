@@ -66,6 +66,20 @@ fn resolve(selected: Option<Series>, bench: bool, read: impl Fn(&str) -> bool) -
     }
 }
 
+/// Whether the option `key` is asked for on a card of this series. Packed reuse is on without a word on every card (`reuse`,
+/// `crate::gpu_cost::blas`), but not where the group of the card's series is turned off, which is the way back from it.
+fn asked(key: &str, series: Option<Series>, reuse: bool, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    if let Some(value) = env(key) {
+        return value == "1";
+    }
+    let group = match series {
+        Some(Series::Rx6000) => env("JAXE_RX6000_RENDER_AUTO"),
+        Some(Series::Rx7000) => env("JAXE_RX7000_AUTO"),
+        None => None,
+    };
+    key == "JAXE_RT_EXACT_PACKED_REUSE" && reuse && !group.is_some_and(|v| v == "0" || v.eq_ignore_ascii_case("off"))
+}
+
 /// Automatic choices require both launcher markers. Never infer these from
 /// the modeled memory size, compatibility mode or a forced benchmark profile.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -132,11 +146,8 @@ pub(crate) fn init(
     free: impl FnOnce() -> u64,
 ) {
     OPTIONS.get_or_init(|| {
-        let read = |key: &str| match std::env::var_os(key) {
-            Some(v) => v == "1",
-            None => key == "JAXE_RT_EXACT_PACKED_REUSE" && crate::gpu_cost::blas(),
-        };
         let selected = selected(vendor, device, discrete, name);
+        let read = |key: &str| asked(key, selected, crate::gpu_cost::blas(), |k| std::env::var_os(k));
         let options = resolve(selected, cfg!(feature = "bench"), read);
         if read("JAXE_RX6000_RENDER_AUTO") || selected == Some(Series::Rx6000) {
             let tuning = TUNING.get_or_init(|| {
@@ -287,6 +298,33 @@ mod tests {
             "PRO W6800",
         ] {
             assert_eq!(selected(0x1002, 0x73df, true, name), None);
+        }
+    }
+
+    #[test]
+    fn a_group_that_is_turned_off_takes_packed_reuse_with_it() {
+        let reuse = "JAXE_RT_EXACT_PACKED_REUSE";
+        let (rx6, rx7) = (Some(Series::Rx6000), Some(Series::Rx7000));
+        let options = |series, reuse, set: &[(&str, &str)]| {
+            resolve(series, false, |key| {
+                asked(key, series, reuse, |k| set.iter().find(|s| s.0 == k).map(|s| s.1.into()))
+            })
+        };
+        let only_reuse = Options { packed_reuse: true, ..Options::default() };
+        for (series, group, other) in
+            [(rx6, "JAXE_RX6000_RENDER_AUTO", "JAXE_RX7000_AUTO"), (rx7, "JAXE_RX7000_AUTO", "JAXE_RX6000_RENDER_AUTO")]
+        {
+            for off in ["0", "off", "Off"] {
+                assert_eq!(options(series, true, &[(group, off)]), Options::default(), "{group}={off}");
+                // One that is asked for by itself stays.
+                assert_eq!(options(series, true, &[(group, off), (reuse, "1")]), only_reuse);
+                // Another card's group is nothing to this one.
+                assert_eq!(options(series, true, &[(other, off)]), only_reuse);
+                assert_eq!(options(None, true, &[(group, off)]), only_reuse);
+            }
+            assert_eq!(options(series, true, &[]), only_reuse, "as on every card");
+            assert_eq!(options(series, true, &[(group, "1"), (reuse, "0")]), Options::default());
+            assert_eq!(options(series, false, &[]), Options::default());
         }
     }
 
