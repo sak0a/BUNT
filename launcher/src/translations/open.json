@@ -47,6 +47,7 @@
     "msg.fileBlocked",
     "msg.gpuRetry",
     "msg.shaderFailures",
+    "msg.shaderFirst",
     "part.Detail",
     "part.Display",
     "part.Expert",

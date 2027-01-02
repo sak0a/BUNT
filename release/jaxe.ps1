@@ -8772,6 +8772,8 @@ function Test-DriverStoreGone([string]$before, [string]$now) {
 function Get-ShaderOffer([string]$opt, [string]$store) {
     $gone = Test-DriverStoreGone $s.ShaderDriverSeen $store
     $other = $s.ShaderOptSeen -ne $opt
+    # No note of an earlier Play: the cache came from elsewhere, or from starts without the window. Nothing changed then.
+    $first = !$s.ShaderOptSeen
     if (!$other -and (!$store -or $s.ShaderDriverSeen -ceq $store)) { return }
     $s.ShaderOptSeen = $opt
     if ($store) {
@@ -8782,6 +8784,8 @@ function Get-ShaderOffer([string]$opt, [string]$store) {
     Save-Settings $s
     $text = if ($gone) {
         TL 'msg.driverOffer' "Your graphics driver was updated or its own shader cache was cleared. Prepare known shaders now to reduce stutter? This can take 15 minutes or more.`nIf you skip this, the game will prepare them as needed."
+    } elseif ($other -and $first) {
+        TL 'msg.shaderFirst' "BUNT has no record of an earlier Play, so it cannot tell whether the shaders in this cache fit your settings. Prepare known shaders now to reduce stutter? Those that fit are kept.`nIf you skip this, the game will prepare them as needed."
     } elseif ($other) {
         TL 'msg.shaderOffer' "Shader settings changed. Prepare known shaders now to reduce stutter?`nIf you skip this, the game will prepare them as needed."
     }

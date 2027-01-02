@@ -80,11 +80,14 @@ fn offer_shaders(
     if seen.is_empty() {
         return Ok(());
     }
-    let had = !settings.get("ShaderOptSeen").is_empty() || has_file(&ctx.install.cache(settings));
+    // No note of an earlier Play: the cache came from elsewhere, or from starts without the window. Nothing changed then.
+    let first = settings.get("ShaderOptSeen").is_empty();
+    let had = !first || has_file(&ctx.install.cache(settings));
     // Not saved, it is offered again at the next Play.
     let _ = super::save(ctx, &seen);
     let question = match (gone, other) {
         (true, _) => text!("msg.driverOffer"),
+        (false, true) if first => text!("msg.shaderFirst"),
         (false, true) => text!("msg.shaderOffer"),
         (false, false) => return Ok(()),
     };
@@ -188,6 +191,31 @@ mod tests {
         assert!(asked("Radeon RX 9070 XT", "21.2"));
     }
 
+    /// A cache that another install filled, or starts without the window: this launcher has no note of a Play, and
+    /// nothing changed.
+    #[test]
+    fn a_first_play_over_a_cache_from_elsewhere_is_not_told_that_something_changed() {
+        let test = testing::ctx("play-first");
+        test.machine.set(Hardware::default());
+        let play = || {
+            let ui = Script::answering(&[Some(1)]);
+            offer_shaders(&test.ctx, &ui, &test.settings(), |_, _, _| Ok(())).unwrap();
+            ui.told().join(" ")
+        };
+        let cache = test.file("local/jaxe/cache/pipelines/blobs/ab/cd", "");
+        let told = play();
+        assert!(!told.contains("changed"), "{told}");
+        assert!(told.contains("cannot tell whether the shaders"), "{told}");
+        assert_eq!(play(), "", "once");
+        // The control: a change is still called one.
+        test.change(&[("ShaderOptSeen", "other")]).unwrap();
+        assert!(play().starts_with("Shader settings changed."));
+        // And with an empty cache there is nothing to say.
+        fs::remove_file(cache).unwrap();
+        test.change(&[("ShaderOptSeen", "")]).unwrap();
+        assert_eq!(play(), "");
+    }
+
     /// Asked once for each driver. The first one seen is no change, and neither is the next Play after a no.
     #[test]
     fn a_new_driver_is_asked_about_once_and_has_every_shader_made_again() {
@@ -209,8 +237,9 @@ mod tests {
         };
         let shader = text!("msg.shaderOffer").english();
         let driver = text!("msg.driverOffer").english();
-        // (The settings of the first Play are new to this launcher, the driver is not asked about.)
-        assert_eq!(play("1.0", &[Some(1)]), (vec![shader.clone()], None));
+        // (This launcher has no note of a Play yet. The driver is not asked about.)
+        let first = text!("msg.shaderFirst").english();
+        assert_eq!(play("1.0", &[Some(1)]), (vec![first], None));
         assert_eq!(play("1.0", &[]), (vec![], None));
         assert_eq!(play("1.1", &[Some(1)]), (vec![driver.clone()], None));
         assert_eq!(play("1.1", &[]), (vec![], None));
