@@ -62,6 +62,26 @@ $env:JAXE_SHADER_OPT = '16716287'; $env:JAXE_UNIFORM_LOADS = '1'; $env:JAXE_JOIN
 cargo test --release -p jaxe-shader --lib the_titles_programs_are_valid -- --ignored --nocapture
 ```
 
+## Views handed over
+
+`JAXE_DIRECT_VIEWS`, off by default, for every card. A shader of the game finds a texture or a buffer in two steps today: a list of ours says where in the card's table it is, and then it is read from there. A buffer asks two more questions. With the switch the engine answers all of that when it binds the shader and puts the answers side by side in a few rows of constants. What the shader reads is the same view and the same bytes. Entries the game picks by a number of its own are still looked up.
+
+| Value | |
+|---|---|
+| `1` | 17 shaders: the dearest of a frame on an RX 9070 XT at 2560x1440 that run the game's own code, from 0.1 ms |
+| hashes with commas between, eight digits or more | those |
+| `all` | every shader the game's code is used for |
+
+Only the shaders it is on for get another key, **so only they are prepared again**. Without the switch nothing changes, no key and no bind.
+
+**Whether it is faster is not measured, and it can be slower.** The answers are there at once, so the card's compiler may fetch more views ahead and hold them longer. Where it has no registers left for them it moves them out of the way and back, which costs time. In two of three shaders made up like the game's Mesa's compiler did that, and expects one of them to take 16 % longer. So look at each shader first:
+
+```powershell
+.\tools\lap\shader-rules\run.ps1 -Views
+```
+
+This counts, without the game or the card, what is gone from each shader, and writes the dearest in both forms (`-lists` and `-handed`) into `target\direct-views` with their root signatures for the Radeon GPU Analyzer. Keep those that need no more vector registers and spill no more scalar ones. Then a lap with `JAXE_CARD_TIMES=1`, A B B A, `JAXE_DIRECT_VIEWS=` and the hashes that are left.
+
 ## Device checks
 
 Run these in a fresh PowerShell session with GPU capture and tracing off. The first test verifies fence advancement when every list is omitted, then checks a real barrier and list reset. The second compares cached and direct D3D12 placements. The last times synchronous submissions with 192 empty lists and one barrier. It includes a fence wait. The timings apply only to these operations.

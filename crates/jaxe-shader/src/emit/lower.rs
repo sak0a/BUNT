@@ -764,6 +764,8 @@ struct Lower<'a> {
     /// entry of a table ([`super::EVERY_ENTRY`]) where one was made at a
     /// place the code does not fix. ([`super::HostShader::slot_views`].)
     slot_entries: std::collections::BTreeSet<(u8, u32)>,
+    /// How many words the host is asked for, where the program is handed its views (`super::direct_views`).
+    view_words: u32,
     /// [`Self::places_read_as_halves`], found before the code is lowered.
     halves_only: std::collections::BTreeSet<(u8, u32)>,
     samplers: Vec<[u32; 4]>,
@@ -4135,6 +4137,7 @@ impl<'a> Lower<'a> {
             half_views: Default::default(),
             half_accesses: 0,
             constant_reads: BTreeMap::new(),
+            view_words: 0,
             slot_entries: Default::default(),
             halves_only: Default::default(),
             samplers: Vec::new(),
@@ -11515,8 +11518,13 @@ impl<'a> Lower<'a> {
                 if let Some(&h) = self.handles.get(&key) {
                     return Ok(h);
                 }
-                let index = self.heap_index(*load, *first, sampler)?;
-                let index = self.listed(src, index, sampler, props);
+                let index = match self.handed(*load, *first) {
+                    Some(entry) if !sampler && props == (11, 0) => self.view_word(super::shader::USER_VIEW_SLOT, entry),
+                    _ => {
+                        let index = self.heap_index(*load, *first, sampler)?;
+                        self.listed(src, index, sampler, props)
+                    }
+                };
                 // A waterfall loop's load at the first lane's offset reads
                 // each lane's own entry (see `resource::Waterfall`); so may a load at
                 // an address a helper lane has its own value of ([`Self::helper_address`]).
@@ -11783,6 +11791,13 @@ impl<'a> Lower<'a> {
                 if let Some(&found) = self.constants.get(&key) {
                     return Ok(Some(found));
                 }
+                if let Some(entry) = self.handed(*load, *first) {
+                    let slot = self.view_word(super::shader::USER_VIEW_SLOT, entry);
+                    let at = self.view_word(super::shader::USER_CONSTANTS_AT, entry);
+                    let h = self.s.heap_handle(self.cur, slot, false, false, (11, 0));
+                    self.constants.insert(key, (h, at));
+                    return Ok(Some((h, at)));
+                }
                 let entry = self.heap_index(*load, *first, false)?;
                 // A waterfall loop's load at the first lane's offset reads
                 // each lane's own entry (see `resource::Waterfall`); so may a load at
@@ -12043,8 +12058,13 @@ impl<'a> Lower<'a> {
                 if let Some(&v) = self.shifts.get(&key) {
                     return Ok(Some(v));
                 }
-                let index = self.heap_index(*load, *first, false)?;
-                let v = self.listed_shift(src, index);
+                let v = match self.handed(*load, *first) {
+                    Some(entry) => self.view_word(super::shader::USER_VIEW_BYTES, entry),
+                    None => {
+                        let index = self.heap_index(*load, *first, false)?;
+                        self.listed_shift(src, index)
+                    }
+                };
                 self.shifts.insert(key, v);
                 return Ok(Some(v));
             }
@@ -12269,6 +12289,9 @@ impl<'a> Lower<'a> {
             Some(root @ (RootType::Table | RootType::ResourceHeap | RootType::SamplerHeap)) => root,
             _ => return Err("a descriptor outside the heaps"),
         };
+        if let Some(entry) = self.handed(load, first).filter(|_| !sampler) {
+            return Ok(self.view_word(super::shader::USER_VIEW_WORD, entry));
+        }
         let li: &Inst = &self.x.p.blocks[load.0].insts[load.1];
         let Fields::Smem {
             base,
@@ -12295,6 +12318,37 @@ impl<'a> Lower<'a> {
             addr = self.s.m.bin(c, Bin::Add, addr, so);
         }
         Ok(self.heap_slot(root, addr, sampler))
+    }
+
+    /// The table entry (root parameter, entry) that dword `first` of the load at `load` is the descriptor of, where the code
+    /// fixes the place and the program is handed its views ([`super::direct_views`]).
+    fn handed(&self, load: Site, first: u8) -> Option<(u8, u32)> {
+        if !super::direct_views::here() {
+            return None;
+        }
+        let a = self.scalar.get(&load)?;
+        let fixed = a.dynamic.is_none() && !self.x.res.waterfall.loads.contains(&load) && !self.helper_address(load);
+        let param = self.x.native.layout.get(a.param)?;
+        let dword = a.offset / 4 + u32::from(first);
+        let whole = a.offset.is_multiple_of(4) && dword.is_multiple_of(8);
+        (fixed && whole && param.root == RootType::Table).then_some((param.slot, dword / 8))
+    }
+
+    /// What the host says of a table's entry (`kind`, see [`super::shader::SLOT_VIEW_WORDS`]), read in the current block.
+    fn view_word(&mut self, kind: u32, (slot, entry): (u8, u32)) -> V {
+        let root = RootType::Other(kind);
+        let known = self.user_reads.values().find(|u| u.root == root && u.slot == slot && u.dword == entry).map(|u| u.index);
+        let index = known.unwrap_or_else(|| {
+            let index = super::shader::VIEW_WORDS + self.view_words;
+            self.view_words += 1;
+            self.user_reads.insert(index, UserData { index, slot, root, dword: entry });
+            index
+        });
+        let h = self.s.root_cbv_handle(super::shader::SLOT_VIEW_WORDS);
+        let n = index - super::shader::VIEW_WORDS;
+        let (c, row, ret) = (self.cur, self.s.m.i32(n / 4), self.s.t.cbuf_ret);
+        let r = self.s.op(c, "cbufferLoadLegacy.i32", Attr::ReadOnly, ret, 59, &[h, row]);
+        self.s.m.extract(c, r, n % 4)
     }
 
     /// The heap index of the descriptor at byte `addr` of what a root

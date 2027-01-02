@@ -140,6 +140,7 @@ mod finals;
 mod formatviews;
 pub mod frame;
 mod halves;
+mod handed;
 pub mod hdr;
 mod host;
 pub use host::screen_light::replay::{replay_depth, replay_light};

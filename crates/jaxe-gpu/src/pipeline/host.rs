@@ -724,6 +724,8 @@ pub(crate) struct Plan {
     /// The tables whose user-data dword the stage reads or whose entries it
     /// names, by root parameter in order.
     pub(crate) tables: Vec<TablePlan>,
+    /// What a program that is handed its views asks of them (`crate::handed`).
+    pub(crate) handed: Vec<crate::handed::Ask>,
 }
 
 /// One table of a [`Plan`].
@@ -833,12 +835,14 @@ impl Plan {
             .copied()
             .collect();
         let slot_entries = Plan::slot_entries(&host.slot_views, &table_used);
+        let handed = crate::handed::asks(host);
         let mut slots: Vec<u8> = host
             .user_data
             .iter()
             .filter(|u| u.root == RootType::Table)
             .map(|u| u.slot)
             .chain(table_used.iter().map(|u| u.slot))
+            .chain(handed.iter().map(|a| a.slot))
             .collect();
         slots.sort_unstable();
         slots.dedup();
@@ -900,13 +904,14 @@ impl Plan {
             })
             .collect();
         Plan {
-            lists: host.root_srvs.contains(&SLOT_TABLES),
+            lists: host.root_srvs.contains(&SLOT_TABLES) || !handed.is_empty(),
             memory: host.root_srvs.contains(&SLOT_MEMORY),
             structures: host.root_srvs.iter().any(|&s| sites::is_rtas_slot(s)),
             biased,
             structure_user,
             table_used,
             tables,
+            handed,
         }
     }
 

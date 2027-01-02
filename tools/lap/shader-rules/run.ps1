@@ -3,7 +3,9 @@
 #   .\tools\lap\shader-rules\run.ps1
 # It takes the programs the game made on this PC, created-shaders.bin in the cache. -Shaders names other files of that kind.
 # The build takes some minutes once, the count under two. All of it also goes to target\shader-rules.txt.
-param([string[]]$Shaders)
+# -Views counts what is gone where a program is handed its views (JAXE_DIRECT_VIEWS, docs/rdna4-rendering.md) instead, to
+# target\direct-views.txt, and writes the dearest programs in both forms into target\direct-views for AMD's compiler.
+param([string[]]$Shaders, [switch]$Views)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 if (-not $Shaders) {
@@ -17,13 +19,19 @@ if (-not $Shaders) { throw 'No created-shaders.bin found. Name it: .\run.ps1 -Sh
 $switches = @{ JAXE_SHADER_OPT = '16716287'; JAXE_UNIFORM_LOADS = '1'; JAXE_JOIN_EDGES = '1'; JAXE_TEST_SHADER_CACHE = $Shaders -join [IO.Path]::PathSeparator }
 $was = @{}
 Get-ChildItem Env: | Where-Object Name -like 'JAXE_*' | ForEach-Object { $was[$_.Name] = $_.Value; Remove-Item "Env:$($_.Name)" }
+$test, $name = if ($Views) { 'what_handing_views_over_removes', 'direct-views' } else { 'what_the_next_rules_would_find', 'shader-rules' }
+if ($Views) {
+    New-Item -ItemType Directory -Force "$root\target\direct-views" | Out-Null
+    $switches.JAXE_TEST_ARMS_ONCE_OUT = "$root\target\direct-views"
+}
+$said = "$root\target\$name.txt"
 try {
     foreach ($name in $switches.Keys) { Set-Item "Env:$name" $switches[$name] }
     Push-Location $root
     New-Item -ItemType Directory -Force target | Out-Null
     $ErrorActionPreference = 'Continue' # (cargo writes what it does to the other stream)
-    cargo test --locked --release -p jaxe-shader --lib --config 'profile.release.lto=false' --config 'profile.release.codegen-units=16' what_the_next_rules_would_find -- --ignored --nocapture 2>$null |
-        Where-Object { $_ -notmatch '^shader: ' } | Tee-Object "$root\target\shader-rules.txt"
+    cargo test --locked --release -p jaxe-shader --lib --config 'profile.release.lto=false' --config 'profile.release.codegen-units=16' $test -- --ignored --nocapture 2>$null |
+        Where-Object { $_ -notmatch '^shader: ' } | Tee-Object $said
     if ($LASTEXITCODE) { throw 'The count did not end well. Without 2>$null in this script cargo says why.' }
 } finally {
     Pop-Location

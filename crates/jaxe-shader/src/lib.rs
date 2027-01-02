@@ -207,6 +207,7 @@ mod switches_tests {
         "JAXE_ARMS_ONCE",
         "JAXE_BLOOM_PRECISION",
         "JAXE_CUBE_ARRAYS",
+        "JAXE_DIRECT_VIEWS",
         "JAXE_FOG_FIX",
         "JAXE_FOG_TILE_BOUNDS",
         "JAXE_GI_REFLECT_FIX",

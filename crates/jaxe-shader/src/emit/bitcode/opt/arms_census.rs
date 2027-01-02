@@ -511,3 +511,95 @@ fn report(all: &[Program]) {
     let wide: f64 = known.iter().filter(|(p, _)| !p.wave64 && p.row.wave.is_none() && !p.row.lanes).map(|k| k.1).sum::<f64>() + 0.0;
     println!("  D programs of 32 lanes whose width we do not name: {wide:.3} ms of work. What naming it does only a card can say.");
 }
+
+/// The programs the engine has a text of its own for, by the first 32 bits of their hashes.
+pub(in crate::emit) fn with_a_text() -> impl Iterator<Item = u32> {
+    TIMES.iter().filter(|t| t.2).map(|t| u32::from_str_radix(t.0, 16).unwrap())
+}
+
+/// Each program translated as it is and handed its views (`set` puts that on and off): what is gone, for the dearest by name, for
+/// all by stage, and what that could be worth at most.
+pub(in crate::emit) fn direct_views(set: &dyn Fn(Option<bool>)) {
+    use crate::emit;
+    host();
+    let data: Vec<_> =
+        std::env::split_paths(&std::env::var_os("JAXE_TEST_SHADER_CACHE").unwrap()).map(|f| std::fs::read(f).unwrap()).collect();
+    let out = std::env::var_os("JAXE_TEST_ARMS_ONCE_OUT").map(std::path::PathBuf::from);
+    let mut validator = emit::validator::Validator::load(emit::validator::Validator::default_path().as_deref()).ok();
+    println!("validated: {}", validator.is_some());
+    println!("hash     ms    stage | instructions before, after | reads of our lists before, after | work for views before, after | words handed over | what stays looked up");
+    let mut seen = HashSet::new();
+    let mut stages = BTreeMap::<String, [usize; 7]>::new();
+    let (mut lines, mut worth, mut times) = (Vec::new(), [0.0f64; 2], 0.0);
+    // (a file with a handful of programs of one's own is shown whole)
+    let few = data.iter().map(|d| programs(d).len()).sum::<usize>() < 32;
+    for input in data.iter().flat_map(|d| programs(d)) {
+        if !seen.insert(*blake3::hash(input).as_bytes()) {
+            continue;
+        }
+        let of = |on: bool| {
+            set(Some(on));
+            LOOK.set(Some(Row::default()));
+            let made = std::panic::catch_unwind(|| emit::translate(input)).ok().and_then(Result::ok);
+            let row = LOOK.take();
+            set(None);
+            Some((made?, row?))
+        };
+        let (Some((mut old, before)), Some((mut new, after))) = (of(false), of(true)) else { continue };
+        let name = blake3::hash(input).to_hex()[..16].to_owned();
+        let words = new.user_data.iter().filter(|u| u.index >= emit::VIEW_WORDS).count();
+        let s = stages.entry(format!("{:?}", new.stage)).or_default();
+        for (n, x) in [1, before.insts, after.insts, before.lists, after.lists, before.view_work, after.view_work].into_iter().enumerate() {
+            s[n] += x;
+        }
+        let (short, ms, own) = match TIMES.iter().find(|t| name.starts_with(t.0)) {
+            Some(&t) => t,
+            None if few => (&name[..8], 0.0, false),
+            None => continue,
+        };
+        if !own {
+            let share = (before.insts.saturating_sub(after.insts)) as f64 / before.insts as f64;
+            worth[usize::from(new.stage != crate::native::HwStage::Cs)] += ms * share;
+            times += ms;
+        }
+        lines.push((
+            ms,
+            format!(
+                "{short} {ms:.3}{} {:?} | {:5} {:5} | {:3} {:3} | {:4} {:4} | {words:3} | {}",
+                if own { "t" } else { " " },
+                new.stage,
+                before.insts,
+                after.insts,
+                before.lists,
+                after.lists,
+                before.view_work,
+                after.view_work,
+                if new.root_srvs.contains(&emit::SLOT_TABLES) { "some views" } else { "nothing" },
+            ),
+        ));
+        if let Some(out) = &out {
+            for (form, made) in [("lists", &old), ("handed", &new)] {
+                std::fs::write(out.join(format!("{name}-{form}.dxil")), &made.dxil).unwrap();
+                std::fs::write(out.join(format!("{name}-{form}.rs.hlsl")), root(made)).unwrap();
+            }
+        }
+        if let Some(v) = &mut validator
+            && v.validate(&mut old.dxil).is_ok()
+        {
+            v.validate(&mut new.dxil).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+    }
+    lines.sort_by(|a, b| b.0.total_cmp(&a.0));
+    lines.iter().for_each(|l| println!("{}", l.1));
+    println!("(t: the engine has a text of its own for it)");
+    for (stage, [n, before, after, lists, still, work, left]) in &stages {
+        println!("all {stage}: {n} programs, instructions {before} to {after}, reads of our lists {lists} to {still}, work for views {work} to {left}");
+    }
+    println!(
+        "Of {times:.2} ms: {:.3} ms at most (compute {:.3}, pixel {:.3}), as if every instruction took the same time.",
+        worth[0] + worth[1],
+        worth[0],
+        worth[1]
+    );
+    println!("A read that waits for another is dearer than its one instruction. What that is worth only the card can say.");
+}

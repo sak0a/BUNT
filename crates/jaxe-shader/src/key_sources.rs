@@ -230,6 +230,142 @@ const DORMANT: &[Dormant] = &[
         now: "        \"JAXE_TEST_ARMS_ONCE_OUT\",\n",
         before: "",
     },
+    // `JAXE_DIRECT_VIEWS` (`emit/direct_views.rs`, in the key of the programs it is on for).
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    if super::direct_views::on_for(h) {
+        f.0.update(include_bytes!(\"direct_views.rs\"));
+        any = true;
+    }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// How many words the host is asked for, where the program is handed its views (`super::direct_views`).
+    view_words: u32,\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            view_words: 0,\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                let index = match self.handed(*load, *first) {
+                    Some(entry) if !sampler && props == (11, 0) => self.view_word(super::shader::USER_VIEW_SLOT, entry),
+                    _ => {
+                        let index = self.heap_index(*load, *first, sampler)?;
+                        self.listed(src, index, sampler, props)
+                    }
+                };\n",
+        before: "                let index = self.heap_index(*load, *first, sampler)?;
+                let index = self.listed(src, index, sampler, props);\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                if let Some(entry) = self.handed(*load, *first) {
+                    let slot = self.view_word(super::shader::USER_VIEW_SLOT, entry);
+                    let at = self.view_word(super::shader::USER_CONSTANTS_AT, entry);
+                    let h = self.s.heap_handle(self.cur, slot, false, false, (11, 0));
+                    self.constants.insert(key, (h, at));
+                    return Ok(Some((h, at)));
+                }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                let v = match self.handed(*load, *first) {
+                    Some(entry) => self.view_word(super::shader::USER_VIEW_BYTES, entry),
+                    None => {
+                        let index = self.heap_index(*load, *first, false)?;
+                        self.listed_shift(src, index)
+                    }
+                };\n",
+        before: "                let index = self.heap_index(*load, *first, false)?;
+                let v = self.listed_shift(src, index);\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "        if let Some(entry) = self.handed(load, first).filter(|_| !sampler) {
+            return Ok(self.view_word(super::shader::USER_VIEW_WORD, entry));
+        }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "    /// The table entry (root parameter, entry) that dword `first` of the load at `load` is the descriptor of, where the code
+    /// fixes the place and the program is handed its views ([`super::direct_views`]).
+    fn handed(&self, load: Site, first: u8) -> Option<(u8, u32)> {
+        if !super::direct_views::here() {
+            return None;
+        }
+        let a = self.scalar.get(&load)?;
+        let fixed = a.dynamic.is_none() && !self.x.res.waterfall.loads.contains(&load) && !self.helper_address(load);
+        let param = self.x.native.layout.get(a.param)?;
+        let dword = a.offset / 4 + u32::from(first);
+        let whole = a.offset.is_multiple_of(4) && dword.is_multiple_of(8);
+        (fixed && whole && param.root == RootType::Table).then_some((param.slot, dword / 8))
+    }
+
+    /// What the host says of a table's entry (`kind`, see [`super::shader::SLOT_VIEW_WORDS`]), read in the current block.
+    fn view_word(&mut self, kind: u32, (slot, entry): (u8, u32)) -> V {
+        let root = RootType::Other(kind);
+        let known = self.user_reads.values().find(|u| u.root == root && u.slot == slot && u.dword == entry).map(|u| u.index);
+        let index = known.unwrap_or_else(|| {
+            let index = super::shader::VIEW_WORDS + self.view_words;
+            self.view_words += 1;
+            self.user_reads.insert(index, UserData { index, slot, root, dword: entry });
+            index
+        });
+        let h = self.s.root_cbv_handle(super::shader::SLOT_VIEW_WORDS);
+        let n = index - super::shader::VIEW_WORDS;
+        let (c, row, ret) = (self.cur, self.s.m.i32(n / 4), self.s.t.cbuf_ret);
+        let r = self.s.op(c, \"cbufferLoadLegacy.i32\", Attr::ReadOnly, ret, 59, &[h, row]);
+        self.s.m.extract(c, r, n % 4)
+    }
+\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "pub use shader::{SLOT_VIEW_WORDS, USER_CONSTANTS_AT, USER_VIEW_BYTES, USER_VIEW_SLOT, USER_VIEW_WORD, VIEW_WORDS};\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "mod direct_views;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "            .map(|u| if u.index < VIEW_WORDS { u.index + 1 } else { 0 })\n",
+        before: "            .map(|u| u.index + 1)\n",
+    },
+    Dormant {
+        path: "emit/shader.rs",
+        now: "/// The root constant buffer `b<SLOT_VIEW_WORDS>` in [`ROOT_CBV_SPACE`] of a program that is handed its views
+/// (`emit/direct_views.rs`): a dword for each entry of [`super::HostShader::user_data`] from index [`VIEW_WORDS`] on, which says
+/// of entry `dword` of the table at root parameter `slot`, by its `root`: what its list has there ([`USER_VIEW_WORD`]), the heap
+/// slot to read it through ([`USER_VIEW_SLOT`]: the list's word, or [`heap_view_slot`] where that names bytes in the heap view),
+/// the byte at which a raw buffer begins in that view ([`USER_VIEW_BYTES`]: its offset in the heap view, or the slot's shift, see
+/// [`SLOT_SHIFTS`]), and the same of constants ([`USER_CONSTANTS_AT`]: 0 outside the heap view).
+pub const SLOT_VIEW_WORDS: u8 = 251;
+/// The index of the first of them, past every dword of user data.
+pub const VIEW_WORDS: u32 = 1 << 16;
+/// `RootType::Other` codes, see [`SLOT_VIEW_WORDS`].
+pub const USER_VIEW_WORD: u32 = 0x110;
+pub const USER_VIEW_SLOT: u32 = 0x111;
+pub const USER_VIEW_BYTES: u32 = 0x112;
+pub const USER_CONSTANTS_AT: u32 = 0x113;
+\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_DIRECT_VIEWS\",\n",
+        before: "",
+    },
     // (The call that takes these lines out, for the emulated cards.)
     Dormant {
         path: "lib.rs",
@@ -359,9 +495,9 @@ mod tests {
                 assert_eq!(text.matches(d.now).count(), 1, "{path}: {:?}", d.now);
                 assert!(!taken.contains(d.now), "{path}: {:?}", d.now);
             }
-            let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
-            assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "arms::", "mod arms", "JAXE_ARMS_ONCE"].iter().all(|w| !taken.contains(w)), "{path}");
+            let of = |part: fn(&Dormant) -> &'static str| lines.iter().map(|d| part(d).len()).sum::<usize>();
+            assert_eq!(taken.len() + of(|d| d.now), text.len() + of(|d| d.before), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "arms::", "mod arms", "JAXE_ARMS_ONCE", "direct_views", "view_word", "VIEW_WORD", "JAXE_DIRECT_VIEWS"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
@@ -456,6 +592,7 @@ mod every_translator_file {
             || f.starts_with("emit/bitcode/mesh_once") // in the key of the mesh programs, while it is on
             || f == "emit/bitcode/mesh_counts.rs" // the same
             || f.starts_with("emit/bitcode/opt/arms") // in the key of the programs it is on for
+            || f.starts_with("emit/direct_views") // the same
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

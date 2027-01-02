@@ -113,10 +113,12 @@ mod live_lanes;
 mod lower;
 mod mesh_emu;
 pub use mesh_emu::{INDIRECT_SLOT_MAP_FLAG, MeshEmu, MeshOutput, mesh_position_guard_enabled, indexed_vertex_shader, unpack_vertex_shader};
+pub use shader::{SLOT_VIEW_WORDS, USER_CONSTANTS_AT, USER_VIEW_BYTES, USER_VIEW_SLOT, USER_VIEW_WORD, VIEW_WORDS};
 pub use shader::MESH_EMU_SPACE;
 pub use lower::reused_inputs;
 pub use bitcode::mesh_once::{made as mesh_outputs_made, on as mesh_outputs_once};
 pub use bitcode::opt::arms::made as arms_made;
+mod direct_views;
 pub mod optics;
 mod made;
 mod own_bits;
@@ -1112,7 +1114,7 @@ impl HostShader {
         let n = self
             .user_data
             .iter()
-            .map(|u| u.index + 1)
+            .map(|u| if u.index < VIEW_WORDS { u.index + 1 } else { 0 })
             .max()
             .unwrap_or(0);
         n.next_multiple_of(4)

@@ -185,6 +185,21 @@ pub const USER_GROUP_BASE: u32 = 0x104;
 /// (`sites::USER_RTAS` takes 0x105 to 0x108.)
 pub const USER_QUAD_MASK: u32 = 0x109;
 
+/// The root constant buffer `b<SLOT_VIEW_WORDS>` in [`ROOT_CBV_SPACE`] of a program that is handed its views
+/// (`emit/direct_views.rs`): a dword for each entry of [`super::HostShader::user_data`] from index [`VIEW_WORDS`] on, which says
+/// of entry `dword` of the table at root parameter `slot`, by its `root`: what its list has there ([`USER_VIEW_WORD`]), the heap
+/// slot to read it through ([`USER_VIEW_SLOT`]: the list's word, or [`heap_view_slot`] where that names bytes in the heap view),
+/// the byte at which a raw buffer begins in that view ([`USER_VIEW_BYTES`]: its offset in the heap view, or the slot's shift, see
+/// [`SLOT_SHIFTS`]), and the same of constants ([`USER_CONSTANTS_AT`]: 0 outside the heap view).
+pub const SLOT_VIEW_WORDS: u8 = 251;
+/// The index of the first of them, past every dword of user data.
+pub const VIEW_WORDS: u32 = 1 << 16;
+/// `RootType::Other` codes, see [`SLOT_VIEW_WORDS`].
+pub const USER_VIEW_WORD: u32 = 0x110;
+pub const USER_VIEW_SLOT: u32 = 0x111;
+pub const USER_VIEW_BYTES: u32 = 0x112;
+pub const USER_CONSTANTS_AT: u32 = 0x113;
+
 /// `ShaderFlags` bits (metadata) and their `SFI0` feature bits.
 pub(crate) mod flags {
     pub const RAW_BUFFERS: u64 = 1 << 4;

@@ -1400,6 +1400,8 @@ struct Scratch {
     viewed: Vec<(u32, ResourceType)>,
     twin_kinds: Vec<Option<ResourceType>>,
     twins: Vec<(u32, View, View)>,
+    /// [`State::table_lists`]: what a stage that is handed its views is told of them (`crate::handed`).
+    handed: Vec<u32>,
 }
 
 #[derive(Default)]
@@ -1473,6 +1475,7 @@ impl Scratch {
             viewed,
             twin_kinds,
             twins,
+            handed,
         } = self;
         values.reuse();
         made.reuse();
@@ -1485,6 +1488,7 @@ impl Scratch {
         viewed.reuse();
         twin_kinds.reuse();
         twins.reuse();
+        handed.reuse();
     }
 }
 
@@ -5490,6 +5494,10 @@ impl State {
                     None => &mut stack_vals[..dlen],
                 };
                 for u in &t.host.user_data {
+                    // (what it is told of its views lies apart, below)
+                    if u.index >= jaxe_shader::emit::VIEW_WORDS {
+                        continue;
+                    }
                     if u.root == RootType::Other(jaxe_shader::emit::USER_VIEW_BIAS) {
                         let roots = if compute {
                             &self.compute
@@ -5544,6 +5552,21 @@ impl State {
                 (&stage.root_srvs[done.saturating_sub(cbvs)..], true),
             ] {
                 for &(slot, param) in views {
+                    if !srv && slot == jaxe_shader::emit::SLOT_VIEW_WORDS {
+                        // Ours: what a program that is handed its views is told of them.
+                        let told = &self.scratch.handed;
+                        let Some((gpu, to)) = list.scratch(told.len() as u64 * 4) else {
+                            once!("draw: dropped, no scratch memory for what a stage is told of its views");
+                            return false;
+                        };
+                        // SAFETY: room for them at `to`, of the list's scratch memory, which nothing else writes; an open
+                        // list, which holds that memory.
+                        unsafe {
+                            std::ptr::copy_nonoverlapping(told.as_ptr(), to.cast::<u32>(), told.len());
+                            self.sent.set(list, host_compute, param, Arg::Cbv, gpu);
+                        }
+                        continue;
+                    }
                     if srv && slot == jaxe_shader::emit::SLOT_MEMORY {
                         // Ours: the directory of title memory by address.
                         if let Some(m) = &memory {
@@ -7561,7 +7584,7 @@ impl State {
         for stage in &p.stages {
             let t = stage.translated();
             let _ = write!(text, " | {}:", stage.shader.hash);
-            for u in &t.host.user_data {
+            for u in t.host.user_data.iter().filter(|u| u.index < jaxe_shader::emit::VIEW_WORDS) {
                 let v = match u.root {
                     RootType::Other(kind) => self.host_word(compute, kind, u.slot, u.dword, None),
                     _ => self.user_value(compute, u.slot, u.root, u.dword),
@@ -9117,6 +9140,17 @@ impl State {
                 }
             }
         };
+        if !plan.handed.is_empty() {
+            let mut handed = std::mem::take(&mut self.scratch.handed);
+            handed.clear();
+            let list_of = |slot: u8| match starts.iter().find(|p| !lone && p.slot == slot) {
+                Some(&Placed { source: Source::Table(at), .. }) => &self.built_ref(compute, at).words[..],
+                Some(&Placed { source: Source::Own(start), len, .. }) => &words[start..start + len],
+                None => &[],
+            };
+            crate::handed::answer(&plan.handed, list_of, host.title_null(), |slot| host.shift(slot), &mut handed);
+            self.scratch.handed = handed;
+        }
         if !lone {
             made.extend(starts.iter().map(|p| (p.slot, (p.offset * 8) as u32)));
         }

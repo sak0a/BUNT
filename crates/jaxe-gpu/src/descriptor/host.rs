@@ -1487,6 +1487,12 @@ impl HostHeap {
         write_shift(self.shifts.as_ref().map(|s| &*s.2), index, shift);
     }
 
+    /// What [`Self::set_shift`] last said of slot `index`.
+    pub(crate) fn shift(&self, index: u32) -> u32 {
+        let held = self.shifts.as_ref().and_then(|s| s.2.held.get(index as usize));
+        held.map_or(0, |h| u32::from(h.load(std::sync::atomic::Ordering::Relaxed)))
+    }
+
     /// The table's buffer, for a list to hold.
     pub(crate) fn strides_buffer(&self) -> Option<&ID3D12Resource> {
         self.strides.as_ref().map(|s| &s.0)

@@ -1644,4 +1644,4 @@ mod tests;
 
 #[cfg(test)]
 #[path = "arms_census.rs"]
-mod census;
+pub(in crate::emit) mod census;
