@@ -152,7 +152,8 @@ fn classify(uma: Option<bool>, total: u64, mapped: Option<u64>) -> &'static str 
 /// separately first so a Vulkan ICD crash cannot erase the selected adapter.
 pub fn probe() -> windows::core::Result<()> {
     probe_device().inspect_err(|e| {
-        println!("JAXE_GPU_ERROR\t{}", field(&e.to_string()));
+        let text = super::host::card_choice::told(e).unwrap_or_else(|| e.to_string());
+        println!("JAXE_GPU_ERROR\t{}", field(&text));
     })
 }
 

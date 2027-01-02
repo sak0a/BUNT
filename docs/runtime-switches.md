@@ -5,6 +5,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 
 | Name | Referenced by |
 | --- | --- |
+| `JAXE_ADAPTER` | [card_choice.rs](../crates/jaxe-gpu/src/host/card_choice.rs) |
 | `JAXE_ADAPTIVE_DECODE` | [dstorage.rs](../crates/jaxe-hle/src/modules/dstorage.rs) |
 | `JAXE_ADAPTIVE_FSR` | [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_ADAPTIVE_PACING` | [adaptive.rs](../crates/jaxe-gpu/src/frame/adaptive.rs) |
@@ -712,6 +713,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_SMART_TRIM` | [mips.rs](../crates/jaxe-gpu/src/mips.rs) |
 | `JAXE_SMEM_VEC` | [main.rs](../apps/jaxe/src/main.rs), [shader_cache.rs](../crates/jaxe-gpu/src/shader_cache.rs), [mod.rs](../crates/jaxe-shader/src/emit/mod.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SMOKE_POLARIS` | [host.rs](../crates/jaxe-gpu/src/host.rs), [alias_tests.rs](../crates/jaxe-gpu/src/resource/alias_tests.rs), [rt.rs](../crates/jaxe-gpu/src/rt.rs) |
+| `JAXE_SMOKE_SHUT_CARD` | [card_choice.rs](../crates/jaxe-gpu/src/host/card_choice.rs) |
 | `JAXE_SOFT_BLOOM` | [build.rs](../apps/jaxe/build.rs), [corona.rs](../crates/jaxe-gpu/src/corona.rs), [shader_replace.rs](../crates/jaxe-gpu/src/shader_replace.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SOLID_CABLES` | [by_hash.rs](../crates/jaxe-shader/src/emit/by_hash.rs), [lib.rs](../crates/jaxe-shader/src/lib.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_SOUND_PACERS` | [waits.rs](../crates/jaxe-hle/src/modules/waits.rs), [jaxe.ps1](../release/jaxe.ps1) |

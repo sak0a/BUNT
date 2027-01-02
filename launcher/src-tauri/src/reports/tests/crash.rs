@@ -441,6 +441,16 @@ fn only_loader_errors_get_fixed_image_and_cache_summaries() {
     ] {
         assert!(crate::reports::diagnosis(tail, "", None).is_empty());
     }
+    // The engine's own words, with the card's name in them (`jaxe-gpu` `host/card_choice.rs`).
+    let silent = "Error: Your graphics card (AMD Radeon(TM) RX 9070 XT) does not answer. Restart your PC, then start BUNT \
+                  again. (0x8007000E)\r\n";
+    let told = crate::reports::diagnosis(silent, "", None);
+    assert_eq!(
+        told.iter().map(Text::english).collect::<Vec<_>>(),
+        [
+            "Your graphics card (AMD Radeon(TM) RX 9070 XT) does not answer. Restart your PC, then start BUNT again."
+        ]
+    );
     let refused =
         "Error: no page near the image\r\n\r\nCaused by:\r\n    no memory (os error 1455)\r\n";
     let told = crate::reports::diagnosis(refused, "", None);

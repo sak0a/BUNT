@@ -1241,12 +1241,12 @@ pub(crate) fn prepare_host() {
     blobs::prepare_host();
 }
 
-pub(crate) use blobs::cards::is as card_is;
+pub(crate) use blobs::cards::{is as card_is, played as card_played};
 
 /// Offline preparation includes saving the queued pipeline cache entries.
 pub fn precompile() -> Result<u64, String> {
     logged(|| {
-        crate::host::host().ok_or("no D3D12 device")?;
+        crate::host::offline_device()?;
         let made = make::precompile();
         let saved = blobs::finish_precompile();
         blobs::save_created();

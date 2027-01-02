@@ -37,6 +37,12 @@ fn take(dir: &Path, vendor: u32, device: u32) {
     let _ = FOLDER.set(folder_of(dir, vendor, device));
 }
 
+/// The card of the last run that said so (PCI vendor and device).
+pub(crate) fn played() -> Option<[u32; 2]> {
+    let card = u64::from_str_radix(&owner(super::dir()?)?, 16).ok()?;
+    Some([(card >> 32) as u32, card as u32])
+}
+
 fn mark(dir: &Path) -> PathBuf {
     dir.join("blobs.card")
 }
@@ -146,8 +152,11 @@ mod tests {
         crate::host::test_card::none();
         use_pipeline_cache(std::env::var_os(DIR).unwrap().into());
         let [vendor, device] = if start == "small" { SMALL } else { CARD };
+        let before = [None, Some(CARD), Some(SMALL)][["card", "small", "again"].iter().position(|s| **s == start).unwrap()];
+        assert_eq!(played(), before, "{start}");
         // (Not `is`, which leaves it to the host's own folders under Wine.)
         take(super::super::dir().unwrap(), vendor, device);
+        assert_eq!(played(), Some([vendor, device]));
         let found = read_file(&name);
         match (start.as_str(), &found) {
             ("card" | "small", Found::Absent) => {}
