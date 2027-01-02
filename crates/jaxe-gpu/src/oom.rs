@@ -9,11 +9,12 @@
 //! - A pipeline ([`Again`]) is tried again by a worker while draws ask for
 //!   it. Every draw with it asks in every frame, so asking never tries: an
 //!   object has a time its next try is due ([`Retry`]: from half a second on,
-//!   twice as long each time, [`TRIES`] in all, after which the refusal
-//!   stands), and all objects share a [`Gate`]: after a refusal one of them
-//!   tries, alone, and the others follow once one was made. The thread that
-//!   sees the refusal notes it ([`note`]), who keeps the answer asks
-//!   ([`take`]).
+//!   twice as long each time, and every [`LONGEST`] from then on, as the PC
+//!   can be short of memory for as long as another program runs), and all
+//!   objects share a [`Gate`]: after a refusal one of them tries, alone, and
+//!   the others follow once one was made. So with any number of them a worker
+//!   has one try every [`GATE_LONGEST`]. The thread that sees the refusal notes
+//!   it ([`note`]), who keeps the answer asks ([`take`]).
 //! - A kind of heap that buffers are placed in ([`Pause`]) is left alone for
 //!   the same times; its buffers are committed ones meanwhile.
 //! - A texture is made once more at once if there was memory to let go
@@ -37,13 +38,15 @@ use crate::host::now_ms;
 /// An object's first wait and the longest one, ms.
 const FIRST: u64 = 500;
 const LONGEST: u64 = 64_000;
-/// How often an object is tried again before its refusal stands: 255 s
-/// from the first to the last.
-const TRIES: u32 = 10;
 /// The wait between two objects' tries while they are refused, ms: the
 /// first and the longest.
 const GATE_FIRST: u64 = 250;
 const GATE_LONGEST: u64 = 4_000;
+
+/// The wait after the `n`th refusal, from 0.
+fn wait_after(n: u32) -> u64 {
+    (FIRST << n.min(16)).min(LONGEST)
+}
 
 /// Whether `code` says that there was no memory, and not that there is
 /// anything wrong with what was asked for.
@@ -191,8 +194,8 @@ impl Retry {
 
     fn end(&self, gate: &Gate, now: u64, end: End) {
         let tried = self.tried.fetch_add(1, Relaxed) + 1;
-        let due = if end == End::Short && tried < TRIES {
-            now + (FIRST << tried).min(LONGEST)
+        let due = if end == End::Short {
+            now + wait_after(tried)
         } else {
             OVER
         };
@@ -213,8 +216,9 @@ impl<T> Again<T> {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
             tracing::warn!(
-                tries = TRIES,
-                "host objects: one refused for want of memory is tried again later (JAXE_OOM_RETRY=0: not)"
+                every_s = LONGEST / 1000,
+                "host objects: one refused for want of memory is tried again until there is some, more and more \
+                 seldom (JAXE_OOM_RETRY=0: not)"
             );
         });
         Self {
@@ -348,9 +352,9 @@ impl Pause {
     /// The host refused it more with `code`. The milliseconds of the pause;
     /// none: for the run.
     pub(crate) fn refused(&mut self, code: HRESULT, now: u64) -> Option<u64> {
-        let wait = (FIRST << self.refused).min(LONGEST);
-        self.refused += 1;
-        let again = short(code) && enabled() && self.refused <= TRIES;
+        let wait = wait_after(self.refused);
+        self.refused = self.refused.saturating_add(1);
+        let again = short(code) && enabled();
         self.until = if again { now + wait } else { OVER };
         again.then_some(wait)
     }
@@ -387,22 +391,29 @@ mod tests {
         assert!(!take(), "a note is for one refusal");
     }
 
-    /// Asks as draws do, 40 of them a frame at 120 frames a second.
+    /// Asks as draws do, 40 of them a frame at 120 frames a second. The PC is short of memory
+    /// for two hours.
     #[test]
-    fn an_object_asked_for_in_every_frame_is_tried_a_few_times_and_then_given_up() {
+    fn an_object_asked_for_in_every_frame_is_tried_ever_more_seldom_until_there_is_memory() {
         let (gate, retry) = (Gate::new(), Retry::new(0));
         gate.close(0);
-        let mut tries = Vec::new();
-        for frame in 0..(600 * 120u64) {
+        let back = 2 * 3600 * 1000;
+        let (mut tries, mut made) = (Vec::new(), None);
+        for frame in 0..((back / 1000 + 600) * 120) {
             let now = frame * 1000 / 120;
             for _ in 0..40 {
                 if retry.begin(&gate, now) {
-                    tries.push(now);
-                    retry.end(&gate, now, End::Short);
+                    let end = if now < back { End::Short } else { End::Made };
+                    if end == End::Made {
+                        assert!(made.is_none(), "made twice");
+                        made = Some(now);
+                    } else {
+                        tries.push(now);
+                    }
+                    retry.end(&gate, now, end);
                 }
             }
         }
-        assert_eq!(tries.len(), TRIES as usize, "{tries:?}");
         let gaps: Vec<u64> = tries.windows(2).map(|t| t[1] - t[0]).collect();
         assert!(
             tries[0] >= FIRST && gaps.windows(2).all(|g| g[0] <= g[1] + 9),
@@ -412,6 +423,11 @@ mod tests {
             gaps.iter().all(|&g| (2 * FIRST..=LONGEST + 9).contains(&g)),
             "{gaps:?}"
         );
+        // The first ten took four minutes, and were all there were.
+        let hour = tries.iter().filter(|&&at| at >= back / 2).count();
+        assert!((55..=57).contains(&hour), "{hour} tries in the second hour");
+        let made = made.expect("its objects stay missing though there is memory again");
+        assert!(made <= back + LONGEST + 9, "{made}");
     }
 
     #[test]
@@ -490,18 +506,15 @@ mod tests {
     fn a_pool_pauses_longer_each_time_and_from_the_start_once_it_grew() {
         let (mut pause, mut now, mut waits) = (Pause::new(), 1_000, Vec::new());
         assert!(!pause.on(now));
-        while let Some(wait) = pause.refused(E_OUTOFMEMORY, now) {
+        // (Three hours without memory for it.)
+        for _ in 0..170 {
+            let wait = pause.refused(E_OUTOFMEMORY, now).expect("given up for the run");
             assert!(pause.on(now) && pause.on(now + wait - 1) && !pause.on(now + wait));
             now += wait;
             waits.push(wait);
         }
-        assert_eq!(
-            waits,
-            [
-                500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 64_000, 64_000
-            ]
-        );
-        assert!(pause.on(now + (1 << 40)), "given up");
+        assert_eq!(waits[..7], [500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000]);
+        assert!(waits[7..].iter().all(|&wait| wait == 64_000), "{waits:?}");
         pause.made();
         assert!(!pause.on(now));
         assert_eq!(pause.refused(E_OUTOFMEMORY, now), Some(500));
