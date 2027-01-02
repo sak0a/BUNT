@@ -137,7 +137,9 @@ fn in_play_no_turn_waits() {
         // A list that is recorded and thrown away, and one that is kept for ever.
         m.list().clear();
         std::mem::forget(m.list());
-        [GRAPHICS, COMPUTE].map(|q| m.draws(q, value - 1));
+        for queue in [GRAPHICS, COMPUTE] {
+            m.draws(queue, value - 1);
+        }
     }
     assert_eq!(*m.waits.borrow(), []);
     let n: [u64; 14] = std::array::from_fn(|i| COUNTS[i].load(Relaxed));
@@ -146,6 +148,9 @@ fn in_play_no_turn_waits() {
     turned_on(&[(1, base(1))], &m);
     frame_begins();
     m.send(&m.list(), GRAPHICS, 201, 1);
+    for queue in [GRAPHICS, COMPUTE] {
+        m.draws(queue, 200);
+    }
     turned_on(&[(1, base(0))], &m);
     assert_eq!(*m.waits.borrow(), []);
     frame_begins();
@@ -177,22 +182,28 @@ fn a_list_not_sent_yet_is_waited_for_within_a_limit() {
     assert_eq!(*m.waits.borrow(), [(COMPUTE, 7)]);
     let n = |at: usize| COUNTS[at].load(Relaxed);
     assert_eq!((n(AGAIN + 1), n(WAITS), n(UNSENT_WAITS), n(IN_TIME_NOT)), (1, 1, 1, 0));
-    // One that never comes: this turn and the next stand a little, and not for ever.
-    frame_begins();
-    let never = m.list();
-    let began = Instant::now();
-    m.turn(0);
-    assert!(began.elapsed() >= UNSENT);
-    m.turn(0);
-    assert!(began.elapsed() < UNSENT + SENT, "{:?}", began.elapsed());
+    // One that never comes: this turn stands a little, and where the next has one too, less than that.
+    let never = [m.list(), m.list()];
+    let stood = || {
+        let began = Instant::now();
+        m.turn(0);
+        began.elapsed()
+    };
+    let first = stood();
+    assert!((UNSENT..UNSENT + SENT).contains(&first), "{first:?}");
+    assert_eq!((n(WAITS), n(UNSENT_WAITS), n(IN_TIME_NOT)), (2, 2, 1));
+    never[1].clear();
+    never[1].note();
+    let second = stood();
+    assert!((UNSENT_AGAIN..UNSENT).contains(&second), "{second:?}");
     assert_eq!((n(WAITS), n(UNSENT_WAITS), n(IN_TIME_NOT)), (3, 3, 2));
     // Thrown away, it is not waited for.
-    drop(never);
+    drop(m.list());
     m.turn(0);
     assert_eq!(n(WAITS), 3);
 }
 
-/// Which lists a turn is for.
+/// Which lists a turn is for. (The first turn is the second: there is a time before it.)
 #[test]
 fn the_readers_of_a_buffer_are_told_by_turns_and_frames() {
     let of = |turns: &[(u64, usize, u64)]| {
@@ -202,14 +213,14 @@ fn the_readers_of_a_buffer_are_told_by_turns_and_frames() {
     let again = |from, to, buffer| Some(Readers { turns: [from, to], again: Some((1, base(buffer))) });
     let in_order = |from, to| Some(Readers { turns: [from, to], again: None });
     // One turn a frame.
-    assert_eq!(of(&[(1, 0, 1), (2, 1, 2), (3, 0, 3), (4, 1, 4)]), [None, None, in_order(1, 1), in_order(2, 2)]);
+    assert_eq!(of(&[(2, 0, 1), (3, 1, 2), (4, 0, 3), (5, 1, 4)]), [None, None, in_order(2, 2), in_order(3, 3)]);
     // Two a frame, as at a load: whichever of them the frame is in.
-    assert_eq!(of(&[(1, 0, 5), (2, 1, 5), (3, 0, 6), (4, 1, 6)]), [None, None, again(1, 2, 0), again(2, 3, 1)]);
+    assert_eq!(of(&[(2, 0, 5), (3, 1, 5), (4, 0, 6), (5, 1, 6)]), [None, None, again(2, 3, 0), again(3, 4, 1)]);
     // No other buffer. And with no count of frames that alone is known.
-    assert_eq!(of(&[(1, 0, 1), (2, 0, 2)]), [None, again(1, 1, 0)]);
-    assert_eq!(of(&[(1, 0, 0), (2, 1, 0), (3, 0, 0), (4, 0, 0)]), [None, None, in_order(1, 1), again(3, 3, 0)]);
+    assert_eq!(of(&[(2, 0, 1), (3, 0, 2)]), [None, again(2, 2, 0)]);
+    assert_eq!(of(&[(2, 0, 0), (3, 1, 0), (4, 0, 0), (5, 0, 0)]), [None, None, in_order(2, 2), again(4, 4, 0)]);
     // After long away.
-    assert_eq!(of(&[(1, 0, 1), (90, 0, 90)]), [None, in_order(75, 88)]);
+    assert_eq!(of(&[(2, 0, 1), (90, 0, 90)]), [None, in_order(75, 88)]);
 }
 
 mod on_a_device {
