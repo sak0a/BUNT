@@ -80,6 +80,9 @@ mod lifted_limits_tests;
 pub(super) mod whole_places;
 #[cfg(test)]
 pub(super) mod whole_places_tests;
+pub(super) mod loop_budget;
+#[cfg(test)]
+mod loop_budget_tests;
 mod sun_tiles;
 mod tile_balance;
 pub use fog_fix::fog_coordinate;
@@ -1220,6 +1223,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= fog_fix::feed(h, &mut f);
     any |= whole_places::feed(h, &mut f);
     any |= lifted_limits::feed(h, &mut f);
+    any |= loop_budget::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if crate::native::ray_sound_enabled() && super::sites::listed(h) {

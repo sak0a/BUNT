@@ -924,6 +924,8 @@ struct Lower<'a> {
     /// is served, at most once a value. [`Self::limit`] gives these the compute limit
     /// in every stage.
     wave_loops: HashSet<usize>,
+    /// The passes of all loops together, where the program has a budget for them (`by_hash/loop_budget.rs`).
+    total: Option<Total>,
     /// The block a loop stopped by [`LOOP_LIMIT`] leaves the program from.
     abort: Option<usize>,
     /// Loops whose back edges are jumps, tested against [`LOOP_LIMIT`] at a way out of their own
@@ -1131,6 +1133,20 @@ fn loop_body(
 /// program as killed (a pixel discards).
 // shortcut: a genuine loop of more iterations than this is cut short too.
 pub(super) const LOOP_LIMIT: u32 = 1 << 20;
+
+/// The passes a lane has made in all loops of a program together (`by_hash/loop_budget.rs`).
+struct Total {
+    /// How many it may make.
+    most: u32,
+    /// The headers of the loops that end by it.
+    held: HashSet<usize>,
+    /// Per IR block: the passes at its end, a back edge out of it not counted.
+    at: HashMap<usize, V>,
+    /// Per IR block with a back edge: the passes with it.
+    next: HashMap<usize, V>,
+    /// The joins (and the IR block each begins) that get their edges last.
+    joins: Vec<(V, usize)>,
+}
 
 /// How many scalar values [`Lower::helper_address`] follows back from a descriptor's address before it
 /// takes the address as per lane (`JAXE_SHADER_NONUNIFORM_HELPER`).
@@ -4257,6 +4273,7 @@ impl<'a> Lower<'a> {
             counters: HashMap::new(),
             fire_loop: None,
             wave_loops: HashSet::new(),
+            total: None,
             abort: None,
             folded: HashMap::new(),
             rules: super::by_hash::current(),
@@ -4969,6 +4986,7 @@ impl<'a> Lower<'a> {
                 }
             }
         }
+        self.total = self.total_passes();
         if self.mesh_emu.is_some() {
             self.mesh_emu_init().map_err(|w| unsupported(0, w))?;
         }
@@ -5003,6 +5021,7 @@ impl<'a> Lower<'a> {
                 .filter(|&q| self.block[q].is_some())
                 .collect();
             self.exported[b] = !preds.is_empty() && preds.iter().all(|&q| self.exported_out(q));
+            self.total_at(b, &preds);
             for (i, phi) in p.blocks[b].phis.iter().enumerate() {
                 let val = match phi.reg {
                     Reg::S(c) if c == EXEC || c == EXEC + 1 => Val::Missing("a lane mask"),
@@ -17835,9 +17854,11 @@ impl<'a> Lower<'a> {
                         let limit = self.s.m.i32(limit);
                         if out == taken {
                             let stop = self.s.m.cmp(self.cur, pred::IUGE, count, limit);
+                            let stop = self.total_over(h, pred::IUGE, stop);
                             self.s.m.bin(self.cur, Bin::Or, cond, stop)
                         } else {
                             let ok = self.s.m.cmp(self.cur, pred::IULT, count, limit);
+                            let ok = self.total_over(h, pred::IULT, ok);
                             self.s.m.bin(self.cur, Bin::And, cond, ok)
                         }
                     }
@@ -17911,6 +17932,7 @@ impl<'a> Lower<'a> {
         // loop cut at 64 it ran 90 frames. Raise them again once shaders
         // stop reading data that is not there yet.)
         let over = self.s.m.cmp(c, p, next, limit);
+        let over = self.total_pass(to, p, over);
         if super::loop_report() {
             // The loop report: the lanes the limit stops here say which
             // program and loop, in a block only they run. The back edge
@@ -17918,7 +17940,8 @@ impl<'a> Lower<'a> {
             let stop = if p == pred::IUGE {
                 over
             } else {
-                self.s.m.cmp(c, pred::IUGE, next, limit)
+                let stop = self.s.m.cmp(c, pred::IUGE, next, limit);
+                self.total_over(to, pred::IUGE, stop)
             };
             let at = self.begin_guarded(Some(stop));
             let offset = self.x.p.blocks[to].offset as u32;
@@ -17941,6 +17964,77 @@ impl<'a> Lower<'a> {
             .1
             .push((next, self.cur));
         over
+    }
+
+    /// The start of [`Self::total`], for a program of `by_hash/loop_budget.rs`. Held by it are the loops without a group
+    /// barrier and without a section the whole wave takes together.
+    fn total_passes(&self) -> Option<Total> {
+        let most = super::by_hash::loop_budget::passes().filter(|_| super::loop_limit() == LOOP_LIMIT)?;
+        let p = self.x.p;
+        let reachable = |q: usize| self.block[q].is_some();
+        let meets = |q: usize| self.lds_meet.as_ref().is_some_and(|(_, meet)| meet[q].start || meet[q].exit);
+        let waits = |q: &usize| {
+            self.sections.contains_key(q) || meets(*q) || p.blocks[*q].insts.iter().any(|i| i.name() == "s_barrier")
+        };
+        let held = self.counters.keys().copied().filter(|&h| {
+            let back = |q: usize| reachable(q) && self.rpo[h] <= self.rpo[q];
+            !loop_body(&p.blocks, h, back, reachable).iter().any(waits)
+        });
+        Some(Total { most, held: held.collect(), at: HashMap::new(), next: HashMap::new(), joins: Vec::new() })
+    }
+
+    /// At the start of IR block `b`: the passes a lane has made when it comes here, joined from `preds`.
+    fn total_at(&mut self, b: usize, preds: &[usize]) {
+        let Some(mut total) = self.total.take() else { return };
+        let passes = match preds {
+            [] => self.s.m.i32(0),
+            [q] if total.at.contains_key(q) => total.at[q],
+            _ => {
+                let join = self.s.m.phi(self.cur, self.s.t.i32);
+                total.joins.push((join, b));
+                join
+            }
+        };
+        total.at.insert(b, passes);
+        self.total = Some(total);
+    }
+
+    /// A back edge to header `to` of the block being lowered: one pass more, and `over` ([`Self::count_iteration`])
+    /// with the budget's word.
+    fn total_pass(&mut self, to: usize, p: u8, over: V) -> V {
+        let Some(mut total) = self.total.take() else { return over };
+        let one = self.s.m.i32(1);
+        let next = self.s.m.bin(self.cur, Bin::Add, total.at[&self.cur_ir], one);
+        total.next.insert(self.cur_ir, next);
+        self.total = Some(total);
+        self.total_over(to, p, over)
+    }
+
+    /// `over` of the loop at `to`, by `p` (below: go on, at or above: stop), with the budget's word, where it holds the
+    /// loop.
+    fn total_over(&mut self, to: usize, p: u8, over: V) -> V {
+        let Some(total) = self.total.as_ref().filter(|t| t.held.contains(&to)) else { return over };
+        let passes = total.next.get(&self.cur_ir).or_else(|| total.at.get(&self.cur_ir)).copied();
+        let (passes, most) = (passes.expect("counted at the block's start"), total.most);
+        let most = self.s.m.i32(most);
+        let word = self.s.m.cmp(self.cur, p, passes, most);
+        self.s.m.bin(self.cur, if p == pred::IUGE { Bin::Or } else { Bin::And }, over, word)
+    }
+
+    /// The joins of [`Self::total`] get their edges.
+    fn fill_total(&mut self) {
+        let Some(total) = self.total.take() else { return };
+        for (join, b) in total.joins {
+            let mut incoming = Vec::new();
+            for &q in &self.x.p.blocks[b].preds {
+                let Some(qb) = self.tail[q] else { continue };
+                let qb = self.edges.get(&(q, b)).copied().unwrap_or(qb);
+                let back = self.rpo[b] <= self.rpo[q];
+                let passes = if back { total.next.get(&q).or_else(|| total.at.get(&q)) } else { total.at.get(&q) };
+                incoming.push((*passes.expect("lowered"), qb));
+            }
+            self.s.m.set_phi(join, incoming);
+        }
     }
 
     /// The iteration limit of this program's loops ([`LOOP_LIMIT`]).
@@ -18189,6 +18283,7 @@ impl<'a> Lower<'a> {
         for (phi, incoming) in std::mem::take(&mut self.counters).into_values() {
             self.s.m.set_phi(phi, incoming);
         }
+        self.fill_total();
         Ok(())
     }
 

@@ -118,28 +118,87 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
 
 /// [`run`] with a texture in every view.
 pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Texture>) -> u32 {
+    walk(dxil, input, texture).0.expect("nothing is stored")
+}
+
+/// [`run_with`], or none where the lane ends without a store, and how many blocks it went through.
+pub(in crate::emit) fn walk(dxil: &[u8], input: [u32; 4], texture: Option<Texture>) -> (Option<u32>, u64) {
     const MODULE: u64 = 8;
     const CONSTANTS: u64 = 11;
     const FUNCTION: u64 = 12;
     const TYPES: u64 = 17;
     let (mut types, mut float, mut void, mut returns) = (0, None, None, HashMap::new());
     let (mut bit, mut of_constants) = (None, 0);
-    let mut vals: Vec<Val> = Vec::new();
-    for (block, code, ops) in records(dxil) {
-        let val = |k: usize| vals[vals.len() - ops[k] as usize];
-        let made = match (block, code) {
-            (TYPES, 1 | 19) => continue,
-            (TYPES, _) => {
-                match code {
-                    2 => void = Some(types),
-                    3 => float = Some(types),
-                    7 if ops[0] == 1 => bit = Some(types),
-                    21 => drop(returns.insert(types, ops[1])),
-                    _ => {}
-                }
-                types += 1;
-                continue;
+    let all = records(dxil);
+    // Per record: the number of the value it makes or would be next. Per block of the function: its first record.
+    let (mut numbers, mut next, mut blocks, mut ended) = (Vec::new(), 0, Vec::new(), false);
+    for (k, (block, code, ops)) in all.iter().enumerate() {
+        if *block == TYPES && !matches!(code, 1 | 19) {
+            match code {
+                2 => void = Some(types),
+                3 => float = Some(types),
+                7 if ops[0] == 1 => bit = Some(types),
+                21 => drop(returns.insert(types, ops[1])),
+                _ => {}
             }
+            types += 1;
+        }
+        numbers.push(next);
+        next += usize::from(match (*block, *code) {
+            (MODULE, 7 | 8) | (FUNCTION, 2 | 3 | 16 | 26 | 28 | 29) => true,
+            (CONSTANTS, code) => code != 1,
+            (FUNCTION, 34) => Some(returns[&ops[2]]) != void,
+            _ => false,
+        });
+        if *block == FUNCTION && *code != 1 {
+            if ended || blocks.is_empty() {
+                blocks.push(k);
+            }
+            ended = matches!(code, 10 | 11);
+        }
+    }
+    let mut vals = vec![Unknown; next];
+    let function = blocks.first().copied().unwrap_or(all.len());
+    // (The function's own constants come before its first instruction.)
+    let (mut k, mut here, mut from, mut passed) = (0, 0, 0, 1u64);
+    while let Some((block, code, ops)) = all.get(k) {
+        let (block, code) = (*block, *code);
+        let at = numbers[k];
+        let val = |k: usize| vals[at - ops[k] as usize];
+        if block == FUNCTION && code == 16 {
+            // The joins of a block take what the way here brings all at once.
+            let joins: Vec<(usize, Val)> = (k..all.len())
+                .take_while(|&k| (all[k].0, all[k].1) == (FUNCTION, 16))
+                .map(|k| {
+                    let way = all[k].2[1..].chunks(2).find(|way| way[1] == from).expect("a way of the join's");
+                    let back = (way[0] >> 1) as usize;
+                    (numbers[k], vals[if way[0] & 1 == 1 { numbers[k] + back } else { numbers[k] - back }])
+                })
+                .collect();
+            k += joins.len();
+            joins.into_iter().for_each(|(at, v)| vals[at] = v);
+            continue;
+        }
+        if block == FUNCTION && code == 10 {
+            return (None, passed);
+        }
+        if block == FUNCTION && code == 11 {
+            let to = match ops[..] {
+                [to] => to,
+                _ => match val(2) {
+                    Int(c) => ops[usize::from(c == 0)],
+                    v => panic!("a branch on {v:?}"),
+                },
+            };
+            (from, here) = (here, to);
+            k = blocks[to as usize];
+            passed += 1;
+            continue;
+        }
+        k += 1;
+        debug_assert!(block != FUNCTION || k > function || code == 1);
+        let made = match (block, code) {
+            (TYPES, _) => continue,
             (CONSTANTS, 1) => {
                 of_constants = ops[0];
                 continue;
@@ -242,8 +301,8 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                         _ => Unknown,
                     },
                     Int(140) => match val(8) {
-                        Int(v) => return v,
-                        Float(v) => return v.to_bits(),
+                        Int(v) => return (Some(v), passed),
+                        Float(v) => return (Some(v.to_bits()), passed),
                         v => panic!("stores {v:?}"),
                     },
                     _ => Unknown,
@@ -255,9 +314,9 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
             }
             _ => continue,
         };
-        vals.push(made);
+        vals[at] = made;
     }
-    panic!("nothing is stored");
+    panic!("the program has no end");
 }
 
 pub(super) fn translated(hash: u64, body: &[u32]) -> Vec<u8> {
