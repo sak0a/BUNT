@@ -76,6 +76,9 @@ pub(super) mod glass_opt;
 pub(super) mod lamp_shadow_fences;
 #[cfg(test)]
 mod lamp_shadow_fences_tests;
+pub(super) mod night_windows;
+#[cfg(test)]
+mod night_windows_tests;
 pub(super) mod quad_edges;
 pub(super) mod lifted_limits;
 #[cfg(test)]
@@ -1248,6 +1251,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= whole_places::feed(h, &mut f);
     any |= lifted_limits::feed(h, &mut f);
     any |= held_corners::feed(h, &mut f);
+    any |= night_windows::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if crate::native::ray_sound_enabled() && super::sites::listed(h) {

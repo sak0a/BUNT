@@ -7,6 +7,8 @@
 //! overlap there.
 
 #[cfg(test)]
+mod depth_numbers_tests;
+#[cfg(test)]
 mod diagnostic_tests;
 #[cfg(test)]
 mod shown_tests;

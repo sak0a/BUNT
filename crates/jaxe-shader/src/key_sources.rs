@@ -326,6 +326,36 @@ pub(super) fn names_its_cubes(h: u64) -> bool {
         now: "    let _cubes = cubes::of_program(c);\n",
         before: "",
     },
+    // `JAXE_NIGHT_WINDOWS` (`emit/by_hash/night_windows.rs`, which is in the key of the three programs it is for).
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "pub(super) mod night_windows;\n#[cfg(test)]\nmod night_windows_tests;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    any |= night_windows::feed(h, &mut f);\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                // (`by_hash/night_windows.rs`)
+                if super::by_hash::night_windows::here()
+                    && super::by_hash::night_windows::reads_material(inst, |v| {
+                        let &block = self.def_block.get(&v)?;
+                        self.x.p.blocks[block].insts.iter().find(|i| i.writes.iter().any(|w| w.1 == v))
+                    })
+                {
+                    let half = self.s.m.f32(0.5f32.to_bits());
+                    a = self.s.m.bin(c, Bin::Add, a, half);
+                }\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_NIGHT_WINDOWS\",\n",
+        before: "",
+    },
     // (The call that takes these lines out, for the emulated cards.)
     Dormant {
         path: "lib.rs",
@@ -457,7 +487,7 @@ mod tests {
             }
             let of = |part: fn(&Dormant) -> &'static str| lines.iter().map(|d| part(d).len()).sum::<usize>();
             assert_eq!(taken.len() + of(|d| d.now), text.len() + of(|d| d.before), "{path}");
-            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "held_corners", "JAXE_RTX50_CORNERS", "quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS"].iter().all(|w| !taken.contains(w)), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "held_corners", "JAXE_RTX50_CORNERS", "quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS", "night_windows", "JAXE_NIGHT_WINDOWS"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
