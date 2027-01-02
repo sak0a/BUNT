@@ -1,0 +1,2 @@
+cache: {"cache":{"shaders":1000,"pipelines":50212,"dstorage":30,"other":50021},"dll":3,"luau":3}
+no cache: {"cache":{"shaders":0,"pipelines":0,"dstorage":0,"other":0},"dll":3,"luau":3}

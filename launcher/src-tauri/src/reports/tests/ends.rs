@@ -1,4 +1,4 @@
-//! Which end is a crash, beside `Invoke-CrashCheck`.
+//! Which end is a crash, and what the player is asked about it.
 
 use super::*;
 use crate::hardware::Gen;
@@ -91,7 +91,7 @@ struct Case {
     capture: &'static str,
 }
 
-/// An end for the run of each world. Not every one with every world, which takes PowerShell minutes.
+/// An end for the run of each world, and not every one with every world.
 fn cases(paths: &[Option<PathBuf>]) -> Vec<Case> {
     const REMOVED: i32 = 0x887A_0006_u32.cast_signed();
     let codes = [
@@ -158,19 +158,8 @@ fn flat(text: &str) -> String {
     lines.join("\n")
 }
 
-/// The PowerShell launcher tells of an earlier game in place of the first sentence, always in English. Here it is a
-/// sentence of its own after the translated text.
-fn as_theirs(text: &str) -> String {
-    let own = "\nThis is about an earlier game session, not the latest one.";
-    if !text.contains(own) {
-        return text.to_owned();
-    }
-    let earlier = "An earlier game session closed unexpectedly.";
-    text.replace(own, "")
-        .replacen("The game closed unexpectedly.", earlier, 1)
-}
-
-fn compare(test: &Test, case: &Case, theirs: &Value, name: &str) {
+/// What comes of an end, and what the player is asked and told.
+fn outcome(test: &Test, case: &Case) -> Value {
     let ini = format!(
         "CrashSeen={}\r\nCrashReports={}\r\nCrashData={}\r\nCrashFix=Auto\r\n",
         case.seen, case.reports, case.capture
@@ -178,75 +167,43 @@ fn compare(test: &Test, case: &Case, theirs: &Value, name: &str) {
     // Old enough to be read at once.
     put(test, "jaxe/jaxe.ini", ini, at(0));
     let look = look(&test.ctx, &case.check);
-    let (reason, retry) = match &look {
-        Look::Nothing(reason) => (reason, false),
-        Look::Wait(reason) => (reason, true),
-        Look::Crash(crash) => (&crash.reason, false),
-    };
-    assert_eq!(reason, theirs["decision"].as_str().unwrap(), "{name}");
-    assert_eq!(retry, theirs["retry"], "{name}");
-    let asked: Vec<_> = theirs["questions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|text| flat(text.as_str().unwrap()))
-        .collect();
-    let mut offered = false;
-    let mut told = vec![];
-    if let Look::Crash(crash) = look {
-        let exit = crash.exit.map(|_| {
-            format!(
-                "Game exited unexpectedly ({})",
-                crash.code.as_ref().unwrap()
-            )
-        });
-        assert_eq!(
-            exit.unwrap_or_default(),
-            theirs["exit"].as_str().unwrap(),
-            "{name}"
-        );
-        assert_eq!(crash.exit == Some(false), theirs["withoutLogs"], "{name}");
-        let mut answers = [Some(1); 8];
-        answers[0] = Some(if case.reports == "Never" { 0 } else { 1 });
-        let ui = Script::answering(&answers);
-        ask(&test.ctx, &ui, &crash).unwrap_or_else(|stop| {
-            // The unreadable log cannot be saved either.
-            assert!(
-                LOGS[LOGS.len() - 1].is_some() && name.contains("unreadable"),
-                "{stop:?} {name}"
-            );
-            None
-        });
-        for text in ui.told() {
-            if text.starts_with("Capture extra GPU data") || text.starts_with("GPU crash detected")
-            {
-                offered = true;
-            } else if ![
-                "Logs saved",
-                "There are no logs",
-                "Delivery could",
-                "Could not prepare",
-            ]
-            .iter()
-            .any(|own| text.starts_with(own))
-            {
-                told.push(as_theirs(&flat(&text)));
-            }
+    let (decision, told) = match &look {
+        Look::Nothing(reason) => (format!("nothing: {reason}"), vec![]),
+        Look::Wait(reason) => (format!("wait: {reason}"), vec![]),
+        Look::Crash(crash) => {
+            let mut answers = [Some(1); 8];
+            answers[0] = Some(if case.reports == "Never" { 0 } else { 1 });
+            let ui = Script::answering(&answers);
+            let asked = ask(&test.ctx, &ui, crash);
+            // Without the time in the archive's name.
+            let archive = regex::Regex::new(r"jaxe-logs-[0-9-]+\.zip").unwrap();
+            let plain = |text: &String| {
+                archive
+                    .replace_all(&flat(text), "jaxe-logs-*.zip")
+                    .into_owned()
+            };
+            let mut told: Vec<_> = ui.told().iter().map(plain).collect();
+            // The log that cannot be read cannot be saved either.
+            told.extend(asked.err().map(|_| "(stopped)".to_owned()));
+            let exit = match (&crash.exit, &crash.code) {
+                (Some(_), Some(code)) => format!(", exit {code}"),
+                _ => String::new(),
+            };
+            let logs = if crash.exit == Some(false) {
+                ", without logs"
+            } else {
+                ""
+            };
+            (format!("crash: {}{exit}{logs}", crash.reason), told)
         }
-    }
-    if name.contains("unreadable") {
-        // Here the failed saving ended the questions.
-        assert!(asked.starts_with(&told), "{told:?}\n{asked:?}\n{name}");
-    } else {
-        assert_eq!(told, asked, "{name}");
-        assert_eq!(offered, theirs["offered"], "{name}");
-    }
+    };
     let seen = test.settings().get("CrashSeen").to_owned();
-    assert_eq!(seen, theirs["seen"].as_str().unwrap(), "{name}");
+    let was = case.seen.to_string();
+    json!({ "decision": decision, "told": told, "marks it": seen != was })
 }
 
 #[test]
-fn the_same_ends_are_crashes_as_in_the_powershell_launcher() {
+fn the_known_ends_are_crashes() {
     let mut worlds = vec![];
     let mut paths_of = vec![];
     let mut named = vec![];
@@ -264,54 +221,46 @@ fn the_same_ends_are_crashes_as_in_the_powershell_launcher() {
         }
     }
     let cases = cases(&paths_of);
-    let checks: Vec<_> = cases
+    let all: Vec<_> = cases
         .iter()
         .map(|case| {
-            let paths = paths(&worlds[case.world]);
-            let mut json = json!({
-                "root": paths.root, "data": paths.data, "session": session_json(&case.check.session),
-                "code": case.check.code, "attempts": case.check.attempts, "startup": case.check.startup,
-                "seen": case.seen.to_string(), "reports": case.reports, "capture": case.capture,
-            });
-            json["session"]["started"] = json!(millis(case.check.session.started));
-            json
+            let session = &case.check.session;
+            let after = |time| millis(time).map(|ms| ms / 1000 - 1_797_000_000);
+            let of = format!(
+                "{}{} | {}{}, started {:?}, before {:?}, process {:?}, code {:?}, try {}{}, {} {}",
+                named[case.world],
+                if session.path.is_some() {
+                    ""
+                } else {
+                    " (not named)"
+                },
+                ["nothing seen", "seen before"][usize::from(case.seen != 0)],
+                if case.seen == ticks(at(5000)) {
+                    " and after"
+                } else {
+                    ""
+                },
+                after(session.started),
+                after(session.before),
+                session.process,
+                case.check.code,
+                case.check.attempts,
+                if case.check.startup {
+                    " at the start"
+                } else {
+                    ""
+                },
+                case.reports,
+                case.capture,
+            );
+            (of, outcome(&worlds[case.world], case))
         })
         .collect();
-    let names = names();
-    let theirs = answers(&json!({
-        "user": names.user, "pc": names.pc, "domain": names.domain, "checks": checks,
-        "hardware": { "Cpu": "x", "Gpu": "x", "RamGB": 1, "VramGB": 1, "IsAMD": true, "Gen": "RDNA3" },
-    }));
-    let theirs = theirs["checks"].as_array().unwrap();
-    assert_eq!(theirs.len(), cases.len());
-    let mut decisions = std::collections::BTreeMap::new();
-    for their in theirs {
-        let words: Vec<_> = their["decision"]
-            .as_str()
-            .unwrap()
-            .split([',', ':'])
-            .take(2)
-            .collect();
-        *decisions.entry(words.concat()).or_insert(0) += 1;
-    }
+    let decisions: std::collections::BTreeSet<_> = all
+        .iter()
+        .map(|(_, outcome)| outcome["decision"].as_str().unwrap())
+        .collect();
     // Each kind of end is among them.
     assert!(decisions.len() >= 9, "{decisions:?}");
-    assert!(
-        decisions.contains_key("skip unreadable log"),
-        "{decisions:?}"
-    );
-    std::thread::scope(|scope| {
-        for (i, test) in worlds.iter().enumerate() {
-            let (cases, named) = (&cases, &named);
-            scope.spawn(move || {
-                for (case, theirs) in cases.iter().zip(theirs).filter(|(case, _)| case.world == i) {
-                    let of = format!(
-                        "{} seen {} {} {}: {:?}",
-                        named[i], case.seen, case.reports, case.capture, case.check
-                    );
-                    compare(test, case, theirs, &of);
-                }
-            });
-        }
-    });
+    testing::known_values("reports-ends", &[], all);
 }

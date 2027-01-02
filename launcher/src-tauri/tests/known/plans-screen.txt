@@ -1,0 +1,1720 @@
+screen/0x1080 [0x1080, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto (beside the PC) on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_HDR=1
+  + env: JAXE_HDR_PAPER_WHITE=200
+  + game: resolution=1280x720
+  + game: upscaler_mode=quality (0 3-4 23)
+  + headline: Auto · 720p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 720p · FSR Quality · 60 fps (0 2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 720p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 720p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 720p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 720p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 720p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 720p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 720p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 720p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 720p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/0x1080 [0x1080, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: ultrawide=auto
+screen/0x1080 [0x1080, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/0x1080 [0x1080, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1280x720 [1280x720] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1280x720 [1280x720] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: ultrawide=auto
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1280x720 [1280x720] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1280x720 [1280x720] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1366x768 [1366x768] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1366x768 [1366x768] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: ultrawide=auto
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1366x768 [1366x768] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1366x768 [1366x768] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1600x900 [1600x900] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1600x900 [1600x900] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: ultrawide=auto
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1600x900 [1600x900] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1600x900 [1600x900] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1664x936 [1664x936] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1664x936 [1664x936] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1664x936 [1664x936] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936 (18 26-27 29)
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + headline: Auto · 936p · FSR Performance · 60 fps (18 26-27 29)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1664x936 [1664x936] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1680x1050 [1680x1050, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1680x1050 [1680x1050, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1680x1050 [1680x1050, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936 (18 26-27 29)
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + headline: Auto · 936p · FSR Performance · 60 fps (18 26-27 29)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1680x1050 [1680x1050, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1080 [1920x1080, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1080 [1920x1080, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1080 [1920x1080, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1080 [1920x1080, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1200 [1920x1200, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1200 [1920x1200, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1200 [1920x1200, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1920x1200 [1920x1200, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1919x1079 [1919x1079] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1919x1079 [1919x1079] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 936p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 936p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 936p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 936p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 936p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1919x1079 [1919x1079] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1664x936 (18 26-27 29)
+  + game: resolution=1920x1080 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + headline: Auto · 936p · FSR Performance · 60 fps (18 26-27 29)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 936p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1919x1079 [1919x1079] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1080 [2560x1080] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1080 [2560x1080] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1080 [2560x1080] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1080 [2560x1080] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1440 ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1440 ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1440 ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1440 ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1600 [2560x1600] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1600 [2560x1600] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1600 [2560x1600] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2560x1600 [2560x1600] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2879x1620 [2879x1620] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2879x1620 [2879x1620] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2879x1620 [2879x1620] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2879x1620 [2879x1620] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2880x1800 [2880x1800, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/2880x1800 [2880x1800, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/2880x1800 [2880x1800, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/2880x1800 [2880x1800, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/2881x1621 [2881x1621] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2881x1621 [2881x1621] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2881x1621 [2881x1621] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2881x1621 [2881x1621] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3440x1440 [3440x1440] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3440x1440 [3440x1440] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3440x1440 [3440x1440] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3440x1440 [3440x1440] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3839x2159 [3839x2159] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3839x2159 [3839x2159] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3839x2159 [3839x2159] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3839x2159 [3839x2159] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/3840x1080 [3840x1080, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1080 [3840x1080, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1080 [3840x1080, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1080 [3840x1080, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1600 [3840x1600, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1600 [3840x1600, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1600 [3840x1600, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x1600 [3840x1600, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x2160 [3840x2160, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x2160 [3840x2160, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (3 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (3 23 26-27)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0)
+  + headline: Auto · game's own size · FSR Performance · 60 fps (29)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, game's own size, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x2160 [3840x2160, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (3 23)
+  + game: resolution=default (0 2 4 13)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0 4)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/3840x2160 [3840x2160, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440 (3 18 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0 4)
+  + headline: Auto · game's own size · FSR Performance · 60 fps (29)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, game's own size, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/5120x1440 [5120x1440] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x1440 [5120x1440] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (0 2-4 13 23 26-27 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x1440 [5120x1440] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x1440 [5120x1440] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x2160 [5120x2160] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x2160 [5120x2160] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (3 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x2160 [5120x2160] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (3 23)
+  + game: resolution=default (0 2 4 13)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0 4)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/5120x2160 [5120x2160] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=2560x1440 (3 18 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/7680x4320 [7680x4320, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (2-4 18 23 26-27 29)
+  + game: resolution=2560x1440 (0 13)
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (3 18 23 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 4)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/7680x4320 [7680x4320, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18)
+  + game: resolution=2560x1440 (3 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + game: upscaler_mode=performance (3 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (3 23 26-27)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0)
+  + headline: Auto · game's own size · FSR Performance · 60 fps (29)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 4 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, game's own size, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/7680x4320 [7680x4320, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080 (18 26-27 29)
+  + game: resolution=2560x1440 (3 23)
+  + game: resolution=default (0 2 4 13)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0 4)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/7680x4320 [7680x4320, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440 (3 18 23 26-27)
+  + game: resolution=default (0 2 4 13 29)
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (3 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27)
+  + headline: Auto · game's own size · FSR Monitor · 60 fps (0 4)
+  + headline: Auto · game's own size · FSR Performance · 60 fps (29)
+  + headline: Auto · game's own size · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, game's own size, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, game's own size, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, game's own size, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1080x1920 [1080x1920, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+screen/1080x1920 [1080x1920, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: ultrawide=auto
+screen/1080x1920 [1080x1920, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440 (0 2-4 13 23)
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1080x1920 [1080x1920, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=2560x1440
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1440p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1440p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1440p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1440p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/2000x1080 [2000x1080] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2000x1080 [2000x1080] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2000x1080 [2000x1080] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/2000x1080 [2000x1080] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + env: JAXE_ULTRAWIDE=auto
+  + env: JAXE_ULTRAWIDE_OPTIONS=@/0/jaxe/ultrawide/uw-options.ini
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · auto ultrawide · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · auto ultrawide · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, auto ultrawide, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, auto ultrawide, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, auto ultrawide, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - env: JAXE_HDR
+  - env: JAXE_HDR_PAPER_WHITE
+screen/1998x1080 [1998x1080, HDR] ProfileRules=Updated; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1998x1080 [1998x1080, HDR] ProfileRules=Updated; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2-4 13 23)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1998x1080 [1998x1080, HDR] ProfileRules=Classic; Resolution=Profile; Ultrawide=Off; Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+screen/1998x1080 [1998x1080, HDR] ProfileRules=Classic; Resolution=Monitor; Ultrawide=Auto (this monitor); Hdr=Auto on 0 2-4 13 18 23 26-27 29
+  + game: resolution=1920x1080
+  + game: ultrawide=auto
+  + game: upscaler_mode=default (0 3-4 23)
+  + headline: Auto · 1080p · FSR Monitor · 60 fps (0 3-4 23)
+  + headline: Auto · 1080p · FSR Performance · 60 fps (18 26-27 29)
+  + headline: Auto · 1080p · FSR Quality · 60 fps (2 13)
+  + summary: Other (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (23)
+  + summary: RTX 40xx  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles (4)
+  + summary: RX 400/500  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (29)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles (27)
+  + summary: RX 400/500 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Hardware support (textures) (26)
+  + summary: RX 5000 (lighter)  |  Series S, 1080p, FSR Performance, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (18)
+  + summary: RX 6000  |  Series X, 1080p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (2 13)
+  + summary: RX 7000 (lighter)  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, Hardware support (textures) (3)
+  + summary: RX 9000  |  Series X, 1080p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)

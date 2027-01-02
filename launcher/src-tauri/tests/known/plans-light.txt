@@ -1,0 +1,611 @@
+light/Profile//Profile D_screen_lighting=Profile; Extra=; Console=Profile (beside the PC) on 0-1
+light/Profile//PS5 Pro D_screen_lighting=Profile; Extra=; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_SCREEN_LIGHT=0/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=0
+light/Profile/JAXE_SCREEN_LIGHT=0/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_SCREEN_LIGHT=1/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=1
+light/Profile/JAXE_SCREEN_LIGHT=1/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_SCREEN_LIGHT=/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=
+light/Profile/JAXE_SCREEN_LIGHT=/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_RT=on/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_RT=on
+light/Profile/JAXE_RT=on/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=on
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_RT=off/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_RT=off
+light/Profile/JAXE_RT=off/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=off
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/Profile/JAXE_RT=;JAXE_PRO_DETAIL=1/Profile D_screen_lighting=Profile; Console=Profile on 0-1
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+light/Profile/JAXE_RT=;JAXE_PRO_DETAIL=1/PS5 Pro D_screen_lighting=Profile; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off//Profile D_screen_lighting=off; Extra=; Console=Profile on 0-1
+light/off//PS5 Pro D_screen_lighting=off; Extra=; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_SCREEN_LIGHT=0/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=0
+light/off/JAXE_SCREEN_LIGHT=0/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_SCREEN_LIGHT=1/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=1
+light/off/JAXE_SCREEN_LIGHT=1/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_SCREEN_LIGHT=/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=
+light/off/JAXE_SCREEN_LIGHT=/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_RT=on/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_RT=on
+light/off/JAXE_RT=on/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=on
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_RT=off/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_RT=off
+light/off/JAXE_RT=off/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=off
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/off/JAXE_RT=;JAXE_PRO_DETAIL=1/Profile D_screen_lighting=off; Console=Profile on 0-1
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+light/off/JAXE_RT=;JAXE_PRO_DETAIL=1/PS5 Pro D_screen_lighting=off; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low//Profile D_screen_lighting=low; Extra=; Console=Profile on 0-1
+  + game: screen_lighting=low
+light/low//PS5 Pro D_screen_lighting=low; Extra=; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_SCREEN_LIGHT=0/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: screen_lighting=low
+light/low/JAXE_SCREEN_LIGHT=0/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_SCREEN_LIGHT=1/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: screen_lighting=low
+light/low/JAXE_SCREEN_LIGHT=1/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_SCREEN_LIGHT=/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: screen_lighting=low
+light/low/JAXE_SCREEN_LIGHT=/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_RT=on/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_RT=on
+  + game: screen_lighting=low
+light/low/JAXE_RT=on/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=on
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_RT=off/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_RT=off
+  + game: screen_lighting=low
+light/low/JAXE_RT=off/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=off
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/low/JAXE_RT=;JAXE_PRO_DETAIL=1/Profile D_screen_lighting=low; Console=Profile on 0-1
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: screen_lighting=low
+light/low/JAXE_RT=;JAXE_PRO_DETAIL=1/PS5 Pro D_screen_lighting=low; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=low
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium//Profile D_screen_lighting=medium; Extra=; Console=Profile on 0-1
+  + game: screen_lighting=medium
+light/medium//PS5 Pro D_screen_lighting=medium; Extra=; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_SCREEN_LIGHT=0/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: screen_lighting=medium
+light/medium/JAXE_SCREEN_LIGHT=0/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_SCREEN_LIGHT=1/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: screen_lighting=medium
+light/medium/JAXE_SCREEN_LIGHT=1/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_SCREEN_LIGHT=/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: screen_lighting=medium
+light/medium/JAXE_SCREEN_LIGHT=/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_RT=on/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_RT=on
+  + game: screen_lighting=medium
+light/medium/JAXE_RT=on/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=on
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_RT=off/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_RT=off
+  + game: screen_lighting=medium
+light/medium/JAXE_RT=off/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=off
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/medium/JAXE_RT=;JAXE_PRO_DETAIL=1/Profile D_screen_lighting=medium; Console=Profile on 0-1
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: screen_lighting=medium
+light/medium/JAXE_RT=;JAXE_PRO_DETAIL=1/PS5 Pro D_screen_lighting=medium; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=medium
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high//Profile D_screen_lighting=high; Extra=; Console=Profile on 0-1
+  + game: screen_lighting=high
+light/high//PS5 Pro D_screen_lighting=high; Extra=; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_SCREEN_LIGHT=0/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: screen_lighting=high
+light/high/JAXE_SCREEN_LIGHT=0/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=0
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_SCREEN_LIGHT=1/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: screen_lighting=high
+light/high/JAXE_SCREEN_LIGHT=1/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_SCREEN_LIGHT=1
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_SCREEN_LIGHT=/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: screen_lighting=high
+light/high/JAXE_SCREEN_LIGHT=/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_SCREEN_LIGHT=
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_RT=on/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_RT=on
+  + game: screen_lighting=high
+light/high/JAXE_RT=on/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_FULL_SIZE_REFLECTIONS=1
+  + env: JAXE_PRO_DETAIL=1
+  + env: JAXE_RT=on
+  + game: directional_shadow_quality=default
+  + game: full_size_reflections=on
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=ultra
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + game: texture_streaming_quality=high
+  + game: volumetrics_quality=high
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_RT=off/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_RT=off
+  + game: screen_lighting=high
+light/high/JAXE_RT=off/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=off
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x
+light/high/JAXE_RT=;JAXE_PRO_DETAIL=1/Profile D_screen_lighting=high; Console=Profile on 0-1
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: screen_lighting=high
+light/high/JAXE_RT=;JAXE_PRO_DETAIL=1/PS5 Pro D_screen_lighting=high; Console=PS5 Pro on 0-1
+  + cmd: ps5-pro
+  + env: JAXE_PRO_DETAIL=0
+  + env: JAXE_RT=
+  + game: directional_shadow_quality=default
+  + game: local_shadow_quality=default
+  + game: motion_blur=default
+  + game: reflection_quality=default
+  + game: screen_lighting=high
+  + game: tex_lod_scale_global=default
+  + summary: RX 7000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (1)
+  + summary: RX 9000  |  PS5 Pro, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2 (0)
+  - cmd: series-x

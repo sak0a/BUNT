@@ -36,21 +36,11 @@ impl Room {
     pub fn game(&self) -> Option<PathBuf> {
         self.title.then(|| self.local.join("game"))
     }
-
-    pub fn json(&self) -> Value {
-        json!({
-            "root": self.install,
-            "data": self.local.join("jaxe").join("data"),
-            "cache": self.local.join("jaxe").join("cache"),
-            "title": if self.title { TITLE } else { "" },
-            "exe": if self.title { PROGRAM } else { "" },
-        })
-    }
 }
 
 /// Removed afterwards.
 pub struct Rooms {
-    dir: PathBuf,
+    pub dir: PathBuf,
     pub list: Vec<Room>,
 }
 

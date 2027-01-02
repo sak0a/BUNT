@@ -1,0 +1,698 @@
+rest/0 [install 2] Console=PS5 Pro; Engine=RX 6000 build (beside the PC) on 2
+  + cpu policy: standard
+  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + env: JAXE_DSTORAGE_WORKERS=8
+  + env: JAXE_RELEASE=
+  + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + lens effects: False
+  + lighting available: False
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, PS5 Pro requires the newest engine, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_ALIAS_SHARE
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_ASYNC_COMPUTE
+  - env: JAXE_ASYNC_RESIDENT
+  - env: JAXE_BATCH_SIGNALS
+  - env: JAXE_BC7_DISK
+  - env: JAXE_COMPACT_HEAPS
+  - env: JAXE_COPY_ON_GRAPHICS
+  - env: JAXE_COPY_SHARED_BUDGET
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_DYNAMIC_ASYNC
+  - env: JAXE_FAST_COMPUTE_SHADERS
+  - env: JAXE_FAST_SIM
+  - env: JAXE_FED_HEAP_HIGH
+  - env: JAXE_FOG_DEFAULT
+  - env: JAXE_FOLD_SENDS
+  - env: JAXE_GROUP_BARRIER_LISTS
+  - env: JAXE_MESH_WAVE32
+  - env: JAXE_MIP_SAMPLE_SHADER
+  - env: JAXE_MIP_TILES
+  - env: JAXE_NATIVE_RENDER
+  - env: JAXE_OBJECT_DIRECT
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_PREPARE_AHEAD
+  - env: JAXE_PROBE_OPT
+  - env: JAXE_RDNA4
+  - env: JAXE_RECENT_PIPELINES
+  - env: JAXE_RELAY_COPY_QUEUE
+  - env: JAXE_RETAIN_GEOMETRY
+  - env: JAXE_ROAD_GRADIENTS
+  - env: JAXE_RT_EXACT_PACKED_REUSE
+  - env: JAXE_RT_FAST_TRACE
+  - env: JAXE_RT_PACKED_INDICES
+  - env: JAXE_RX6000_GATHER_OPT
+  - env: JAXE_RX6000_GLASS_OPT
+  - env: JAXE_RX6000_LIVE_LANES
+  - env: JAXE_RX6000_QUAD_EDGES
+  - env: JAXE_RX6000_RENDER_AUTO
+  - env: JAXE_RX6000_TUNING
+  - env: JAXE_RX6000_UPLOAD_RANGES
+  - env: JAXE_SEND_AS_PREPARED
+  - env: JAXE_SMART_TRIM
+  - env: JAXE_SMEM_VEC
+  - env: JAXE_SPARSE_UNMAP_BATCH
+  - env: JAXE_STAGED_UPLOAD_BATCH
+  - env: JAXE_SUBMIT_AHEAD
+  - env: JAXE_SUBRENDER_WORKERS
+  - env: JAXE_TRANSFER_LANES
+  - env: JAXE_TRANSLATE_DEMAND
+  - env: JAXE_UPSCALER_BIAS
+  - env: JAXE_VIEW_RESIDENCY
+  - env: JAXE_VRR_HZ
+  - env: JAXE_WORLD_LIGHTING
+  - flicker engine: newest
+  - lens effects: True
+  - lighting available: True
+  - release: 2026.12.24.1
+rest/0 [Play, install 2] Console=PS5 Pro; Engine=RX 6000 build (beside the PC) on 2
+  + cpu policy: standard
+  + engine: @/2/jaxe/bin/jaxe-rx6000.exe
+  + env: JAXE_DSTORAGE_WORKERS=8
+  + env: JAXE_RELEASE=
+  + env: JAXE_SHADER_REPLACE=@/2/jaxe/bin/shader-replace-rx6000
+  + lens effects: False
+  + lighting available: False
+  + summary: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, PS5 Pro requires the newest engine, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_ALIAS_SHARE
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_ASYNC_COMPUTE
+  - env: JAXE_ASYNC_RESIDENT
+  - env: JAXE_BATCH_SIGNALS
+  - env: JAXE_BC7_DISK
+  - env: JAXE_COMPACT_HEAPS
+  - env: JAXE_COPY_ON_GRAPHICS
+  - env: JAXE_COPY_SHARED_BUDGET
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_DYNAMIC_ASYNC
+  - env: JAXE_FAST_COMPUTE_SHADERS
+  - env: JAXE_FAST_SIM
+  - env: JAXE_FED_HEAP_HIGH
+  - env: JAXE_FOG_DEFAULT
+  - env: JAXE_FOLD_SENDS
+  - env: JAXE_GROUP_BARRIER_LISTS
+  - env: JAXE_MESH_WAVE32
+  - env: JAXE_MIP_SAMPLE_SHADER
+  - env: JAXE_MIP_TILES
+  - env: JAXE_NATIVE_RENDER
+  - env: JAXE_OBJECT_DIRECT
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_PREPARE_AHEAD
+  - env: JAXE_PROBE_OPT
+  - env: JAXE_RDNA4
+  - env: JAXE_RECENT_PIPELINES
+  - env: JAXE_RELAY_COPY_QUEUE
+  - env: JAXE_RETAIN_GEOMETRY
+  - env: JAXE_ROAD_GRADIENTS
+  - env: JAXE_RT_EXACT_PACKED_REUSE
+  - env: JAXE_RT_FAST_TRACE
+  - env: JAXE_RT_PACKED_INDICES
+  - env: JAXE_RX6000_GATHER_OPT
+  - env: JAXE_RX6000_GLASS_OPT
+  - env: JAXE_RX6000_LIVE_LANES
+  - env: JAXE_RX6000_QUAD_EDGES
+  - env: JAXE_RX6000_RENDER_AUTO
+  - env: JAXE_RX6000_TUNING
+  - env: JAXE_RX6000_UPLOAD_RANGES
+  - env: JAXE_SEND_AS_PREPARED
+  - env: JAXE_SMART_TRIM
+  - env: JAXE_SMEM_VEC
+  - env: JAXE_SPARSE_UNMAP_BATCH
+  - env: JAXE_STAGED_UPLOAD_BATCH
+  - env: JAXE_SUBMIT_AHEAD
+  - env: JAXE_SUBRENDER_WORKERS
+  - env: JAXE_TRANSFER_LANES
+  - env: JAXE_TRANSLATE_DEMAND
+  - env: JAXE_UPSCALER_BIAS
+  - env: JAXE_VIEW_RESIDENCY
+  - env: JAXE_VRR_HZ
+  - env: JAXE_WORLD_LIGHTING
+  - flicker engine: newest
+  - lens effects: True
+  - lighting available: True
+  - release: 2026.12.24.1
+rest/1 [install 3] Extra=JAXE_GPU_PROFILE_SHOWN=x;JAXE_RELEASE=1;JAXE_ANTILAG2=0;JAXE_NO_MODS=0;JAXE_SDL_PATH=x; Engine=Newest (beside the PC) on 2
+  + dry run: Command  run "@/3/local/game/Game.exe" --execute --console series-x -- -skipToIIS
+  + dry run: Dry run. Package fallbacks and connected devices are resolved during Play.
+  + dry run: Engine  @/3/jaxe/bin/jaxe.exe
+  + dry run: Engine switches
+  + dry run: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + dry run: Game settings
+  + dry run: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + dry run: Save profile  Default
+  + dry run: [advanced] JAXE_ANTILAG2=0
+  + dry run: [advanced] JAXE_NO_MODS=0
+  + dry run: [advanced] JAXE_RELEASE=1
+  + dry run: [advanced] JAXE_SDL_PATH=<redacted>
+  + dry run: [launcher] JAXE_ALIAS_SHARE=1
+  + dry run: [launcher] JAXE_APU_WORKERS=4
+  + dry run: [launcher] JAXE_ASYNC_COMPUTE=1
+  + dry run: [launcher] JAXE_ASYNC_RESIDENT=1
+  + dry run: [launcher] JAXE_BACKGROUND_FPS=30
+  + dry run: [launcher] JAXE_BARRIER_DEDUP=0
+  + dry run: [launcher] JAXE_BATCH_SIGNALS=0
+  + dry run: [launcher] JAXE_BC7_DISK=0
+  + dry run: [launcher] JAXE_CACHE_DIR=<redacted>
+  + dry run: [launcher] JAXE_COMPACT_HEAPS=1
+  + dry run: [launcher] JAXE_CONTROLS=auto
+  + dry run: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + dry run: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + dry run: [launcher] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_DATA_DIR=<redacted>
+  + dry run: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + dry run: [launcher] JAXE_DOF=off
+  + dry run: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + dry run: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + dry run: [launcher] JAXE_FAST_SIM=0
+  + dry run: [launcher] JAXE_FED_HEAP_HIGH=0
+  + dry run: [launcher] JAXE_FEED_DIRECT=1
+  + dry run: [launcher] JAXE_FOG_DEFAULT=title
+  + dry run: [launcher] JAXE_FOLD_SENDS=1
+  + dry run: [launcher] JAXE_GAME_DIR=<redacted>
+  + dry run: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + dry run: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + dry run: [launcher] JAXE_HEAP_FIRST_LANE=1
+  + dry run: [launcher] JAXE_HEAT_HAZE=0
+  + dry run: [launcher] JAXE_JOIN_WAKE=1
+  + dry run: [launcher] JAXE_LAUNCHER_DIR=<redacted>
+  + dry run: [launcher] JAXE_LAZY_COMPUTE=0
+  + dry run: [launcher] JAXE_LOADING_FPS=60
+  + dry run: [launcher] JAXE_MATCH_MONITOR=1
+  + dry run: [launcher] JAXE_MEMORY_AUTO=1
+  + dry run: [launcher] JAXE_MEMORY_ORPHANS=1
+  + dry run: [launcher] JAXE_MESH_COUNTS=exact
+  + dry run: [launcher] JAXE_MESH_WAVE32=1
+  + dry run: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + dry run: [launcher] JAXE_MIP_TILES=0
+  + dry run: [launcher] JAXE_NATIVE_RENDER=0
+  + dry run: [launcher] JAXE_OBJECT_DIRECT=1
+  + dry run: [launcher] JAXE_PAUSE_FPS=60
+  + dry run: [launcher] JAXE_PIECES_DIRECT=0
+  + dry run: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  + dry run: [launcher] JAXE_PREPARE_AHEAD=0
+  + dry run: [launcher] JAXE_PRESENT_CAP=1
+  + dry run: [launcher] JAXE_PROBE_OPT=auto
+  + dry run: [launcher] JAXE_RAIN_FIX=1
+  + dry run: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + dry run: [launcher] JAXE_RECENT_PIPELINES=0
+  + dry run: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + dry run: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + dry run: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + dry run: [launcher] JAXE_RT_EXACT_PACKED_REUSE=1
+  + dry run: [launcher] JAXE_RT_FAST_TRACE=1
+  + dry run: [launcher] JAXE_RT_PACKED_INDICES=1
+  + dry run: [launcher] JAXE_RX6000_GATHER_OPT=1
+  + dry run: [launcher] JAXE_RX6000_GLASS_OPT=<redacted>
+  + dry run: [launcher] JAXE_RX6000_LIVE_LANES=1
+  + dry run: [launcher] JAXE_RX6000_QUAD_EDGES=1
+  + dry run: [launcher] JAXE_RX6000_RENDER_AUTO=1
+  + dry run: [launcher] JAXE_RX6000_TUNING=1
+  + dry run: [launcher] JAXE_RX6000_UPLOAD_RANGES=1
+  + dry run: [launcher] JAXE_SEND_AS_PREPARED=1
+  + dry run: [launcher] JAXE_SHADER_OPT=196863
+  + dry run: [launcher] JAXE_SMART_TRIM=1
+  + dry run: [launcher] JAXE_SMEM_VEC=0
+  + dry run: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + dry run: [launcher] JAXE_STAGED_UPLOAD_BATCH=1
+  + dry run: [launcher] JAXE_STARTUP_PROFILE=<redacted>
+  + dry run: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + dry run: [launcher] JAXE_SUBMIT_AHEAD=1
+  + dry run: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + dry run: [launcher] JAXE_THEME=<redacted>
+  + dry run: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + dry run: [launcher] JAXE_THEME_BG=<redacted>
+  + dry run: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + dry run: [launcher] JAXE_TRANSFER_LANES=0
+  + dry run: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + dry run: [launcher] JAXE_ULTRAWIDE=off
+  + dry run: [launcher] JAXE_UPSCALER=fsr
+  + dry run: [launcher] JAXE_UPSCALER_BIAS=0
+  + dry run: [launcher] JAXE_VIEW_RESIDENCY=1
+  + dry run: [launcher] JAXE_VIGNETTE=on
+  + dry run: [launcher] JAXE_VRR_HZ=0
+  + dry run: [launcher] JAXE_WAIT_SPIN_US=50
+  + dry run: [launcher] JAXE_WEATHER_FIX=1
+  + dry run: [launcher] JAXE_WORLD_LIGHTING=0
+  + dry run: [overridden] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + dry run: anti_lag = on
+  + dry run: bvh_quality = default
+  + dry run: directional_shadow_quality = medium
+  + dry run: display_mode = borderless
+  + dry run: fov_scale = default
+  + dry run: frame_gen = off
+  + dry run: frame_generation = off
+  + dry run: frame_rate = 60
+  + dry run: fsr_version = 4.1
+  + dry run: full_size_glass = off
+  + dry run: full_size_reflections = off
+  + dry run: full_size_water = off
+  + dry run: global_illumination_quality = default
+  + dry run: grass_lod = default
+  + dry run: hair_gpu_memory_budget = default
+  + dry run: lens_flare_intensity = 1.0
+  + dry run: local_shadow_quality = medium
+  + dry run: lod_scale = default
+  + dry run: motion_blur = off
+  + dry run: particle_quality = default
+  + dry run: reflection_quality = medium
+  + dry run: resolution = 2560x1440
+  + dry run: rt_directional_shadows = default
+  + dry run: rt_dynamic_shadows = default
+  + dry run: rt_local_shadows = default
+  + dry run: rt_lod_light_shadows = default
+  + dry run: scaling_mode = default
+  + dry run: screen_lighting = off
+  + dry run: small_cull_threshold = default
+  + dry run: taa = default
+  + dry run: tex_lod_scale_global = 1.5
+  + dry run: texture_detail = default
+  + dry run: texture_streaming_quality = default
+  + dry run: ultrawide = off
+  + dry run: upscaler_mode = quality
+  + dry run: upscaler_sharpening = 1
+  + dry run: volumetrics_quality = default
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + env: JAXE_ANTILAG2=0
+  + env: JAXE_NO_MODS=0
+  + env: JAXE_RELEASE=1
+  + env: JAXE_SDL_PATH=x
+  + preview: Command  run --console series-x
+  + preview: Engine  @/3/jaxe/bin/jaxe.exe
+  + preview: Engine switches
+  + preview: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + preview: Game settings
+  + preview: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + preview: Save profile  Default
+  + preview: [advanced] JAXE_ANTILAG2=0
+  + preview: [advanced] JAXE_NO_MODS=0
+  + preview: [advanced] JAXE_RELEASE=1
+  + preview: [advanced] JAXE_SDL_PATH=<redacted>
+  + preview: [launcher] JAXE_ALIAS_SHARE=1
+  + preview: [launcher] JAXE_APU_WORKERS=4
+  + preview: [launcher] JAXE_ASYNC_COMPUTE=1
+  + preview: [launcher] JAXE_ASYNC_RESIDENT=1
+  + preview: [launcher] JAXE_BACKGROUND_FPS=30
+  + preview: [launcher] JAXE_BARRIER_DEDUP=0
+  + preview: [launcher] JAXE_BATCH_SIGNALS=0
+  + preview: [launcher] JAXE_BC7_DISK=0
+  + preview: [launcher] JAXE_COMPACT_HEAPS=1
+  + preview: [launcher] JAXE_CONTROLS=auto
+  + preview: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + preview: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + preview: [launcher] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + preview: [launcher] JAXE_DOF=off
+  + preview: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + preview: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + preview: [launcher] JAXE_FAST_SIM=0
+  + preview: [launcher] JAXE_FED_HEAP_HIGH=0
+  + preview: [launcher] JAXE_FEED_DIRECT=1
+  + preview: [launcher] JAXE_FOG_DEFAULT=title
+  + preview: [launcher] JAXE_FOLD_SENDS=1
+  + preview: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + preview: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + preview: [launcher] JAXE_HEAP_FIRST_LANE=1
+  + preview: [launcher] JAXE_HEAT_HAZE=0
+  + preview: [launcher] JAXE_JOIN_WAKE=1
+  + preview: [launcher] JAXE_LAZY_COMPUTE=0
+  + preview: [launcher] JAXE_LOADING_FPS=60
+  + preview: [launcher] JAXE_MATCH_MONITOR=1
+  + preview: [launcher] JAXE_MEMORY_AUTO=1
+  + preview: [launcher] JAXE_MEMORY_ORPHANS=1
+  + preview: [launcher] JAXE_MESH_COUNTS=exact
+  + preview: [launcher] JAXE_MESH_WAVE32=1
+  + preview: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + preview: [launcher] JAXE_MIP_TILES=0
+  + preview: [launcher] JAXE_NATIVE_RENDER=0
+  + preview: [launcher] JAXE_OBJECT_DIRECT=1
+  + preview: [launcher] JAXE_PAUSE_FPS=60
+  + preview: [launcher] JAXE_PIECES_DIRECT=0
+  + preview: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=5
+  + preview: [launcher] JAXE_PREPARE_AHEAD=0
+  + preview: [launcher] JAXE_PRESENT_CAP=1
+  + preview: [launcher] JAXE_PROBE_OPT=auto
+  + preview: [launcher] JAXE_RAIN_FIX=1
+  + preview: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + preview: [launcher] JAXE_RECENT_PIPELINES=0
+  + preview: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + preview: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + preview: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + preview: [launcher] JAXE_RT_EXACT_PACKED_REUSE=1
+  + preview: [launcher] JAXE_RT_FAST_TRACE=1
+  + preview: [launcher] JAXE_RT_PACKED_INDICES=1
+  + preview: [launcher] JAXE_RX6000_GATHER_OPT=1
+  + preview: [launcher] JAXE_RX6000_GLASS_OPT=<redacted>
+  + preview: [launcher] JAXE_RX6000_LIVE_LANES=1
+  + preview: [launcher] JAXE_RX6000_QUAD_EDGES=1
+  + preview: [launcher] JAXE_RX6000_RENDER_AUTO=1
+  + preview: [launcher] JAXE_RX6000_TUNING=1
+  + preview: [launcher] JAXE_RX6000_UPLOAD_RANGES=1
+  + preview: [launcher] JAXE_SEND_AS_PREPARED=1
+  + preview: [launcher] JAXE_SHADER_OPT=196863
+  + preview: [launcher] JAXE_SMART_TRIM=1
+  + preview: [launcher] JAXE_SMEM_VEC=0
+  + preview: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + preview: [launcher] JAXE_STAGED_UPLOAD_BATCH=1
+  + preview: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + preview: [launcher] JAXE_SUBMIT_AHEAD=1
+  + preview: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + preview: [launcher] JAXE_THEME=<redacted>
+  + preview: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + preview: [launcher] JAXE_THEME_BG=<redacted>
+  + preview: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + preview: [launcher] JAXE_TRANSFER_LANES=0
+  + preview: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + preview: [launcher] JAXE_ULTRAWIDE=off
+  + preview: [launcher] JAXE_UPSCALER=fsr
+  + preview: [launcher] JAXE_UPSCALER_BIAS=0
+  + preview: [launcher] JAXE_VIEW_RESIDENCY=1
+  + preview: [launcher] JAXE_VIGNETTE=on
+  + preview: [launcher] JAXE_VRR_HZ=0
+  + preview: [launcher] JAXE_WAIT_SPIN_US=50
+  + preview: [launcher] JAXE_WEATHER_FIX=1
+  + preview: [launcher] JAXE_WORLD_LIGHTING=0
+  + preview: [overridden] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + preview: anti_lag = on
+  + preview: bvh_quality = default
+  + preview: directional_shadow_quality = medium
+  + preview: display_mode = borderless
+  + preview: fov_scale = default
+  + preview: frame_gen = off
+  + preview: frame_generation = off
+  + preview: frame_rate = 60
+  + preview: fsr_version = 4.1
+  + preview: full_size_glass = off
+  + preview: full_size_reflections = off
+  + preview: full_size_water = off
+  + preview: global_illumination_quality = default
+  + preview: grass_lod = default
+  + preview: hair_gpu_memory_budget = default
+  + preview: lens_flare_intensity = 1.0
+  + preview: local_shadow_quality = medium
+  + preview: lod_scale = default
+  + preview: motion_blur = off
+  + preview: particle_quality = default
+  + preview: reflection_quality = medium
+  + preview: resolution = 2560x1440
+  + preview: rt_directional_shadows = default
+  + preview: rt_dynamic_shadows = default
+  + preview: rt_local_shadows = default
+  + preview: rt_lod_light_shadows = default
+  + preview: scaling_mode = default
+  + preview: screen_lighting = off
+  + preview: small_cull_threshold = default
+  + preview: taa = default
+  + preview: tex_lod_scale_global = 1.5
+  + preview: texture_detail = default
+  + preview: texture_streaming_quality = default
+  + preview: ultrawide = off
+  + preview: upscaler_mode = quality
+  + preview: upscaler_sharpening = 1
+  + preview: volumetrics_quality = default
+  - engine: @/0/jaxe/bin/jaxe.exe
+rest/1 [Play, install 3] Extra=JAXE_GPU_PROFILE_SHOWN=x;JAXE_RELEASE=1;JAXE_ANTILAG2=0;JAXE_NO_MODS=0;JAXE_SDL_PATH=x; Engine=Newest (beside the PC) on 2
+  + dry run: Command  run "@/3/local/game/Game.exe" --execute --console series-x -- -skipToIIS
+  + dry run: Dry run. Package fallbacks and connected devices are resolved during Play.
+  + dry run: Engine  @/3/jaxe/bin/jaxe.exe
+  + dry run: Engine switches
+  + dry run: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + dry run: Game settings
+  + dry run: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + dry run: Save profile  Default
+  + dry run: [advanced] JAXE_ANTILAG2=0
+  + dry run: [advanced] JAXE_NO_MODS=0
+  + dry run: [advanced] JAXE_RELEASE=1
+  + dry run: [advanced] JAXE_SDL_PATH=<redacted>
+  + dry run: [launcher] JAXE_ALIAS_SHARE=1
+  + dry run: [launcher] JAXE_APU_WORKERS=4
+  + dry run: [launcher] JAXE_ASYNC_COMPUTE=1
+  + dry run: [launcher] JAXE_ASYNC_RESIDENT=1
+  + dry run: [launcher] JAXE_BACKGROUND_FPS=30
+  + dry run: [launcher] JAXE_BARRIER_DEDUP=0
+  + dry run: [launcher] JAXE_BATCH_SIGNALS=0
+  + dry run: [launcher] JAXE_BC7_DISK=0
+  + dry run: [launcher] JAXE_CACHE_DIR=<redacted>
+  + dry run: [launcher] JAXE_COMPACT_HEAPS=1
+  + dry run: [launcher] JAXE_CONTROLS=auto
+  + dry run: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + dry run: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + dry run: [launcher] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_DATA_DIR=<redacted>
+  + dry run: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + dry run: [launcher] JAXE_DOF=off
+  + dry run: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + dry run: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + dry run: [launcher] JAXE_FAST_SIM=0
+  + dry run: [launcher] JAXE_FED_HEAP_HIGH=0
+  + dry run: [launcher] JAXE_FEED_DIRECT=1
+  + dry run: [launcher] JAXE_FOG_DEFAULT=title
+  + dry run: [launcher] JAXE_FOLD_SENDS=1
+  + dry run: [launcher] JAXE_GAME_DIR=<redacted>
+  + dry run: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + dry run: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + dry run: [launcher] JAXE_HEAP_FIRST_LANE=1
+  + dry run: [launcher] JAXE_HEAT_HAZE=0
+  + dry run: [launcher] JAXE_JOIN_WAKE=1
+  + dry run: [launcher] JAXE_LAUNCHER_DIR=<redacted>
+  + dry run: [launcher] JAXE_LAZY_COMPUTE=0
+  + dry run: [launcher] JAXE_LOADING_FPS=60
+  + dry run: [launcher] JAXE_MATCH_MONITOR=1
+  + dry run: [launcher] JAXE_MEMORY_AUTO=1
+  + dry run: [launcher] JAXE_MEMORY_ORPHANS=1
+  + dry run: [launcher] JAXE_MESH_COUNTS=exact
+  + dry run: [launcher] JAXE_MESH_WAVE32=1
+  + dry run: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + dry run: [launcher] JAXE_MIP_TILES=0
+  + dry run: [launcher] JAXE_NATIVE_RENDER=0
+  + dry run: [launcher] JAXE_OBJECT_DIRECT=1
+  + dry run: [launcher] JAXE_PAUSE_FPS=60
+  + dry run: [launcher] JAXE_PIECES_DIRECT=0
+  + dry run: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  + dry run: [launcher] JAXE_PREPARE_AHEAD=0
+  + dry run: [launcher] JAXE_PRESENT_CAP=1
+  + dry run: [launcher] JAXE_PROBE_OPT=auto
+  + dry run: [launcher] JAXE_RAIN_FIX=1
+  + dry run: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + dry run: [launcher] JAXE_RECENT_PIPELINES=0
+  + dry run: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + dry run: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + dry run: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + dry run: [launcher] JAXE_RT_EXACT_PACKED_REUSE=1
+  + dry run: [launcher] JAXE_RT_FAST_TRACE=1
+  + dry run: [launcher] JAXE_RT_PACKED_INDICES=1
+  + dry run: [launcher] JAXE_RX6000_GATHER_OPT=1
+  + dry run: [launcher] JAXE_RX6000_GLASS_OPT=<redacted>
+  + dry run: [launcher] JAXE_RX6000_LIVE_LANES=1
+  + dry run: [launcher] JAXE_RX6000_QUAD_EDGES=1
+  + dry run: [launcher] JAXE_RX6000_RENDER_AUTO=1
+  + dry run: [launcher] JAXE_RX6000_TUNING=1
+  + dry run: [launcher] JAXE_RX6000_UPLOAD_RANGES=1
+  + dry run: [launcher] JAXE_SEND_AS_PREPARED=1
+  + dry run: [launcher] JAXE_SHADER_OPT=196863
+  + dry run: [launcher] JAXE_SMART_TRIM=1
+  + dry run: [launcher] JAXE_SMEM_VEC=0
+  + dry run: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + dry run: [launcher] JAXE_STAGED_UPLOAD_BATCH=1
+  + dry run: [launcher] JAXE_STARTUP_PROFILE=<redacted>
+  + dry run: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + dry run: [launcher] JAXE_SUBMIT_AHEAD=1
+  + dry run: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + dry run: [launcher] JAXE_THEME=<redacted>
+  + dry run: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + dry run: [launcher] JAXE_THEME_BG=<redacted>
+  + dry run: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + dry run: [launcher] JAXE_TRANSFER_LANES=0
+  + dry run: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + dry run: [launcher] JAXE_ULTRAWIDE=off
+  + dry run: [launcher] JAXE_UPSCALER=fsr
+  + dry run: [launcher] JAXE_UPSCALER_BIAS=0
+  + dry run: [launcher] JAXE_VIEW_RESIDENCY=1
+  + dry run: [launcher] JAXE_VIGNETTE=on
+  + dry run: [launcher] JAXE_VRR_HZ=0
+  + dry run: [launcher] JAXE_WAIT_SPIN_US=50
+  + dry run: [launcher] JAXE_WEATHER_FIX=1
+  + dry run: [launcher] JAXE_WORLD_LIGHTING=0
+  + dry run: [overridden] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + dry run: anti_lag = on
+  + dry run: bvh_quality = default
+  + dry run: directional_shadow_quality = medium
+  + dry run: display_mode = borderless
+  + dry run: fov_scale = default
+  + dry run: frame_gen = off
+  + dry run: frame_generation = off
+  + dry run: frame_rate = 60
+  + dry run: fsr_version = 4.1
+  + dry run: full_size_glass = off
+  + dry run: full_size_reflections = off
+  + dry run: full_size_water = off
+  + dry run: global_illumination_quality = default
+  + dry run: grass_lod = default
+  + dry run: hair_gpu_memory_budget = default
+  + dry run: lens_flare_intensity = 1.0
+  + dry run: local_shadow_quality = medium
+  + dry run: lod_scale = default
+  + dry run: motion_blur = off
+  + dry run: particle_quality = default
+  + dry run: reflection_quality = medium
+  + dry run: resolution = 2560x1440
+  + dry run: rt_directional_shadows = default
+  + dry run: rt_dynamic_shadows = default
+  + dry run: rt_local_shadows = default
+  + dry run: rt_lod_light_shadows = default
+  + dry run: scaling_mode = default
+  + dry run: screen_lighting = off
+  + dry run: small_cull_threshold = default
+  + dry run: taa = default
+  + dry run: tex_lod_scale_global = 1.5
+  + dry run: texture_detail = default
+  + dry run: texture_streaming_quality = default
+  + dry run: ultrawide = off
+  + dry run: upscaler_mode = quality
+  + dry run: upscaler_sharpening = 1
+  + dry run: volumetrics_quality = default
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + env: JAXE_ANTILAG2=0
+  + env: JAXE_NO_MODS=0
+  + env: JAXE_RELEASE=1
+  + env: JAXE_SDL_PATH=x
+  + preview: Command  run --console series-x
+  + preview: Engine  @/3/jaxe/bin/jaxe.exe
+  + preview: Engine switches
+  + preview: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + preview: Game settings
+  + preview: RX 6000  |  Series X, 1440p, FSR Quality, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + preview: Save profile  Default
+  + preview: [advanced] JAXE_ANTILAG2=0
+  + preview: [advanced] JAXE_NO_MODS=0
+  + preview: [advanced] JAXE_RELEASE=1
+  + preview: [advanced] JAXE_SDL_PATH=<redacted>
+  + preview: [launcher] JAXE_ALIAS_SHARE=1
+  + preview: [launcher] JAXE_APU_WORKERS=4
+  + preview: [launcher] JAXE_ASYNC_COMPUTE=1
+  + preview: [launcher] JAXE_ASYNC_RESIDENT=1
+  + preview: [launcher] JAXE_BACKGROUND_FPS=30
+  + preview: [launcher] JAXE_BARRIER_DEDUP=0
+  + preview: [launcher] JAXE_BATCH_SIGNALS=0
+  + preview: [launcher] JAXE_BC7_DISK=0
+  + preview: [launcher] JAXE_COMPACT_HEAPS=1
+  + preview: [launcher] JAXE_CONTROLS=auto
+  + preview: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + preview: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + preview: [launcher] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + preview: [launcher] JAXE_DOF=off
+  + preview: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + preview: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + preview: [launcher] JAXE_FAST_SIM=0
+  + preview: [launcher] JAXE_FED_HEAP_HIGH=0
+  + preview: [launcher] JAXE_FEED_DIRECT=1
+  + preview: [launcher] JAXE_FOG_DEFAULT=title
+  + preview: [launcher] JAXE_FOLD_SENDS=1
+  + preview: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + preview: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + preview: [launcher] JAXE_HEAP_FIRST_LANE=1
+  + preview: [launcher] JAXE_HEAT_HAZE=0
+  + preview: [launcher] JAXE_JOIN_WAKE=1
+  + preview: [launcher] JAXE_LAZY_COMPUTE=0
+  + preview: [launcher] JAXE_LOADING_FPS=60
+  + preview: [launcher] JAXE_MATCH_MONITOR=1
+  + preview: [launcher] JAXE_MEMORY_AUTO=1
+  + preview: [launcher] JAXE_MEMORY_ORPHANS=1
+  + preview: [launcher] JAXE_MESH_COUNTS=exact
+  + preview: [launcher] JAXE_MESH_WAVE32=1
+  + preview: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + preview: [launcher] JAXE_MIP_TILES=0
+  + preview: [launcher] JAXE_NATIVE_RENDER=0
+  + preview: [launcher] JAXE_OBJECT_DIRECT=1
+  + preview: [launcher] JAXE_PAUSE_FPS=60
+  + preview: [launcher] JAXE_PIECES_DIRECT=0
+  + preview: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=5
+  + preview: [launcher] JAXE_PREPARE_AHEAD=0
+  + preview: [launcher] JAXE_PRESENT_CAP=1
+  + preview: [launcher] JAXE_PROBE_OPT=auto
+  + preview: [launcher] JAXE_RAIN_FIX=1
+  + preview: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + preview: [launcher] JAXE_RECENT_PIPELINES=0
+  + preview: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + preview: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + preview: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + preview: [launcher] JAXE_RT_EXACT_PACKED_REUSE=1
+  + preview: [launcher] JAXE_RT_FAST_TRACE=1
+  + preview: [launcher] JAXE_RT_PACKED_INDICES=1
+  + preview: [launcher] JAXE_RX6000_GATHER_OPT=1
+  + preview: [launcher] JAXE_RX6000_GLASS_OPT=<redacted>
+  + preview: [launcher] JAXE_RX6000_LIVE_LANES=1
+  + preview: [launcher] JAXE_RX6000_QUAD_EDGES=1
+  + preview: [launcher] JAXE_RX6000_RENDER_AUTO=1
+  + preview: [launcher] JAXE_RX6000_TUNING=1
+  + preview: [launcher] JAXE_RX6000_UPLOAD_RANGES=1
+  + preview: [launcher] JAXE_SEND_AS_PREPARED=1
+  + preview: [launcher] JAXE_SHADER_OPT=196863
+  + preview: [launcher] JAXE_SMART_TRIM=1
+  + preview: [launcher] JAXE_SMEM_VEC=0
+  + preview: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + preview: [launcher] JAXE_STAGED_UPLOAD_BATCH=1
+  + preview: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + preview: [launcher] JAXE_SUBMIT_AHEAD=1
+  + preview: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + preview: [launcher] JAXE_THEME=<redacted>
+  + preview: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + preview: [launcher] JAXE_THEME_BG=<redacted>
+  + preview: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + preview: [launcher] JAXE_TRANSFER_LANES=0
+  + preview: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + preview: [launcher] JAXE_ULTRAWIDE=off
+  + preview: [launcher] JAXE_UPSCALER=fsr
+  + preview: [launcher] JAXE_UPSCALER_BIAS=0
+  + preview: [launcher] JAXE_VIEW_RESIDENCY=1
+  + preview: [launcher] JAXE_VIGNETTE=on
+  + preview: [launcher] JAXE_VRR_HZ=0
+  + preview: [launcher] JAXE_WAIT_SPIN_US=50
+  + preview: [launcher] JAXE_WEATHER_FIX=1
+  + preview: [launcher] JAXE_WORLD_LIGHTING=0
+  + preview: [overridden] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + preview: anti_lag = on
+  + preview: bvh_quality = default
+  + preview: directional_shadow_quality = medium
+  + preview: display_mode = borderless
+  + preview: fov_scale = default
+  + preview: frame_gen = off
+  + preview: frame_generation = off
+  + preview: frame_rate = 60
+  + preview: fsr_version = 4.1
+  + preview: full_size_glass = off
+  + preview: full_size_reflections = off
+  + preview: full_size_water = off
+  + preview: global_illumination_quality = default
+  + preview: grass_lod = default
+  + preview: hair_gpu_memory_budget = default
+  + preview: lens_flare_intensity = 1.0
+  + preview: local_shadow_quality = medium
+  + preview: lod_scale = default
+  + preview: motion_blur = off
+  + preview: particle_quality = default
+  + preview: reflection_quality = medium
+  + preview: resolution = 2560x1440
+  + preview: rt_directional_shadows = default
+  + preview: rt_dynamic_shadows = default
+  + preview: rt_local_shadows = default
+  + preview: rt_lod_light_shadows = default
+  + preview: scaling_mode = default
+  + preview: screen_lighting = off
+  + preview: small_cull_threshold = default
+  + preview: taa = default
+  + preview: tex_lod_scale_global = 1.5
+  + preview: texture_detail = default
+  + preview: texture_streaming_quality = default
+  + preview: ultrawide = off
+  + preview: upscaler_mode = quality
+  + preview: upscaler_sharpening = 1
+  + preview: volumetrics_quality = default
+  - engine: @/0/jaxe/bin/jaxe.exe

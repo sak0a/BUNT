@@ -1,4 +1,4 @@
-// What the window makes of settings, for the test of src-tauri/src/mcp/tools/rules/parity.rs: reads
+// What the window makes of settings, for the test of src-tauri/src/mcp/tools/rules/window.rs: reads
 // [{ values, engine, launch, playProfile }] as JSON and writes, for each of them, every row as
 // [key, visible, enabled, shown, offered, changed], and once what picking each choice saves.
 import { readFileSync, writeFileSync } from "node:fs";

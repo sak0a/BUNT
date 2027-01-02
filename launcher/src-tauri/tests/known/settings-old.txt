@@ -1,0 +1,1 @@
+read: ["GameDir=D:\\Games\\Título","ProfileRules=updated","D_reflection_quality=ultra","D_global_illumination_quality=high","D_volumetrics_quality=high","D_lens_flare_intensity=ultraviolet","TesterKey=jxt_not_a_real_key","Ultrawide=3440x1440 (21:9)","Extra=JAXE_A=1;JAXE_B=x=y; ","SmoothOnce=7","Theme=Midnight","Language=Español","StreamBudget=1650"]

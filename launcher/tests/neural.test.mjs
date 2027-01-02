@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { hasAmdNr, isMissing, isQuick } from "../src/areas/neural/rules.ts";
 import { availability, isChanged, offered, shown, visible } from "../src/state/rules.ts";
 import { defaults, schema } from "../src/state/schema.ts";
 import { choices } from "../src/state/values.ts";
-import { runScript } from "../tools/powershell.mjs";
+import { known } from "./known.mjs";
 
-/** jaxe.ps1 has these on a page of their own. */
+/** What belongs to the frame generation, wherever its row stands. */
 const frames = new Set(["FrameGen", "FsrFgPacing", "AntiLag", "AmdNrFgMode", "AmdNrDynamicMfg", "AmdNrMfgTargetFps", "AmdNrFgPacing"]);
 const rows = schema.pages
   .flatMap(({ key: page, sections }) => sections.flatMap((s) => s.rows.map((row) => ({ page: frames.has(row.key) ? "Frame generation" : page, ...row }))))
@@ -48,39 +44,37 @@ function picks() {
   return list;
 }
 
-test("the rows, the card and the offered downloads are those of the PowerShell launcher for all picks", { timeout: 120_000 }, () => {
+test("the rows, the card and the offered downloads are the known ones for all picks", () => {
   const all = picks();
-  const dir = mkdtempSync(join(tmpdir(), "jaxe-neural-"));
-  const file = join(dir, "picks.json");
-  writeFileSync(file, JSON.stringify({ rows, picks: all }));
-  let theirs;
-  try {
-    theirs = JSON.parse(runScript(fileURLToPath(new URL("../tools/neural.ps1", import.meta.url)), ["-Release", fileURLToPath(new URL("../../release", import.meta.url)), "-Picks", file]));
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-  assert.equal(theirs.length, all.length);
-  // Only they offer Native Mochi, whose download is blocked.
-  const withoutIt = (choices) => choices.filter((choice) => choice !== "Native Mochi").toSorted();
-  all.forEach(({ settings, amd, generation, installed }, i) => {
+  assert.ok(all.length > 300);
+  const usual = Object.fromEntries(rows.map(({ key }) => [key, defaults[key]]));
+  const found = all.flatMap(({ settings, amd, generation, installed }) => {
     const values = { ...defaults, ...settings };
     const world = { values, facts: { hardware: { isAmd: amd, generation } } };
-    const { rows: old, resolved: _, ...oldPage } = theirs[i];
-    const what = JSON.stringify(all[i]);
-    for (const row of rows) {
-      const ours = {
-        visible: visible(row, world),
-        enabled: availability(row, world).enabled,
-        shown: shown(row, world),
-        offered: offered(row, choices(row, values), world).toSorted(),
-        changed: isChanged(row, world),
-      };
-      assert.deepEqual(ours, { ...old[row.key], offered: withoutIt(old[row.key].offered) }, `${row.key} with ${what}`);
-    }
+    const keys = (holds) => rows.filter(holds).map(({ key }) => key);
+    const there = keys((row) => visible(row, world));
     const packages = Object.fromEntries(["suite", "mochi", "xess"].map((id) => [id, { installed: installed.includes(id) }]));
-    const page = { card: hasAmdNr(values), hint: isQuick(values), help: "help.AmdNrQuickPreset", missing: isMissing(values, packages) };
-    assert.deepEqual(page, oldPage, what);
+    const set = Object.entries(settings).filter(([key, value]) => usual[key] !== value);
+    // Of the second set of settings only the picks: all others are at their last choice.
+    const told = set.length > 12 ? { ...Object.fromEntries(set.filter(([key]) => /Quick|Runtime$|Enabled$/.test(key))), others: "last" } : Object.fromEntries(set);
+    const rest = rows.filter((row) => there.includes(row.key));
+    return [[
+      JSON.stringify({ ...told, card: `${amd ? "AMD" : "another"} ${generation}`, installed }),
+      {
+        shows: there,
+        off: keys((row) => there.includes(row.key) && !availability(row, world).enabled),
+        changed: keys((row) => there.includes(row.key) && isChanged(row, world)),
+        as: Object.fromEntries(rest.filter((row) => shown(row, world) !== values[row.key]).map((row) => [row.key, shown(row, world)])),
+        without: Object.fromEntries(rest.map((row) => [row.key, row.choices.filter((choice) => !offered(row, choices(row, values), world).includes(choice))]).filter(([, gone]) => gone.length)),
+        card: hasAmdNr(values),
+        hint: isQuick(values),
+        missing: isMissing(values, packages),
+      },
+    ]];
   });
+  // Many picks give the same: each of those once, and then which pick gives which.
+  const kinds = [...new Set(found.map(([, value]) => JSON.stringify(value)))];
+  known("neural-rows", [...kinds.map((value, i) => [`#${i}`, JSON.parse(value)]), ...found.map(([what, value]) => [what, kinds.indexOf(JSON.stringify(value))])]);
 });
 
 test("Native Mochi is never offered, and a saved one shows with a reason and counts as Off", () => {
@@ -88,7 +82,7 @@ test("Native Mochi is never offered, and a saved one shows with a reason and cou
   assert.deepEqual(row.choices, ["Off", "On"]);
   for (const facts of [{}, { hardware: { isAmd: true, generation: "RDNA4" } }]) {
     for (const AmdNrQuickNr of ["Native Mochi", "native mochi"]) {
-      // Even with the runtimes turned on below, as jaxe.ps1 leaves them off with it.
+      // Even with the runtimes turned on below, as they stay off with it.
       const world = { values: { ...defaults, AmdNrQuickNr, AmdNrEnabled: "On", AmdNrRuntime: "Auto" }, facts };
       assert.deepEqual(offered(row, choices(row, world.values), world), ["Off", "On"]);
       assert.deepEqual(availability(row, world), { enabled: true, why: "neural.nativeGone" });

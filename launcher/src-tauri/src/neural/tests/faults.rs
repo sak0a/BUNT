@@ -243,7 +243,7 @@ fn what_an_install_that_was_killed_left_is_removed_by_the_next_one() {
         fs::write(path, "x").unwrap();
     };
     write(r".nr-18c0-3f2-0\new\OptiScaler.dll");
-    // One that was kept for the player, and one that jaxe.ps1 may be working in.
+    // One that was kept for the player, and one that the PowerShell launcher may be working in.
     write(r".nr-18c1-3f2-0\old\OptiScaler.dll");
     write(r".nr-0123456789abcdef0123456789abcdef\new\x");
     let kept = kit.root.join(".nr-18c1-3f2-0");

@@ -1,5 +1,5 @@
-//! Starts with a stand-in for the engine, and what is left when something on the way fails. The comparison with
-//! `jaxe.ps1` is in `parity`.
+//! Starts with a stand-in for the engine, and what is left when something on the way fails. What each start gives the
+//! engine is in `known`.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -417,8 +417,8 @@ fn trials_on(ids: &str, value: Option<&str>) -> u32 {
 }
 
 /// Held: `JAXE_ALIAS_SHARE` from 16 GB on where the card is no Radeon, `JAXE_NATIVE_RENDER`, `JAXE_MIP_TILES`,
-/// `JAXE_VRR_HZ`, `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of 6b96ab05, the seven
-/// of 680cd344, four parts of `JAXE_RDNA4` and the adaptive FSR scale. `tools/test_launch_holds.ps1` has the same for `jaxe.ps1`.
+/// `JAXE_VRR_HZ`, `JAXE_DYNAMIC_ASYNC`, `JAXE_BC7_DISK`, `JAXE_FOG_DEFAULT`, the six of Jaxe 4db77fe9, the five of
+/// 6b96ab05, the seven of 680cd344, four parts of `JAXE_RDNA4` and the adaptive FSR scale.
 #[test]
 fn features_without_a_measurement_stay_off_until_someone_turns_them_on() {
     const LIST: &str = "tiles,probe,limit,mips,prebuild";
@@ -1077,10 +1077,7 @@ fn the_rx_6000_engine_takes_the_place_of_an_older_one() {
     // Shaders of the two versions must not mix.
     let shaders = test.install.bin().join("shader-replace-rx6000");
     assert_eq!(in_folder(&shaders), ["a.dxil", "deep"]);
-    assert_eq!(
-        in_folder(&test.install.root),
-        ["bin", "jaxe.ini", "jaxe.ps1"]
-    );
+    assert_eq!(in_folder(&test.install.root), ["bin", "jaxe.ini"]);
 }
 
 #[test]
@@ -1110,10 +1107,7 @@ fn a_wrong_or_incomplete_package_changes_nothing() {
     assert_eq!(read(&test, "jaxe-rx6000.ver").unwrap(), "2");
     let shaders = test.install.bin().join("shader-replace-rx6000");
     assert_eq!(in_folder(&shaders), ["old.dxil"]);
-    assert_eq!(
-        in_folder(&test.install.root),
-        ["bin", "jaxe.ini", "jaxe.ps1"]
-    );
+    assert_eq!(in_folder(&test.install.root), ["bin", "jaxe.ini"]);
 }
 
 #[test]

@@ -498,7 +498,7 @@ mod tests {
             let end = set_aside(&t, &Script::default());
             assert_eq!(end, Err(text!("shaders.notACache", odd).into()));
         }
-        assert!(t.ctx.install.root.join("jaxe.ps1").is_file());
+        assert!(t.ctx.install.root.join("jaxe.ini").is_file());
     }
 
     /// What `CacheDir` can name after a slip in an editor. Before, the second *Fix Shaders* deleted such a folder for good.

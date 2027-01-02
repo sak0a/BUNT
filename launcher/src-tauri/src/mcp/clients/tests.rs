@@ -606,7 +606,6 @@ fn the_real_assistants_read_what_was_written() {
         {
             fs::create_dir_all(program.parent().unwrap()).unwrap();
             fs::copy(std::env::var_os("JAXE_LAUNCHER").unwrap(), &program).unwrap();
-            fs::write(program.with_file_name("jaxe.ps1"), "").unwrap();
             fs::write(program.with_file_name("jaxe.ini"), "Shortcut=Made\r\n").unwrap();
         }
         let program = program.to_str().unwrap();

@@ -1,4 +1,4 @@
-//! What goes wrong while mods are deleted. `parity` has the rest.
+//! What goes wrong while mods are deleted. `known` has the rest.
 
 use std::cell::Cell;
 

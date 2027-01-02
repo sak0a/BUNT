@@ -1,4 +1,4 @@
-//! The zips and the headline of a crash, beside the PowerShell launcher's.
+//! The zips and the headline of a crash.
 
 use super::*;
 
@@ -175,20 +175,20 @@ fn hardware() -> Hardware {
 }
 
 #[test]
-fn a_bundle_has_the_files_of_the_powershell_launcher() {
+fn a_bundle_has_the_known_files_and_nothing_private() {
     let names = Names {
-        folder: folder(),
+        folder: FOLDER.to_owned(),
         ..names()
     };
-    let test = full_install("bundle-parity", 6000);
+    let test = full_install("bundle-full", 6000);
     // An older launcher's logs, and one with nothing to choose from.
-    let old = install("bundle-parity-old");
+    let old = install("bundle-old");
     for i in 0..8 {
         put(&old, &format!("jaxe/logs/run-old{i}.log.err"), "x", at(i));
         put(&old, &format!("jaxe/logs/note-{i}.txt"), "x", at(100 + i));
     }
     put(&old, "jaxe/logs/cull-old7.bin", "x", at(1));
-    let empty = install("bundle-parity-empty");
+    let empty = install("bundle-empty");
     let logs = test.install.logs();
     let run = |stamp: &str| Some(logs.join(format!("run-{stamp}.log.err")));
     let of = |path, started, before, process| Session {
@@ -220,24 +220,8 @@ fn a_bundle_has_the_files_of_the_powershell_launcher() {
             wanted.push((other, size, None));
         }
     }
-    let mut cases = cases(&names);
-    cases["bundles"] = wanted
-        .iter()
-        .map(|(test, size, session)| {
-            let Paths { root, data, temp } = paths(test);
-            let (tail, compact) = match size {
-                Size::Whole => (0, false),
-                Size::Share(tail) => (*tail, true),
-                Size::Send(tail) => (*tail, false),
-            };
-            json!({ "root": root, "data": data, "temp": temp, "tail": tail, "compact": compact,
-                "session": session.as_ref().map(session_json) })
-        })
-        .collect();
-    let theirs = answers(&cases);
-    for ((test, size, session), theirs) in wanted.iter().zip(theirs["bundles"].as_array().unwrap())
-    {
-        let case = format!("{size:?} of {session:?}");
+    let mut all = vec![];
+    for (test, size, session) in &wanted {
         let settings = test.settings();
         let bundle = Bundle {
             shield: Shield::new(&names),
@@ -245,44 +229,41 @@ fn a_bundle_has_the_files_of_the_powershell_launcher() {
         };
         let zip = bundle.make(*size, session.as_ref(), &|| false).unwrap();
         let ours = zip.map(|zip| entries(&zip.0)).unwrap_or_default();
-        let theirs: Vec<(&str, &str)> = theirs
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|entry| (entry[0].as_str().unwrap(), entry[1].as_str().unwrap()))
-            .collect();
-        let named: Vec<_> = ours.iter().map(|(name, _)| name.as_str()).collect();
-        assert_eq!(
-            named,
-            theirs.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
-            "{case}"
-        );
-        for ((name, ours), (_, theirs)) in ours.iter().zip(&theirs) {
-            // Another area's part, and the line ends of the system PowerShell runs on.
-            if name == "current.jaxe.ini" {
-                continue;
+        let of = match session {
+            Some(session) => format!(
+                "run {:?}",
+                session.path.as_ref().map(|p| p.file_name().unwrap())
+            ),
+            None => "no run".to_owned(),
+        };
+        let more = session.as_ref().map(|s| (s.started, s.before, s.process));
+        let more = more.map_or(String::new(), |(started, before, process)| {
+            let after = |time| millis(time).map(|ms| ms / 1000 - 1_797_000_000);
+            format!(" {:?} {:?} {process:?}", after(started), after(before))
+        });
+        for (name, text) in &ours {
+            for private in [
+                "ExampleTester",
+                "secret-value",
+                "192.168.0.4",
+                "TesterKey=secret",
+            ] {
+                assert!(
+                    !text.contains(private),
+                    "{private} in {name}, {size:?} of {of}"
+                );
             }
-            let plain = |text: &str| {
-                if name.starts_with("timeline-") {
-                    text.replace("\r\n", "\n")
-                } else {
-                    text.to_owned()
-                }
-            };
-            assert!(
-                plain(ours) == plain(theirs),
-                "{name} in {case}:\n{}\n---\n{}",
-                start(ours),
-                start(theirs)
-            );
         }
+        let named: Vec<_> = ours.iter().map(|(name, _)| name.as_str()).collect();
+        all.push((format!("{size:?} of {of}{more}"), named.into()));
     }
+    testing::known_values("reports-bundles", &[], all);
 }
 
 #[test]
-fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
+fn a_crash_has_the_known_headline_and_context() {
     let names = Names {
-        folder: folder(),
+        folder: FOLDER.to_owned(),
         ..names()
     };
     let shield = Shield::new(&names);
@@ -335,17 +316,9 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
         }
         tests.push(test);
     }
-    let mut cases = cases(&names);
-    cases["headlines"] = wanted
-        .iter()
-        .map(|(i, session)| {
-            let Paths { root, data, .. } = paths(&tests[*i]);
-            json!({ "root": root, "data": data, "session": session_json(session) })
-        })
-        .collect();
-    let theirs = answers(&cases);
     let (mut named, mut other) = (0, std::collections::BTreeSet::new());
-    for ((i, session), theirs) in wanted.iter().zip(theirs["headlines"].as_array().unwrap()) {
+    let mut all = vec![];
+    for (i, session) in &wanted {
         let test = &tests[*i];
         let context = context(session, &test.install.logs(), &hardware(), &shield);
         let head = headline(
@@ -366,18 +339,8 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
             &context.ram_gb.to_string(),
             &context.vram_gb.to_string(),
         ];
-        let case = format!("{} with {session:?}", FAILURES[*i]);
-        assert_eq!(
-            known.map(String::as_str).to_vec(),
-            texts(&theirs["context"]),
-            "{case}"
-        );
-        assert_eq!(head.summary, theirs["summary"].as_str().unwrap(), "{case}");
-        assert_eq!(
-            head.signature,
-            theirs["signature"].as_str().unwrap(),
-            "{case}"
-        );
+        let known = json!({ "context": known.map(String::as_str), "summary": head.summary, "signature": head.signature });
+        all.push((format!("{i}, run {}", all.len() % 5), known));
         named += usize::from(!head.signature.is_empty());
         if SERIES.iter().any(|name| name.starts_with(&context.profile)) {
             other.insert(context.profile);
@@ -388,6 +351,7 @@ fn a_crash_has_the_headline_and_context_of_the_powershell_launcher() {
         named > 40 && other.len() == SERIES.len(),
         "{named} {other:?}"
     );
+    testing::known_values("reports-headlines", &[], all);
 }
 
 #[test]

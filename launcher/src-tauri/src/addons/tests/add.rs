@@ -1,5 +1,5 @@
 //! Adding a mod from a file, and deleting it again with what came with it. Only this launcher has it, so there is
-//! nothing to compare with but what `jaxe.ps1` makes of the result: `parity` has that.
+//! nothing to compare with but what `known` has.
 
 use std::io::Write;
 

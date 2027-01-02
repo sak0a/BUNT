@@ -10,12 +10,12 @@ mod game_settings;
 mod history;
 mod identity;
 mod irradiance;
+#[cfg(test)]
+mod known;
 mod linked;
 mod notes;
 mod other;
 mod pads;
-#[cfg(test)]
-mod parity;
 mod play;
 mod recipe;
 mod recovery;

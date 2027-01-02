@@ -1,0 +1,9 @@
+no-logs: null
+steady: {"when":"2026-12-24T18:30:00","minutes":5,"avg":60,"peak":60,"hitches":null,"busy":60,"freezes":0}
+counted: {"when":"2026-12-24T18:30:00","minutes":5,"avg":60,"peak":60,"hitches":12,"busy":60,"freezes":3}
+gaps: {"when":"2026-12-24T18:30:00","minutes":2,"avg":45,"peak":60,"hitches":null,"busy":null,"freezes":2}
+halves: {"when":"2026-12-24T18:30:00","minutes":2,"avg":42,"peak":44,"hitches":null,"busy":42,"freezes":0}
+menu: null
+quiet: null
+empty: null
+windows-line-ends: {"when":"2026-12-24T18:30:00","minutes":5,"avg":60,"peak":60,"hitches":12,"busy":60,"freezes":3}

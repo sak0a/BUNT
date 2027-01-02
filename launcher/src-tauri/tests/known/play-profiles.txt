@@ -1,0 +1,552 @@
+"AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 9000","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RX 9000","tier":"High end"}
+"AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RX 9000","tier":"High end"}
+"AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 9000","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RX 9000","tier":"High end"}
+"AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 9000","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 9000","tier":"Low end"}
+"AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 9000","tier":"Low end"}
+"AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 9000","own":"RX 9000","family":"RX 9000","model":"RX 9070 XT","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 9000","tier":"Low end"}
+"AMD Radeon RX 9070 XT" RDNA4 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 9070 XT" RDNA4 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 9070 XT" RDNA4 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 9070 XT" RDNA4 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 9070 XT" RDNA4 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 9070 XT" RDNA4 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 9070 XT" RDNA4 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"RX 7900M","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"RX 7900M","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"RX 7900M","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7900M" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7900M" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"RX 7900M","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7900M" RDNA3 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7900M" RDNA3 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7900M" RDNA3 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7900M" RDNA3 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7900M" RDNA3 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7900M" RDNA3 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7900M" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"RX 7700S","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RX 7000","tier":"High end"}
+"AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"RX 7700S","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"RX 7700S","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"RX 7700S","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7700S" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7700S" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"RX 7700S","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon RX 7700S" RDNA3 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7700S" RDNA3 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7700S" RDNA3 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 7700S" RDNA3 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 7700S" RDNA3 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 7700S" RDNA3 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 7700S" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"780M Graphics","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"780M Graphics","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"780M Graphics","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 780M Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"780M Graphics","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 780M Graphics" RDNA3 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 780M Graphics" RDNA3 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 780M Graphics" RDNA3 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 780M Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"890M Graphics","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":"890M Graphics","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":"890M Graphics","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon 890M Graphics" RDNA3.5 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 890M Graphics" RDNA3.5 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 890M Graphics" RDNA3.5 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 890M Graphics" RDNA3.5 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon 890M Graphics" RDNA3.5 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon 890M Graphics" RDNA3.5 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon 890M Graphics" RDNA3.5 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 6000","own":"RX 6000","family":"RX 6000","model":"RX 6800 M","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 6000","tier":"Low end"}
+"AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 6000","family":"RX 6000","model":"RX 6800 M","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 6000","tier":"Low end"}
+"AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 6000","own":"RX 6000","family":"RX 6000","model":"RX 6800 M","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 6000","tier":"Low end"}
+"AMD Radeon RX 6800 M" RDNA2 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 6000","family":"RX 6000","model":"RX 6800 M","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 6000","tier":"Low end"}
+"AMD Radeon RX 6800 M" RDNA2 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 6800 M" RDNA2 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 6800 M" RDNA2 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 6800 M" RDNA2 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 5000","own":"RX 5000","family":"RX 5000","model":"RX 5700 XT","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RX 5000","tier":"High end"}
+"AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 5000","family":"RX 5000","model":"RX 5700 XT","generic":true,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RX 5000","tier":"High end"}
+"AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 5000","own":"RX 5000","family":"RX 5000","model":"RX 5700 XT","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 5000","tier":"Low end"}
+"AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 5000","family":"RX 5000","model":"RX 5700 XT","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 5000","tier":"Low end"}
+"AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 5700 XT" RDNA1 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 5700 XT" RDNA1 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":null,"generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RX 7000","tier":"High end"}
+"AMD Radeon Graphics" RDNA3 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":null,"generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RX 7000","tier":"High end"}
+"AMD Radeon Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":null,"generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RX 7000","tier":"High end"}
+"AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":null,"generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon Graphics" RDNA3 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":null,"generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"RX 7000","own":"RX 7000","family":"RX 7000","model":null,"generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon Graphics" RDNA3 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon Graphics" RDNA3 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon Graphics" RDNA3 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"RX 7000","family":"RX 7000","model":null,"generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RX 7000","tier":"Low end"}
+"AMD Radeon Graphics" RDNA3 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon Graphics" RDNA3 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon Graphics" RDNA3 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon Graphics" RDNA3 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon Graphics" RDNA3 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon Graphics" RDNA3 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon Graphics" RDNA3 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon Graphics" RDNA3 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon Graphics" RDNA3 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon Graphics" RDNA3 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon Graphics" RDNA3 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RX 400/500","model":"RX 580 2048SP","generic":false,"polaris":true,"legacy":true,"low":false,"small":false,"series":"RX 400/500","tier":"High end"}
+"AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RX 400/500","model":"RX 580 2048SP","generic":true,"polaris":true,"legacy":true,"low":false,"small":false,"series":"RX 400/500","tier":"High end"}
+"AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RX 400/500","model":"RX 580 2048SP","generic":false,"polaris":true,"legacy":true,"low":true,"small":false,"series":"RX 400/500","tier":"Low end"}
+"AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RX 400/500","model":"RX 580 2048SP","generic":true,"polaris":true,"legacy":true,"low":true,"small":false,"series":"RX 400/500","tier":"Low end"}
+"AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580 2048SP" Polaris 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580 2048SP" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Other","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"Other","tier":"High end"}
+"AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto: {"picked":"RX 7000","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"Other","tier":"High end"}
+"AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":null,"family":null,"model":null,"generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"Other","tier":"High end"}
+"AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Other","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"Other","tier":"High end"}
+"AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Other","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"Other","tier":"Low end"}
+"AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto: {"picked":"RX 7000","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"Other","tier":"Low end"}
+"AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":null,"family":null,"model":null,"generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"Other","tier":"Low end"}
+"AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Other","own":null,"family":null,"model":null,"generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"Other","tier":"Low end"}
+"AMD Radeon RX 580" Other 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 580" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 580" Other 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 580" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 580" Other 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 580" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"AMD Radeon RX 580" Other 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"AMD Radeon RX 580" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"AMD Radeon RX 580" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"AMD Radeon RX 580" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"" Polaris 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RX 400/500","model":null,"generic":false,"polaris":true,"legacy":true,"low":false,"small":false,"series":"RX 400/500","tier":"High end"}
+"" Polaris 16/32 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RX 400/500","model":null,"generic":true,"polaris":true,"legacy":true,"low":false,"small":false,"series":"RX 400/500","tier":"High end"}
+"" Polaris 16/32 GB, Updated Auto generic Off legacy Experimental = "" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RX 400/500","model":null,"generic":false,"polaris":true,"legacy":true,"low":true,"small":false,"series":"RX 400/500","tier":"Low end"}
+"" Polaris 9/32 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RX 400/500","model":null,"generic":true,"polaris":true,"legacy":true,"low":true,"small":false,"series":"RX 400/500","tier":"Low end"}
+"" Polaris 9/32 GB, Updated Auto generic Off legacy Experimental = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 8/32 GB, Classic Auto generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 8/32 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 8/32 GB, Updated RX 6000 generic On legacy Auto = "" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Polaris 8/32 GB, Updated Auto generic Off legacy Experimental = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 10/15 GB, Classic Auto generic Off legacy Auto = "" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 10/15 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 10/15 GB, Updated RX 6000 generic On legacy Auto = "" Polaris 16/32 GB, Updated RX 6000 generic On legacy Auto
+"" Polaris 10/15 GB, Updated Auto generic Off legacy Experimental = "" Polaris 16/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 12/14 GB, Classic Auto generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 12/14 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 12/14 GB, Updated RX 6000 generic On legacy Auto = "" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Polaris 12/14 GB, Updated Auto generic Off legacy Experimental = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 0/0 GB, Classic Auto generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 0/0 GB, Updated rx 7000 generic Off legacy Auto = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"" Polaris 0/0 GB, Updated RX 6000 generic On legacy Auto = "" Polaris 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Polaris 0/0 GB, Updated Auto generic Off legacy Experimental = "" Polaris 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 50","model":"RTX 5080 Laptop GPU","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 50xx","tier":"High end"}
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 50","model":"RTX 5080 Laptop GPU","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 50xx","tier":"Low end"}
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 50","model":"RTX 5080 Laptop GPU","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 50xx","tier":"Low end"}
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 50","model":"RTX 5080 Laptop GPU","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 50xx","tier":"Low end"}
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 9/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 9/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 5080 Laptop GPU" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 5080 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 4070" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 40xx","tier":"High end"}
+"NVIDIA GeForce RTX 4070" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 40xx","tier":"High end"}
+"NVIDIA GeForce RTX 4070" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RTX 40xx","tier":"High end"}
+"NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 40xx","tier":"Low end"}
+"NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 40xx","tier":"Low end"}
+"NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 40","model":"RTX 4070","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 40xx","tier":"Low end"}
+"NVIDIA GeForce RTX 4070" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 4070" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 4070" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 4070" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 4070" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 4070" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 4070" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 4070" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 4070" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 4070" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 4070" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 4070" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"GTX 9xx","tier":"High end"}
+"NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"GTX 9xx","tier":"High end"}
+"NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"GTX 9xx","tier":"High end"}
+"NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"GTX 9xx","tier":"Low end"}
+"NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"GTX 9xx","tier":"Low end"}
+"NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"GTX 900","model":"GTX 980 Ti","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"GTX 9xx","tier":"Low end"}
+"NVIDIA GeForce GTX 980 Ti" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce GTX 980 Ti" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 980 Ti" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce GTX 980 Ti" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce GTX 980 Ti" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 980 Ti" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 980 Ti" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 10","model":"GTX 1080 Ti","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"GTX 10xx","tier":"High end"}
+"GeForce GTX 1080 Ti" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 10","model":"GTX 1080 Ti","generic":true,"polaris":false,"legacy":true,"low":false,"small":false,"series":"GTX 10xx","tier":"High end"}
+"GeForce GTX 1080 Ti" Other 16/32 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 10","model":"GTX 1080 Ti","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"GTX 10xx","tier":"Low end"}
+"GeForce GTX 1080 Ti" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 10","model":"GTX 1080 Ti","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"GTX 10xx","tier":"Low end"}
+"GeForce GTX 1080 Ti" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 8/32 GB, Classic Auto generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"GeForce GTX 1080 Ti" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 10/15 GB, Classic Auto generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "GeForce GTX 1080 Ti" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"GeForce GTX 1080 Ti" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 12/14 GB, Classic Auto generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"GeForce GTX 1080 Ti" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 0/0 GB, Classic Auto generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"GeForce GTX 1080 Ti" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "GeForce GTX 1080 Ti" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"GeForce GTX 1080 Ti" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "GeForce GTX 1080 Ti" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 16","model":"GTX 1650 SUPER","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"GTX 16xx","tier":"High end"}
+"NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 16","model":"GTX 1650 SUPER","generic":true,"polaris":false,"legacy":true,"low":false,"small":false,"series":"GTX 16xx","tier":"High end"}
+"NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"GTX 16","model":"GTX 1650 SUPER","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"GTX 16xx","tier":"Low end"}
+"NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"GTX 16","model":"GTX 1650 SUPER","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"GTX 16xx","tier":"Low end"}
+"NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce GTX 1650 SUPER" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce GTX 1650 SUPER" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 20xx","tier":"High end"}
+"NVIDIA GeForce RTX 2060" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 20xx","tier":"High end"}
+"NVIDIA GeForce RTX 2060" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"RTX 20xx","tier":"High end"}
+"NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 20xx","tier":"Low end"}
+"NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 20xx","tier":"Low end"}
+"NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 20xx","tier":"Low end"}
+"NVIDIA GeForce RTX 2060" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 2060" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 2060" Other 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 20","model":"RTX 2060","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 20xx","tier":"Low end"}
+"NVIDIA GeForce RTX 2060" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 2060" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 2060" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 2060" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 2060" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 2060" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 2060" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 2060" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 2060" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 2060" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 2060" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 30","model":"RTX 3050 Laptop GPU","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"RTX 30xx","tier":"High end"}
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"RTX 30","model":"RTX 3050 Laptop GPU","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 30xx","tier":"Low end"}
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 30","model":"RTX 3050 Laptop GPU","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"RTX 30xx","tier":"Low end"}
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"RTX 30","model":"RTX 3050 Laptop GPU","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 30xx","tier":"Low end"}
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 9/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 9/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 8/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"RTX 30","model":"RTX 3050 Laptop GPU","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"RTX 30xx","tier":"Low end"}
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA GeForce RTX 3050 Laptop GPU" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA GeForce RTX 3050 Laptop GPU" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA TITAN V" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"NVIDIA","tier":"High end"}
+"NVIDIA TITAN V" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"NVIDIA","tier":"High end"}
+"NVIDIA TITAN V" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"NVIDIA","tier":"High end"}
+"NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"NVIDIA","tier":"Low end"}
+"NVIDIA TITAN V" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"NVIDIA","tier":"Low end"}
+"NVIDIA TITAN V" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"NVIDIA","model":"NVIDIA TITAN V","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"NVIDIA","tier":"Low end"}
+"NVIDIA TITAN V" Other 8/32 GB, Classic Auto generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA TITAN V" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "NVIDIA TITAN V" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA TITAN V" Other 10/15 GB, Classic Auto generic Off legacy Auto = "NVIDIA TITAN V" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA TITAN V" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA TITAN V" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "NVIDIA TITAN V" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA TITAN V" Other 12/14 GB, Classic Auto generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA TITAN V" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "NVIDIA TITAN V" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"NVIDIA TITAN V" Other 0/0 GB, Classic Auto generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"NVIDIA TITAN V" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "NVIDIA TITAN V" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"NVIDIA TITAN V" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "NVIDIA TITAN V" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"Vega","model":"Radeon RX Vega 64","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"Vega","tier":"High end"}
+"Radeon RX Vega 64" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"Vega","model":"Radeon RX Vega 64","generic":true,"polaris":false,"legacy":true,"low":false,"small":false,"series":"Vega","tier":"High end"}
+"Radeon RX Vega 64" Other 16/32 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"Vega","model":"Radeon RX Vega 64","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"Vega","tier":"Low end"}
+"Radeon RX Vega 64" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"Vega","model":"Radeon RX Vega 64","generic":true,"polaris":false,"legacy":true,"low":true,"small":false,"series":"Vega","tier":"Low end"}
+"Radeon RX Vega 64" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 8/32 GB, Classic Auto generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Radeon RX Vega 64" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 10/15 GB, Classic Auto generic Off legacy Auto = "Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "Radeon RX Vega 64" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"Radeon RX Vega 64" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 12/14 GB, Classic Auto generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Radeon RX Vega 64" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 0/0 GB, Classic Auto generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Radeon RX Vega 64" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "Radeon RX Vega 64" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Radeon RX Vega 64" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "Radeon RX Vega 64" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":false,"polaris":false,"legacy":false,"low":false,"small":false,"series":"Intel Arc","tier":"High end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":true,"polaris":false,"legacy":false,"low":false,"small":false,"series":"Intel Arc","tier":"High end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":false,"polaris":false,"legacy":true,"low":false,"small":false,"series":"Intel Arc","tier":"High end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto: {"picked":"Auto","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":false,"polaris":false,"legacy":false,"low":true,"small":false,"series":"Intel Arc","tier":"Low end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated RX 6000 generic On legacy Auto: {"picked":"Other","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":true,"polaris":false,"legacy":false,"low":true,"small":false,"series":"Intel Arc","tier":"Low end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated Auto generic Off legacy Experimental: {"picked":"Auto","own":"Auto","family":"Intel Arc","model":"Intel(R) Arc(TM) B580 Graphics","generic":false,"polaris":false,"legacy":true,"low":true,"small":false,"series":"Intel Arc","tier":"Low end"}
+"Intel(R) Arc(TM) B580 Graphics" Other 8/32 GB, Classic Auto generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Intel(R) Arc(TM) B580 Graphics" Other 10/15 GB, Classic Auto generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "Intel(R) Arc(TM) B580 Graphics" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"Intel(R) Arc(TM) B580 Graphics" Other 12/14 GB, Classic Auto generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Intel(R) Arc(TM) B580 Graphics" Other 0/0 GB, Classic Auto generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Intel(R) Arc(TM) B580 Graphics" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "Intel(R) Arc(TM) B580 Graphics" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 16/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 16/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 16/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"Matrox G200" Other 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"Matrox G200" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"Matrox G200" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"Matrox G200" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 16/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 16/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 16/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 9/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 9/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 9/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 8/32 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"" Other 8/32 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 8/32 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 8/32 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 10/15 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Classic Auto generic Off legacy Auto
+"" Other 10/15 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 10/15 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 16/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 10/15 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 16/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 12/14 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"" Other 12/14 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 12/14 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 12/14 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental
+"" Other 0/0 GB, Classic Auto generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Classic Auto generic Off legacy Auto
+"" Other 0/0 GB, Updated rx 7000 generic Off legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated rx 7000 generic Off legacy Auto
+"" Other 0/0 GB, Updated RX 6000 generic On legacy Auto = "AMD Radeon RX 580" Other 9/32 GB, Updated RX 6000 generic On legacy Auto
+"" Other 0/0 GB, Updated Auto generic Off legacy Experimental = "AMD Radeon RX 580" Other 9/32 GB, Updated Auto generic Off legacy Experimental

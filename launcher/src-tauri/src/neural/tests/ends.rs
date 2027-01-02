@@ -186,7 +186,7 @@ const SETUPS: [(&str, &[Setup], Setup); 9] = [
     ),
 ];
 
-/// Neither launcher takes these away again. The game loads none of them without the proxy.
+/// Nothing takes these away again. The game loads none of them without the proxy.
 pub fn is_companion(name: &str) -> bool {
     let folders = ["OptiScaler/", "dlssnr-amd/", "FSR4Fast/", "OtterRR"];
     (folders.iter().any(|f| name.starts_with(f)) || name.ends_with("Runtime.dll"))
@@ -402,8 +402,8 @@ fn a_setup_that_failed_claims_no_empty_slot_and_a_dll_the_player_adds_stays() {
                 let (fail, changes) = fails_at(n, is_lasting);
                 let _ = watched(fail, || setup(kit, &Script::default()));
                 let files = files(&kit.bin);
-                // `jaxe.ps1` goes by the ini and the name in the mark alone. It cannot be undone on a drive that
-                // fails for good.
+                // The PowerShell launcher goes by the ini and the name in the mark alone. It cannot be undone on a
+                // drive that fails for good.
                 if let Some(slot) = claimed(kit)
                     && !is_lasting
                 {
@@ -418,7 +418,7 @@ fn a_setup_that_failed_claims_no_empty_slot_and_a_dll_the_player_adds_stays() {
     }
 }
 
-/// The slot from which `jaxe.ps1` would take whatever is there.
+/// The slot from which the PowerShell launcher would take whatever is there.
 fn claimed(kit: &Kit) -> Option<String> {
     let mark = opti::read_mark(kit)?;
     let ini = crate::files::sha256(&kit.opti_ini()).ok()?;
@@ -448,7 +448,7 @@ fn a_dll_the_player_puts_over_the_proxy_stays() {
     }
 }
 
-/// Makes the mark one of `jaxe.ps1`.
+/// Makes the mark one of the PowerShell launcher.
 fn age_mark(kit: &Kit) {
     let mark = fs::read_to_string(kit.opti_mark()).unwrap();
     let line = mark.lines().next().unwrap();

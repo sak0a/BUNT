@@ -1,10 +1,10 @@
-//! For tests: a launcher over a temporary install, and the PowerShell launcher's own functions to compare with.
+//! For tests: a launcher over a temporary install, and what was found out before (`tests/known`).
 
 use std::fs;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
@@ -78,7 +78,6 @@ pub fn ctx_in(dir: PathBuf) -> Test {
     let root = dir.join("jaxe");
     fs::create_dir_all(root.join("bin")).unwrap();
     fs::create_dir_all(dir.join("local")).unwrap();
-    fs::write(root.join("jaxe.ps1"), "").unwrap();
     fs::write(root.join("jaxe.ini"), "Theme=Red\r\n").unwrap();
     let events = Events::default();
     let install = Install::new(root, dir.join("local"));
@@ -201,40 +200,6 @@ pub fn hold(folder: &Path) -> Held {
     }
     #[cfg(unix)]
     Held::new(folder, 0o555)
-}
-
-/// PowerShell: `JAXE_PWSH`, `pwsh` or `powershell.exe`. Tests that compare with `release/jaxe.ps1` fail without one
-/// rather than pass untested.
-pub fn powershell() -> &'static str {
-    static FOUND: OnceLock<String> = OnceLock::new();
-    FOUND.get_or_init(|| {
-        let named = std::env::var("JAXE_PWSH").ok();
-        let names = named.map_or_else(|| vec!["pwsh".into(), "powershell.exe".into()], |n| vec![n]);
-        names
-            .into_iter()
-            .find(|name| {
-                let run = Command::new(name).args(["-NoProfile", "-Command", "exit 0"]).status();
-                run.is_ok_and(|status| status.success())
-            })
-            .expect("PowerShell is needed to compare with release/jaxe.ps1: install it or set JAXE_PWSH")
-    })
-}
-
-/// Runs a script of `tools/` with these arguments and returns what it prints. It gets `-Release` by itself. Panics when
-/// it fails.
-pub fn script(name: &str, args: &[&str]) -> String {
-    let launcher = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let output = Command::new(powershell())
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-        .arg(launcher.join("tools").join(name))
-        .arg("-Release")
-        .arg(launcher.join("..").join("release"))
-        .args(args)
-        .output()
-        .unwrap();
-    let error = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{name}: {error}");
-    String::from_utf8(output.stdout).unwrap()
 }
 
 /// What a test found out must be what `tests/known/<name>.txt` has, line by line. When a change is meant to change it, run

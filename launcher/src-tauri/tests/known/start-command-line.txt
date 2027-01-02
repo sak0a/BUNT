@@ -1,0 +1,44 @@
+: {"on":[],"tune":0,"identity":"","portable":""}
+-NoGui: {"on":["-NoGui"],"tune":0,"identity":"","portable":""}
+-nogui: {"on":["-NoGui"],"tune":0,"identity":"","portable":""}
+-N: {"on":["-NoGui"],"tune":0,"identity":"","portable":""}
+-No -T 60: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune 60: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune:60: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-tune: 45: {"on":["-NoGui"],"tune":45,"identity":"","portable":""}
+60: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune 59.6: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune 2.5: {"on":["-NoGui"],"tune":2,"identity":"","portable":""}
+-Tune 3.5: {"on":["-NoGui"],"tune":4,"identity":"","portable":""}
+-Tune 0x3C: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune -5: {"on":["-NoGui"],"tune":-5,"identity":"","portable":""}
+-Tune: "Missing an argument for parameter 'Tune'. Specify a parameter of type 'System.Int32' and try again."
+-Tune -NoGui: "Missing an argument for parameter 'Tune'. Specify a parameter of type 'System.Int32' and try again."
+-Tune x: "Cannot process argument transformation on parameter 'Tune'. Cannot convert value to type \"System.Int32\"."
+-Tune 9999999999: "Cannot process argument transformation on parameter 'Tune'. Cannot convert value to type \"System.Int32\"."
+-Tune ' 60 ': {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Tune 1e2: {"on":["-NoGui"],"tune":100,"identity":"","portable":""}
+-Tune '': {"on":[],"tune":0,"identity":"","portable":""}
+-NoGui:$false: {"on":[],"tune":0,"identity":"","portable":""}
+-NoGui:$true: {"on":["-NoGui"],"tune":0,"identity":"","portable":""}
+-Foo: "A parameter cannot be found that matches parameter name 'Foo'."
+-Mesh: "Parameter cannot be processed because the parameter name 'Mesh' is ambiguous. Possible matches include: -MeshGuardTest -MeshLaneTest."
+-MeshG: {"on":["-MeshGuardTest"],"tune":0,"identity":"","portable":""}
+-MeshLane -MeshGuard: {"on":["-MeshGuardTest","-MeshLaneTest"],"tune":0,"identity":"","portable":""}
+-NoGui -NoGui: "Cannot bind parameter because parameter 'NoGui' is specified more than once."
+-B -I -R: {"on":["-Benchmark","-IrradianceLimit","-Rx6700Test"],"tune":0,"identity":"","portable":""}
+-P Export: "Parameter cannot be processed because the parameter name 'P' is ambiguous. Possible matches include: -PortableSave -PreviewLaunch -PlainWindow."
+-PortableSave restore: {"on":[],"tune":0,"identity":"","portable":"Restore"}
+-PortableSave Other: "Cannot validate argument on parameter 'PortableSave'. The argument does not belong to the set \"Export,Restore\" specified by the ValidateSet attribute. Supply an argument that is in the set and then try the command again."
+-PortableSave: "Missing an argument for parameter 'PortableSave'. Specify a parameter of type 'System.String' and try again."
+-Pr: {"on":["-PreviewLaunch"],"tune":0,"identity":"","portable":""}
+-SaveIdentity abc -NoGui: {"on":["-NoGui"],"tune":0,"identity":"abc","portable":""}
+-SaveIdentity: "Missing an argument for parameter 'SaveIdentity'. Specify a parameter of type 'System.String' and try again."
+-S '': {"on":[],"tune":0,"identity":"","portable":""}
+60 abc Export: {"on":["-NoGui"],"tune":60,"identity":"abc","portable":"Export"}
+abc: "Cannot process argument transformation on parameter 'Tune'. Cannot convert value to type \"System.Int32\"."
+-Tune 0 abc Restore: {"on":[],"tune":0,"identity":"abc","portable":"Restore"}
+60 abc Export more: "A positional parameter cannot be found that accepts this argument."
+-SaveIdentity abc 60 Export: {"on":["-NoGui"],"tune":60,"identity":"abc","portable":"Export"}
+-NoGui 60: {"on":["-NoGui"],"tune":60,"identity":"","portable":""}
+-Mcp Read: "A parameter cannot be found that matches parameter name 'Mcp'."

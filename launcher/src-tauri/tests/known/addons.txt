@@ -1,0 +1,828 @@
+menyoo taken out and the player's own library back, answers: null
+menyoo taken out and the player's own library back, tells: []
+menyoo taken out and the player's own library back, takes away: ["bin/menyooStuff/settings","bin/scripts/SprintEverywhere.luau","bin/yours/dxgi.dll","menyoo/dxgi.dll","menyoo/x/y"]
+menyoo taken out and the player's own library back, writes: [["bin/dxgi.dll","mine"]]
+menyoo is told by the hash it was copied with, answers: null
+menyoo is told by the hash it was copied with, tells: []
+menyoo is told by the hash it was copied with, takes away: ["bin/dxgi.dll","bin/menyooStuff/jaxe-copy.txt"]
+menyoo is told by the hash it was copied with, writes: []
+a library that is not the launcher's stays, answers: null
+a library that is not the launcher's stays, tells: []
+a library that is not the launcher's stays, takes away: ["bin/menyooStuff/jaxe-copy.txt"]
+a library that is not the launcher's stays, writes: []
+changed scripts stay when the shipped ones go, answers: null
+changed scripts stay when the shipped ones go, tells: []
+changed scripts stay when the shipped ones go, takes away: ["bin/scripts/autosave.luau","bin/scripts/earnedit_icons/a.png","bin/scripts/lib/earnedit_x.luau","vise-scripts/autosave.luau","vise-scripts/earnedit.luau","vise-scripts/earnedit_icons/a.png","vise-scripts/lib/earnedit_x.luau"]
+changed scripts stay when the shipped ones go, writes: []
+the official multiplayer goes but its logs stay, answers: null
+the official multiplayer goes but its logs stay, tells: []
+the official multiplayer goes but its logs stay, takes away: ["mods/sixm/sixm.dll","mods/sixm_host.dll","sixm/mods/x","sixm/version.txt"]
+the official multiplayer goes but its logs stay, writes: []
+jaxe's own multiplayer stays, answers: null
+jaxe's own multiplayer stays, tells: []
+jaxe's own multiplayer stays, takes away: []
+jaxe's own multiplayer stays, writes: []
+multiplayer of an unknown version goes, answers: null
+multiplayer of an unknown version goes, tells: []
+multiplayer of an unknown version goes, takes away: ["mods/sixm/sixm.dll","mods/sixm_host.dll"]
+multiplayer of an unknown version goes, writes: []
+without multiplayer nothing changes, answers: null
+without multiplayer nothing changes, tells: []
+without multiplayer nothing changes, takes away: []
+without multiplayer nothing changes, writes: []
+VISE is installed for the first time, answers: [true,"vise: VISE v0.9.9; installed; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+VISE is installed for the first time, tells: []
+VISE is installed for the first time, conflict: null
+VISE is installed for the first time, why: null
+VISE is installed for the first time, takes away: []
+VISE is installed for the first time, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = false\nlog = info\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/checked.txt",""],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.9.9"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+VISE by its page when the API says no, answers = VISE is installed for the first time, answers
+VISE by its page when the API says no, tells: []
+VISE by its page when the API says no, conflict: null
+VISE by its page when the API says no, why: null
+VISE by its page when the API says no, takes away: []
+VISE by its page when the API says no, writes = VISE is installed for the first time, writes
+VISE is replaced by a newer one, answers: [true,"vise: VISE v0.9.9; updated from v0.9.0; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+VISE is replaced by a newer one, tells: []
+VISE is replaced by a newer one, conflict: null
+VISE is replaced by a newer one, why: null
+VISE is replaced by a newer one, takes away: []
+VISE is replaced by a newer one, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = false\nlog = info\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.9.9"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+VISE stays without a network, answers: [true,"vise: VISE v0.9.0; update check failed: offline; menu key: Insert; in bin/: vise_core.dll DE10D2B7DD69, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+VISE stays without a network, tells: []
+VISE stays without a network, conflict: null
+VISE stays without a network, why: null
+VISE stays without a network, takes away: []
+VISE stays without a network, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/profiles/1.json","profile 8"]]
+no VISE without a network, answers: [false,"vise: VISE not installed; update check failed: offline; download failed: offline; deployment failed; in bin/: vise_core.dll missing, vise-menu.asi missing; its own log is bin/vise.log"]
+no VISE without a network, tells: []
+no VISE without a network, conflict: null
+no VISE without a network, why: "it could not be downloaded (offline)."
+no VISE without a network, takes away: []
+no VISE without a network, writes: []
+the pinned VISE when there is no newest, answers: [true,"vise: VISE v0.3.1; installed; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+the pinned VISE when there is no newest, tells: []
+the pinned VISE when there is no newest, conflict: null
+the pinned VISE when there is no newest, why: null
+the pinned VISE when there is no newest, takes away: []
+the pinned VISE when there is no newest, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = false\nlog = info\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.3.1"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+VISE stays when the download is another file, answers: [true,"vise: VISE v0.9.0; update check failed: release v0.9.9: the download does not match its SHA256SUMS.txt; menu key: Insert; in bin/: vise_core.dll DE10D2B7DD69, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+VISE stays when the download is another file, tells: []
+VISE stays when the download is another file, conflict: null
+VISE stays when the download is another file, why: null
+VISE stays when the download is another file, takes away: []
+VISE stays when the download is another file, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/profiles/1.json","profile 8"]]
+a held back VISE is not taken over a good one, answers: [true,"vise: VISE v0.9.0; newest release held back (pause map slowdown); update check: up to date; menu key: Insert; in bin/: vise_core.dll DE10D2B7DD69, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+a held back VISE is not taken over a good one, tells: []
+a held back VISE is not taken over a good one, conflict: null
+a held back VISE is not taken over a good one, why: null
+a held back VISE is not taken over a good one, takes away: []
+a held back VISE is not taken over a good one, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/profiles/1.json","profile 8"]]
+in place of a held back VISE the good one is installed, answers: [true,"vise: VISE v0.6.2; installed; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+in place of a held back VISE the good one is installed, tells: []
+in place of a held back VISE the good one is installed, conflict: null
+in place of a held back VISE the good one is installed, why: null
+in place of a held back VISE the good one is installed, takes away: []
+in place of a held back VISE the good one is installed, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = false\nlog = info\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/checked.txt",""],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.6.2"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+a download without the menu leaves VISE as it is, answers: [false,"vise: VISE not installed; update check failed: offline (install failed: the copy is not whole (an antivirus tool?)); deployment failed; in bin/: vise_core.dll missing, vise-menu.asi missing; its own log is bin/vise.log"]
+a download without the menu leaves VISE as it is, tells: []
+a download without the menu leaves VISE as it is, conflict: null
+a download without the menu leaves VISE as it is, why: "its files could not be put in place (an antivirus tool?)."
+a download without the menu leaves VISE as it is, takes away: []
+a download without the menu leaves VISE as it is, writes: []
+an installed VISE that is held back is replaced, answers: [true,"vise: VISE v0.6.2; updated from v0.7.0; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+an installed VISE that is held back is replaced, tells: []
+an installed VISE that is held back is replaced, conflict: null
+an installed VISE that is held back is replaced, why: null
+an installed VISE that is held back is replaced, takes away: []
+an installed VISE that is held back is replaced, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = false\nlog = info\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.6.2"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+a VISE of an unknown release is replaced, answers: [true,"vise: VISE v0.9.9; updated from an earlier copy; menu key: Insert; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+a VISE of an unknown release is replaced, tells: []
+a VISE of an unknown release is replaced, conflict: null
+a VISE of an unknown release is replaced, why: null
+a VISE of an unknown release is replaced, takes away: []
+a VISE of an unknown release is replaced, writes = VISE is replaced by a newer one, writes
+VISE comes back after an install that stopped half way, answers: [true,"vise: VISE v0.8.0; update check failed: offline; menu key: Insert; in bin/: vise_core.dll 2E7D2C03A950, vise-menu.asi 62C66A7A5DD7; its own log is bin/vise.log"]
+VISE comes back after an install that stopped half way, tells: []
+VISE comes back after an install that stopped half way, conflict: null
+VISE comes back after an install that stopped half way, why: null
+VISE comes back after an install that stopped half way, takes away: ["vise.old/plugins/vise-menu.asi","vise.old/version.txt","vise.old/vise_core.dll","vise.old/xinput1_4.dll"]
+VISE comes back after an install that stopped half way, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","m"],["bin/vise_core.dll","c"],["bin/xinput1_4.dll","p"],["vise/checked.txt",""],["vise/plugins/vise-menu.asi","m"],["vise/version.txt","v0.8.0"],["vise/vise_core.dll","c"],["vise/xinput1_4.dll","p"]]
+another mod's proxy stays and keeps VISE out, answers: [false,"vise: VISE v0.9.0; update check failed: offline; conflict in bin/xinput1_4.dll; deployment failed; in bin/: vise_core.dll missing, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+another mod's proxy stays and keeps VISE out, tells: []
+another mod's proxy stays and keeps VISE out, conflict: "xinput1_4.dll"
+another mod's proxy stays and keeps VISE out, why: "VISE was skipped. BUNT could not verify bin/xinput1_4.dll and left it unchanged. If it belongs to another mod, turn off VISE or move the file outside bin before using VISE."
+another mod's proxy stays and keeps VISE out, takes away: ["bin/vise_core.dll"]
+another mod's proxy stays and keeps VISE out, writes: []
+another mod's core stays and keeps VISE out, answers: [false,"vise: VISE v0.9.0; update check failed: offline; conflict in bin/vise_core.dll; deployment failed; in bin/: vise_core.dll 88F2BF969A08, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+another mod's core stays and keeps VISE out, tells: []
+another mod's core stays and keeps VISE out, conflict: "vise_core.dll"
+another mod's core stays and keeps VISE out, why: "VISE was skipped. BUNT could not verify bin/vise_core.dll and left it unchanged. If it belongs to another mod, turn off VISE or move the file outside bin before using VISE."
+another mod's core stays and keeps VISE out, takes away: ["bin/xinput1_4.dll"]
+another mod's core stays and keeps VISE out, writes: []
+the player's scripts, languages and settings stay, answers: [true,"vise: VISE v0.9.9; updated from v0.9.0; menu key: F6; in bin/: vise_core.dll 6C54BAA66195, vise-menu.asi 8BBE9EFFA475; its own log is bin/vise.log"]
+the player's scripts, languages and settings stay, tells: []
+the player's scripts, languages and settings stay, conflict: null
+the player's scripts, languages and settings stay, why: null
+the player's scripts, languages and settings stay, takes away: []
+the player's scripts, languages and settings stay, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","; mine\r\n[vise]\r\nmax_scripts = 64\r\nenable_overlay = true\r\nenable_luau_watch=false\r\n[x]\r\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.9.9"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+settings without a section get one, answers = VISE is replaced by a newer one, answers
+settings without a section get one, tells: []
+settings without a section get one, conflict: null
+settings without a section get one, why: null
+settings without a section get one, takes away: []
+settings without a section get one, writes: [["bin/ViceHook.dll","hook 9"],["bin/licenses/VISE.txt","MIT"],["bin/plugins/locales/de.json","theirs"],["bin/plugins/locales/fr.json","theirs"],["bin/plugins/vise-luau.asi","luau 9"],["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","menu 9"],["bin/plugins/vise_table_merge.dll","helper 9"],["bin/profiles/1.json","profile 9"],["bin/scripts/lib/x.luau","theirs"],["bin/vise-bundle.json","{\"version\":\"0.9.9\"}"],["bin/vise.ini","[vise]\r\nmax_scripts = 64\r\nenable_luau_watch = true\r\nenable_overlay = true\r\na = 1\n"],["bin/vise_core.dll","core 9"],["bin/xinput1_4.dll","proxy 9"],["vise/ViceHook.dll","hook 9"],["vise/licenses/VISE.txt","MIT"],["vise/plugins/locales/de.json","theirs"],["vise/plugins/locales/fr.json","theirs"],["vise/plugins/vise-luau.asi","luau 9"],["vise/plugins/vise-menu.asi","menu 9"],["vise/plugins/vise-mnk.asi","keyboard"],["vise/plugins/vise_table_merge.dll","helper 9"],["vise/profiles/1.json","profile 9"],["vise/scripts/examples/e.luau",""],["vise/scripts/lib/x.luau","theirs"],["vise/scripts/reminder.luau","reminder"],["vise/scripts/vise_trainer.luau","trainer"],["vise/version.txt","v0.9.9"],["vise/vise-bundle.json","{\"version\":\"0.9.9\"}"],["vise/vise.ini","[vise]\nenable_overlay = false\nlog = info\n"],["vise/vise_core.dll","core 9"],["vise/xinput1_4.dll","proxy 9"]]
+the rebuilt core goes with its own release, answers: [true,"vise: VISE v0.9.0; update check failed: offline; menu key: Insert; in bin/: vise_core.dll 7716A1C2C025, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+the rebuilt core goes with its own release, tells: []
+the rebuilt core goes with its own release, conflict: null
+the rebuilt core goes with its own release, why: null
+the rebuilt core goes with its own release, takes away: []
+the rebuilt core goes with its own release, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/profiles/1.json","profile 8"],["bin/vise-bundle.json","{\"version\":\"0.4.0\"}"],["bin/vise_core.dll","rebuilt core"]]
+the rebuilt menu goes with its own release, answers: [true,"vise: VISE v0.9.0; update check failed: offline; menu key: Insert; in bin/: vise_core.dll DE10D2B7DD69, vise-menu.asi 711CBD9B13AF; its own log is bin/vise.log"]
+the rebuilt menu goes with its own release, tells: []
+the rebuilt menu goes with its own release, conflict: null
+the rebuilt menu goes with its own release, why: null
+the rebuilt menu goes with its own release, takes away: []
+the rebuilt menu goes with its own release, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/plugins/vise-menu.asi","rebuilt menu"],["bin/profiles/1.json","profile 8"],["bin/vise-bundle.json","{\"version\":\"0.6.0\"}"],["bin/vise_core.dll","core 8"]]
+VISE is not looked for again within hours, answers: [true,"vise: VISE v0.9.0; newer release looked for less than 6 h ago; menu key: Insert; in bin/: vise_core.dll DE10D2B7DD69, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+VISE is not looked for again within hours, tells: []
+VISE is not looked for again within hours, conflict: null
+VISE is not looked for again within hours, why: null
+VISE is not looked for again within hours, takes away: []
+VISE is not looked for again within hours, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"],["bin/profiles/1.json","profile 8"]]
+VISE is taken out when it is off, answers: [false,"vise: ; deployment failed; in bin/: vise_core.dll missing, vise-menu.asi 4470412AF6BA; its own log is bin/vise.log"]
+VISE is taken out when it is off, tells: []
+VISE is taken out when it is off, conflict: null
+VISE is taken out when it is off, why: null
+VISE is taken out when it is off, takes away: ["bin/vise_core.dll","bin/xinput1_4.dll"]
+VISE is taken out when it is off, writes: []
+another mod's proxy stays when VISE is off, answers = VISE is taken out when it is off, answers
+another mod's proxy stays when VISE is off, tells: []
+another mod's proxy stays when VISE is off, conflict: null
+another mod's proxy stays when VISE is off, why: null
+another mod's proxy stays when VISE is off, takes away: ["bin/vise_core.dll"]
+another mod's proxy stays when VISE is off, writes: []
+key, no profile, answers: ["Insert","Insert",""]
+key, no profile, tells: []
+key, no profile, takes away: []
+key, no profile, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"]]
+key, the previous launcher's F5 with v0.9.0, answers: ["Insert","Insert",""]
+key, the previous launcher's F5 with v0.9.0, tells: []
+key, the previous launcher's F5 with v0.9.0, takes away: []
+key, the previous launcher's F5 with v0.9.0, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"]]
+key, the previous launcher's F5 with v0.9.10, answers: ["Insert","Insert",""]
+key, the previous launcher's F5 with v0.9.10, tells: []
+key, the previous launcher's F5 with v0.9.10, takes away: []
+key, the previous launcher's F5 with v0.9.10, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45}}"]]
+key, F5 in a richer profile with v0.9.0, answers: ["F5","F5",""]
+key, F5 in a richer profile with v0.9.0, tells: []
+key, F5 in a richer profile with v0.9.0, takes away: []
+key, F5 in a richer profile with v0.9.0, writes: []
+key, F5 in a richer profile with v0.9.10, answers: ["F5","F5",""]
+key, F5 in a richer profile with v0.9.10, tells: []
+key, F5 in a richer profile with v0.9.10, takes away: []
+key, F5 in a richer profile with v0.9.10, writes: []
+key, F6 with v0.9.0, answers: ["Insert","Insert (saved F6)",""]
+key, F6 with v0.9.0, tells: []
+key, F6 with v0.9.0, takes away: []
+key, F6 with v0.9.0, writes: []
+key, F6 with v0.9.10, answers: ["F6","F6",""]
+key, F6 with v0.9.10, tells: []
+key, F6 with v0.9.10, takes away: []
+key, F6 with v0.9.10, writes: []
+key, Home at the root with v0.9.0, answers: ["Home","Home",""]
+key, Home at the root with v0.9.0, tells: []
+key, Home at the root with v0.9.0, takes away: []
+key, Home at the root with v0.9.0, writes: []
+key, Home at the root with v0.9.10, answers: ["Home","Home",""]
+key, Home at the root with v0.9.10, tells: []
+key, Home at the root with v0.9.10, takes away: []
+key, Home at the root with v0.9.10, writes: []
+key, another with v0.9.0, answers: ["Insert","Insert (saved VK 80)",""]
+key, another with v0.9.0, tells: []
+key, another with v0.9.0, takes away: []
+key, another with v0.9.0, writes: []
+key, another with v0.9.10, answers: ["VK 80","VK 80",""]
+key, another with v0.9.10, tells: []
+key, another with v0.9.10, takes away: []
+key, another with v0.9.10, writes: []
+key, too large with v0.9.0, answers: ["Insert","unknown",""]
+key, too large with v0.9.0, tells: []
+key, too large with v0.9.0, takes away: []
+key, too large with v0.9.0, writes: []
+key, too large with v0.9.10, answers: ["Insert","unknown",""]
+key, too large with v0.9.10, tells: []
+key, too large with v0.9.10, takes away: []
+key, too large with v0.9.10, writes: []
+key, a text with v0.9.0, answers: ["Insert","unknown",""]
+key, a text with v0.9.0, tells: []
+key, a text with v0.9.0, takes away: []
+key, a text with v0.9.0, writes: []
+key, a text with v0.9.10, answers: ["Insert","unknown",""]
+key, a text with v0.9.10, tells: []
+key, a text with v0.9.10, takes away: []
+key, a text with v0.9.10, writes: []
+key, a fraction with v0.9.0, answers: ["Insert","unknown",""]
+key, a fraction with v0.9.0, tells: []
+key, a fraction with v0.9.0, takes away: []
+key, a fraction with v0.9.0, writes: []
+key, a fraction with v0.9.10, answers: ["Insert","unknown",""]
+key, a fraction with v0.9.10, tells: []
+key, a fraction with v0.9.10, takes away: []
+key, a fraction with v0.9.10, writes: []
+key, none in ui with v0.9.0, answers: ["Insert","Insert",""]
+key, none in ui with v0.9.0, tells: []
+key, none in ui with v0.9.0, takes away: []
+key, none in ui with v0.9.0, writes: [["bin/plugins/vise-menu-settings.json","{ \"bookmarks\": [1.50, 1e3], \"ui\" : {\"toggle_vk\":45, \"scale\": 1.0 } }\n"]]
+key, none in ui with v0.9.10, answers: ["Insert","Insert",""]
+key, none in ui with v0.9.10, tells: []
+key, none in ui with v0.9.10, takes away: []
+key, none in ui with v0.9.10, writes = key, none in ui with v0.9.0, writes
+key, none and an empty ui with v0.9.0, answers: ["Insert","Insert",""]
+key, none and an empty ui with v0.9.0, tells: []
+key, none and an empty ui with v0.9.0, takes away: []
+key, none and an empty ui with v0.9.0, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45 }}"]]
+key, none and an empty ui with v0.9.10, answers: ["Insert","Insert",""]
+key, none and an empty ui with v0.9.10, tells: []
+key, none and an empty ui with v0.9.10, takes away: []
+key, none and an empty ui with v0.9.10, writes: [["bin/plugins/vise-menu-settings.json","{\"ui\":{\"toggle_vk\":45 }}"]]
+key, none at the root with v0.9.0, answers: ["Insert","Insert",""]
+key, none at the root with v0.9.0, tells: []
+key, none at the root with v0.9.0, takes away: []
+key, none at the root with v0.9.0, writes: [["bin/plugins/vise-menu-settings.json"," {\"toggle_vk\":45,\"scale\": 1.0}"]]
+key, none at the root with v0.9.10, answers: ["Insert","Insert",""]
+key, none at the root with v0.9.10, tells: []
+key, none at the root with v0.9.10, takes away: []
+key, none at the root with v0.9.10, writes: [["bin/plugins/vise-menu-settings.json"," {\"toggle_vk\":45,\"scale\": 1.0}"]]
+key, an empty object with v0.9.0, answers: ["Insert","Insert",""]
+key, an empty object with v0.9.0, tells: []
+key, an empty object with v0.9.0, takes away: []
+key, an empty object with v0.9.0, writes: [["bin/plugins/vise-menu-settings.json","{\"toggle_vk\":45}"]]
+key, an empty object with v0.9.10, answers: ["Insert","Insert",""]
+key, an empty object with v0.9.10, tells: []
+key, an empty object with v0.9.10, takes away: []
+key, an empty object with v0.9.10, writes: [["bin/plugins/vise-menu-settings.json","{\"toggle_vk\":45}"]]
+key, ui is a list with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, ui is a list with v0.9.0, tells: []
+key, ui is a list with v0.9.0, takes away: []
+key, ui is a list with v0.9.0, writes: []
+key, ui is a list with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, ui is a list with v0.9.10, tells: []
+key, ui is a list with v0.9.10, takes away: []
+key, ui is a list with v0.9.10, writes: []
+key, ui is null with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, ui is null with v0.9.0, tells: []
+key, ui is null with v0.9.0, takes away: []
+key, ui is null with v0.9.0, writes: []
+key, ui is null with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, ui is null with v0.9.10, tells: []
+key, ui is null with v0.9.10, takes away: []
+key, ui is null with v0.9.10, writes: []
+key, a list with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, a list with v0.9.0, tells: []
+key, a list with v0.9.0, takes away: []
+key, a list with v0.9.0, writes: []
+key, a list with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, a list with v0.9.10, tells: []
+key, a list with v0.9.10, takes away: []
+key, a list with v0.9.10, writes: []
+key, broken with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, broken with v0.9.0, tells: []
+key, broken with v0.9.0, takes away: []
+key, broken with v0.9.0, writes: []
+key, broken with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, broken with v0.9.10, tells: []
+key, broken with v0.9.10, takes away: []
+key, broken with v0.9.10, writes: []
+key, empty with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, empty with v0.9.0, tells: []
+key, empty with v0.9.0, takes away: []
+key, empty with v0.9.0, writes: []
+key, empty with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, empty with v0.9.10, tells: []
+key, empty with v0.9.10, takes away: []
+key, empty with v0.9.10, writes: []
+key, another ui first with v0.9.0, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, another ui first with v0.9.0, tells: []
+key, another ui first with v0.9.0, takes away: []
+key, another ui first with v0.9.0, writes: []
+key, another ui first with v0.9.10, answers: ["Insert","unknown","; menu key left unchanged (check vise-menu-settings.json)"]
+key, another ui first with v0.9.10, tells: []
+key, another ui first with v0.9.10, takes away: []
+key, another ui first with v0.9.10, writes: []
+quicksave with the menu on another key, answers: ["1","1","","","","","1"]
+quicksave with the menu on another key, tells: []
+quicksave with the menu on another key, takes away: []
+quicksave with the menu on another key, writes: []
+quicksave with the menu on its key, answers: ["","","","","","",""]
+quicksave with the menu on its key, tells: []
+quicksave with the menu on its key, takes away: []
+quicksave with the menu on its key, writes: []
+quicksave with a menu whose key is not known, answers: ["","","","","","",""]
+quicksave with a menu whose key is not known, tells: []
+quicksave with a menu whose key is not known, takes away: []
+quicksave with a menu whose key is not known, writes: []
+quicksave without the menu, answers: ["1","1","","","","","1"]
+quicksave without the menu, tells: []
+quicksave without the menu, takes away: []
+quicksave without the menu, writes: []
+quicksave without its file, answers: ["","","","","","",""]
+quicksave without its file, tells: []
+quicksave without its file, takes away: []
+quicksave without its file, writes: []
+quicksave in multiplayer, answers: ["","","","","","",""]
+quicksave in multiplayer, tells: []
+quicksave in multiplayer, takes away: []
+quicksave in multiplayer, writes: []
+quicksave without mods, answers: ["","","","","","",""]
+quicksave without mods, tells: []
+quicksave without mods, takes away: []
+quicksave without mods, writes: []
+quicksave with the menu on its other key, answers: ["","","","","","",""]
+quicksave with the menu on its other key, tells: []
+quicksave with the menu on its other key, takes away: []
+quicksave with the menu on its other key, writes: []
+quicksave in a benchmark, answers: ["","","","","","",""]
+quicksave in a benchmark, tells: []
+quicksave in a benchmark, takes away: []
+quicksave in a benchmark, writes: []
+quicksave in a benchmark of one's own, answers: ["","","","","","",""]
+quicksave in a benchmark of one's own, tells: []
+quicksave in a benchmark of one's own, takes away: []
+quicksave in a benchmark of one's own, writes: []
+multiplayer is fetched the first time, answers: true
+multiplayer is fetched the first time, tells: []
+multiplayer is fetched the first time, takes away: []
+multiplayer is fetched the first time, writes: [["mods/sixm/sixm.dll","s2"],["mods/sixm_host.dll","h2"],["sixm/mods/sixm/sixm.dll","s2"],["sixm/mods/sixm_host.dll","h2"],["sixm/version.txt","v2026.12.24.1"]]
+multiplayer by its page when the API says no, answers: true
+multiplayer by its page when the API says no, tells: []
+multiplayer by its page when the API says no, takes away: []
+multiplayer by its page when the API says no, writes = multiplayer is fetched the first time, writes
+multiplayer by GitHub's own hash, answers: true
+multiplayer by GitHub's own hash, tells: []
+multiplayer by GitHub's own hash, takes away: []
+multiplayer by GitHub's own hash, writes = multiplayer is fetched the first time, writes
+the newest multiplayer is not fetched again, answers: true
+the newest multiplayer is not fetched again, tells: []
+the newest multiplayer is not fetched again, takes away: []
+the newest multiplayer is not fetched again, writes: []
+multiplayer stays without a network, answers: true
+multiplayer stays without a network, tells: []
+multiplayer stays without a network, takes away: []
+multiplayer stays without a network, writes: [["mods/sixm/sixm.dll","s1"],["mods/sixm_host.dll","h1"]]
+no multiplayer without a network, answers: false
+no multiplayer without a network, tells: []
+no multiplayer without a network, takes away: ["mods/sixm_host.dll"]
+no multiplayer without a network, writes: []
+multiplayer stays when a file is another one, answers: true
+multiplayer stays when a file is another one, tells: []
+multiplayer stays when a file is another one, takes away: []
+multiplayer stays when a file is another one, writes: []
+a newer file that the game fetched itself stays, answers: true
+a newer file that the game fetched itself stays, tells: []
+a newer file that the game fetched itself stays, takes away: []
+a newer file that the game fetched itself stays, writes: []
+multiplayer is taken out when it is off, answers: false
+multiplayer is taken out when it is off, tells: []
+multiplayer is taken out when it is off, takes away: ["mods/sixm_host.dll"]
+multiplayer is taken out when it is off, writes: []
+multiplayer is replaced although its release cannot be noted, answers: true
+multiplayer is replaced although its release cannot be noted, tells: []
+multiplayer is replaced although its release cannot be noted, takes away: []
+multiplayer is replaced although its release cannot be noted, writes: [["mods/sixm/sixm.dll","s2"],["mods/sixm_host.dll","h2"],["sixm/mods/sixm/sixm.dll","s2"],["sixm/mods/sixm_host.dll","h2"]]
+a first multiplayer whose release cannot be noted, answers: false
+a first multiplayer whose release cannot be noted, tells: []
+a first multiplayer whose release cannot be noted, takes away: []
+a first multiplayer whose release cannot be noted, writes: [["sixm/mods/sixm/sixm.dll","s2"],["sixm/mods/sixm_host.dll","h2"]]
+Kerosene is fetched the first time, answers: true
+Kerosene is fetched the first time, tells: []
+Kerosene is fetched the first time, takes away: []
+Kerosene is fetched the first time, writes: [["kerosene/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000"],["kerosene/mods/Kerosene/settings.ini","theirs"],["kerosene/mods/Kerosene/themes/a","theirs"],["kerosene/mods/ViceHook.dll","host 2"],["kerosene/version.txt","v0.15.0-alpha"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
+Kerosene is replaced by the pinned release, answers: true
+Kerosene is replaced by the pinned release, tells: []
+Kerosene is replaced by the pinned release, takes away: []
+Kerosene is replaced by the pinned release, writes = Kerosene is fetched the first time, writes
+an older Kerosene is used without a network, answers: true
+an older Kerosene is used without a network, tells: []
+an older Kerosene is used without a network, takes away: []
+an older Kerosene is used without a network, writes: [["mods/Kerosene.asi","MZ filler FileVersion ,\u0000\u0006\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u0000.\u00000\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs 1"]]
+no Kerosene without a network, answers: false
+no Kerosene without a network, tells: []
+no Kerosene without a network, takes away: []
+no Kerosene without a network, writes: []
+Kerosene stays when the download is not whole, answers: true
+Kerosene stays when the download is not whole, tells: []
+Kerosene stays when the download is not whole, takes away: []
+Kerosene stays when the download is not whole, writes = an older Kerosene is used without a network, writes
+Kerosene stays when the download is another version, answers: true
+Kerosene stays when the download is another version, tells: []
+Kerosene stays when the download is another version, takes away: []
+Kerosene stays when the download is another version, writes = an older Kerosene is used without a network, writes
+the pinned Kerosene is not fetched again, answers: true
+the pinned Kerosene is not fetched again, tells: []
+the pinned Kerosene is not fetched again, takes away: []
+the pinned Kerosene is not fetched again, writes: [["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs 1"]]
+the rebuilt menu takes the place of Kerosene's own, answers: true
+the rebuilt menu takes the place of Kerosene's own, tells: []
+the rebuilt menu takes the place of Kerosene's own, takes away: []
+the rebuilt menu takes the place of Kerosene's own, writes: [["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000rebuilt"],["mods/Kerosene/themes/a","theirs 1"]]
+a rebuilt menu of another version is not used, answers: true
+a rebuilt menu of another version is not used, tells: []
+a rebuilt menu of another version is not used, takes away: []
+a rebuilt menu of another version is not used, writes = the pinned Kerosene is not fetched again, writes
+the rebuilt menu is not put beside an older host, answers: true
+the rebuilt menu is not put beside an older host, tells: []
+the rebuilt menu is not put beside an older host, takes away: []
+the rebuilt menu is not put beside an older host, writes = an older Kerosene is used without a network, writes
+Kerosene comes back after an install that stopped half way, answers: true
+Kerosene comes back after an install that stopped half way, tells: []
+Kerosene comes back after an install that stopped half way, takes away: ["kerosene.old/mods/Kerosene.asi","kerosene.old/mods/Kerosene/themes/a","kerosene.old/mods/ViceHook.dll","kerosene.old/version.txt"]
+Kerosene comes back after an install that stopped half way, writes: [["kerosene/mods/Kerosene.asi","MZ filler FileVersion ,\u0000\u0006\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u0000.\u00000\u0000\u0000\u0000"],["kerosene/mods/Kerosene/themes/a","theirs 1"],["kerosene/mods/ViceHook.dll","host 1"],["kerosene/version.txt","v0.1.0"],["mods/Kerosene.asi","MZ filler FileVersion ,\u0000\u0006\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u0000.\u00000\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs 1"],["mods/ViceHook.dll","host 1"]]
+Kerosene is taken out when it is off, answers: false
+Kerosene is taken out when it is off, tells: []
+Kerosene is taken out when it is off, takes away: ["mods/Kerosene.asi","mods/ViceHook.dll"]
+Kerosene is taken out when it is off, writes: []
+the author's Kerosene is fetched the first time, answers: true
+the author's Kerosene is fetched the first time, tells: []
+the author's Kerosene is fetched the first time, takes away: []
+the author's Kerosene is fetched the first time, writes: [["kerosene.upstream/checked.txt",""],["kerosene.upstream/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["kerosene.upstream/mods/Kerosene/settings.ini","theirs"],["kerosene.upstream/mods/Kerosene/themes/a","theirs"],["kerosene.upstream/mods/ViceHook.dll","host 2"],["kerosene.upstream/version.txt","v7.8.9-beta.1"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
+the author's Kerosene has a folder of its own, answers: true
+the author's Kerosene has a folder of its own, tells: []
+the author's Kerosene has a folder of its own, takes away: []
+the author's Kerosene has a folder of its own, writes = the author's Kerosene is fetched the first time, writes
+the author's Kerosene is replaced by a newer one, answers: true
+the author's Kerosene is replaced by a newer one, tells: []
+the author's Kerosene is replaced by a newer one, takes away: []
+the author's Kerosene is replaced by a newer one, writes = the author's Kerosene is fetched the first time, writes
+the author's Kerosene is used without a network, answers: true
+the author's Kerosene is used without a network, tells: []
+the author's Kerosene is used without a network, takes away: []
+the author's Kerosene is used without a network, writes: [["kerosene.upstream/checked.txt",""],["mods/Kerosene.asi","MZ filler FileVersion ,\u0000\u0006\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u0000.\u00000\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs 1"]]
+the author's Kerosene is not looked for at every start, answers: true
+the author's Kerosene is not looked for at every start, tells: []
+the author's Kerosene is not looked for at every start, takes away: []
+the author's Kerosene is not looked for at every start, writes = an older Kerosene is used without a network, writes
+the author's Kerosene is looked for again after some hours, answers: true
+the author's Kerosene is looked for again after some hours, tells: []
+the author's Kerosene is looked for again after some hours, takes away: []
+the author's Kerosene is looked for again after some hours, writes: [["kerosene.upstream/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["kerosene.upstream/mods/Kerosene/settings.ini","theirs"],["kerosene.upstream/mods/Kerosene/themes/a","theirs"],["kerosene.upstream/mods/ViceHook.dll","host 2"],["kerosene.upstream/version.txt","v7.8.9-beta.1"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
+the author's Kerosene is not fetched again, answers: true
+the author's Kerosene is not fetched again, tells: []
+the author's Kerosene is not fetched again, takes away: []
+the author's Kerosene is not fetched again, writes = the author's Kerosene is used without a network, writes
+the bundled menu stays out of the author's Kerosene, answers: true
+the bundled menu stays out of the author's Kerosene, tells: []
+the bundled menu stays out of the author's Kerosene, takes away: []
+the bundled menu stays out of the author's Kerosene, writes = the author's Kerosene is used without a network, writes
+two files of one name are no release, answers: true
+two files of one name are no release, tells: []
+two files of one name are no release, takes away: []
+two files of one name are no release, writes = the author's Kerosene is used without a network, writes
+a file in another case is another one, answers: true
+a file in another case is another one, tells: []
+a file in another case is another one, takes away: []
+a file in another case is another one, writes = the author's Kerosene is used without a network, writes
+a file without a checksum is not used, answers: true
+a file without a checksum is not used, tells: []
+a file without a checksum is not used, takes away: []
+a file without a checksum is not used, writes = the author's Kerosene is used without a network, writes
+a file with another kind of checksum is not used, answers: true
+a file with another kind of checksum is not used, tells: []
+a file with another kind of checksum is not used, takes away: []
+a file with another kind of checksum is not used, writes = the author's Kerosene is used without a network, writes
+a file without a number is not used, answers: true
+a file without a number is not used, tells: []
+a file without a number is not used, takes away: []
+a file without a number is not used, writes = the author's Kerosene is used without a network, writes
+a release without a version is not used, answers: true
+a release without a version is not used, tells: []
+a release without a version is not used, takes away: []
+a release without a version is not used, writes = the author's Kerosene is used without a network, writes
+a file of another version is not used, answers: true
+a file of another version is not used, tells: []
+a file of another version is not used, takes away: []
+a file of another version is not used, writes = the author's Kerosene is used without a network, writes
+a release for another host is not used, answers: true
+a release for another host is not used, tells: []
+a release for another host is not used, takes away: []
+a release for another host is not used, writes = the author's Kerosene is used without a network, writes
+the author's Kerosene is taken out when it is off, answers: false
+the author's Kerosene is taken out when it is off, tells: []
+the author's Kerosene is taken out when it is off, takes away: ["mods/Kerosene.asi","mods/ViceHook.dll"]
+the author's Kerosene is taken out when it is off, writes: []
+the bundled Kerosene is installed again, answers: false
+the bundled Kerosene is installed again, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
+the bundled Kerosene is installed again, takes away: []
+the bundled Kerosene is installed again, writes: [["kerosene/mods/Kerosene/settings.ini","theirs"],["kerosene/mods/Kerosene/themes/a","theirs"],["kerosene/mods/ViceHook.dll","host 2"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000rebuilt"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
+a refused update of Kerosene changes nothing, answers: false
+a refused update of Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?"]
+a refused update of Kerosene changes nothing, takes away: []
+a refused update of Kerosene changes nothing, writes: []
+a closed question about Kerosene changes nothing, answers: false
+a closed question about Kerosene changes nothing, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?"]
+a closed question about Kerosene changes nothing, takes away: []
+a closed question about Kerosene changes nothing, writes: []
+an update of Kerosene that fails is said, answers: false
+an update of Kerosene that fails is said, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: Unavailable Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
+an update of Kerosene that fails is said, takes away: []
+an update of Kerosene that fails is said, writes: []
+the author's Kerosene is installed by the button, answers: false
+the author's Kerosene is installed by the button, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v7.8.9-beta.1 (Latest upstream) now?","Kerosene v7.8.9-beta.1 is installed and checked."]
+the author's Kerosene is installed by the button, takes away: []
+the author's Kerosene is installed by the button, writes = the author's Kerosene is fetched the first time, writes
+the author's Kerosene is installed again, answers: false
+the author's Kerosene is installed again, tells = the author's Kerosene is installed by the button, tells
+the author's Kerosene is installed again, takes away: []
+the author's Kerosene is installed again, writes: [["kerosene.upstream/checked.txt",""],["kerosene.upstream/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["kerosene.upstream/mods/Kerosene/settings.ini","theirs"],["kerosene.upstream/mods/Kerosene/themes/a","theirs"],["kerosene.upstream/mods/ViceHook.dll","host 2"],["mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00007\u0000.\u00008\u0000.\u00009\u0000-\u0000b\u0000e\u0000t\u0000a\u0000.\u00001\u0000\u0000\u0000"],["mods/Kerosene/themes/a","theirs"],["mods/ViceHook.dll","host 2"]]
+no newest Kerosene is said, answers: false
+no newest Kerosene is said, tells: ["Kerosene installed: v0.1.0 Jaxe managed: v0.15.0-alpha Latest upstream: Unavailable Could not verify an upstream package. Try again later or restore Jaxe managed."]
+no newest Kerosene is said, takes away: []
+no newest Kerosene is said, writes: []
+Kerosene that is off is only fetched, answers: false
+Kerosene that is off is only fetched, tells: ["Kerosene installed: Inactive or unknown Jaxe managed: v0.15.0-alpha Latest upstream: v7.8.9-beta.1 Download and reinstall v0.15.0-alpha (Jaxe managed) now?","Kerosene v0.15.0-alpha is installed and checked."]
+Kerosene that is off is only fetched, takes away: []
+Kerosene that is off is only fetched, writes: [["kerosene/mods/Kerosene.asi","MZ filler FileVersion :\u0000\r\u0000\u0001\u0000P\u0000r\u0000o\u0000d\u0000u\u0000c\u0000t\u0000V\u0000e\u0000r\u0000s\u0000i\u0000o\u0000n\u0000\u0000\u00000\u0000.\u00001\u00005\u0000.\u00000\u0000-\u0000a\u0000l\u0000p\u0000h\u0000a\u0000\u0000\u0000"],["kerosene/mods/Kerosene/settings.ini","theirs"],["kerosene/mods/Kerosene/themes/a","theirs"],["kerosene/mods/ViceHook.dll","host 2"],["kerosene/version.txt","v0.15.0-alpha"]]
+Kerosene stays out without the mods folder, answers: false
+Kerosene stays out without the mods folder, tells = Kerosene that is off is only fetched, tells
+Kerosene stays out without the mods folder, takes away: []
+Kerosene stays out without the mods folder, writes = Kerosene that is off is only fetched, writes
+Kerosene stays out of multiplayer without the rebuilt core, answers: false
+Kerosene stays out of multiplayer without the rebuilt core, tells = Kerosene that is off is only fetched, tells
+Kerosene stays out of multiplayer without the rebuilt core, takes away: []
+Kerosene stays out of multiplayer without the rebuilt core, writes = Kerosene that is off is only fetched, writes
+Kerosene goes into multiplayer with the rebuilt core, answers: false
+Kerosene goes into multiplayer with the rebuilt core, tells = Kerosene that is off is only fetched, tells
+Kerosene goes into multiplayer with the rebuilt core, takes away: []
+Kerosene goes into multiplayer with the rebuilt core, writes = Kerosene is fetched the first time, writes
+the bundled Kerosene comes back, answers: true
+the bundled Kerosene comes back, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Kerosene v0.15.0-alpha is installed and checked."]
+the bundled Kerosene comes back, takes away: []
+the bundled Kerosene comes back, writes = Kerosene is fetched the first time, writes
+the bundled Kerosene comes back from its folder, answers: true
+the bundled Kerosene comes back from its folder, tells = the bundled Kerosene comes back, tells
+the bundled Kerosene comes back from its folder, takes away: []
+the bundled Kerosene comes back from its folder, writes = the rebuilt menu takes the place of Kerosene's own, writes
+an older bundled Kerosene is not enough to go back, answers: false
+an older bundled Kerosene is not enough to go back, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?","Could not download or install Kerosene v0.15.0-alpha. Check your connection and folder permissions, then retry Update Kerosene."]
+an older bundled Kerosene is not enough to go back, takes away: []
+an older bundled Kerosene is not enough to go back, writes: []
+the author's Kerosene stays after a no, answers: false
+the author's Kerosene stays after a no, tells: ["Switch to Jaxe managed Kerosene v0.15.0-alpha and stop automatic upstream updates?"]
+the author's Kerosene stays after a no, takes away: []
+the author's Kerosene stays after a no, writes: []
+a package replaces its files together, answers: true
+a package replaces its files together, tells: []
+a package replaces its files together, takes away: []
+a package replaces its files together, writes: [["to/a.dll","1"],["to/b.dll","2"]]
+a package without one of its files changes nothing, answers: false
+a package without one of its files changes nothing, tells: []
+a package without one of its files changes nothing, takes away: []
+a package without one of its files changes nothing, writes: []
+a package whose second file has no room changes nothing, answers: false
+a package whose second file has no room changes nothing, tells: []
+a package whose second file has no room changes nothing, takes away: []
+a package whose second file has no room changes nothing, writes: []
+the radio is installed, answers: true
+the radio is installed, tells: []
+the radio is installed, takes away: []
+the radio is installed, writes: [["bin/plugins/station.asi","plugin 2"],["bin/plugins/station/index.lsix","index 2"],["bin/plugins/station/radio.ini","theirs"],["bin/plugins/station/youtube.txt","theirs"]]
+the radio is replaced and the player's music stays, answers: true
+the radio is replaced and the player's music stays, tells: []
+the radio is replaced and the player's music stays, takes away: []
+the radio is replaced and the player's music stays, writes: [["bin/plugins/station.asi","plugin 2"],["bin/plugins/station/index.lsix","index 2"],["bin/plugins/station/youtube.txt","theirs"]]
+the radio stays when the download is packed differently, answers: false
+the radio stays when the download is packed differently, tells: []
+the radio stays when the download is packed differently, takes away: []
+the radio stays when the download is packed differently, writes: []
+the radio stays without a network, answers: false
+the radio stays without a network, tells: []
+the radio stays without a network, takes away: []
+the radio stays without a network, writes: []
+a mod is fetched at the first start, answers: true
+a mod is fetched at the first start, tells: []
+a mod is fetched at the first start, takes away: []
+a mod is fetched at the first start, writes: [["addons/AddViceNet/checked.txt",""],["addons/AddViceNet/files/bin/plugins/ViceNet.asi","net 2"],["addons/AddViceNet/files/bin/plugins/net.ini","theirs"],["addons/AddViceNet/files/bin/scripts/lib/n.luau","n"],["addons/AddViceNet/version.txt","2.0"],["bin/plugins/ViceNet.asi","net 2"],["bin/plugins/net.ini","theirs"],["bin/scripts/lib/n.luau","n"]]
+a mod that cannot be fetched is named, answers: true
+a mod that cannot be fetched is named, tells: ["These mods are not in this start: Leonida Exchange could not be installed: offline."]
+a mod that cannot be fetched is named, takes away: []
+a mod that cannot be fetched is named, writes: []
+a mod that is packed differently is named, answers: true
+a mod that is packed differently is named, tells: ["These mods are not in this start: Leonida Exchange could not be installed: the mod is packed differently now: it needs a BUNT update."]
+a mod that is packed differently is named, takes away: []
+a mod that is packed differently is named, writes: []
+a mod that is off is taken out and changed settings stay, answers: true
+a mod that is off is taken out and changed settings stay, tells: []
+a mod that is off is taken out and changed settings stay, takes away: ["bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+a mod that is off is taken out and changed settings stay, writes: []
+a mod is put in without a look for a newer one, answers: true
+a mod is put in without a look for a newer one, tells: []
+a mod is put in without a look for a newer one, takes away: []
+a mod is put in without a look for a newer one, writes: []
+a mod is replaced by its newer release, answers: true
+a mod is replaced by its newer release, tells: []
+a mod is replaced by its newer release, takes away: ["addons/AddViceNet/files/bin/scripts/gone.luau","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+a mod is replaced by its newer release, writes: [["addons/AddViceNet/files/bin/plugins/ViceNet.asi","net 2"],["addons/AddViceNet/files/bin/scripts/lib/n.luau","n"],["addons/AddViceNet/version.txt","2.0"],["bin/plugins/ViceNet.asi","net 2"],["bin/scripts/lib/n.luau","n"]]
+a mod stays when its newer release cannot be had, answers: true
+a mod stays when its newer release cannot be had, tells: []
+a mod stays when its newer release cannot be had, takes away: []
+a mod stays when its newer release cannot be had, writes: []
+a copy put in by hand is kept beside the mod, answers: true
+a copy put in by hand is kept beside the mod, tells: []
+a copy put in by hand is kept beside the mod, takes away: []
+a copy put in by hand is kept beside the mod, writes: [["addons/AddViceNet/checked.txt",""],["addons/AddViceNet/files/bin/plugins/ViceNet.asi","net 2"],["addons/AddViceNet/files/bin/plugins/net.ini","theirs"],["addons/AddViceNet/files/bin/scripts/lib/n.luau","n"],["addons/AddViceNet/version.txt","2.0"],["addons/AddViceNet/yours/bin/plugins/ViceNet.asi","by hand"],["bin/plugins/ViceNet.asi","net 2"],["bin/plugins/net.ini","theirs"],["bin/scripts/lib/n.luau","n"]]
+a package without its preinstalled file says nothing at a start, answers: true
+a package without its preinstalled file says nothing at a start, tells: []
+a package without its preinstalled file says nothing at a start, takes away: []
+a package without its preinstalled file says nothing at a start, writes: []
+a preinstalled file that is not the right one is not used, answers: true
+a preinstalled file that is not the right one is not used, tells: []
+a preinstalled file that is not the right one is not used, takes away: []
+a preinstalled file that is not the right one is not used, writes: []
+a preinstalled mod is never looked for, answers: true
+a preinstalled mod is never looked for, tells: []
+a preinstalled mod is never looked for, takes away: []
+a preinstalled mod is never looked for, writes: [["mods/prone-firing.asi","prone 1"]]
+a mod with its license is fetched, answers: true
+a mod with its license is fetched, tells: []
+a mod with its license is fetched, takes away: []
+a mod with its license is fetched, writes: [["addons/AddLeonida/checked.txt",""],["addons/AddLeonida/files/bin/LeonidaExchange/leonida_exchange.luau","script"],["addons/AddLeonida/files/bin/LeonidaExchange/lib/lx_a.luau","lib"],["addons/AddLeonida/files/bin/LeonidaExchange/licenses/Inter-OFL.txt","font terms"],["addons/AddLeonida/files/bin/LeonidaExchange/licenses/LICENSE","terms"],["addons/AddLeonida/files/bin/plugins/LeonidaExchange.asi","lx 1"],["addons/AddLeonida/version.txt","v1.1"],["bin/LeonidaExchange/leonida_exchange.luau","script"],["bin/LeonidaExchange/lib/lx_a.luau","lib"],["bin/LeonidaExchange/licenses/Inter-OFL.txt","font terms"],["bin/LeonidaExchange/licenses/LICENSE","terms"],["bin/plugins/LeonidaExchange.asi","lx 1"]]
+a mod whose license an older launcher left out is fetched once more, answers: true
+a mod whose license an older launcher left out is fetched once more, tells: []
+a mod whose license an older launcher left out is fetched once more, takes away: []
+a mod whose license an older launcher left out is fetched once more, writes: [["addons/AddLeonida/checked.txt",""],["addons/AddLeonida/files/bin/LeonidaExchange/leonida_exchange.luau","script"],["addons/AddLeonida/files/bin/LeonidaExchange/lib/lx_a.luau","lib"],["addons/AddLeonida/files/bin/LeonidaExchange/licenses/Inter-OFL.txt","font terms"],["addons/AddLeonida/files/bin/LeonidaExchange/licenses/LICENSE","terms"],["bin/LeonidaExchange/leonida_exchange.luau","script"],["bin/LeonidaExchange/lib/lx_a.luau","lib"],["bin/LeonidaExchange/licenses/Inter-OFL.txt","font terms"],["bin/LeonidaExchange/licenses/LICENSE","terms"]]
+a mod without its license is not installed, answers: true
+a mod without its license is not installed, tells: ["These mods are not in this start: Leonida Exchange could not be installed: expected the Leonida Exchange plugin, script and license."]
+a mod without its license is not installed, takes away: []
+a mod without its license is not installed, writes: []
+a mod that needs the menu stays out and is named, answers: true
+a mod that needs the menu stays out and is named, tells: ["These mods are not in this start: ViceNet: it needs Mod menu (VISE) on."]
+a mod that needs the menu stays out and is named, takes away: ["bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+a mod that needs the menu stays out and is named, writes: []
+a mod that needs the mods folder stays out, answers: true
+a mod that needs the mods folder stays out, tells: ["These mods are not in this start: PandaMart could not be installed: offline."]
+a mod that needs the mods folder stays out, takes away: []
+a mod that needs the mods folder stays out, writes: []
+without the mods folder no file in it is taken out, answers: true
+without the mods folder no file in it is taken out, tells: ["These mods are not in this start: Protagonist Swap: it needs Mods (mods folder) on."]
+without the mods folder no file in it is taken out, takes away: ["bin/plugins/emotes.asi"]
+without the mods folder no file in it is taken out, writes: []
+only matching retired radio programs leave the game, answers: true
+only matching retired radio programs leave the game, tells: []
+only matching retired radio programs leave the game, takes away: ["bin/mods/zSpotifyRadioTrial.dll"]
+only matching retired radio programs leave the game, writes: []
+mods stay out of multiplayer without a word, answers: true
+mods stay out of multiplayer without a word, tells: []
+mods stay out of multiplayer without a word, takes away: ["bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+mods stay out of multiplayer without a word, writes: []
+a save's mod is taken out after a yes, answers: true
+a save's mod is taken out after a yes, tells: ["ViceGarage stays out of this start: it is turned off. If the game saves without it, the cars and boats you keep in its lots and marinas are gone for good. Move them out first, or back up your saves (Saves > Profiles). Start without it?"]
+a save's mod is taken out after a yes, takes away: ["bin/plugins/ViceGarage.asi"]
+a save's mod is taken out after a yes, writes: []
+a save's mod stays and nothing starts after a no, answers: false
+a save's mod stays and nothing starts after a no, tells: ["ViceGarage stays out of this start: multiplayer is on. If the game saves without it, the cars and boats you keep in its lots and marinas are gone for good. Move them out first, or back up your saves (Saves > Profiles). Start without it?"]
+a save's mod stays and nothing starts after a no, takes away: []
+a save's mod stays and nothing starts after a no, writes: []
+a save's mod stays and nothing starts when the question is closed, answers: false
+a save's mod stays and nothing starts when the question is closed, tells = a save's mod stays and nothing starts after a no, tells
+a save's mod stays and nothing starts when the question is closed, takes away: []
+a save's mod stays and nothing starts when the question is closed, writes: []
+mods stay out of a benchmark, answers: true
+mods stay out of a benchmark, tells: []
+mods stay out of a benchmark, takes away: ["bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+mods stay out of a benchmark, writes: []
+mods stay out of an own benchmark, answers: true
+mods stay out of an own benchmark, tells: []
+mods stay out of an own benchmark, takes away: ["bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+mods stay out of an own benchmark, writes: []
+only the settings files that the player changed stay in the game, answers: true
+only the settings files that the player changed stay in the game, tells: []
+only the settings files that the player changed stay in the game, takes away: []
+only the settings files that the player changed stay in the game, writes: [["addons/AddViceNet/yours/bin/plugins/e.txt.asi","mine"],["bin/plugins/ViceNet.asi","net"],["bin/plugins/e.txt.asi","theirs"]]
+a player's folder in the place of a mod's file is left alone, answers: true
+a player's folder in the place of a mod's file is left alone, tells: ["These mods are not in this start: ViceNet could not be put in place: close programs that use the BUNT folder."]
+a player's folder in the place of a mod's file is left alone, takes away: []
+a player's folder in the place of a mod's file is left alone, writes: [["bin/plugins/net.ini","theirs"],["bin/scripts/gone.luau","gone"]]
+a player's folder in the place of a mod's settings is left alone, answers: true
+a player's folder in the place of a mod's settings is left alone, tells: ["These mods are not in this start: ViceNet could not be put in place: close programs that use the BUNT folder."]
+a player's folder in the place of a mod's settings is left alone, takes away: []
+a player's folder in the place of a mod's settings is left alone, writes: [["bin/plugins/ViceNet.asi","net 1"],["bin/scripts/gone.luau","gone"]]
+the button installs a mod that is off, answers: null
+the button installs a mod that is off, tells: ["ViceGarage v2 is installed. Turn it on to use it."]
+the button installs a mod that is off, takes away: []
+the button installs a mod that is off, writes: [["addons/AddGarage/checked.txt",""],["addons/AddGarage/files/bin/plugins/ViceGarage.asi","garage 2"],["addons/AddGarage/version.txt","v2"]]
+the button installs a mod that stays out for now, answers: null
+the button installs a mod that stays out for now, tells: ["ViceGarage v2 is installed. It stays out of the game for now: it needs Mod menu (VISE) on."]
+the button installs a mod that stays out for now, takes away: []
+the button installs a mod that stays out for now, writes = the button installs a mod that is off, writes
+the button names the package that a preinstalled mod is missing from, answers: null
+the button names the package that a preinstalled mod is missing from, tells: ["Prone Firing could not be installed: Restore preinstalled/AddProne.zip from the complete BUNT release ZIP."]
+the button names the package that a preinstalled mod is missing from, takes away: []
+the button names the package that a preinstalled mod is missing from, writes: []
+the button leaves a preinstalled mod as it is, answers: null
+the button leaves a preinstalled mod as it is, tells: []
+the button leaves a preinstalled mod as it is, takes away: []
+the button leaves a preinstalled mod as it is, writes: []
+the button replaces a mod that is in the game, answers: null
+the button replaces a mod that is in the game, tells: ["ViceNet 2.0 is installed."]
+the button replaces a mod that is in the game, takes away: ["addons/AddViceNet/files/bin/scripts/gone.luau","bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+the button replaces a mod that is in the game, writes: [["addons/AddViceNet/files/bin/plugins/ViceNet.asi","net 2"],["addons/AddViceNet/files/bin/scripts/lib/n.luau","n"],["addons/AddViceNet/version.txt","2.0"]]
+the button names what kept a mod from being replaced, answers: null
+the button names what kept a mod from being replaced, tells: ["ViceNet could not be updated: offline."]
+the button names what kept a mod from being replaced, takes away: []
+the button names what kept a mod from being replaced, writes: []
+the button says when there is no newer one, answers: null
+the button says when there is no newer one, tells: ["ViceGarage v2 is the newest."]
+the button says when there is no newer one, takes away: []
+the button says when there is no newer one, writes: [["addons/AddGarage/checked.txt",""]]
+order, nothing there, answers: []
+order, nothing there, tells: []
+order, nothing there, takes away: []
+order, nothing there, writes: []
+order, the file first, then the folders, answers: [["b.dll",false," a.dll, c.asi"],["Gone.dll",true,""],["a.dll",true,""],["c.asi",true,""],["e.dll",true,""]]
+order, the file first, then the folders, tells: []
+order, the file first, then the folders, takes away: []
+order, the file first, then the folders, writes: []
+order, a host loads the plugins of its folder itself, answers: [["ViceHook.dll",true,""],["d.asi",true,""]]
+order, a host loads the plugins of its folder itself, tells: []
+order, a host loads the plugins of its folder itself, takes away: []
+order, a host loads the plugins of its folder itself, writes: []
+order, a mod twice, answers: "invalid"
+order, a mod twice, tells: []
+order, a mod twice, takes away: []
+order, a mod twice, writes: []
+order, a line that is no rule, answers: "invalid"
+order, a line that is no rule, tells: []
+order, a line that is no rule, takes away: []
+order, a line that is no rule, writes: []
+order, a path, answers: "invalid"
+order, a path, tells: []
+order, a path, takes away: []
+order, a path, writes: []
+order, neither on nor off, answers: "invalid"
+order, neither on nor off, tells: []
+order, neither on nor off, takes away: []
+order, neither on nor off, writes: []
+order, another ending, answers: "invalid"
+order, another ending, tells: []
+order, another ending, takes away: []
+order, another ending, writes: []
+order, a separator in a name, answers: "invalid"
+order, a separator in a name, tells: []
+order, a separator in a name, takes away: []
+order, a separator in a name, writes: []
+order, a mod that was added from a file, answers: [["Old.dll",false,""],["Foo.dll",true,""]]
+order, a mod that was added from a file, tells: []
+order, a mod that was added from a file, takes away: []
+order, a mod that was added from a file, writes: []
+delete, only what was installed goes, answers: null
+delete, only what was installed goes, tells: ["Turn off ViceNet and delete its installed files?","AddViceNet=Off"]
+delete, only what was installed goes, takes away: ["addons/AddViceNet/checked.txt","addons/AddViceNet/files/bin/plugins/ViceNet.asi","addons/AddViceNet/files/bin/plugins/net.ini","addons/AddViceNet/files/bin/scripts/gone.luau","addons/AddViceNet/version.txt","bin/plugins/ViceNet.asi","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+delete, only what was installed goes, writes: []
+delete, a no changes nothing, answers: null
+delete, a no changes nothing, tells: ["Turn off ViceNet and delete its installed files?"]
+delete, a no changes nothing, takes away: []
+delete, a no changes nothing, writes: []
+delete, a closed question is a no, answers: null
+delete, a closed question is a no, tells: ["Turn off ViceNet and delete its installed files?"]
+delete, a closed question is a no, takes away: []
+delete, a closed question is a no, writes: []
+delete, not while the game runs, answers: null
+delete, not while the game runs, tells: ["Close the game first."]
+delete, not while the game runs, takes away: []
+delete, not while the game runs, writes: []
+delete, what a save loses is named, answers: null
+delete, what a save loses is named, tells: ["Turn off ViceGarage and delete its installed files? Saving without this mod permanently removes the cars and boats you keep in its lots and marinas. Back up your saves first.","AddGarage=Off"]
+delete, what a save loses is named, takes away: ["addons/AddGarage/files/bin/plugins/ViceGarage.asi","addons/AddGarage/version.txt","bin/plugins/ViceGarage.asi"]
+delete, what a save loses is named, writes: []
+delete, nothing is installed, answers: null
+delete, nothing is installed, tells: []
+delete, nothing is installed, takes away: []
+delete, nothing is installed, writes: []
+delete, a mod without some of its files, answers: null
+delete, a mod without some of its files, tells: ["Turn off ViceNet and delete its installed files?","AddViceNet=Off"]
+delete, a mod without some of its files, takes away: ["addons/AddViceNet/checked.txt","addons/AddViceNet/files/bin/plugins/net.ini","addons/AddViceNet/files/bin/scripts/gone.luau","addons/AddViceNet/version.txt","bin/scripts/gone.luau","bin/scripts/vicenet_ui.luau"]
+delete, a mod without some of its files, writes: []
+delete a file, the first one, answers: ["/mods/A.DLL","/mods/b.asi","/mods/ViceHook.dll","/bin/mods/e.dll","/shared/mods/a.dll",true,false,true]
+delete a file, the first one, tells: ["Move this file to the Recycle Bin? Managed mods may return on Play. /mods/A.DLL"]
+delete a file, the first one, takes away: ["mods/A.DLL"]
+delete a file, the first one, writes: []
+delete a file, a file of another folder, answers: ["/mods/A.DLL","/mods/b.asi","/mods/ViceHook.dll","/bin/mods/e.dll","/shared/mods/a.dll",true,false,true]
+delete a file, a file of another folder, tells: ["Move this file to the Recycle Bin? Managed mods may return on Play. /shared/mods/a.dll"]
+delete a file, a file of another folder, takes away: ["shared/mods/a.dll"]
+delete a file, a file of another folder, writes: []
+delete a file, a no changes nothing, answers: ["/mods/A.DLL","/mods/b.asi","/mods/ViceHook.dll","/bin/mods/e.dll","/shared/mods/a.dll",false,false,true]
+delete a file, a no changes nothing, tells: ["Move this file to the Recycle Bin? Managed mods may return on Play. /mods/b.asi"]
+delete a file, a no changes nothing, takes away: []
+delete a file, a no changes nothing, writes: []
+delete a file, not while the game runs, answers: ["/mods/A.DLL","/mods/b.asi","/mods/ViceHook.dll","/bin/mods/e.dll","/shared/mods/a.dll",false,false,true]
+delete a file, not while the game runs, tells: ["Move this file to the Recycle Bin? Managed mods may return on Play. /mods/b.asi","Close the game first."]
+delete a file, not while the game runs, takes away: []
+delete a file, not while the game runs, writes: []
+delete a file, no mods, answers: [false]
+delete a file, no mods, tells: ["No DLL or ASI mods found."]
+delete a file, no mods, takes away: []
+delete a file, no mods, writes: []
+delete a file, no folders, answers: [false]
+delete a file, no folders, tells: ["No DLL or ASI mods found."]
+delete a file, no folders, takes away: []
+delete a file, no folders, writes: []

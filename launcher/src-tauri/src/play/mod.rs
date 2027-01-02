@@ -23,7 +23,7 @@ mod before;
 mod discord;
 mod folder;
 #[cfg(test)]
-mod parity;
+mod known;
 pub mod place;
 pub mod presence;
 mod profiles;

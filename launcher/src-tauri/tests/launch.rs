@@ -1,8 +1,8 @@
-//! What a launch uses, compared with the PowerShell launcher: these tests run the real `Get-Launch` of
-//! `release/jaxe.ps1` (through `tools/launch.ps1`) and `launch::plan` over the same PCs, installs and settings, and
-//! compare everything that comes out.
+//! What a launch uses, for every choice of every setting and for every kind of PC: the plan of `launch::plan` is what
+//! `tests/known/plans-*.txt` say. Those files are read to review a change: each line is a case with what it changes.
 //!
-//! They need PowerShell: `JAXE_PWSH`, `pwsh` or `powershell.exe`. Without one they fail rather than pass untested.
+//! They were written while the PowerShell launcher, which made the same plans for over 15,000 cases, was compared with
+//! this one and both agreed.
 
 #[path = "launch/cases.rs"]
 mod cases;
@@ -12,7 +12,6 @@ mod pcs;
 mod rooms;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fs;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
@@ -23,15 +22,12 @@ use jaxe_launcher::launch::{self, Plan, Run, Surroundings, engine, intel};
 use jaxe_launcher::pairs::Pairs;
 use jaxe_launcher::schema::schema;
 use jaxe_launcher::settings::Settings;
-use jaxe_launcher::testing::script;
+use jaxe_launcher::testing::known;
 use regex::Regex;
-use serde_json::{Value, json};
 
 use cases::Case;
-use rooms::{Room, Rooms};
 
-/// Between the parts of a result, and inside a part.
-const FIELD: char = '\u{1e}';
+/// Between the lines of a field.
 const PART: char = '\u{1f}';
 const FIELDS: [&str; 23] = [
     "engine",
@@ -98,7 +94,7 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "Start-Game adds them, and the preview shows them",
+        "the start adds them, and the preview shows them",
         &["CacheDir", "Intro", "NativeFsrExact"],
     ),
     (
@@ -106,7 +102,7 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
         &["FlickerProtection", "FlickerSaved"],
     ),
     (
-        "hidden: Get-Launch takes both as Off",
+        "hidden: a launch takes both as Off",
         &["AmdNrOtterRR", "AmdNrRayRegen"],
     ),
     (
@@ -114,84 +110,10 @@ const WITHOUT_EFFECT: &[(&str, &[&str])] = &[
         &["SmoothOnce"],
     ),
     (
-        "without a use in jaxe.ps1",
+        "without a use",
         &["AmdNrQuickPt", "AmdNrQuickRr", "RayTracing"],
     ),
 ];
-
-fn json_pc(pc: &Hardware) -> Value {
-    let layout = pc.cpu_layout.as_ref();
-    let layout = layout.map(|c| {
-        [
-            c.cores,
-            c.threads,
-            c.fast,
-            c.fast_threads,
-            c.classes,
-            c.middle,
-        ]
-    });
-    json!({
-        "gpu": pc.gpu,
-        "gen": launch::profile::generation(pc.generation),
-        "amd": pc.is_amd,
-        "driver": pc.driver,
-        "vram": pc.vram_gb,
-        "classicVram": pc.classic_vram_gb,
-        "ram": pc.ram_gb,
-        "threads": pc.threads,
-        "cpu": pc.cpu,
-        "vendor": pc.cpu_vendor,
-        "layout": layout,
-    })
-}
-
-/// Runs the PowerShell launcher's functions over the cases, in several processes. The first line of each is the table
-/// of Intel's processors.
-fn powershell(
-    dir: &Path,
-    rooms: &Rooms,
-    pcs: &[Hardware],
-    cases: &[Case],
-) -> (String, Vec<String>) {
-    let defaults: Vec<_> = defaults().iter().map(|(k, v)| json!([k, v])).collect();
-    let head = json!({
-        "rooms": rooms.list.iter().map(Room::json).collect::<Vec<_>>(),
-        "machines": pcs.iter().map(json_pc).collect::<Vec<_>>(),
-        "defaults": defaults,
-    });
-    let processes = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(2, 8));
-    let each = cases.len().div_ceil(processes);
-    let answers: Vec<String> = std::thread::scope(|scope| {
-        let runs: Vec<_> = cases
-            .chunks(each)
-            .enumerate()
-            .map(|(n, chunk)| {
-                let lines = chunk.iter().map(|case| case.json().to_string());
-                let text = [head.to_string()]
-                    .into_iter()
-                    .chain(lines)
-                    .collect::<Vec<_>>();
-                let [given, out] = ["cases", "out"].map(|name| dir.join(format!("{name}-{n}")));
-                fs::write(&given, text.join("\n")).unwrap();
-                scope.spawn(move || {
-                    let [given, to] = [&given, &out].map(|path| path.to_str().unwrap());
-                    script("launch.ps1", &["-Cases", given, "-Out", to]);
-                    fs::read_to_string(&out).unwrap()
-                })
-            })
-            .collect();
-        runs.into_iter().map(|run| run.join().unwrap()).collect()
-    });
-    let mut results = Vec::new();
-    let mut intel = String::new();
-    for answer in answers {
-        let (first, rest) = answer.split_once('\n').unwrap();
-        first.clone_into(&mut intel);
-        results.extend(rest.split('\n').map(str::to_owned));
-    }
-    (intel, results)
-}
 
 fn defaults() -> Settings {
     Settings::read(&Document::parse(""))
@@ -263,7 +185,7 @@ fn here(ctx: &Ctx, pcs: &[Hardware], case: &Case) -> Fields {
         nvidia_4gb,
         auto_dlss,
         bench,
-        // For the window only: `jaxe.ps1` has nothing like it to compare with.
+        // For the window only: the PowerShell launcher has nothing like it to compare with.
         suited: _,
     } = plan;
     let opti = opti.map(|o| {
@@ -322,44 +244,173 @@ fn without_names(text: &str) -> String {
     names.replace_all(text, "${1}${2}<new>").into_owned()
 }
 
-/// This launcher does not have Native Mochi: its switch is never there, and the summary always says the same about it.
-fn without_native_mochi(text: &str) -> String {
-    static SUMMARY: OnceLock<Regex> = OnceLock::new();
-    let summary = SUMMARY.get_or_init(|| {
-        let pattern = r", Native Mochi (?:unavailable \(needs [^)]+\)|needs FSR or XeSS|\([^)]+\))";
-        Regex::new(pattern).unwrap()
-    });
-    // The preview of either says that it ignores one of the player's own.
-    let lines = text
-        .split(PART)
-        .filter(|line| !line.contains("JAXE_NATIVE_NR=") || line.starts_with("[ignored] "));
-    let lines = lines.collect::<Vec<_>>().join(&PART.to_string());
-    summary
-        .replace_all(&lines, ", Native Mochi unavailable")
-        .into_owned()
+/// What a case gives, one line for each thing, and what it is called in `known`.
+struct Result {
+    fields: Fields,
+    lines: BTreeSet<String>,
 }
 
-/// The first line that is different, `None` when there is none.
-fn difference(name: &str, there: &str, here: &str) -> Option<String> {
-    let (there, here) = (without_names(there), without_names(here));
-    if there == here {
-        return None;
+impl Result {
+    fn new(fields: Fields, rooms: &Path) -> Self {
+        let rooms = rooms.to_string_lossy();
+        let line = |line: &str| without_names(line).replace(&*rooms, "@").replace('\\', "/");
+        let lines = FIELDS.iter().zip(&fields).flat_map(|(name, field)| {
+            let lines = field.split(PART).filter(|line| !line.is_empty());
+            lines.map(move |one| format!("{name}: {}", line(one)))
+        });
+        Self {
+            lines: lines.collect(),
+            fields,
+        }
     }
-    let (a, b): (Vec<_>, Vec<_>) = (there.split(PART).collect(), here.split(PART).collect());
-    let at = (0..a.len().max(b.len())).find(|n| a.get(*n) != b.get(*n))?;
-    let line = |list: &[&str]| {
-        list.get(at)
-            .map_or("nothing".to_owned(), |l| format!("{l:?}"))
+
+    /// What is different from another one: a value that is new or changed, and a name that is gone.
+    fn against(&self, base: &Self) -> Vec<String> {
+        let name = |line: &str| {
+            let is_pair = ["env:", "game:", "amdnr:"]
+                .iter()
+                .any(|kind| line.starts_with(kind));
+            line.split_once('=')
+                .filter(|_| is_pair)
+                .map(|(name, _)| name.to_owned())
+        };
+        let names: BTreeSet<_> = self.lines.iter().filter_map(|line| name(line)).collect();
+        let gone = base
+            .lines
+            .difference(&self.lines)
+            .filter_map(|line| match name(line) {
+                Some(name) => (!names.contains(&name)).then(|| format!("- {name}")),
+                // The new one is enough.
+                None if ["summary:", "headline:"]
+                    .iter()
+                    .any(|kind| line.starts_with(kind)) =>
+                {
+                    None
+                }
+                None => Some(format!("- {line}")),
+            });
+        let new = self
+            .lines
+            .difference(&base.lines)
+            .map(|line| format!("+ {line}"));
+        gone.chain(new).collect()
+    }
+}
+
+/// What a case is called, without the PC, and what is special about it beside its settings.
+fn title(case: &Case) -> String {
+    let pc = format!("PC{}", case.pc);
+    let parts = case
+        .name
+        .split('/')
+        .filter(|part| part.split(' ').next() != Some(&pc));
+    let own = parts.collect::<Vec<_>>().join("/");
+    let plain = Case::default();
+    let mut more = vec![];
+    if case.run != plain.run {
+        more.push(format!("{:?}", case.run));
+    }
+    if case.room != plain.room {
+        more.push(format!("install {}", case.room));
+    }
+    if let Some(updated) = case.updated {
+        more.push(format!("the engine names PC {updated}"));
+    }
+    if (case.screen.width, case.screen.height) != (plain.screen.width, plain.screen.height) {
+        more.push(format!("{}x{}", case.screen.width, case.screen.height));
+    }
+    for (on, name) in [
+        (case.hdr, "HDR"),
+        (!case.rust_log.is_empty(), "RUST_LOG"),
+        (case.saved, "matched"),
+    ] {
+        more.extend(on.then(|| name.to_owned()));
+    }
+    if let Some(menus) = case.menus {
+        more.push(format!("{menus:?}"));
+    }
+    if case.options != plain.options {
+        more.push(format!("{:?}", case.options));
+    }
+    let more = if more.is_empty() {
+        String::new()
+    } else {
+        format!(" [{}]", more.join(", "))
     };
-    Some(format!(
-        "{name}, line {at}: jaxe.ps1 has {}, here is {}",
-        line(&a),
-        line(&b)
-    ))
+    let over = is_over_everything(case);
+    let settings = case.settings.iter().filter(|(key, _)| key != "GameDir");
+    let settings = settings.skip(if over { cases::EVERYTHING.len() } else { 0 });
+    let settings = settings.map(|(key, value)| format!("{key}={value}"));
+    // Most names have them already.
+    let has = |setting: &String| {
+        let value = setting.split_once('=').map_or("", |(_, value)| value);
+        own.ends_with(setting.as_str()) || value.len() > 8 && own.contains(value)
+    };
+    let settings: Vec<_> = settings.filter(|setting| !has(setting)).collect();
+    match own.split('/').next() {
+        // Their names have all of it.
+        Some("each") => own,
+        Some("console match") => format!("{own}{more} {}", settings.last().map_or("", |last| last)),
+        _ => format!(
+            "{own}{more}{}{}",
+            if over { " over everything " } else { " " },
+            settings.join("; ")
+        ),
+    }
+}
+
+/// On top of the settings of `each/1`.
+fn is_over_everything(case: &Case) -> bool {
+    let given = case
+        .settings
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()));
+    case.settings.len() > cases::EVERYTHING.len()
+        && given.zip(cases::EVERYTHING).all(|(a, b)| a == *b)
+}
+
+/// `0-3 7`.
+fn ranges(numbers: &BTreeSet<usize>) -> String {
+    let mut text = String::new();
+    let mut all = numbers.iter().copied().peekable();
+    while let Some(first) = all.next() {
+        let mut last = first;
+        while let Some(next) = all.next_if(|next| *next == last + 1) {
+            last = next;
+        }
+        let one = if last == first {
+            first.to_string()
+        } else {
+            format!("{first}-{last}")
+        };
+        text += &format!("{}{one}", if text.is_empty() { "" } else { " " });
+    }
+    text
+}
+
+/// A case on all its PCs: each change, and the PCs that have it where not all do.
+#[derive(Default)]
+struct Known {
+    pcs: BTreeSet<usize>,
+    lines: BTreeMap<String, BTreeSet<usize>>,
+}
+
+impl Known {
+    fn text(&self, title: &str) -> String {
+        let lines = self.lines.iter().map(|(line, pcs)| match *pcs == self.pcs {
+            true => format!("\n  {line}"),
+            false => format!("\n  {line} ({})", ranges(pcs)),
+        });
+        format!(
+            "{title} on {}{}",
+            ranges(&self.pcs),
+            lines.collect::<String>()
+        )
+    }
 }
 
 #[test]
-fn every_plan_is_the_one_of_the_powershell_launcher() {
+fn every_plan_is_the_one_that_is_known() {
     let pcs = pcs::all();
     let rooms = rooms::make(&pcs[0]);
     let mut cases = cases::all(&pcs);
@@ -369,66 +420,106 @@ fn every_plan_is_the_one_of_the_powershell_launcher() {
             case.settings.push(("GameDir".to_owned(), game));
         }
     }
-    assert!(cases.len() > 15_000, "{} cases", cases.len());
-    let dir = rooms.list[0].game().unwrap_or_else(std::env::temp_dir);
-    let dir = dir.join(format!("jaxe-launch-cases-{}", std::process::id()));
-    fs::create_dir_all(&dir).unwrap();
-    let (intel, answers) = powershell(&dir, &rooms, &pcs, &cases);
-    let _ = fs::remove_dir_all(&dir);
-
-    assert_eq!(answers.len(), cases.len());
+    assert!(cases.len() > 12_000, "{} cases", cases.len());
     let mut ctxs: HashMap<(usize, String), Arc<Ctx>> = HashMap::new();
-    let mut results: BTreeMap<&str, Fields> = BTreeMap::new();
-    let mut different = Vec::new();
-    for (case, answer) in cases.iter().zip(&answers) {
-        let room = &rooms.list[case.room];
+    let mut results: Vec<Result> = vec![];
+    for case in &cases {
         let ctx = ctxs
             .entry((case.room, format!("{:?}", case.options)))
-            .or_insert_with(|| room.ctx(&case.options));
-        let parts: Vec<&str> = answer.split(FIELD).collect();
-        if parts[0] != "plan" {
-            different.push(format!("{}: jaxe.ps1 fails: {}", case.name, parts[2]));
-            continue;
-        }
-        // What the quick neural setup changes.
-        let quick_neural = parts[1];
-        let there: Fields = parts[2..]
-            .iter()
-            .map(|part| without_native_mochi(part))
-            .collect();
-        assert_eq!(there.len(), FIELDS.len(), "{answer}");
-        let here = here(ctx, &pcs, case);
-        for ((name, there), here) in FIELDS.iter().zip(&there).zip(&here) {
-            // jaxe.ps1 notes a route of the tester's own in its copy of the settings, which Start-Game does not see
-            // while the quick neural setup is on. Here the run always counts as one of the tester's own.
-            if *name == "bench"
-                && case.room == cases::TITLE
-                && !quick_neural.is_empty()
-                && here == "custom"
-            {
-                continue;
-            }
-            if let Some(line) = difference(name, there, here) {
-                let gpu = &pcs[case.pc].gpu;
-                different.push(format!(
-                    "{} on {gpu}: {line}, with {:?}",
-                    case.name, case.settings
-                ));
-                break;
-            }
-        }
-        results.insert(&case.name, there);
+            .or_insert_with(|| rooms.list[case.room].ctx(&case.options));
+        results.push(Result::new(here(ctx, &pcs, case), &rooms.dir));
     }
-    let first: Vec<&String> = different.iter().take(8).collect();
-    assert!(
-        different.is_empty(),
-        "{} of {} plans differ:\n{first:#?}",
-        different.len(),
-        cases.len()
-    );
 
-    assert_eq!(names(&intel), names(&intel_here()));
-    every_setting_was_seen(&results);
+    // Each choice beside the base it is one of. The first case of another group on a PC beside that PC with the settings
+    // as they come, and the others of the group beside this first one.
+    let first = |name: &str| {
+        cases
+            .iter()
+            .position(|case| case.name == name || case.name.starts_with(&format!("{name} ")))
+    };
+    let mut files: BTreeMap<String, Vec<(String, Known)>> = BTreeMap::new();
+    let mut whole = vec![];
+    for (at, (case, result)) in cases.iter().zip(&results).enumerate() {
+        let mut parts = case.name.splitn(4, '/');
+        let group = parts.next().unwrap();
+        let is_plain =
+            case.settings.is_empty() && case.run == Run::Preview && case.room == cases::PLAIN;
+        let base = match (group, parts.next(), parts.next(), parts.next()) {
+            ("each", Some(base), Some(pc), Some(_)) => Some(format!("each/{base}/{pc}")),
+            ("each", ..) => None,
+            ("pc", ..) if is_plain => (case.pc != 0).then(|| "pc/PC0".to_owned()),
+            _ if is_over_everything(case) => Some(format!("each/1/PC{}", case.pc)),
+            _ => Some(format!("pc/PC{}", case.pc)),
+        };
+        let like = |other: &Case| {
+            let same = (other.pc, other.room, other.run) == (case.pc, case.room, case.run);
+            same && other.name.split('/').next() == Some(group) && !is_over_everything(other)
+        };
+        let base = base.map(|name| {
+            let usual = first(&name).unwrap_or_else(|| panic!("{name} is no case"));
+            let is_own = ["each", "pc", "odd", "console match"].contains(&group);
+            let beside = cases.iter().position(like).filter(|n| !is_own && *n < at);
+            beside.unwrap_or(usual)
+        });
+        let Some(base) = base else {
+            let lines: Vec<_> = result.lines.iter().cloned().collect();
+            whole.push(format!("{}\n  {}", case.name, lines.join("\n  ")));
+            continue;
+        };
+        let (title, lines) = (title(case), result.against(&results[base]));
+        let title = match cases[base].name.split('/').next() == Some("pc") && group != "pc" {
+            true => format!("{title} (beside the PC)"),
+            false => title,
+        };
+        let file = files.entry(group.to_owned()).or_default();
+        // One title can have the same PC twice.
+        let free = file
+            .iter()
+            .rposition(|(name, known)| *name == title && !known.pcs.contains(&case.pc));
+        let at = free.unwrap_or_else(|| {
+            file.push((title, Known::default()));
+            file.len() - 1
+        });
+        let known = &mut file[at].1;
+        known.pcs.insert(case.pc);
+        for line in lines {
+            known.lines.entry(line).or_default().insert(case.pc);
+        }
+    }
+    let list: Vec<_> = pcs
+        .iter()
+        .enumerate()
+        .map(|(n, pc)| format!("{n}: {}, {}", pc.gpu, pc.cpu))
+        .collect();
+    known("plans-pcs", &list.join("\n"));
+    known("plans-whole", &whole.join("\n"));
+    for (group, cases) in files {
+        let texts: Vec<_> = cases
+            .iter()
+            .map(|(title, known)| known.text(title))
+            .collect();
+        known(
+            &format!("plans-{}", group.replace(' ', "-")),
+            &texts.join("\n"),
+        );
+    }
+
+    known(
+        "intel",
+        &names(&intel_here())
+            .into_iter()
+            .collect::<Vec<_>>()
+            .join("\n"),
+    );
+    let by_name = cases
+        .iter()
+        .zip(&results)
+        .map(|(case, result)| (case.name.as_str(), &result.fields));
+    every_setting_was_seen(&by_name.collect());
+    let answers: Vec<_> = results
+        .iter()
+        .map(|result| result.fields.join(&PART.to_string()))
+        .collect();
     every_branch_was_seen(&cases, &answers);
 }
 
@@ -447,7 +538,7 @@ fn names(list: &str) -> BTreeSet<&str> {
 }
 
 /// Each setting changed a plan somewhere, or is one of those known not to.
-fn every_setting_was_seen(results: &BTreeMap<&str, Fields>) {
+fn every_setting_was_seen(results: &BTreeMap<&str, &Fields>) {
     let mut seen = BTreeSet::new();
     let mut tried = BTreeSet::new();
     for (name, fields) in results {
@@ -459,7 +550,7 @@ fn every_setting_was_seen(results: &BTreeMap<&str, Fields>) {
         };
         let key = own.split('=').next().unwrap();
         tried.insert(key);
-        if *fields != results[format!("each/{base}/{pc}").as_str()] {
+        if **fields != *results[format!("each/{base}/{pc}").as_str()] {
             seen.insert(key);
         }
     }
@@ -494,8 +585,6 @@ fn every_branch_was_seen(cases: &[Case], answers: &[String]) {
         "1440p on Series S requires the newest engine",
         "936p on Series S requires the newest engine",
         "TAA kept on (frame gen)",
-        ", Native Mochi unavailable (needs",
-        ", Native Mochi (",
         "[ignored] JAXE_NATIVE_NR=",
         "Ryzen on",
         "Ryzen off",

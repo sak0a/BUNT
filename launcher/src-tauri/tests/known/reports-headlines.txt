@@ -1,0 +1,80 @@
+0, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)","signature":"875f008924a00ca6"}
+0, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)","signature":"8598778ebb4ab784"}
+0, run 2 = 0, run 1
+0, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"685db4013119ffa2"}
+0, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+1, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"jaxe_gpu::host: host GPU device removed after 12 submissions, 3 queued; device removed: 0x887A0006; page fault; no breadcrumbs","signature":"9613e5268b4daa3b"}
+1, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe_gpu::host: host GPU device removed after 12 submissions, 3 queued; device removed: 0x887A0006; page fault; no breadcrumbs","signature":"1235f24d07d15fdd"}
+1, run 2 = 1, run 1
+1, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"56f70aeda5b1aca5"}
+1, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+2, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 400/500","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"jaxe: host GPU failure: host GPU device removed after a submission; device removed: 0x887a0005; stopped at command 0 of 9 (op 4) queued [compute 0123456789abcdef]","signature":"af9320c4e57fb90a"}
+2, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: host GPU failure: host GPU device removed after a submission; device removed: 0x887a0005; stopped at command 0 of 9 (op 4) queued [compute 0123456789abcdef]","signature":"9ab764640077bf31"}
+2, run 2 = 2, run 1
+2, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: panic on thread İstanbul-1 (worker)","signature":"83fbada34f248199"}
+2, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+3, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 5 of 9 (op 12) [vertex 0123456789abcdef, pixel fedcba9876543210]","signature":"198620a1faa29a31"}
+3, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 5 of 9 (op 12) [vertex 0123456789abcdef, pixel fedcba9876543210]","signature":"570ea2c0fd659bc2"}
+3, run 2 = 3, run 1
+3, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"thread 'main' panicked at src/main.rs:1:2:","signature":"71836032fec0aaac"}
+3, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+4, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 5000","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 0 of 9 (op 4)","signature":"62fc22c5437c5ce9"}
+4, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 0 of 9 (op 4)","signature":"0bd791a657a47580"}
+4, run 2 = 4, run 1
+4, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"host abort (the process exits with code 3)","signature":"b9095bb8e61e30b6"}
+4, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+5, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","GTX 10xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"jaxe: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"9e44ad36762784bb"}
+5, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: host GPU failure: host GPU device removed while waiting (0x887A0007)","signature":"c4bdb4dd594273ed"}
+5, run 2 = 5, run 1
+5, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"ERROR jaxe::copyback: copies back: no readback buffer; stopping","signature":"73b33c637072dae5"}
+5, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+6, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"jaxe: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"56f70aeda5b1aca5"}
+6, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: unhandled exception 0xc0000005 at 0x00007ff612345678 (read of 0x0) in C:\\Users\\user\\x.dll","signature":"ca1d1056088842a4"}
+6, run 2 = 6, run 1
+6, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"WARN mips: the title's branch is unknown; stopping","signature":"409f57ec581786c0"}
+6, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+7, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RTX 40xx","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"jaxe: panic on thread İstanbul-1 (worker)","signature":"9e61fd5eaad0e290"}
+7, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"jaxe: panic on thread İstanbul-1 (worker)","signature":"2627b87b06107c20"}
+7, run 2 = 7, run 1
+7, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"title: calls terminate","signature":"eea9851e8e171495"}
+7, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+8, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","NVIDIA","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"thread 'main' panicked at src/main.rs:1:2:","signature":"a4596033bb483abc"}
+8, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"thread 'main' panicked at src/main.rs:1:2:","signature":"3167484c1b8d8884"}
+8, run 2 = 8, run 1
+8, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"title: passed an invalid parameter to a function","signature":"ec250208a24454a2"}
+8, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+9, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"host abort (the process exits with code 3)","signature":"b9095bb8e61e30b6"}
+9, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"host abort (the process exits with code 3)","signature":"f34f54bf45766caa"}
+9, run 2 = 9, run 1
+9, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"ERROR something unhandled exception","signature":"ec6ebfccd583b17a"}
+9, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+10, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","Vega","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"ERROR jaxe::copyback: copies back: no readback buffer; stopping","signature":"7d63091c1fc4b0b3"}
+10, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"ERROR jaxe::copyback: copies back: no readback buffer; stopping","signature":"9cd11d882e503d73"}
+10, run 2 = 10, run 1
+10, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+10, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+11, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","Intel Arc","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"WARN mips: the title's branch is unknown; stopping","signature":"7cad92f444461040"}
+11, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"WARN mips: the title's branch is unknown; stopping","signature":"89a1fa0964fb6778"}
+11, run 2 = 11, run 1
+11, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)","signature":"5f0c361b55a8aef6"}
+11, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+12, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"title: calls terminate","signature":"eea9851e8e171495"}
+12, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"title: calls terminate","signature":"2d6ada6431000a0d"}
+12, run 2 = 12, run 1
+12, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe_gpu::host: host GPU device removed after 12 submissions, 3 queued; device removed: 0x887A0006; page fault; no breadcrumbs","signature":"1cf6bd840296a2a9"}
+12, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+13, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"title: passed an invalid parameter to a function","signature":"95b304a5f241bbb9"}
+13, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"title: passed an invalid parameter to a function","signature":"2aa179fd64848962"}
+13, run 2 = 13, run 1
+13, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: host GPU failure: host GPU device removed after a submission; device removed: 0x887a0005; stopped at command 0 of 9 (op 4) queued [compute 0123456789abcdef]","signature":"13c736101cab4ec8"}
+13, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+14, run 0: {"context":["2026.12.17.0","abababababababababababababababababababababababababababababababab","RX 400/500","play","2026-12-17T20:54:32Z","Host CPU","Example RX 9","64","16"],"summary":"ERROR something unhandled exception","signature":"5457bd33ddb3ec3d"}
+14, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"ERROR something unhandled exception","signature":"6c774f4312461bae"}
+14, run 2 = 14, run 1
+14, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 5 of 9 (op 12) [vertex 0123456789abcdef, pixel fedcba9876543210]","signature":"f2e80142227cbea6"}
+14, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}
+15, run 0: {"context":["unknown","","","","","Host CPU","Example RX 9","64","16"],"summary":"later jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 0 of 9 (op 4)","signature":"f5bb256cf771ffb4"}
+15, run 1: {"context":["2026.12.17.1","abababababababababababababababababababababababababababababababab","RX 7000","play","2026-12-17T20:54:32Z","Example CPU 7","Example RX 7","32","16"],"summary":"","signature":""}
+15, run 2 = 15, run 1
+15, run 3: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"jaxe: host GPU failure: host GPU device removed after 7 submissions; stopped at command 0 of 9 (op 4)","signature":"cf0591376c32f55f"}
+15, run 4: {"context":["unknown","","","","","Host CPU","Host GPU","64","24"],"summary":"","signature":""}

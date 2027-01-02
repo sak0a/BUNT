@@ -1,0 +1,12 @@
+PC 0: {"gpu":"Intel(R) UHD Graphics","vram":0,"adapters":["Intel(R) UHD Graphics pci\\ven_8086&dev_4680&subsys_2 31.0.1 of 2027-01-01","AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2025-11-28"]}
+PC 1: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2026-12-30","AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2026-12-30"]}
+PC 2: {"gpu":"AMD Radeon RX 7900 XTX","vram":0,"adapters":["AMD Radeon Graphics PCI\\VEN_1002&DEV_744C&SUBSYS_1  of "]}
+PC 3: {"gpu":"AMD Radeon Graphics","vram":24,"adapters":["AMD Radeon Graphics PCI\\VEN_1002&DEV_744C&SUBSYS_1  of ","Intel(R) UHD Graphics pci\\ven_8086&dev_4680&subsys_2 31.0.1 of 2027-01-01"]}
+PC 4: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":[]}
+PC 5: {"gpu":"","vram":0,"adapters":[]}
+PC 6: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2027-01-03"]}
+PC 7: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2027-01-02"]}
+PC 8: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2027-01-01"]}
+PC 9: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2026-07-06"]}
+PC 10: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 2026-07-05"]}
+PC 11: {"gpu":"AMD Radeon RX 7900 XTX","vram":24,"adapters":["AMD Radeon RX 7900 XTX PCI\\VEN_1002&DEV_744C&SUBSYS_1 32.0.1.2 of 1972-03-31"]}

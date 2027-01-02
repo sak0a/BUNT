@@ -1,11 +1,11 @@
-//! `parity` compares with the PowerShell launcher's own functions; `faults` and `delete` have what goes wrong half way,
+//! `known` has what every call answers and leaves; `faults` and `delete` have what goes wrong half way,
 //! and what this launcher does otherwise on purpose.
 
 mod add;
 mod delete;
 mod faults;
+mod known;
 mod manage;
-mod parity;
 mod plugins;
 mod together;
 
@@ -28,7 +28,7 @@ use crate::ui::{Done, Ui};
 
 type Files<'a> = &'a [(&'a str, &'a str)];
 
-/// What an address answers. tools/addons-run.ps1 has the same list.
+/// What an address answers.
 #[derive(Clone, Default, Serialize)]
 struct Page {
     text: Option<String>,

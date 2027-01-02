@@ -1,0 +1,52 @@
+English Resolution: {"Profile":"Auto"}
+English Window: {"Fullscreen":"Fullscreen (Borderless)"}
+English CameraFov: {"0.8":"0.8×","0.85":"0.85×","0.9":"0.9×","0.95":"0.95×","1.0":"1.0×","1.05":"1.05×","1.1":"1.1×","1.15":"1.15×","1.2":"1.2×","1.25":"1.25×","1.3":"1.3×","1.35":"1.35×","1.4":"1.4×","1.45":"1.45×","1.5":"1.5×","1.55":"1.55×","1.6":"1.6×","1.65":"1.65×","1.7":"1.7×","1.75":"1.75×","1.8":"1.8×","1.85":"1.85×","1.9":"1.9×","1.95":"1.95×","2.0":"2.0×"}
+English FrameRate: {"Profile":"Auto"}
+English Upscaler: {"Profile":"Auto"}
+English UpscaleQuality: {"Profile":"Auto"}
+English D_upscaler_sharpening: {"Profile":"Auto","off":"0% (Off)","0.1":"10%","0.2":"20%","0.3":"30%","0.4":"40%","0.5":"50%","0.6":"60%","0.7":"70%","0.8":"80%","0.9":"90%","1.0":"100%"}
+English D_texture_detail: {"Profile":"By level","full":"Full"}
+English TextureSharpness: {"Profile":"Auto"}
+English D_texture_streaming_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_tex_lod_scale_global: {"Profile":"By level"}
+English Anisotropy: {"Profile":"By level"}
+English D_lod_scale: {"Profile":"By level"}
+English D_small_cull_threshold: {"Profile":"By level"}
+English D_directional_shadow_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_local_shadow_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English ShadowDistance: {"low":"Low"}
+English D_rt_directional_shadows: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_rt_dynamic_shadows: {"Profile":"By level","off":"Off","on":"On"}
+English D_reflection_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High","ultra":"Ultra"}
+English D_full_size_water: {"Profile":"By level","off":"Off","on":"On"}
+English D_full_size_glass: {"Profile":"Auto","off":"Off","on":"On"}
+English D_global_illumination_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_particle_quality: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_hair_gpu_memory_budget: {"Profile":"By level","low":"Low","medium":"Medium","high":"High"}
+English D_motion_blur: {"Profile":"Auto","off":"Off","on":"On"}
+English SpeckleFilter: {"Profile":"Auto"}
+English D_exposure: {"Profile":"Auto","-1.0":"-1.00 EV","-0.75":"-0.75 EV","-0.5":"-0.50 EV","-0.25":"-0.25 EV","0.0":"0.00 EV","+0.25":"+0.25 EV","+0.5":"+0.50 EV","+0.75":"+0.75 EV","+1.0":"+1.00 EV"}
+English D_lens_flare_intensity: {"Profile":"100%","0.0":"0%","0.05":"5%","0.1":"10%","0.15":"15%","0.2":"20%","0.25":"25%","0.3":"30%","0.35":"35%","0.4":"40%","0.45":"45%","0.5":"50%","0.55":"55%","0.6":"60%","0.65":"65%","0.7":"70%","0.75":"75%","0.8":"80%","0.85":"85%","0.9":"90%","0.95":"95%","1.0":"100%"}
+English Console: {"Profile":"Auto"}
+English MeshGuard: {"Profile":"By card"}
+English ProfileRules: {"Classic":"By monitor","Updated":"By graphics card"}
+English D_screen_lighting: {"Profile":"Auto","off":"Off","low":"Low","medium":"Medium","high":"High"}
+English AmdNrQuickNr: {"On":"AMD-NR"}
+English AmdNrRuntime: {"lmxxf":"Lmxxf"}
+Deutsch Resolution: {"Game":"Spiel"}
+Deutsch Window: {"Borderless":"Randlos","Fullscreen":"Vollbild (Randlos)"}
+Deutsch CameraFov: {"0.8":"0.8×","0.85":"0.85×","0.9":"0.9×","0.95":"0.95×","1.0":"1.0×","1.05":"1.05×","1.1":"1.1×","1.15":"1.15×","1.2":"1.2×","1.25":"1.25×","1.3":"1.3×","1.35":"1.35×","1.4":"1.4×","1.45":"1.45×","1.5":"1.5×","1.55":"1.55×","1.6":"1.6×","1.65":"1.65×","1.7":"1.7×","1.75":"1.75×","1.8":"1.8×","1.85":"1.85×","1.9":"1.9×","1.95":"1.95×","2.0":"2.0×"}
+Deutsch Upscaler: {"Game":"Spiel","FSR 4.1.2 Lite (Experimental)":"FSR 4.1.2 Lite (Experimentell)","DittoSR (Experimental)":"DittoSR (Experimentell)"}
+Deutsch D_upscaler_sharpening: {"off":"0% (Off)","0.1":"10%","0.2":"20%","0.3":"30%","0.4":"40%","0.5":"50%","0.6":"60%","0.7":"70%","0.8":"80%","0.9":"90%","1.0":"100%"}
+Deutsch Anisotropy: {"Game":"Spiel"}
+Deutsch FastSimulation: {"Work batches":"Arbeitspakete","Background updates":"Hintergrundaktualisierung","Combined":"Kombiniert"}
+Deutsch D_exposure: {"-1.0":"-1.00 EV","-0.75":"-0.75 EV","-0.5":"-0.50 EV","-0.25":"-0.25 EV","0.0":"0.00 EV","+0.25":"+0.25 EV","+0.5":"+0.50 EV","+0.75":"+0.75 EV","+1.0":"+1.00 EV"}
+Deutsch LensEffects: {"Custom":"Benutzerdefiniert"}
+Deutsch D_lens_flare_intensity: {"Profile":"100%","0.0":"0%","0.05":"5%","0.1":"10%","0.15":"15%","0.2":"20%","0.25":"25%","0.3":"30%","0.35":"35%","0.4":"40%","0.45":"45%","0.5":"50%","0.55":"55%","0.6":"60%","0.65":"65%","0.7":"70%","0.75":"75%","0.8":"80%","0.85":"85%","0.9":"90%","0.95":"95%","1.0":"100%"}
+Deutsch LegacyGpu: {"Experimental":"Experimentell"}
+Deutsch ProfileRules: {"Classic":"Klassisch","Updated":"Aktualisiert"}
+Deutsch ShaderOptimizer: {"Combined":"Kombiniert"}
+Deutsch AmdNrQuickNr: {"On":"AMD-NR"}
+Deutsch AmdNrQuickPreset: {"Custom":"Benutzerdefiniert"}
+Deutsch KeroseneChannel: {"Jaxe managed":"Von BUNT verwaltet","Latest upstream":"Neuestes Original"}
+Deutsch SupportPack: {"Custom":"Benutzerdefiniert"}

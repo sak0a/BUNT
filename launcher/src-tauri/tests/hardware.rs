@@ -1,13 +1,11 @@
-//! The hardware, the GPU check, the automatic settings and the page file, compared with what the functions of
-//! `release/jaxe.ps1` answer for the same PCs (through `tools/hardware.ps1`).
-//!
-//! They need PowerShell: `JAXE_PWSH`, `pwsh` or `powershell.exe`. Without one they fail rather than pass untested.
+//! The hardware, the GPU check, the automatic settings and the page file on made-up PCs. The answers are in
+//! `tests/known/hardware-*.txt`, written while the PowerShell launcher's functions gave the same for the same PCs.
 
 use std::cell::RefCell;
 use std::fs;
 use std::time::Duration;
 
-use chrono::Local;
+use chrono::NaiveDate;
 use jaxe_launcher::hardware::detect::{self, Controller, Cores, Module, Processor, Readings};
 use jaxe_launcher::hardware::pagefile::{self, Disk, Elevated, PageFile, Pc};
 use jaxe_launcher::hardware::rebar::{self, Boot, System, Tone};
@@ -23,21 +21,22 @@ use serde_json::{Map, Value, json};
 
 const GB: u64 = 1 << 30;
 
-/// Asks the PowerShell launcher all cases at once and compares them one by one.
+/// What each case is, and what comes of it.
 fn compare(name: &str, cases: Vec<(Value, Value)>) {
-    let test = testing::ctx(name);
-    let list: Vec<_> = cases.iter().map(|(case, _)| case).collect();
-    let file = test.file("cases.json", serde_json::to_vec(&list).unwrap());
-    let answer = testing::script("hardware.ps1", &["-Cases", file.to_str().unwrap()]);
-    let answers: Vec<Value> = serde_json::from_str(&answer).unwrap();
-    assert_eq!(answers.len(), cases.len());
-    for ((case, ours), theirs) in cases.iter().zip(&answers) {
-        assert_eq!(theirs, ours, "PowerShell's, then ours, for {case}");
-    }
+    let lines = cases
+        .into_iter()
+        .enumerate()
+        .flat_map(|(n, (case, ours))| [(format!("{n} is"), case), (format!("{n} gives"), ours)]);
+    testing::known_values(name, &[], lines);
+}
+
+/// The day on which all of this happens.
+fn today() -> NaiveDate {
+    NaiveDate::from_ymd_opt(2027, 1, 2).unwrap()
 }
 
 fn adapter(name: &str, pnp_id: &str, driver: &str, days: Option<i64>) -> Adapter {
-    let date = |days| (Local::now().date_naive() - chrono::TimeDelta::days(days)).to_string();
+    let date = |days| (today() - chrono::TimeDelta::days(days)).to_string();
     Adapter {
         name: name.into(),
         pnp_id: pnp_id.into(),
@@ -77,7 +76,7 @@ fn show(hardware: &Hardware) -> Value {
     })
 }
 
-/// The answers of Windows, as `Get-CimInstance` and the registry give them. A 0 that means unknown is left out.
+/// The answers of Windows. A 0 that means unknown is left out.
 fn windows(readings: &Readings) -> Value {
     let known = |n: u64| if n == 0 { Value::Null } else { n.into() };
     let named = |name: &str| {
@@ -264,7 +263,7 @@ fn pcs() -> Vec<Readings> {
 }
 
 #[test]
-fn the_same_pc_has_the_same_hardware_in_both_launchers() {
+fn a_pc_has_the_known_hardware() {
     let rules = |name: &str| Settings::read(&Document::parse(&format!("ProfileRules={name}\n")));
     let mut cases = vec![];
     for readings in pcs() {
@@ -276,17 +275,6 @@ fn the_same_pc_has_the_same_hardware_in_both_launchers() {
         });
         cases.push((windows(&readings), ours));
     }
-    // The question for only some properties fails: the whole class answers.
-    let (mut fallback, ours) = cases[0].clone();
-    fallback["rejectQueries"] = true.into();
-    cases.push((fallback, ours));
-    let (mut without, mut ours) = cases[0].clone();
-    without["missing"] = json!(["Win32_PhysicalMemory", "Win32_ComputerSystem"]);
-    ours["read"]["ramGb"] = 0.into();
-    ours["rules"][0]["ramGb"] = 0.into();
-    ours["rules"][1]["ramGb"] = 0.into();
-    cases.push((without, ours));
-
     for name in [
         "AMD Radeon RX 9070 XT",
         "AMD Radeon RX 9060",
@@ -369,7 +357,7 @@ fn the_same_pc_has_the_same_hardware_in_both_launchers() {
             format!("{}|{}|{boot}", ours.build, ours.windows).into(),
         ));
     }
-    compare("compare-hardware", cases);
+    compare("hardware-pcs", cases);
 }
 
 /// Reports of the engine, complete and cut off, of new and old versions.
@@ -495,19 +483,12 @@ fn english(lines: &[Text]) -> String {
     lines.join("\n")
 }
 
-fn probe_case(text: &str, hardware: &Hardware, system: (u32, &str, Boot)) -> (Value, Value) {
+/// `pc` is one of `owners`.
+fn probe_case(text: &str, pc: usize, system: (u32, &str, Boot)) -> (Value, Value) {
+    let hardware = &owners()[pc];
     let (build, windows, boot) = system;
     let failure = text!("hardware.checkCode", &7);
-    let adapters: Vec<_> = hardware
-        .adapters
-        .iter()
-        .map(|a| json!({ "name": a.name, "pnpId": a.pnp_id, "driver": a.driver, "driverDate": a.driver_date }))
-        .collect();
-    let case = json!({
-        "what": "probe", "text": text, "failure": failure.english(), "build": build, "windows": windows,
-        "boot": match boot { Boot::Unknown => "Unknown", Boot::Legacy => "Legacy BIOS", Boot::Uefi => "UEFI" },
-        "hardware": { "gpu": hardware.gpu, "isAmd": hardware.is_amd, "driver": hardware.driver, "vramGb": hardware.vram_gb, "adapters": adapters },
-    });
+    let case = format!("PC {pc}, {build} {windows:?} {boot:?}: {text}").into();
     let Some(probe) = rebar::parse(text, &failure) else {
         return (case, "none".into());
     };
@@ -516,7 +497,7 @@ fn probe_case(text: &str, hardware: &Hardware, system: (u32, &str, Boot)) -> (Va
         windows: windows.into(),
         boot,
     };
-    let details = rebar::details(&probe, &system, hardware, Local::now().date_naive());
+    let details = rebar::details(&probe, &system, hardware, today());
     let corrected = rebar::correct(hardware, &probe);
     let now = corrected.as_ref().unwrap_or(hardware);
     let ours = json!({
@@ -534,7 +515,7 @@ fn probe_case(text: &str, hardware: &Hardware, system: (u32, &str, Boot)) -> (Va
 }
 
 #[test]
-fn a_gpu_report_means_the_same_in_both_launchers() {
+fn a_gpu_report_means_what_is_known() {
     let systems = [
         (26100, "Windows 11 24H2", Boot::Uefi),
         (26079, "Windows 11", Boot::Legacy),
@@ -543,8 +524,8 @@ fn a_gpu_report_means_the_same_in_both_launchers() {
     ];
     let mut cases = vec![];
     for text in reports() {
-        for hardware in &owners()[..2] {
-            cases.push(probe_case(&text, hardware, systems[0]));
+        for pc in 0..2 {
+            cases.push(probe_case(&text, pc, systems[0]));
         }
     }
     // The rest changes one thing at a time.
@@ -556,9 +537,9 @@ fn a_gpu_report_means_the_same_in_both_launchers() {
         pick("no\tIntel"),
         pick("JAXE_GPU\tfull\t256\t24560\tno"),
     ] {
-        for hardware in &owners() {
+        for pc in 0..owners().len() {
             for system in systems {
-                cases.push(probe_case(text, hardware, system));
+                cases.push(probe_case(text, pc, system));
             }
         }
     }
@@ -571,11 +552,22 @@ fn a_gpu_report_means_the_same_in_both_launchers() {
     ] {
         cases.push(probe_case(
             &format!("JAXE_GPU\tpartial\t1\t2\tno\t{gpu}\n"),
-            &owners()[0],
+            0,
             systems[0],
         ));
     }
-    compare("compare-probe", cases);
+    let pcs = owners();
+    let pcs = pcs.iter().enumerate().map(|(n, pc)| {
+        let adapters = pc
+            .adapters
+            .iter()
+            .map(|a| format!("{} {} {} of {}", a.name, a.pnp_id, a.driver, a.driver_date));
+        let pc =
+            json!({ "gpu": pc.gpu, "vram": pc.vram_gb, "adapters": adapters.collect::<Vec<_>>() });
+        (format!("PC {n}"), pc)
+    });
+    testing::known_values("hardware-probe-pcs", &[], pcs);
+    compare("hardware-probe", cases);
 }
 
 fn settings(changes: &[(&str, &str)]) -> Settings {
@@ -599,7 +591,7 @@ fn changed(settings: &Settings) -> Value {
 }
 
 #[test]
-fn the_automatic_settings_and_the_page_file_are_those_of_the_powershell_launcher() {
+fn the_automatic_settings_and_the_page_file_are_the_known_ones() {
     let mut cases = vec![];
     // Everything away from its default, to see what comes back.
     let all: Vec<_> = schema()
@@ -758,7 +750,7 @@ fn the_automatic_settings_and_the_page_file_are_those_of_the_powershell_launcher
             json!({ "said": ui.told(), "commands": *pc.scripts.borrow() }),
         ));
     }
-    compare("compare-settings", cases);
+    compare("hardware-settings", cases);
 }
 
 struct FakePc {
@@ -803,7 +795,7 @@ impl Elevated for Ended {
 }
 
 #[test]
-fn the_first_start_writes_the_file_the_powershell_launcher_writes() {
+fn the_first_start_writes_the_known_file() {
     let game = r#"<Game><TitleId>1a2b</TitleId><Executable Name="Game.exe" Id="G"/></Game>"#;
     let (above, inside) = ("MicrosoftGame.Config", "jaxe/MicrosoftGame.Config");
     let places: [&[(&str, &str)]; 5] = [
@@ -816,8 +808,6 @@ fn the_first_start_writes_the_file_the_powershell_launcher_writes() {
             (inside, game),
         ],
     ];
-    let mut cases = vec![];
-    let mut installs = vec![];
     for (i, files) in places.into_iter().enumerate() {
         let test = testing::ctx(&format!("compare-first-{i}"));
         for (path, content) in files {
@@ -827,24 +817,25 @@ fn the_first_start_writes_the_file_the_powershell_launcher_writes() {
         fs::remove_file(&ini).unwrap();
         auto::first_start(&test.ctx);
         let text = fs::read_to_string(&ini).unwrap();
-        let ours: Vec<_> = text.trim_start_matches('\u{feff}').lines().collect();
-        cases.push((
-            json!({ "what": "first", "root": test.install.root }),
-            json!(ours),
-        ));
-        // PowerShell writes its own in the same folder.
-        fs::remove_file(ini).unwrap();
-        installs.push((test, text));
-    }
-    compare("compare-first", cases);
-    // Byte for byte on Windows. PowerShell 7 writes no byte-order mark, Windows PowerShell does.
-    for (test, ours) in installs.iter().filter(|_| cfg!(windows)) {
-        let theirs = fs::read_to_string(test.install.ini()).unwrap();
-        let ours = match theirs.starts_with('\u{feff}') {
-            true => ours,
-            false => ours.trim_start_matches('\u{feff}'),
-        };
-        assert!(theirs == *ours, "{theirs:?}\n{ours:?}");
+        assert!(text.starts_with('\u{feff}') && text.ends_with("\r\n"));
+        assert_eq!(text.lines().count(), text.matches("\r\n").count());
+        let found = text
+            .lines()
+            .find_map(|line| line.strip_prefix("GameDir="))
+            .unwrap();
+        // The folder above is the usual place of an install in the game's folder, and goes first.
+        let expected = files
+            .iter()
+            .find(|(_, content)| content.contains("Executable"));
+        let expected =
+            expected.map(|(path, _)| testing::real(test.dir().join(path).parent().unwrap()));
+        match expected {
+            Some(folder) => assert_eq!(testing::real(found.as_ref()), folder, "{i}"),
+            None => assert_eq!(found, "", "{i}"),
+        }
+        if i == 0 {
+            testing::known("hardware-first-start", text.trim_start_matches('\u{feff}'));
+        }
     }
 }
 

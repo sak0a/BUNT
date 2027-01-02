@@ -1,0 +1,238 @@
+fast at once, run 1: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=Profile","D_reflection_quality=Profile","BackgroundFps=Off","AmdNrFgMode=Off"]
+fast at once, seconds: 108.0
+fast at once, asks: "BENCHMARK: this runs the game as a test, not to play.\nThe game starts and closes by itself once per step (about 3-4 minutes each, up to 6 steps). Each time it presses through the menus, loads your save and turns the camera around the busiest view, to measure median game FPS against your 60 fps target. Tune applies 1080p, FSR and default TAA on success. Frame generation is off during testing. RX 7000 on Auto also tries FSR 3.1 before reducing detail.\nDon't touch the mouse, keyboard or controller until the result shows. Start?"
+fast at once, reports: ["Kept: the profile's detail, FSR Quality (median 60 fps, target 60 fps).","","the profile's detail, FSR Quality: 60 fps  run-1.log.err","","logs/tune-*.txt"]
+fast at once, writes = fast at once, reports
+fast at once, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=Profile","D_reflection_quality=Profile"]
+FSR 3.1 is enough, run 1 = fast at once, run 1
+FSR 3.1 is enough, run 2: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=Profile","D_reflection_quality=Profile","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)","AmdNrFgMode=Off"]
+FSR 3.1 is enough, seconds: 216.0
+FSR 3.1 is enough, asks = fast at once, asks
+FSR 3.1 is enough, reports: ["Kept: the profile's detail with FSR 3.1, FSR Quality (median 60.5 fps, target 60 fps).","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Quality: 60.5 fps  run-2.log.err","","logs/tune-*.txt"]
+FSR 3.1 is enough, writes = FSR 3.1 is enough, reports
+FSR 3.1 is enough, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=Profile","D_reflection_quality=Profile","FsrVersion=3.1 (FSR 3)"]
+FSR 3.1 is slower, run 1 = fast at once, run 1
+FSR 3.1 is slower, run 2 = FSR 3.1 is enough, run 2
+FSR 3.1 is slower, run 3: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.75","D_reflection_quality=Profile","BackgroundFps=Off","AmdNrFgMode=Off"]
+FSR 3.1 is slower, seconds: 324.0
+FSR 3.1 is slower, asks = fast at once, asks
+FSR 3.1 is slower, reports: ["Kept: draw distance 0.75, FSR Quality (median 65 fps, target 60 fps).","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Quality: 40 fps  run-2.log.err","draw distance 0.75, FSR Quality: 65 fps  run-3.log.err","","logs/tune-*.txt"]
+FSR 3.1 is slower, writes = FSR 3.1 is slower, reports
+FSR 3.1 is slower, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=0.75","D_reflection_quality=Profile"]
+FSR 3.1 is faster, run 1 = fast at once, run 1
+FSR 3.1 is faster, run 2 = FSR 3.1 is enough, run 2
+FSR 3.1 is faster, run 3: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.75","D_reflection_quality=Profile","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)","AmdNrFgMode=Off"]
+FSR 3.1 is faster, seconds: 324.0
+FSR 3.1 is faster, asks = fast at once, asks
+FSR 3.1 is faster, reports: ["Kept: draw distance 0.75, FSR Quality with FSR 3.1 (median 65 fps, target 60 fps).","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Quality: 52 fps  run-2.log.err","draw distance 0.75, FSR Quality with FSR 3.1: 65 fps  run-3.log.err","","logs/tune-*.txt"]
+FSR 3.1 is faster, writes = FSR 3.1 is faster, reports
+FSR 3.1 is faster, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=0.75","D_reflection_quality=Profile","FsrVersion=3.1 (FSR 3)"]
+FSR 3.1 is as fast, run 1 = fast at once, run 1
+FSR 3.1 is as fast, run 2 = FSR 3.1 is enough, run 2
+FSR 3.1 is as fast, run 3 = FSR 3.1 is slower, run 3
+FSR 3.1 is as fast, run 4: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.75","D_small_cull_threshold=2","D_reflection_quality=Profile","BackgroundFps=Off","AmdNrFgMode=Off"]
+FSR 3.1 is as fast, run 5: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.5","D_small_cull_threshold=4","D_reflection_quality=Profile","BackgroundFps=Off","AmdNrFgMode=Off"]
+FSR 3.1 is as fast, seconds: 540.0
+FSR 3.1 is as fast, asks = fast at once, asks
+FSR 3.1 is as fast, reports: ["No step reached 60 fps; kept the closest: the profile's detail, FSR Quality (45 fps).","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Quality: 45 fps  run-2.log.err","draw distance 0.75, FSR Quality: 44 fps  run-3.log.err","draw distance 0.75, small objects 2, FSR Quality: 43 fps  run-4.log.err","draw distance 0.5, small objects 4, FSR Quality: 42 fps  run-5.log.err","","logs/tune-*.txt"]
+FSR 3.1 is as fast, writes = FSR 3.1 is as fast, reports
+FSR 3.1 is as fast, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=Profile","D_reflection_quality=Profile"]
+never fast enough, run 1 = fast at once, run 1
+never fast enough, run 2 = FSR 3.1 is enough, run 2
+never fast enough, run 3 = FSR 3.1 is faster, run 3
+never fast enough, run 4: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.75","D_small_cull_threshold=2","D_reflection_quality=Profile","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)","AmdNrFgMode=Off"]
+never fast enough, run 5: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=Uncapped","FrameGen=Off","D_lod_scale=0.5","D_small_cull_threshold=4","D_reflection_quality=Profile","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)","AmdNrFgMode=Off"]
+never fast enough, seconds: 540.0
+never fast enough, asks = fast at once, asks
+never fast enough, reports: ["No step reached 60 fps; kept the closest: draw distance 0.75, small objects 2, FSR Quality with FSR 3.1 (59.9 fps).","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Quality: 52.3 fps  run-2.log.err","draw distance 0.75, FSR Quality with FSR 3.1: 53 fps  run-3.log.err","draw distance 0.75, small objects 2, FSR Quality with FSR 3.1: 59.9 fps  run-4.log.err","draw distance 0.5, small objects 4, FSR Quality with FSR 3.1: 50 fps  run-5.log.err","","logs/tune-*.txt"]
+never fast enough, writes = never fast enough, reports
+never fast enough, saves: ["Resolution=1080p","Upscaler=FSR","Taa=Default","FrameRate=60","D_lod_scale=0.75","D_small_cull_threshold=2","D_reflection_quality=Profile","FsrVersion=3.1 (FSR 3)"]
+a version picked, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+a version picked, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+a version picked, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off"]
+a version picked, seconds: 324.0
+a version picked, asks = fast at once, asks
+a version picked, reports: ["Kept: draw distance 0.75, FSR Quality (median 65 fps, target 60 fps).","","the profile's detail, FSR Profile: 45 fps  run-1.log.err","the profile's detail, FSR Quality: 46 fps  run-2.log.err","draw distance 0.75, FSR Quality: 65 fps  run-3.log.err","","logs/tune-*.txt"]
+a version picked, writes = a version picked, reports
+a version picked, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75"]
+the older engine, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+the older engine, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+the older engine, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off"]
+the older engine, seconds: 324.0
+the older engine, asks = fast at once, asks
+the older engine, reports = a version picked, reports
+the older engine, writes = a version picked, reports
+the older engine, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75"]
+native, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+native, run 2: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+native, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+native, run 4: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+native, seconds: 432.0
+native, asks = fast at once, asks
+native, reports: ["Kept: draw distance 0.75, FSR Quality with FSR 3.1 (median 65 fps, target 60 fps).","","the profile's detail, FSR Native: 20 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Native: 25 fps  run-2.log.err","the profile's detail, FSR Quality with FSR 3.1: 30 fps  run-3.log.err","draw distance 0.75, FSR Quality with FSR 3.1: 65 fps  run-4.log.err","","logs/tune-*.txt"]
+native, writes = native, reports
+native, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75","FsrVersion=3.1 (FSR 3)"]
+ultra quality, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+ultra quality, run 2: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+ultra quality, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+ultra quality, run 4: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off"]
+ultra quality, run 5: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","D_small_cull_threshold=2","BackgroundFps=Off"]
+ultra quality, run 6: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.5","D_small_cull_threshold=4","BackgroundFps=Off"]
+ultra quality, seconds: 648.0
+ultra quality, asks = fast at once, asks
+ultra quality, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Quality (42 fps).","","the profile's detail, FSR ultra quality: 20 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR ultra quality: 19 fps  run-2.log.err","the profile's detail, FSR Quality: 30 fps  run-3.log.err","draw distance 0.75, FSR Quality: 40 fps  run-4.log.err","draw distance 0.75, small objects 2, FSR Quality: 41 fps  run-5.log.err","draw distance 0.5, small objects 4, FSR Quality: 42 fps  run-6.log.err","","logs/tune-*.txt"]
+ultra quality, writes = ultra quality, reports
+ultra quality, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4"]
+no quality, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Profile","FrameRate=Uncapped","BackgroundFps=Off"]
+no quality, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Profile","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+no quality, run 3 = native, run 3
+no quality, run 4 = native, run 4
+no quality, run 5: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","D_small_cull_threshold=2","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+no quality, run 6: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.5","D_small_cull_threshold=4","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+no quality, seconds: 648.0
+no quality, asks = fast at once, asks
+no quality, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Quality with FSR 3.1 (42 fps).","","the profile's detail, FSR Profile: 20 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Profile: 25 fps  run-2.log.err","the profile's detail, FSR Quality with FSR 3.1: 30 fps  run-3.log.err","draw distance 0.75, FSR Quality with FSR 3.1: 40 fps  run-4.log.err","draw distance 0.75, small objects 2, FSR Quality with FSR 3.1: 41 fps  run-5.log.err","draw distance 0.5, small objects 4, FSR Quality with FSR 3.1: 42 fps  run-6.log.err","","logs/tune-*.txt"]
+no quality, writes = no quality, reports
+no quality, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4","FsrVersion=3.1 (FSR 3)"]
+a wide monitor, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+a wide monitor, run 2: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+a wide monitor, run 3: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+a wide monitor, run 4: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","D_lod_scale=0.75","D_small_cull_threshold=2","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+a wide monitor, run 5: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","D_lod_scale=0.5","D_small_cull_threshold=4","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+a wide monitor, seconds: 540.0
+a wide monitor, asks = fast at once, asks
+a wide monitor, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Profile with FSR 3.1 (41 fps).","","the profile's detail, FSR Profile: 20 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Profile: 25 fps  run-2.log.err","draw distance 0.75, FSR Profile with FSR 3.1: 30 fps  run-3.log.err","draw distance 0.75, small objects 2, FSR Profile with FSR 3.1: 40 fps  run-4.log.err","draw distance 0.5, small objects 4, FSR Profile with FSR 3.1: 41 fps  run-5.log.err","","logs/tune-*.txt"]
+a wide monitor, writes = a wide monitor, reports
+a wide monitor, saves: ["Resolution=1080p","Upscaler=FSR","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4","FsrVersion=3.1 (FSR 3)"]
+low end on a wide monitor, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Performance","FrameRate=Uncapped","BackgroundFps=Off"]
+low end on a wide monitor, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Performance","FrameRate=Uncapped","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+low end on a wide monitor, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Performance","FrameRate=Uncapped","D_lod_scale=0.75","D_small_cull_threshold=2","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+low end on a wide monitor, run 4: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Performance","FrameRate=Uncapped","D_lod_scale=0.5","D_small_cull_threshold=4","BackgroundFps=Off","FsrVersion=3.1 (FSR 3)"]
+low end on a wide monitor, seconds: 432.0
+low end on a wide monitor, asks = fast at once, asks
+low end on a wide monitor, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Performance with FSR 3.1 (40 fps).","","the profile's detail, FSR Performance: 20 fps  run-1.log.err","the profile's detail with FSR 3.1, FSR Performance: 25 fps  run-2.log.err","draw distance 0.75, small objects 2, FSR Performance with FSR 3.1: 30 fps  run-3.log.err","draw distance 0.5, small objects 4, FSR Performance with FSR 3.1: 40 fps  run-4.log.err","","logs/tune-*.txt"]
+low end on a wide monitor, writes = low end on a wide monitor, reports
+low end on a wide monitor, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Performance","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4","FsrVersion=3.1 (FSR 3)"]
+RX 500, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+RX 500, run 2 = ultra quality, run 5
+RX 500, run 3 = ultra quality, run 6
+RX 500, seconds: 324.0
+RX 500, asks = fast at once, asks
+RX 500, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Quality (30 fps).","","the profile's detail, FSR Quality: 20 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Quality: 25 fps  run-2.log.err","draw distance 0.5, small objects 4, FSR Quality: 30 fps  run-3.log.err","","logs/tune-*.txt"]
+RX 500, writes = RX 500, reports
+RX 500, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4"]
+RX 9000, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+RX 9000, run 2: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+RX 9000, run 3: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","D_lod_scale=0.75","BackgroundFps=Off"]
+RX 9000, run 4 = ultra quality, run 5
+RX 9000, run 5 = ultra quality, run 6
+RX 9000, seconds: 540.0
+RX 9000, asks: "BENCHMARK: this runs the game as a test, not to play.\nThe game starts and closes by itself once per step (about 3-4 minutes each, up to 6 steps). Each time it presses through the menus, loads your save and turns the camera around the busiest view, to measure median game FPS against your 120 fps target. Tune applies 1080p, FSR and default TAA on success. Frame generation is off during testing. RX 7000 on Auto also tries FSR 3.1 before reducing detail.\nDon't touch the mouse, keyboard or controller until the result shows. Start?"
+RX 9000, reports: ["No step reached 120 fps; kept the closest: draw distance 0.75, FSR Quality (119.9 fps).","","the profile's detail, FSR Profile: 100 fps  run-1.log.err","the profile's detail, FSR Quality: 110 fps  run-2.log.err","draw distance 0.75, FSR Quality: 119.9 fps  run-3.log.err","draw distance 0.75, small objects 2, FSR Quality: 90 fps  run-4.log.err","draw distance 0.5, small objects 4, FSR Quality: 80 fps  run-5.log.err","","logs/tune-*.txt"]
+RX 9000, writes = RX 9000, reports
+RX 9000, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=120","D_lod_scale=0.75"]
+low end has the first step, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+low end has the first step, run 2 = ultra quality, run 5
+low end has the first step, run 3 = ultra quality, run 6
+low end has the first step, seconds: 324.0
+low end has the first step, asks = fast at once, asks
+low end has the first step, reports: ["No step reached 60 fps; kept the closest: draw distance 0.5, small objects 4, FSR Quality (29 fps).","","the profile's detail, FSR Quality: 25 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Quality: 27 fps  run-2.log.err","draw distance 0.5, small objects 4, FSR Quality: 29 fps  run-3.log.err","","logs/tune-*.txt"]
+low end has the first step, writes = low end has the first step, reports
+low end has the first step, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4"]
+the best is not the last, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+the best is not the last, run 2 = ultra quality, run 5
+the best is not the last, run 3 = ultra quality, run 6
+the best is not the last, seconds: 324.0
+the best is not the last, asks = fast at once, asks
+the best is not the last, reports: ["No step reached 60 fps; kept the closest: draw distance 0.75, small objects 2, FSR Quality (29 fps).","","the profile's detail, FSR Quality: 25 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Quality: 29 fps  run-2.log.err","draw distance 0.5, small objects 4, FSR Quality: 27 fps  run-3.log.err","","logs/tune-*.txt"]
+the best is not the last, writes = the best is not the last, reports
+the best is not the last, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.75","D_small_cull_threshold=2"]
+classic rules, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+classic rules, run 2 = ultra quality, run 5
+classic rules, run 3 = ultra quality, run 6
+classic rules, seconds: 324.0
+classic rules, asks = fast at once, asks
+classic rules, reports = low end has the first step, reports
+classic rules, writes = low end has the first step, reports
+classic rules, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60","D_lod_scale=0.5","D_small_cull_threshold=4"]
+balanced, run 1: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","BackgroundFps=Off"]
+balanced, run 2: ["Resolution=1080p","Upscaler=FSR","FrameRate=Uncapped","D_lod_scale=0.75","D_small_cull_threshold=2","BackgroundFps=Off"]
+balanced, seconds: 216.0
+balanced, asks = fast at once, asks
+balanced, reports: ["Kept: draw distance 0.75, small objects 2, FSR Balanced (median 60 fps, target 60 fps).","","the profile's detail, FSR Balanced: 25 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Balanced: 60 fps  run-2.log.err","","logs/tune-*.txt"]
+balanced, writes = balanced, reports
+balanced, saves: ["Resolution=1080p","Upscaler=FSR","FrameRate=60","D_lod_scale=0.75","D_small_cull_threshold=2"]
+a later one has no reading, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+a later one has no reading, run 2 = ultra quality, run 5
+a later one has no reading, seconds: 216.0
+a later one has no reading, asks = fast at once, asks
+a later one has no reading, reports: ["Auto Tune stopped without enough gameplay FPS readings. Launcher settings are unchanged. Start a normal game and load a save before retrying.","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Quality: no reading  run-2.log.err","","logs/tune-*.txt"]
+a later one has no reading, writes = a later one has no reading, reports
+a later one has no reading, saves: []
+no speed, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+no speed, seconds: 108.0
+no speed, asks = fast at once, asks
+no speed, reports: ["Auto Tune stopped without enough gameplay FPS readings. Launcher settings are unchanged. Start a normal game and load a save before retrying.","","the profile's detail, FSR Quality: no reading  run-1.log.err","","logs/tune-*.txt"]
+no speed, writes = no speed, reports
+no speed, saves: []
+no log, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+no log, seconds: 0.0
+no log, asks = fast at once, asks
+no log, reports: ["Auto Tune stopped because the game closed by itself during a step. Launcher settings are unchanged. Check that the game starts normally before retrying.","","the profile's detail, FSR Quality: the game closed by itself after 0 s, not counted  run-1.log.err","","logs/tune-*.txt"]
+no log, writes = no log, reports
+no log, saves: []
+only the menu, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+only the menu, seconds: 423.0
+only the menu, asks = fast at once, asks
+only the menu, reports: ["Auto Tune stopped because a step did not get into the game in time. Launcher settings are unchanged. Start a normal game and load a save before retrying.","","the profile's detail, FSR Quality: not in the game for long enough within 7 minutes, not counted  run-1.log.err","","logs/tune-*.txt"]
+only the menu, writes = only the menu, reports
+only the menu, saves: []
+late in the world, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+late in the world, seconds: 223.0
+late in the world, asks = fast at once, asks
+late in the world, reports: ["Kept: the profile's detail, FSR Quality (median 62 fps, target 60 fps).","","the profile's detail, FSR Quality: 62 fps  run-1.log.err","","logs/tune-*.txt"]
+late in the world, writes = late in the world, reports
+late in the world, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60"]
+crashed on the way, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+crashed on the way, seconds: 31.0
+crashed on the way, asks = fast at once, asks
+crashed on the way, reports: ["Auto Tune stopped because the game closed by itself during a step. Launcher settings are unchanged. Check that the game starts normally before retrying.","","the profile's detail, FSR Quality: the game closed by itself after 31 s, not counted  run-1.log.err","","logs/tune-*.txt"]
+crashed on the way, writes = crashed on the way, reports
+crashed on the way, saves: []
+crashed after a good reading, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+crashed after a good reading, seconds: 60.0
+crashed after a good reading, asks = fast at once, asks
+crashed after a good reading, reports: ["Auto Tune stopped because the game closed by itself during a step. Launcher settings are unchanged. Check that the game starts normally before retrying.","","the profile's detail, FSR Quality: the game closed by itself after 60 s, not counted  run-1.log.err","","logs/tune-*.txt"]
+crashed after a good reading, writes = crashed after a good reading, reports
+crashed after a good reading, saves: []
+crashed in a later step, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+crashed in a later step, run 2 = ultra quality, run 5
+crashed in a later step, seconds: 168.0
+crashed in a later step, asks = fast at once, asks
+crashed in a later step, reports: ["Auto Tune stopped because the game closed by itself during a step. Launcher settings are unchanged. Check that the game starts normally before retrying.","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","draw distance 0.75, small objects 2, FSR Quality: the game closed by itself after 60 s, not counted  run-2.log.err","","logs/tune-*.txt"]
+crashed in a later step, writes = crashed in a later step, reports
+crashed in a later step, saves: []
+crashed on the last stretch, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+crashed on the last stretch, seconds: 105.0
+crashed on the last stretch, asks = fast at once, asks
+crashed on the last stretch, reports: ["Auto Tune stopped because the game closed by itself during a step. Launcher settings are unchanged. Check that the game starts normally before retrying.","","the profile's detail, FSR Quality: the game closed by itself after 105 s, not counted  run-1.log.err","","logs/tune-*.txt"]
+crashed on the last stretch, writes = crashed on the last stretch, reports
+crashed on the last stretch, saves: []
+does not close, run 1, ended: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+does not close, seconds: 133.0
+does not close, asks = fast at once, asks
+does not close, reports: ["Kept: the profile's detail, FSR Quality (median 70 fps, target 60 fps).","","the profile's detail, FSR Quality: 70 fps  run-1.log.err","","logs/tune-*.txt"]
+does not close, writes = does not close, reports
+does not close, saves: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=60"]
+not started, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+not started, run 2 = ultra quality, run 5
+not started, seconds: 108.0
+not started, asks = fast at once, asks
+not started, reports: ["Auto Tune stopped without enough gameplay FPS readings. Launcher settings are unchanged. Start a normal game and load a save before retrying.","","the profile's detail, FSR Quality: 45 fps  run-1.log.err","","logs/tune-*.txt"]
+not started, writes = not started, reports
+not started, saves: []
+start fails, run 1: ["Resolution=1080p","Upscaler=FSR","UpscaleQuality=Quality","FrameRate=Uncapped","BackgroundFps=Off"]
+start fails, run 2 = ultra quality, run 5
+start fails, seconds: 108.0
+start fails, asks = fast at once, asks
+start fails, fails: true

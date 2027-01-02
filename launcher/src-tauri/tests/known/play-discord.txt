@@ -1,0 +1,18 @@
+named Waiting High end: {"details":"In the launcher","state":"Waiting  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+named Waiting Low end: {"details":"In the launcher","state":"Waiting  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+named Playing High end: {"details":"Night Drive & Co. – Café \"S\"","state":"Playing  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+named Playing Low end: {"details":"Night Drive & Co. – Café \"S\"","state":"Playing  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+named Crashed High end: {"details":"Night Drive & Co. – Café \"S\" crashed","state":"Crashed  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+named Crashed Low end: {"details":"Night Drive & Co. – Café \"S\" crashed","state":"Crashed  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+long Waiting High end = named Waiting High end
+long Waiting Low end = named Waiting Low end
+long Playing High end: {"details":"A very long name A very long name A very long name A very long name A very long name A very long name A very long name A very l…","state":"Playing  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+long Playing Low end: {"details":"A very long name A very long name A very long name A very long name A very long name A very long name A very long name A very l…","state":"Playing  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+long Crashed High end: {"details":"A very long name A very long name A very long name A very long name A very long name A very long name A very long name A very l…","state":"Crashed  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+long Crashed Low end: {"details":"A very long name A very long name A very long name A very long name A very long name A very long name A very long name A very l…","state":"Crashed  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+unnamed Waiting High end = named Waiting High end
+unnamed Waiting Low end = named Waiting Low end
+unnamed Playing High end: {"details":"In game","state":"Playing  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+unnamed Playing Low end: {"details":"In game","state":"Playing  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}
+unnamed Crashed High end: {"details":"Game crashed","state":"Crashed  ·  Profile: High end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000016}}
+unnamed Crashed Low end: {"details":"Game crashed","state":"Crashed  ·  Profile: Low end","assets":{"large_image":"jaxe","large_text":"BUNT 2026.12.24.1"},"timestamps":{"start":1798000008}}

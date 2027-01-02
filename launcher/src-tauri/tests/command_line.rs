@@ -22,7 +22,6 @@ impl Install {
         let dir = std::env::temp_dir().join(format!("jaxe-line-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let install = Self { dir };
-        install.put("jaxe/jaxe.ps1", b"");
         install.put("jaxe/version.txt", b"2026.12.24.1");
         install.put("jaxe/bin/jaxe.exe", b"");
         install.put(
@@ -121,12 +120,13 @@ fn what_is_sent_to_nul_does_not_show_in_the_console() {
 }
 
 #[test]
-fn without_webview2_it_ends_at_once_when_another_launcher_waits_for_it() {
+fn without_webview2_it_says_why_and_ends_at_once_when_another_launcher_waits_for_it() {
     let install = Install::new("webview");
     let mut program = Command::new(install.dir.join("BUNT.exe"))
         .current_dir(&install.dir)
         .env("JAXE_LAUNCHER_ROOT", install.dir.join("jaxe"))
         .env("LOCALAPPDATA", install.dir.join("local"))
+        .env("TMP", &install.dir)
         // A folder without a WebView2, which is looked at in place of the installed one.
         .env(
             "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
@@ -151,4 +151,6 @@ fn without_webview2_it_ends_at_once_when_another_launcher_waits_for_it() {
         std::thread::sleep(Duration::from_millis(50));
     };
     assert_eq!(code, Some(1));
+    let why = fs::read_to_string(install.dir.join("BUNT needs WebView2.txt")).unwrap();
+    assert!(why.contains("https://developer.microsoft.com/"), "{why}");
 }

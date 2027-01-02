@@ -183,6 +183,6 @@ pub fn action(ctx: &Arc<Ctx>, name: &str, value: Value) -> Reply {
 
 // At the end: tests/texts.test.mjs passes over what follows.
 #[cfg(test)]
-mod parity;
+mod known;
 #[cfg(test)]
 pub(crate) mod tests;

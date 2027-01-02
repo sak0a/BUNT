@@ -3,7 +3,7 @@
 //! of `rules.ts` in `src/areas/{hardware,neural}`; `parity.rs` compares them.
 
 #[cfg(test)]
-mod parity;
+mod window;
 
 use std::borrow::Cow;
 use std::sync::Arc;

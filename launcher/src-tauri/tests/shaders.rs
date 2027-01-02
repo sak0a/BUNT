@@ -1,16 +1,16 @@
-//! The shader archive, the cache and shader packs as the PowerShell launcher handles them: `tools/shaders.ps1` runs the
-//! real functions of `release/jaxe.ps1` on the same files. Needs PowerShell, as tests/parity.rs does.
+//! The shader archive, the cache and shader packs on made-up files. What comes of them is in `tests/known/shaders-*.txt`,
+//! written while the PowerShell launcher's functions did the same with the same files.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Cursor, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-use jaxe_launcher::files::copy_tree;
+use jaxe_launcher::files::{copy_tree, sha256};
 use jaxe_launcher::hardware::Hardware;
 use jaxe_launcher::shaders::{
     archive_tag, check_pack, engine_archive, groups, initialize_cache, read_archive, write_archive,
@@ -26,10 +26,6 @@ fn shader(fill: u8, size: usize) -> Vec<u8> {
     bytes[8..12].copy_from_slice(&(size as u32 - 12).to_le_bytes());
     bytes[12..16].copy_from_slice(b"DXBC");
     bytes
-}
-
-fn json(path: &Path) -> Value {
-    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
 /// Every file below a folder by its path in it. Links are listed, not followed.
@@ -75,10 +71,8 @@ fn prepare_archive(t: &Test) {
     let mut short = shader(5, 60);
     short[8] = 49;
     t.file(&format!("cases/archive/cache/fc/{}", name("2")), short);
-    // One is there already, in both targets, and stays.
-    for target in ["launcher", "powershell"] {
-        t.file(&format!("cases/archive/{target}/00/{}", name("a")), "own");
-    }
+    // One is there already, and stays.
+    t.file(&format!("cases/archive/launcher/00/{}", name("a")), "own");
 }
 
 fn prepare_inventory(t: &Test) {
@@ -127,14 +121,11 @@ fn prepare_engine(t: &Test) {
     t.file("cases/archive/new.jaxeshaders", "JaxeShaders2\nand more");
 }
 
-/// An install that knows its game, card and driver, and the same for the PowerShell launcher.
+/// An install that knows its game, card and driver.
 fn prepare_tag(t: &Test) {
     let (title, gpu, driver) = ("1A2B3C4D", "Sample GPU ®", "32.0.1");
     let engine = "synthetic engine";
     t.file("jaxe/bin/jaxe.exe", engine);
-    t.file("cases/archive/engine.exe", engine);
-    let hardware = json!({"TitleId": title, "Gpu": gpu, "DriverVersion": driver});
-    t.file("cases/archive/hardware.json", hardware.to_string());
     let config = format!("<Executable Name=\"Game.exe\"/><TitleId>{title}</TitleId>");
     t.file("game/MicrosoftGame.Config", config);
     let game = t.dir().join("game");
@@ -242,16 +233,6 @@ const PACKS: [&[&str]; 18] = [
 ];
 
 #[cfg(windows)]
-const ENGINE: &str = r#"using System;
-class Program {
-    static int Main(string[] a) {
-        if (System.IO.Directory.Exists(a[1])) { Console.WriteLine("installed"); return 0; }
-        Console.Error.WriteLine("no folder");
-        return 1;
-    }
-}"#;
-
-#[cfg(windows)]
 const ASKS: &str = r#"class Program {
     static void Main(string[] a) {
         string here = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
@@ -264,121 +245,108 @@ fn prepare_packs(t: &Test) {
     for (i, names) in PACKS.iter().enumerate() {
         t.file(&format!("cases/packs/{i:02}.zip"), zip(names));
     }
-    #[cfg(unix)]
-    testing::program(
-        &t.dir().join("cases/packs/jaxe/bin/jaxe.exe"),
-        "test -d \"$2\" && echo installed || { echo 'no folder' >&2; exit 1; }",
-    );
-    #[cfg(windows)]
-    t.file("cases/packs/jaxe/bin/jaxe.exe", testing::compiled(ENGINE));
 }
 
 #[test]
-fn both_launchers_treat_the_cache_archives_and_packs_the_same() {
-    let t = testing::ctx("shaders-parity");
-    let cases: PathBuf = t.dir().join("cases");
+fn archives_are_written_and_read_as_known() {
+    let t = testing::ctx("shaders-archives");
     prepare_archive(&t);
     prepare_engine(&t);
     prepare_tag(&t);
-    prepare_inventory(&t);
-    prepare_moves(&t);
-    prepare_packs(&t);
-    let own = t.dir().join("own");
-    copy_tree(&cases.join("move"), &own).unwrap();
-    let archive = cases.join("archive");
+    let archive = t.dir().join("cases/archive");
     let ui = Script::default();
-    let launcher = archive.join("launcher.jaxeshaders");
+    let file = archive.join("launcher.jaxeshaders");
     assert_eq!(
-        write_archive(&archive.join("cache"), &launcher, TAG, &ui),
+        write_archive(&archive.join("cache"), &file, TAG, &ui),
         Ok(3)
     );
-
-    // The temporary folder of macOS is behind a link, and both launchers leave out a cache behind one.
-    let cases = testing::real(&cases);
-    let archive = cases.join("archive");
-    let dir = cases.to_str().unwrap();
-    testing::script("shaders.ps1", &["-Cases", dir, "-Tag", TAG]);
-
-    assert_eq!(
-        archive_tag(&t).unwrap(),
-        fs::read_to_string(archive.join("tag.txt")).unwrap()
+    // The hash of the made-up engine is in it.
+    testing::known("shaders-tag", &archive_tag(&t).unwrap());
+    // Two of the same file, whose bytes an older launcher has to read.
+    let hash = sha256(&file).unwrap();
+    testing::known(
+        "shaders-archive",
+        &format!("{hash} {}", fs::read(&file).unwrap().len()),
     );
-
-    let powershell = archive.join("powershell.jaxeshaders");
-    assert!(
-        fs::read(&launcher).unwrap() == fs::read(&powershell).unwrap(),
-        "the archives have the same bytes"
-    );
-    assert_eq!(json(&archive.join("counts.json")), json!([3, 2]));
     assert_eq!(
-        read_archive(&archive.join("launcher"), &powershell, TAG, &ui),
+        read_archive(&archive.join("launcher"), &file, TAG, &ui),
         Ok(2)
     );
-    assert_eq!(
-        files(&archive.join("launcher")),
-        files(&archive.join("powershell"))
-    );
+    let mut kept = files(&archive.join("cache"));
+    kept.retain(|name, _| ["7f", "ff"].iter().any(|start| name.starts_with(start)));
+    let mut read = files(&archive.join("launcher"));
+    let own = read
+        .iter()
+        .find(|(name, _)| name.starts_with("00"))
+        .map(|(name, _)| name.clone());
+    assert_eq!(read.remove(&own.unwrap()).unwrap(), b"own");
+    assert_eq!(read, kept);
 
     let asks = archive.join("asks.exe");
-    for (count, (name, restores)) in [("out.jaxeshaders", false), ("new.jaxeshaders", true)]
-        .into_iter()
-        .enumerate()
-    {
+    let mut asked = vec![];
+    for (name, restores) in [("out.jaxeshaders", false), ("new.jaxeshaders", true)] {
         let (cache, file) = (archive.join("cache"), archive.join(name));
-        let told = engine_archive(&asks, &cache, &file, TAG, restores, &ui);
         assert_eq!(
-            told.map(|n| json!(n)),
-            Ok(json(&archive.join("asked.json"))[count].clone())
+            engine_archive(&asks, &cache, &file, TAG, restores, &ui),
+            Ok(7)
         );
-        assert_eq!(
-            fs::read_to_string(archive.join("asked.txt")).unwrap(),
-            fs::read_to_string(archive.join(format!("asked-powershell-{name}.txt"))).unwrap(),
-            "{name}"
-        );
+        let words = fs::read_to_string(archive.join("asked.txt")).unwrap();
+        asked.push((name.to_owned(), words.lines().collect()));
     }
+    testing::known_values("shaders-asks", &[(t.dir(), "")], asked);
+    assert_eq!(ui.told(), Vec::<String>::new());
+}
 
-    let inventory = cases.join("inventory");
+#[test]
+fn the_cache_is_counted_and_moved_as_known() {
+    let t = testing::ctx("shaders-cache");
+    prepare_inventory(&t);
+    prepare_moves(&t);
+    // The temporary folder of macOS is behind a link, and a cache behind one is left out.
+    let cases = testing::real(&t.dir().join("cases"));
+    let mut all = vec![];
     for case in ["good", "odd", "half", "links", "empty"] {
-        let found: Vec<Value> = groups(&inventory.join(case))
-            .unwrap()
-            .iter()
-            .map(|g| json!({"name": g.name, "bytes": g.bytes, "count": g.count, "safe": g.safe}))
-            .collect();
-        assert_eq!(
-            json(&inventory.join(format!("{case}.json"))),
-            json!(found),
-            "{case}"
-        );
+        for g in groups(&cases.join("inventory").join(case)).unwrap() {
+            let found = json!({"bytes": g.bytes, "count": g.count, "safe": g.safe});
+            all.push((format!("{case} {}", g.name), found));
+        }
     }
+    testing::known_values("shaders-inventory", &[], all);
 
+    let mut all = vec![];
     for case in ["new", "both", "clash", "none", "empty"] {
         let t = testing::ctx(&format!("shaders-move-{case}"));
         for part in ["jaxe", "local"] {
-            let from = own.join(case).join(part);
+            let from = cases.join("move").join(case).join(part);
             if from.is_dir() {
                 copy_tree(&from, &t.dir().join(part)).unwrap();
             }
         }
-        initialize_cache(&t, &ui).unwrap();
+        initialize_cache(&t, &Script::default()).unwrap();
         for part in ["jaxe/cache", "local"] {
-            let theirs = cases.join("move").join(case).join(part);
-            assert_eq!(files(&t.dir().join(part)), files(&theirs), "{case}: {part}");
-            assert_eq!(
-                t.dir().join(part).exists(),
-                theirs.exists(),
-                "{case}: {part}"
-            );
+            let folder = t.dir().join(part);
+            let left = files(&folder).into_iter();
+            let left: BTreeMap<_, _> = left
+                .map(|(name, data)| (name.replace('\\', "/"), String::from_utf8(data).unwrap()))
+                .collect();
+            let left = folder.exists().then_some(left);
+            all.push((format!("{case} {part}"), json!(left)));
         }
     }
+    testing::known_values("shaders-moves", &[], all);
+}
 
-    let answers = json(&cases.join("packs/answers.json"));
-    for (i, names) in PACKS.iter().enumerate() {
-        let own = match check_pack(&cases.join(format!("packs/{i:02}.zip"))) {
-            Ok(()) => "installed".to_owned(),
+#[test]
+fn only_a_zip_of_shaders_is_a_pack() {
+    let t = testing::ctx("shaders-packs");
+    prepare_packs(&t);
+    let all = PACKS.iter().enumerate().map(|(i, names)| {
+        let own = match check_pack(&t.dir().join(format!("cases/packs/{i:02}.zip"))) {
+            Ok(()) => "can be installed".to_owned(),
             Err(Stop::Failed(lines)) => lines[0].english(),
             Err(Stop::Cancelled) => panic!("nobody cancelled"),
         };
-        assert_eq!(answers[format!("{i:02}")], own, "{names:?}");
-    }
-    assert_eq!(ui.told(), Vec::<String>::new());
+        (format!("{names:?}"), own.into())
+    });
+    testing::known_values("shaders-packs", &[], all.collect::<Vec<_>>());
 }

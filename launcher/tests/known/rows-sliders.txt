@@ -1,0 +1,6 @@
+CameraFov: ["start | Default | 0 | Default","grab | Default | 0 | Default","end | 2.0 | 25 | 2.0×","grab | 2.0 | 25 | 2.0×"]
+D_upscaler_sharpening: ["start | Profile | 0 | Auto","press | off | 0 | 0% (Off)","press | Profile | 0 | Auto","grab | off | 0 | 0% (Off)","end | 1.0 | 10 | 100%","press | Profile | 10 | Auto","grab | 1.0 | 10 | 100%","press | Profile | 10 | Auto","press | 1.0 | 10 | 100%"]
+D_exposure: ["start | Profile | 4 | Auto","press | 0.0 | 4 | 0.00 EV","press | Profile | 4 | Auto","grab | 0.0 | 4 | 0.00 EV","end | +1.0 | 8 | +1.00 EV","press | Profile | 8 | Auto","grab | +1.0 | 8 | +1.00 EV","press | Profile | 8 | Auto","press | +1.0 | 8 | +1.00 EV"]
+D_lens_flare_intensity: ["start | Profile | 20 | 100%","press | 1.0 | 20 | 100%","press | Profile | 20 | 100%","grab | 1.0 | 20 | 100%","end | 1.0 | 20 | 100%","press | Profile | 20 | 100%","grab | 1.0 | 20 | 100%","press | Profile | 20 | 100%","press | 1.0 | 20 | 100%"]
+StarburstStrength: ["start | 0% | 0 | 0%","grab | 0% | 0 | 0%","end | 100% | 20 | 100%","grab | 100% | 20 | 100%"]
+GhostStrength: ["start | 0% | 0 | 0%","grab | 0% | 0 | 0%","end | 100% | 20 | 100%","grab | 100% | 20 | 100%"]

@@ -28,8 +28,9 @@ test("Resolution stands for two keys", () => {
   assert.equal(shown(resolution, { Resolution: "1080p", Ultrawide: "Off" }), "1080p");
 });
 
-// A deliberate difference: in jaxe.ps1 an ultrawide size stays through "Reset tab" and "Back to default", because Set-Val
-// puts it back into the row before Read-Form reads the row. tests/rows.test.mjs shows that with its real code.
+// A deliberate difference: in the PowerShell launcher an ultrawide size stays through "Reset tab" and "Back to
+// default", because Set-Val puts it back into the row before Read-Form reads the row. tests/rows.test.mjs shows that
+// with its real code.
 test("resetting Resolution also turns an ultrawide size off", () => {
   const resolution = row("Resolution");
   const wide = { Resolution: "Profile", Ultrawide: resolution.choices.at(-1) };

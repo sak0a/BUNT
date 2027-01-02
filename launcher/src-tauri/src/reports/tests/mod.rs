@@ -1,10 +1,10 @@
-//! The reports beside the PowerShell launcher's own functions, through `tools/reports.ps1`.
+//! The reports: what they have in them, what they leave out, and how they are sent.
 
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{Value, json};
@@ -21,13 +21,16 @@ use crate::testing::{self, Test};
 
 mod bundles;
 mod ends;
+mod known;
 mod login;
-mod parity;
 mod relay;
 mod sending;
 
 pub const DEVICE_REMOVED: &str =
     "jaxe: host GPU failure: host GPU device removed after 5 submissions (0x887A0006)";
+
+/// The name of the player's folder.
+pub const FOLDER: &str = "ExampleFolder";
 
 /// The names of a PC that is nobody's.
 pub fn names() -> Names {
@@ -67,17 +70,6 @@ pub fn install(name: &str) -> Test {
 
 pub fn title_data(test: &Test) -> PathBuf {
     super::title_folder(&test.ctx, &test.settings()).unwrap()
-}
-
-/// Texts from which this launcher can take more than `jaxe.ps1`: a key within a word or in the name of a field, the
-/// name of the tester, more than four numbers with dots, and anything beside a letter that is not ASCII. That it never
-/// takes less has a test of its own.
-pub fn hides_more(text: &str) -> bool {
-    static MORE: LazyLock<regex::Regex> = pattern!(concat!(
-        r#"(?i)\wjxt_[a-z0-9_-]{16,}|jxt_[a-z0-9_-]{16,}["']?[ \t]*[=:]|\bTesterName|(?:\d{1,3}\.){4,}\d"#,
-        r"|[^\x00-\x7f][a-z0-9]|[a-z0-9][^\x00-\x7f]",
-    ));
-    MORE.is_match(text)
 }
 
 /// What a zip has, in its order.
@@ -278,50 +270,6 @@ fn text_of(value: &Value) -> Text {
     }
 }
 
-pub fn session_json(session: &Session) -> Value {
-    json!({
-        "path": session.path,
-        "started": millis(session.started),
-        "before": millis(session.before),
-        "process": session.process,
-    })
-}
-
-pub struct Paths {
-    pub root: PathBuf,
-    pub data: PathBuf,
-    pub temp: PathBuf,
-}
-
-pub fn paths(test: &Test) -> Paths {
-    let temp = test.dir().join("temp");
-    fs::create_dir_all(&temp).unwrap();
-    Paths {
-        root: test.install.root.clone(),
-        data: title_data(test).parent().unwrap().to_owned(),
-        temp,
-    }
-}
-
-pub fn answers(cases: &Value) -> Value {
-    let dir = TempDir::new("reports-parity").unwrap();
-    let (input, output) = (
-        dir.path().join("cases.json"),
-        dir.path().join("results.json"),
-    );
-    fs::write(&input, cases.to_string()).unwrap();
-    testing::script(
-        "reports.ps1",
-        &[
-            "-Cases",
-            input.to_str().unwrap(),
-            "-Out",
-            output.to_str().unwrap(),
-        ],
-    );
-    serde_json::from_slice(&fs::read(output).unwrap()).unwrap()
-}
-
 /// Numbers that look random and are the same every time.
 pub struct Dice(pub u64);
 
@@ -350,34 +298,4 @@ pub fn session(started: Option<u64>, before: Option<u64>, process: Option<u32>) 
         before: before.map(at),
         process,
     }
-}
-
-pub fn cases(names: &Names) -> Value {
-    json!({
-        "user": names.user, "pc": names.pc, "domain": names.domain,
-        "hardware": { "Cpu": "Host CPU", "Gpu": "Host GPU", "RamGB": 64, "VramGB": 24 },
-    })
-}
-
-pub fn texts(value: &Value) -> Vec<&str> {
-    value
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v.as_str().unwrap())
-        .collect()
-}
-
-/// The name of the player's folder, which PowerShell reads from the system.
-pub fn folder() -> String {
-    std::env::home_dir()
-        .unwrap()
-        .file_name()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned()
-}
-
-pub fn start(text: &str) -> String {
-    text.chars().take(1500).collect()
 }

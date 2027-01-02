@@ -1,0 +1,14 @@
+good pipelines\blobs: {"bytes":1000,"count":1,"safe":true}
+good shaders: {"bytes":16,"count":2,"safe":true}
+good dstorage: {"bytes":11,"count":2,"safe":true}
+good images: {"bytes":3,"count":1,"safe":true}
+odd pipelines\blobs: {"bytes":1001,"count":2,"safe":false}
+odd shaders: {"bytes":20,"count":3,"safe":false}
+odd dstorage: {"bytes":12,"count":3,"safe":false}
+odd images: {"bytes":3,"count":1,"safe":false}
+half shaders: {"bytes":16,"count":2,"safe":true}
+half dstorage: {"bytes":5,"count":1,"safe":false}
+half images: {"bytes":0,"count":0,"safe":false}
+links pipelines\blobs: {"bytes":1000,"count":1,"safe":true}
+links shaders: {"bytes":16,"count":2,"safe":false}
+links dstorage: {"bytes":11,"count":2,"safe":true}

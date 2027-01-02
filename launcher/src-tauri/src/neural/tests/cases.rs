@@ -1,4 +1,4 @@
-//! What both launchers do with the same install, plan and answers.
+//! Installs, plans and answers for `steps.rs`.
 
 use serde_json::{Value, json};
 
@@ -7,7 +7,7 @@ use crate::schema::schema;
 use crate::settings::Settings;
 
 use super::ends::{Files, is_companion};
-use super::twin::{Case, Packages, bytes, compare, leak, zip};
+use super::steps::{Case, Packages, bytes, leak, run, zip};
 
 /// Has every key that a launcher sets, the same keys where they are not to be changed, and text that must survive.
 const NR_INI: &str = "; AMD-NR
@@ -118,6 +118,25 @@ fn extractor() -> &'static str {
     program(EXTRACTOR, EXTRACTOR_ON_WINDOWS)
 }
 
+/// AMD-NR's own launcher.
+fn launcher() -> &'static str {
+    program(
+        "#!/bin/sh\necho opened > \"$(dirname \"$0\")/opened\"\n",
+        LAUNCHER_ON_WINDOWS,
+    )
+}
+
+/// What one of the programs is called in the results, as each system has another one.
+pub fn program_name(text: &str) -> Option<&'static str> {
+    let all = [
+        (extractor(), "(the extractor)"),
+        (launcher(), "(the launcher)"),
+    ];
+    all.into_iter()
+        .find(|(program, _)| *program == text)
+        .map(|(_, name)| name)
+}
+
 /// A stand-in for a program: this script, or on Windows what the C# source makes, with a character for each byte.
 fn program(script: &'static str, source: &str) -> &'static str {
     if cfg!(not(windows)) {
@@ -185,15 +204,11 @@ pub fn packages() -> Packages {
         ("Apex Neural Rendering FG/dlssg/nr_fg.ini", "theirs"),
         ("Apex Neural Rendering FG/readme.txt", "read"),
     ];
-    let launcher = program(
-        "#!/bin/sh\necho opened > \"$(dirname \"$0\")/opened\"\n",
-        LAUNCHER_ON_WINDOWS,
-    );
     Packages {
         files: vec![
             ("suite.zip", zip(&suite)),
             ("mochi.zip", zip(&mochi)),
-            ("launcher.exe", bytes(launcher)),
+            ("launcher.exe", bytes(launcher())),
             ("xess.zip", zip(&xess)),
             ("anr.zip", zip(&anr)),
             ("nvngx_dlssnr.dll", INPUT.into()),
@@ -420,7 +435,7 @@ fn optiscaler_cases() -> Vec<Case> {
         case(
             "marks of all kinds",
             vec![vec![
-                // For a DLL of the player's, which `jaxe.ps1` takes away: ends.rs.
+                // For a DLL of the player's, which the PowerShell launcher takes away: ends.rs.
                 write("optiscaler/OptiScaler.dll", "our OptiScaler"),
                 write("bin/dxgi.dll", "our OptiScaler"),
                 write("bin/winmm.dll", "our OptiScaler"),
@@ -1101,7 +1116,7 @@ fn file_cases() -> Vec<Case> {
                 optiscaler(),
                 xess(),
                 vec![
-                    // From another slot, `jaxe.ps1` leaves the old proxy for good; see `ends.rs`.
+                    // From another slot, the PowerShell launcher leaves the old proxy for good; see `ends.rs`.
                     nr(&[], &[]),
                     prepare(&XEFG, opti("xefg", 3, "fsr", false), Value::Null, &[]),
                     nr(&[("Proxy", "d3d12.dll")], &[]),
@@ -1501,8 +1516,8 @@ fn package_cases() -> Vec<Case> {
     ]
 }
 
-/// `bin\` as it was when this launcher was killed, and what a start without OptiScaler may leave of it. `jaxe.ps1` cleans
-/// it up the same way; only files that nothing loads, with names it does not know, are left out here.
+/// `bin\` as it was when this launcher was killed, and what a start without OptiScaler may leave of it. the PowerShell
+/// launcher cleans it up the same way; only files that nothing loads, with names it does not know, are left out here.
 pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
     let (mut steps, mut all) = (vec![], vec![]);
     for (mut files, good) in states {
@@ -1520,7 +1535,7 @@ pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
     }
     assert!(all.len() > 20, "{}", all.len());
     const NAME: &str = "what a launcher that was killed left";
-    let results = compare(&[case(NAME, vec![steps])]);
+    let results = run("neural-killed", &[case(NAME, vec![steps])]);
     let ends = results[NAME].iter().filter(|r| r["files"].is_object());
     let mut count = 0;
     for (result, (files, good)) in ends.zip(&all) {
@@ -1536,12 +1551,12 @@ pub fn left_by_a_kill(states: Vec<(Files, Vec<Files>)>) {
 }
 
 #[test]
-fn both_launchers_take_the_same_upscaler() {
+fn the_known_upscaler_is_taken() {
     let cases: Vec<_> = [upscaler_cases(), exact_cases(), noexcuse_cases()]
         .into_iter()
         .flatten()
         .collect();
-    let results = compare(&cases);
+    let results = run("neural-upscalers", &cases);
     let count = |name: &str, text: &str| {
         let steps = results[name].iter();
         steps.filter(|step| step.to_string().contains(text)).count()
@@ -1572,7 +1587,7 @@ fn both_launchers_take_the_same_upscaler() {
 }
 
 #[test]
-fn both_launchers_do_the_same() {
+fn every_step_does_what_is_known() {
     let cases: Vec<_> = [
         optiscaler_cases(),
         missing_cases(),
@@ -1584,8 +1599,8 @@ fn both_launchers_do_the_same() {
     .into_iter()
     .flatten()
     .collect();
-    let results = compare(&cases);
-    // The comparison must have seen what it is about, not two sides that both did nothing.
+    let results = run("neural-steps", &cases);
+    // The steps must have been about something.
     let text = |name: &str| json!(results[name]).to_string();
     assert!(text("every choice").contains("MOCHI X3"));
     assert!(text("the player's DLL is found and the model made from it").contains("NRMODEL1"));

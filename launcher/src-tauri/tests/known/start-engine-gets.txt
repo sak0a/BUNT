@@ -1,0 +1,195 @@
+0 is: "Play [] []"
+0 told: []
+0 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_PLAY_ENTRY=1"]
+0 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+0 engine: "{at}/jaxe/bin/jaxe.exe"
+0 log: "{at}/jaxe/logs/run-{stamp}.log"
+0 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_PLAY_ENTRY=1","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+0 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+0 local/jaxe/data/AB12/launcher-wrote.ini: ["pick_D_lens_flare_intensity=Profile","frame_gen=off","frame_rate=60","lens_flare_intensity=0.5","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+0 local/jaxe/data/AB12/settings-recovery.ini: null
+0 own/AB12/settings.ini: ["before"]
+0 bench/data/AB12/settings.ini: null
+0 bench/data/AB12/launcher-wrote.ini: null
+1 is: "Play [] [(\"JAXE_LOG\", \"info\"), (\"JAXE_FRAME_RATE\", \"60\"), (\"JAXE_EMPTY\", \"\")]"
+1 told: []
+1 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_LOG=info","JAXE_FRAME_RATE=60","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save"]
+1 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+1 engine: "{at}/jaxe/bin/jaxe.exe"
+1 log: "{at}/jaxe/logs/run-{stamp}.log"
+1 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FRAME_RATE=60","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_LOG=info","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+1 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+1 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+1 local/jaxe/data/AB12/settings-recovery.ini: null
+1 own/AB12/settings.ini: ["before"]
+1 bench/data/AB12/settings.ini: null
+1 bench/data/AB12/launcher-wrote.ini: null
+2 is: "Play [(\"Intro\", \"Skip\"), (\"Extra\", \"JAXE_SHADER_REPLACE={at}/own; JAXE_LOG=debug\")] [(\"JAXE_SHADER_REPLACE\", \"{at}/own\"), (\"JAXE_LOG\", \"debug\")]"
+2 told: []
+2 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_SHADER_REPLACE={at}/own","JAXE_LOG=debug","JAXE_FRAME_GENERATOR=fsr","JAXE_FRAME_GENERATION=2x","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_PLAY_ENTRY=1"]
+2 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+2 engine: "{at}/jaxe/bin/jaxe.exe"
+2 log: "{at}/jaxe/logs/run-{stamp}.log"
+2 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory=<custom>","command: --gpu --window 1920x1080","game: frame_gen = fsr 3.1 2x","game: reflection_quality = high","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FRAME_GENERATION=<redacted>","JAXE_FRAME_GENERATOR=fsr","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_LOG=debug","JAXE_PLAY_ENTRY=1","JAXE_SHADER_REPLACE=<redacted>","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+2 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = fsr 3.1 2x","reflection_quality = high"]
+2 local/jaxe/data/AB12/launcher-wrote.ini: ["frame_gen=fsr 3.1 2x","reflection_quality=high","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+2 local/jaxe/data/AB12/settings-recovery.ini: null
+2 own/AB12/settings.ini: ["before"]
+2 bench/data/AB12/settings.ini: null
+2 bench/data/AB12/launcher-wrote.ini: null
+3 is: "Play [(\"Extra\", \"JAXE_DATA_DIR={at}/own\")] [(\"JAXE_DATA_DIR\", \"{at}/own\"), (\"JAXE_CACHE_DIR\", \"{at}/own cache\")]"
+3 told: []
+3 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/own cache","JAXE_DATA_DIR={at}/own","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save"]
+3 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+3 engine: "{at}/jaxe/bin/jaxe.exe"
+3 log: "{at}/jaxe/logs/run-{stamp}.log"
+3 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+3 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+3 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+3 local/jaxe/data/AB12/settings-recovery.ini: null
+3 own/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+3 bench/data/AB12/settings.ini: null
+3 bench/data/AB12/launcher-wrote.ini: null
+4 is: "Play [(\"DebugMode\", \"On\")] [(\"JAXE_CULL_TRACE\", \"{at}/mine.bin\"), (\"JAXE_LINES\", \"a\\r\\nb\")]"
+4 told: []
+4 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_CULL_TRACE={at}/mine.bin","JAXE_LINES=a\r\nb","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_PLAY_ENTRY=1","JAXE_UPLOAD_JOURNAL={at}/jaxe/logs/journal-{stamp}.bin"]
+4 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+4 engine: "{at}/jaxe/bin/jaxe.exe"
+4 log: "{at}/jaxe/logs/run-{stamp}.log"
+4 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=2026.01.02.3 mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_CULL_TRACE=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_LINES=<redacted>","JAXE_PLAY_ENTRY=1","JAXE_STARTUP_PROFILE=<redacted>","JAXE_UPLOAD_JOURNAL=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+4 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+4 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+4 local/jaxe/data/AB12/settings-recovery.ini: null
+4 own/AB12/settings.ini: ["before"]
+4 bench/data/AB12/settings.ini: null
+4 bench/data/AB12/launcher-wrote.ini: null
+5 is: "Play [(\"CrashData\", \"On\")] [(\"JAXE_ULTRAWIDE\", \"auto\"), (\"JAXE_INPUT_SCRIPT\", \"{at}/keys.txt\")]"
+5 told: []
+5 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_ULTRAWIDE=auto","JAXE_INPUT_SCRIPT={at}/keys.txt","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_PLAY_ENTRY=1","JAXE_CULL_TRACE={at}/jaxe/logs/cull-{stamp}.bin","JAXE_UPLOAD_JOURNAL={at}/jaxe/logs/journal-{stamp}.bin"]
+5 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+5 engine: "{at}/jaxe/bin/jaxe.exe"
+5 log: "{at}/jaxe/logs/run-{stamp}.log"
+5 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=script startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_CULL_TRACE=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_INPUT_SCRIPT=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_PLAY_ENTRY=1","JAXE_STARTUP_PROFILE=<redacted>","JAXE_ULTRAWIDE=auto","JAXE_UPLOAD_JOURNAL=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+5 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+5 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+5 local/jaxe/data/AB12/settings-recovery.ini: null
+5 own/AB12/settings.ini: ["before"]
+5 bench/data/AB12/settings.ini: null
+5 bench/data/AB12/launcher-wrote.ini: null
+6 is: "Play [] [(\"JAXE_SHADER_REPLACE\", \"{at}/jaxe/bin/shader-replace-rx6000\")]"
+6 told: []
+6 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_SHADER_REPLACE={at}/jaxe/bin/shader-replace-rx6000","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save"]
+6 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+6 engine: "{at}/jaxe/bin/jaxe-rx6000.exe"
+6 log: "{at}/jaxe/logs/run-{stamp}.log"
+6 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe-rx6000.exe sha256=DA925A30E31F7FDAA7044E3E5BA4AE17670DE82D677B0E7ADF5700428A137A36 rxStamp=2 flareControl=False","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace-rx6000","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_SHADER_REPLACE=<redacted>","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+6 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60"]
+6 local/jaxe/data/AB12/launcher-wrote.ini: ["frame_gen=off","frame_rate=60","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+6 local/jaxe/data/AB12/settings-recovery.ini: null
+6 own/AB12/settings.ini: ["before"]
+6 bench/data/AB12/settings.ini: null
+6 bench/data/AB12/launcher-wrote.ini: null
+7 is: "Bench { custom: false } [(\"Intro\", \"Skip\")] [(\"JAXE_DATA_DIR\", \"{at}/bench/data\"), (\"JAXE_DRIVE_DIR\", \"{at}/bench\")]"
+7 told: []
+7 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/bench/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_DRIVE_DIR={at}/bench"]
+7 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+7 engine: "{at}/jaxe/bin/jaxe.exe"
+7 log: "{at}/jaxe/logs/run-{stamp}.log"
+7 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=benchmark startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: frame_rate = 60","game: lens_flare_intensity = 0.5","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_DRIVE_DIR=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+7 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1"]
+7 local/jaxe/data/AB12/launcher-wrote.ini: null
+7 local/jaxe/data/AB12/settings-recovery.ini: null
+7 own/AB12/settings.ini: ["before"]
+7 bench/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+7 bench/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+8 is: "Play [(\"GraphicsDriver\", \"RADV (Experimental)\")] []"
+8 told: ["RADV is not available in BUNT yet. The game uses DX12."]
+8 env = 0 env
+8 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+8 engine: "{at}/jaxe/bin/jaxe.exe"
+8 log: "{at}/jaxe/logs/run-{stamp}.log"
+8 notes = 0 notes
+8 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+8 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+8 local/jaxe/data/AB12/settings-recovery.ini: null
+8 own/AB12/settings.ini: ["before"]
+8 bench/data/AB12/settings.ini: null
+8 bench/data/AB12/launcher-wrote.ini: null
+9 is: "Play [(\"GraphicsDriver\", \"RADV (Experimental)\")] []"
+9 told: []
+9 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save"]
+9 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+9 engine: "{at}/jaxe/bin/jaxe.exe"
+9 log: "{at}/jaxe/logs/run-{stamp}.log"
+9 notes = 3 notes
+9 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+9 local/jaxe/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+9 local/jaxe/data/AB12/settings-recovery.ini: null
+9 own/AB12/settings.ini: ["before"]
+9 bench/data/AB12/settings.ini: null
+9 bench/data/AB12/launcher-wrote.ini: null
+10 is: "Bench { custom: false } [(\"GraphicsDriver\", \"RADV (Experimental)\")] [(\"JAXE_DATA_DIR\", \"{at}/bench/data\"), (\"JAXE_DRIVE_DIR\", \"{at}/bench\")]"
+10 told: []
+10 env = 7 env
+10 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+10 engine: "{at}/jaxe/bin/jaxe.exe"
+10 log: "{at}/jaxe/logs/run-{stamp}.log"
+10 notes = 7 notes
+10 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1"]
+10 local/jaxe/data/AB12/launcher-wrote.ini: null
+10 local/jaxe/data/AB12/settings-recovery.ini: null
+10 own/AB12/settings.ini: ["before"]
+10 bench/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 60","lens_flare_intensity = 0.5"]
+10 bench/data/AB12/launcher-wrote.ini = 0 local/jaxe/data/AB12/launcher-wrote.ini
+11 is: "Bench { custom: false } [] [(\"JAXE_DATA_DIR\", \"{at}/bench/data\"), (\"JAXE_DRIVE_DIR\", \"{at}/bench\")]"
+11 told: []
+11 env = 7 env
+11 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+11 engine: "{at}/jaxe/bin/jaxe.exe"
+11 log: "{at}/jaxe/logs/run-{stamp}.log"
+11 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=benchmark startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: bvh_quality = default","game: frame_gen = off","game: lens_flare_intensity = 0.5","game: local_shadow_quality = medium","game: reflection_quality = low","game: screen_lighting = off","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_DRIVE_DIR=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+11 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","screen_lighting = high","reflection_quality = ultra","lens_flare_intensity = 0.9","bvh_quality = ultra","local_shadow_quality = ultra"]
+11 local/jaxe/data/AB12/launcher-wrote.ini: ["screen_lighting=off","pick_D_screen_lighting=Profile","reflection_quality=low","pick_D_reflection_quality=Profile","lens_flare_intensity=0.5","pick_D_lens_flare_intensity=Profile","bvh_quality=default","local_shadow_quality=medium"]
+11 local/jaxe/data/AB12/settings-recovery.ini: null
+11 own/AB12/settings.ini: ["before"]
+11 bench/data/AB12/settings.ini: ["[a]","kept = 1","screen_lighting = off","reflection_quality = low","lens_flare_intensity = 0.5","bvh_quality = default","local_shadow_quality = medium","frame_gen = off"]
+11 bench/data/AB12/launcher-wrote.ini: ["pick_D_lens_flare_intensity=Profile","screen_lighting=off","reflection_quality=low","lens_flare_intensity=0.5","bvh_quality=default","local_shadow_quality=medium","frame_gen=off","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+12 is: "Play [] []"
+12 told: []
+12 env = 0 env
+12 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+12 engine: "{at}/jaxe/bin/jaxe.exe"
+12 log: "{at}/jaxe/logs/run-{stamp}.log"
+12 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: bvh_quality = ultra","game: frame_gen = off","game: lens_flare_intensity = 0.9","game: local_shadow_quality = ultra","game: reflection_quality = ultra","game: screen_lighting = high","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_LAUNCHER_DIR=<redacted>","JAXE_PLAY_ENTRY=1","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+12 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","screen_lighting = high","reflection_quality = ultra","lens_flare_intensity = 0.9","bvh_quality = ultra","local_shadow_quality = ultra","frame_gen = off"]
+12 local/jaxe/data/AB12/launcher-wrote.ini: ["pick_D_lens_flare_intensity=0.9","screen_lighting=high","reflection_quality=ultra","lens_flare_intensity=0.9","bvh_quality=ultra","local_shadow_quality=medium","frame_gen=off","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=ultra","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=high","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+12 local/jaxe/data/AB12/settings-recovery.ini: null
+12 own/AB12/settings.ini: ["before"]
+12 bench/data/AB12/settings.ini: null
+12 bench/data/AB12/launcher-wrote.ini: null
+13 is: "Tune [(\"Intro\", \"Skip\")] [(\"JAXE_STARTUP_PROFILE\", \"old\"), (\"JAXE_SAVE_IDENTITIES\", \"old\")]"
+13 told: []
+13 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_INPUT_SCRIPT={at}/jaxe/tune.txt"]
+13 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+13 engine: "{at}/jaxe/bin/jaxe.exe"
+13 log: "{at}/jaxe/logs/run-{stamp}.log"
+13 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","Balanced, FSR 4","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=tune startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: frame_gen = off","game: reflection_quality = low","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_INPUT_SCRIPT={at}/jaxe/tune.txt","JAXE_LAUNCHER_DIR=<redacted>","JAXE_STARTUP_PROFILE=<redacted>","JAXE_XESS_PATH=<redacted>","vise: off"]
+13 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","reflection_quality = low"]
+13 local/jaxe/data/AB12/launcher-wrote.ini: ["frame_gen=off","reflection_quality=low","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+13 local/jaxe/data/AB12/settings-recovery.ini: null
+13 own/AB12/settings.ini: ["before"]
+13 bench/data/AB12/settings.ini: null
+13 bench/data/AB12/launcher-wrote.ini: null
+14 is: "Play [] [(\"JAXE_SHADER_REPLACE\", \"old\")]"
+14 told: []
+14 env: ["JAXE_GAME_DIR={at}/game","JAXE_LAUNCHER_DIR={at}/jaxe","JAXE_CACHE_DIR={at}/local/jaxe/cache","JAXE_DATA_DIR={at}/local/jaxe/data","JAXE_FSR_PATH={at}/jaxe/bin/fsr","JAXE_DLSS_PATH={at}/jaxe/bin/dlss","JAXE_XESS_PATH={at}/jaxe/bin/xess","JAXE_SAVE_IDENTITIES=default=Default","JAXE_STARTUP_PROFILE={at}/jaxe/bench/save","JAXE_RADEON_LIGHTING=1","JAXE_FAST_COMPUTE_SHADERS=b1317a69b11072be","JAXE_SUBRENDER_WORKERS=5","JAXE_ASYNC_COMPUTE=0","JAXE_PROBE_CHAIN=0","JAXE_GUIDE_LEGACY=0","JAXE_RT_FAST_TRACE=0","JAXE_ALIAS_SHARE=0","JAXE_BARRIER_ORDER_FIX=1","JAXE_RT_CURRENT_FRAME=1","JAXE_LOCAL_SHADOW_ISOLATION=1","JAXE_FINAL_GATHER_0=1","JAXE_FINAL_GATHER_1=1","JAXE_FINAL_GATHER_SYNC=1","JAXE_FIXED_PARITY=1","JAXE_GI_HISTORY=1","JAXE_GI_NORMALS=1","JAXE_REFLECTION_TRACK=1","JAXE_SIGNED_GUIDE=1","JAXE_RDNA_REFLECTIONS=1","JAXE_REFLECTION_RULES=1","JAXE_REFLECTION_SYNC=1","JAXE_PROBE_CHAIN_SYNC=1","JAXE_IRRADIANCE_GUARD=1","JAXE_ONE_QUEUE=0","JAXE_LIGHTING_SYNC=0","JAXE_LIGHTING_PROBES=0","JAXE_LIGHTING_DEEP=0","JAXE_LIGHTING_STATS=0","JAXE_LIGHTING_EDGES=0","JAXE_REFLECTION_PROBES=0","JAXE_PROBE_WRITERS=0","JAXE_FILTER_STATS=0","JAXE_LIGHTING_MONITOR=1","JAXE_IRRADIANCE_LIMIT_TRACE=1","JAXE_PRELOAD_THREADS=24","JAXE_LOG=info","JAXE_FRAME_RATE=0"]
+14 arguments: ["run","\"{at}/game/Game.exe\"","--execute","--gpu","--window","1920x1080","--","-skipToIIS"]
+14 engine: "{at}/jaxe/bin/jaxe.exe"
+14 log: "{at}/jaxe/logs/run-{stamp}.log"
+14 notes: ["Test CPU | 16 threads | 32 GB RAM | Test GPU Other 16 GB","High, uncapped, irradiance limit trace","cpuPolicy=auto vendor=TestVendor cores=8 fastest=4 fastThreads=8 classes=2","engine={at}/jaxe/bin/jaxe.exe sha256=C96BFEC9ADA18799B59F9360DDA7C89A99683F956836DDA4513538BC8E5A46C0 rxStamp= flareControl=True","release=unknown mode=play startedUtc=","shaderDirectory={at}/jaxe/bin/shader-replace","command: --gpu --window 1920x1080","game: directional_shadow_quality = default","game: frame_gen = off","game: frame_rate = 0","game: full_size_reflections = off","game: lens_flare_intensity = 0.5","game: motion_blur = default","game: reflection_quality = default","game: taa = default","game: upscaler_sharpening = 0.4","JAXE_ALIAS_SHARE=0","JAXE_ASYNC_COMPUTE=0","JAXE_BARRIER_ORDER_FIX=1","JAXE_CACHE_DIR=<redacted>","JAXE_DATA_DIR=<redacted>","JAXE_DLSS_PATH=<redacted>","JAXE_FAST_COMPUTE_SHADERS=<redacted>","JAXE_FILTER_STATS=0","JAXE_FINAL_GATHER_0=1","JAXE_FINAL_GATHER_1=1","JAXE_FINAL_GATHER_SYNC=1","JAXE_FIXED_PARITY=1","JAXE_FRAME_RATE=0","JAXE_FSR_PATH=<redacted>","JAXE_GAME_DIR=<redacted>","JAXE_GI_HISTORY=1","JAXE_GI_NORMALS=1","JAXE_GUIDE_LEGACY=0","JAXE_IRRADIANCE_GUARD=1","JAXE_IRRADIANCE_LIMIT_TRACE=1","JAXE_LAUNCHER_DIR=<redacted>","JAXE_LIGHTING_DEEP=0","JAXE_LIGHTING_EDGES=0","JAXE_LIGHTING_MONITOR=1","JAXE_LIGHTING_PROBES=0","JAXE_LIGHTING_STATS=0","JAXE_LIGHTING_SYNC=0","JAXE_LOCAL_SHADOW_ISOLATION=1","JAXE_LOG=info","JAXE_ONE_QUEUE=0","JAXE_PRELOAD_THREADS=24","JAXE_PROBE_CHAIN=0","JAXE_PROBE_CHAIN_SYNC=1","JAXE_PROBE_WRITERS=0","JAXE_RADEON_LIGHTING=1","JAXE_RDNA_REFLECTIONS=1","JAXE_REFLECTION_PROBES=0","JAXE_REFLECTION_RULES=1","JAXE_REFLECTION_SYNC=1","JAXE_REFLECTION_TRACK=1","JAXE_RT_CURRENT_FRAME=1","JAXE_RT_FAST_TRACE=0","JAXE_SIGNED_GUIDE=1","JAXE_STARTUP_PROFILE=<redacted>","JAXE_SUBRENDER_WORKERS=5","JAXE_XESS_PATH=<redacted>","vise: off"]
+14 local/jaxe/data/AB12/settings.ini: ["[a]","kept = 1","fov_scale = 1.1","frame_gen = off","frame_rate = 0","lens_flare_intensity = 0.5","taa = default","reflection_quality = default","full_size_reflections = off","directional_shadow_quality = default","motion_blur = default","upscaler_sharpening = 0.4"]
+14 local/jaxe/data/AB12/launcher-wrote.ini: ["pick_D_lens_flare_intensity=Profile","frame_gen=off","frame_rate=0","lens_flare_intensity=0.5","taa=default","reflection_quality=default","full_size_reflections=off","directional_shadow_quality=default","motion_blur=default","upscaler_sharpening=0.4","pick_Console=Profile","pick_Profile=Auto","pick_Quality=Auto","pick_UpscaleQuality=Profile","pick_FsrVersion=Auto","pick_Upscaler=Profile","pick_Taa=Default","pick_FrameGen=Off","pick_Resolution=Profile","pick_Ultrawide=Off","pick_CameraFov=Default","pick_Window=Borderless","pick_FrameRate=Profile","pick_AntiLag=On","pick_D_upscaler_sharpening=Profile","pick_D_texture_detail=Profile","pick_D_reflection_quality=Profile","pick_D_full_size_glass=Profile","pick_D_full_size_water=Profile","pick_D_screen_lighting=Profile","pick_D_directional_shadow_quality=Profile","pick_D_rt_directional_shadows=Profile","pick_D_rt_dynamic_shadows=Profile","pick_D_global_illumination_quality=Profile"]
+14 local/jaxe/data/AB12/settings-recovery.ini: null
+14 own/AB12/settings.ini: ["before"]
+14 bench/data/AB12/settings.ini: null
+14 bench/data/AB12/launcher-wrote.ini: null

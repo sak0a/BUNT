@@ -411,7 +411,6 @@ mod tests {
         crate::testing::program(&engine, "sleep 20 & wait");
         #[cfg(windows)]
         process::stand_in::put(&engine, "sleep 20000");
-        fs_write(&at("jaxe/jaxe.ps1"), "");
         let game = at("game");
         fs_write(
             &at("jaxe/jaxe.ini"),

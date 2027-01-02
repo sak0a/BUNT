@@ -167,7 +167,7 @@ test("a choice has the sign of the console where the console has that value, onc
   for (const { key, console } of tableRows) assert.equal(rows.get(key).row.choices.filter((choice) => isConsole(key, choice)).length, console ? 1 : 0, key);
 });
 
-test("every setting of jaxe.ps1 has one place in the window, and the pages that are gone are empty", () => {
+test("every setting has one place in the window, and the pages that are gone are empty", () => {
   const places = schema.pages.flatMap((page) => page.sections.flatMap(({ title, part, rows: own }) => own.map(({ key }) => [key, page.key, part, title])));
   assert.equal(new Set(places.map(([key]) => key)).size, places.length);
   assert.ok(!schema.pages.some(({ key }) => key === "Detail" || key === "Frame generation"));

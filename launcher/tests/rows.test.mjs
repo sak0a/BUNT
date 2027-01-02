@@ -1,18 +1,15 @@
-// The rows of all settings pages against the PowerShell launcher's own code, which tools/rows.ps1 works like a player:
-// every choice of every row, what it shows, saves and moves along, how it reads, and the sliders.
+// The rows of all settings pages: every choice of every row, what it shows, saves and moves along, how it reads, and the
+// sliders. What comes of them is in tests/known/rows-*.txt, written while the PowerShell launcher's own code, worked like a
+// player works it, gave the same.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { before, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { test } from "node:test";
 import { aboutLine } from "../src/areas/launch/line.ts";
 import { choiceText, setLanguage } from "../src/state/i18n.ts";
 import * as rules from "../src/state/rules.ts";
 import { defaults, rows, schema } from "../src/state/schema.ts";
 import { slide } from "../src/state/slide.ts";
-import { GONE, picked, resetChanges, shown } from "../src/state/values.ts";
-import { runScript } from "../tools/powershell.mjs";
+import { picked, resetChanges, shown } from "../src/state/values.ts";
+import { known } from "./known.mjs";
 
 const row = (key) => rows.get(key).row;
 const inPages = (...pages) => [...rows.values()].filter(({ page }) => pages.includes(page.key)).map(({ row: own }) => own);
@@ -59,27 +56,11 @@ const plans = [
   ["Other  |  Series S, 1080p, FSR Quality, 60 fps + XeSS 3x (OptiScaler) frame gen", "High · 1080p · FSR Quality · 60 fps", "", "Other · Series S · XeSS 3x (OptiScaler) frame generation"],
 ];
 
-let theirs;
-before(() => {
-  const dir = mkdtempSync(join(tmpdir(), "jaxe-rows-"));
-  try {
-    const [out, states] = [join(dir, "out.json"), join(dir, "states.json")];
-    const given = join(dir, "plans.json");
-    writeFileSync(states, JSON.stringify(situations(40)));
-    writeFileSync(given, JSON.stringify(plans.map(([summary, headline, gpu]) => ({ summary, headline, gpu }))));
-    const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
-    runScript(path("tools/rows.ps1"), ["-Release", path("../release"), "-Out", out, "-States", states, "-Plans", given]);
-    theirs = JSON.parse(readFileSync(out, "utf8"));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}, { timeout: 300_000 });
-
-const differences = (list) => assert.deepEqual(list.filter(({ ours, real }) => JSON.stringify(ours) !== JSON.stringify(real)).slice(0, 12), []);
-const sorted = (changes) => Object.fromEntries(Object.entries(changes).sort());
+const every = [...rows.values()].map(({ row: own }) => own).filter(({ kind }) => kind !== "text");
+/** What is different from `values`, in the order of the names. */
+const changed = (changes, values) => Object.fromEntries(Object.entries(changes).filter(([key, value]) => values[key] !== value).sort());
 
 test("the launch bar names the card and what else a start uses, in the same words", () => {
-  assert.deepEqual(theirs.dock, plans.map(([, , , line]) => line));
   for (const [summary, headline, gpu, line] of plans) {
     const own = gpu ? "RX 9000" : null;
     const model = gpu.replace(/^(AMD Radeon|NVIDIA GeForce) /, "");
@@ -88,88 +69,109 @@ test("the launch bar names the card and what else a start uses, in the same word
   assert.equal(aboutLine({ summary: plans[0][0], headline: plans[0][1] }, { own: "RX 9000", model: "RX 9070 XT", generic: true }, "x").split(" · ")[0], "RX 9000");
 });
 
-test("every saved spelling shows as the same choice", () => {
-  assert.ok(theirs.shown.length > 1000);
-  differences(theirs.shown.map(([key, value, real]) => ({ key, value, ours: shown(row(key), { ...defaults, [key]: value }), real })));
+test("every saved spelling shows as the choice it means", () => {
+  const found = [];
+  for (const own of every) {
+    const spelled = own.choices.flatMap((choice) => [choice, choice.toLowerCase(), choice.replace(/^★ /, "")]);
+    if (own.key === "StreamBudget") spelled.push("1650", "1650 MB", "1700", "0", "1650MB");
+    for (const value of new Set([...spelled, "no such choice"])) {
+      const now = shown(own, { ...defaults, [own.key]: value });
+      const meant = own.choices.find((choice) => choice.replace(/^★ /, "").toLowerCase() === value.replace(/^★ /, "").toLowerCase());
+      // A choice in another spelling shows as itself. The others are in the file.
+      if (now !== meant) found.push([`${own.key}=${value}`, now]);
+    }
+  }
+  known("rows-shown", found);
 });
 
-test("every pick saves the same values, also those of the rows that go with it", () => {
-  for (const { values, picks } of theirs.starts) {
-    assert.ok(picks.length > 300);
-    differences(
-      picks.map(({ key, choice, changes }) => {
-        const ours = Object.fromEntries(Object.entries(picked(row(key), choice, values)).filter(([name, value]) => values[name] !== value));
-        return { key, choice, ours: sorted(ours), real: sorted(changes) };
-      }),
-    );
+test("every pick saves the known values, also those of the rows that go with it", () => {
+  const found = [];
+  for (const last of [false, true]) {
+    const values = { ...defaults };
+    for (const { key, choices } of every) values[key] = last ? choices.at(-1) : (defaults[key] ?? choices[0]);
+    Object.assign(values, { SupportPack: "Custom", Ultrawide: "Off", Language: "English" }, last && { Resolution: "720p" });
+    for (const own of every) {
+      for (const choice of own.choices) {
+        const changes = changed(picked(own, choice, values), values);
+        const { [own.key]: itself, ...others } = changes;
+        // Most only save themselves.
+        if (choice !== values[own.key] && (itself !== choice || Object.keys(others).length)) found.push([`${last ? "last" : "first"}: ${own.key}=${choice}`, changes]);
+      }
+    }
   }
+  assert.ok(found.length > 20);
+  known("rows-picked", found);
 });
 
-test("Reset tab gives every row the same value back, wherever the window has it, and clears ultrawide sizes", () => {
-  const appearance = ["Theme", "Language", "UiScale", "AutoHideHelp"];
-  assert.deepEqual(inPages("Customization").map(({ key }) => key), appearance);
-  const source = JSON.parse(readFileSync(new URL("../schema/settings.json", import.meta.url), "utf8"));
-  assert.deepEqual(theirs.resets.map(({ page }) => page), source.pages.filter(({ settings }) => settings).map(({ key }) => key));
-  for (const { page, values, changes } of theirs.resets) {
-    assert.notEqual(values.Ultrawide, "Off");
-    // jaxe.ps1 keeps the size there, so the row still shows it after the reset.
-    assert.equal("Ultrawide" in changes, false);
-    const keys = source.pages.find(({ key }) => key === page).sections.flatMap((section) => section.rows.map(({ key }) => key));
-    const ours = Object.entries(resetChanges(keys.map(row).filter(({ kind }) => kind !== "text"))).filter(([name, value]) => values[name] !== value);
-    assert.deepEqual(Object.fromEntries(ours), { ...changes, ...(page === "Graphics" && { Ultrawide: "Off" }) }, page);
-  }
+test("Reset tab gives every row its usual value back and clears ultrawide sizes", () => {
+  const values = { ...defaults, Ultrawide: schema.ultrawide.at(-1) };
+  for (const { key, choices } of every) values[key] = choices.at(-1);
+  Object.assign(values, { Language: "English", Resolution: "Profile" });
+  const pages = schema.pages.filter((page) => page.sections.some((section) => section.rows.length));
+  const found = pages.map((page) => {
+    const own = page.sections.flatMap((section) => section.rows).filter(({ kind }) => kind !== "text");
+    return [page.key, changed(resetChanges(own), values)];
+  });
+  assert.equal(Object.fromEntries(found).Graphics.Ultrawide, "Off");
+  known("rows-reset", found);
   // Each row stands in one place.
   const all = schema.pages.flatMap((page) => page.sections.flatMap((section) => section.rows.map(({ key }) => key)));
-  const theirsAll = source.pages.flatMap((page) => page.sections.flatMap((section) => section.rows.map(({ key }) => key)));
-  assert.deepEqual(all.toSorted(), theirsAll.toSorted());
+  assert.equal(new Set(all).size, all.length);
 });
 
-test("a slider goes to and from the profile the same way", () => {
-  assert.equal(theirs.sliders.length, inPages(...schema.pages.map(({ key }) => key)).filter(({ kind }) => kind === "slider").length);
-  for (const { key, button, steps } of theirs.sliders) {
-    const own = slide(key, row(key).choices);
-    assert.equal(own.follows, button, key);
-    let value = row(key).choices[0];
+test("a slider goes to and from the profile the known way", () => {
+  const found = [];
+  for (const { key, choices } of every.filter(({ kind }) => kind === "slider")) {
+    const own = slide(key, choices);
+    let value = choices[0];
     own.show(value);
-    for (const [act, ...real] of steps) {
+    const steps = [];
+    for (const act of ["start", "press", "press", "grab", "end", "press", "grab", "press", "press"]) {
+      if (act === "press" && !own.follows) continue;
       if (act === "press") value = own.toggled();
       if (act === "grab") value = own.touched() ?? value;
       if (act === "end") value = own.steps.at(-1);
       own.show(value);
-      assert.deepEqual([value, String(own.at()), choiceText(key, value)], real, `${key}: ${act}`);
+      steps.push([act, value, own.at(), choiceText(key, value)].join(" | "));
+    }
+    found.push([key, steps]);
+  }
+  known("rows-sliders", found);
+});
+
+test("every choice reads as known, in English and in another language", async () => {
+  const found = [];
+  for (const language of ["English", "Deutsch"]) {
+    await setLanguage(language);
+    for (const { key, choices } of every) {
+      const texts = choices.map((choice) => [choice, choiceText(key, choice)]).filter(([choice, text]) => text !== choice);
+      if (texts.length) found.push([`${language} ${key}`, Object.fromEntries(texts)]);
     }
   }
-});
-
-test("every choice reads the same, in English and in another language", async () => {
-  // jaxe.ps1 shows these in English: its own language files do not have them.
-  const own = JSON.parse(readFileSync(new URL("../src/translations/de.json", import.meta.url), "utf8"));
-  const isOurs = (language, choice) => language === "Deutsch" && `opt.${choice}` in own;
-  for (const language of new Set(theirs.texts.map(([name]) => name))) {
-    await setLanguage(language);
-    differences(theirs.texts.filter(([name, , choice]) => name === language && choice !== GONE && !isOurs(language, choice)).map(([, key, choice, real]) => ({ language, key, choice, ours: choiceText(key, choice), real })));
-  }
   await setLanguage("English");
+  known("rows-texts", found);
 });
 
-test("the same rows are there, can be used and count as changed in mixed situations", () => {
-  assert.equal(theirs.situations.length, 40);
-  const states = situations(40);
-  const list = theirs.situations.flatMap(({ set, rows: real }, i) => {
-    const { old, flare, starburst, support, match } = states[i];
+test("the known rows are there, can be used and count as changed in mixed situations", () => {
+  const found = [];
+  let [off, other] = [0, 0];
+  for (const [i, { set, old, flare, starburst, support, match }] of situations(40).entries()) {
     const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst }, launch: { support, profile: {} }, ...(match && { consoleMatch: { saved: "yes", differ: match } }) } };
-    return Object.entries(real)
-      .map(([key, { value, enabled, visible: there, changed }]) => ({
-        key,
-        set,
-        ours: [rules.shown(row(key), world), rules.availability(row(key), world).enabled, rules.visible(row(key), world), rules.isChanged(row(key), world)],
-        // There an ultrawide size counts only until the launcher is opened again, and a mode of NoExcuse-SR also while
-        // another upscaler is picked and its row is not there.
-        real: [value, enabled, there, match ? changed : (changed && (key !== "NoExcuseMode" || there)) || (key === "Resolution" && !!set.Ultrawide)],
-      }));
-  });
-  assert.ok(list.some(({ real }) => !real[1]) && list.some(({ real }) => real[3]));
-  differences(list);
+    const keys = (holds) => every.filter(holds).map(({ key }) => key);
+    const there = ({ key }) => rules.visible(row(key), world);
+    const unusable = keys((own) => there(own) && !rules.availability(own, world).enabled);
+    const changes = keys((own) => rules.isChanged(own, world));
+    [off, other] = [off + unusable.length, other + changes.length];
+    found.push(
+      [`${i}`, { ...set, engine: [old && "older", flare && "flare", starburst && "starburst"].filter(Boolean), support, match }],
+      [`${i} hides`, keys((own) => !there(own))],
+      [`${i} turns off`, unusable],
+      [`${i} marks as changed`, changes],
+      [`${i} shows`, Object.fromEntries(every.filter(({ key }) => key in set && rules.shown(row(key), world) !== set[key]).map(({ key }) => [key, rules.shown(row(key), world)]))],
+    );
+  }
+  assert.ok(off && other);
+  known("rows-situations", found);
 });
 
 test("the last explicit upscaler or TAA pick resolves only incompatible choices", () => {

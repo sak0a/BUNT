@@ -1,0 +1,45 @@
+menus/None/0/On/On [Play] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On (beside the PC) on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (multiplayer compatibility file is missing), Kerosene OFF (multiplayer compatibility file is missing), Anti-Lag 2
+menus/None/1/On/On [Play, install 1] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On (beside the PC) on 0
+  + engine: @/1/jaxe/bin/jaxe.exe
+  + env: JAXE_RELEASE=2026.12.09.1
+  + release: 2026.12.09.1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene, Anti-Lag 2
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - release: 2026.12.24.1
+menus/None/0/Off/On [Play] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene, Anti-Lag 2
+menus/None/0/Off/Off [Play] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=Off on 0
+  + env: JAXE_NO_MODS=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (Mods is off), Anti-Lag 2
+menus/Some((true, true))/0/On/On [Play, Menus { vise: true, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+menus/Some((true, true))/1/On/On [Play, install 1, Menus { vise: true, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+menus/Some((true, true))/0/Off/On [Play, Menus { vise: true, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene, Anti-Lag 2
+menus/Some((true, true))/0/Off/Off [Play, Menus { vise: true, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=Off on 0
+  + env: JAXE_NO_MODS=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (Mods is off), Anti-Lag 2
+menus/Some((false, true))/0/On/On [Play, Menus { vise: false, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+menus/Some((false, true))/1/On/On [Play, install 1, Menus { vise: false, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene, Anti-Lag 2
+menus/Some((false, true))/0/Off/On [Play, Menus { vise: false, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene, Anti-Lag 2
+menus/Some((false, true))/0/Off/Off [Play, Menus { vise: false, kerosene: true }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=Off on 0
+  + env: JAXE_NO_MODS=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene OFF (Mods is off), Anti-Lag 2
+menus/Some((true, false))/0/On/On [Play, Menus { vise: true, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+menus/Some((true, false))/1/On/On [Play, install 1, Menus { vise: true, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (setup failed), Anti-Lag 2
+menus/Some((true, false))/0/Off/On [Play, Menus { vise: true, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (setup failed), Anti-Lag 2
+menus/Some((true, false))/0/Off/Off [Play, Menus { vise: true, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=Off on 0
+  + env: JAXE_NO_MODS=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu, Kerosene OFF (Mods is off), Anti-Lag 2
+menus/Some((false, false))/0/On/On [Play, Menus { vise: false, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+menus/Some((false, false))/1/On/On [Play, install 1, Menus { vise: false, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=On; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene OFF (setup failed), Anti-Lag 2
+menus/Some((false, false))/0/Off/On [Play, Menus { vise: false, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=On on 0
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene OFF (setup failed), Anti-Lag 2
+menus/Some((false, false))/0/Off/Off [Play, Menus { vise: false, kerosene: false }] ModMenu=On; Kerosene=On; Multiplayer=Off; Mods=Off on 0
+  + env: JAXE_NO_MODS=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, mod menu OFF (setup failed), Kerosene OFF (Mods is off), Anti-Lag 2

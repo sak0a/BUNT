@@ -81,12 +81,7 @@ pub fn resolve(settings: &Settings) -> Settings {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
-    use serde_json::{Value, json};
-
     use super::*;
-    use crate::files::TempDir;
     use crate::ini::Document;
     use crate::schema::schema;
     use crate::testing;
@@ -118,30 +113,28 @@ mod tests {
     }
 
     #[test]
-    fn the_quick_setup_resolves_as_in_the_powershell_launcher() {
-        let all = picks();
-        let pairs = |s: &Settings| -> Value {
-            let own = s.iter().filter(|(key, _)| key.starts_with("AmdNr"));
-            own.map(|(key, value)| (key.to_owned(), json!(value)))
-                .collect::<serde_json::Map<_, _>>()
-                .into()
-        };
-        let given: Vec<_> = all
-            .iter()
-            .map(|s| json!({ "settings": pairs(s) }))
-            .collect();
-        let dir = TempDir::new("quick").unwrap();
-        let file = dir.path().join("picks.json");
-        fs::write(&file, json!({ "rows": [], "picks": given }).to_string()).unwrap();
-        let out = testing::script("neural.ps1", &["-Picks", file.to_str().unwrap()]);
-        let theirs: Vec<Value> = serde_json::from_str(&out).unwrap();
-        assert_eq!(theirs.len(), all.len());
-        for (settings, theirs) in all.iter().zip(&theirs) {
-            let mut theirs = theirs["resolved"].clone();
-            let theirs = theirs.as_object_mut().unwrap();
-            theirs.retain(|key, _| key.starts_with("AmdNr"));
-            let ours = pairs(&resolve(settings));
-            assert_eq!(&ours, &json!(theirs), "{}", pairs(settings));
-        }
+    fn the_quick_setup_resolves_as_known() {
+        let all = picks().into_iter().enumerate().map(|(n, settings)| {
+            let now = resolve(&settings);
+            let changed: Vec<_> = now
+                .iter()
+                .filter(|(key, value)| settings.get(key) != *value)
+                .map(|(key, value)| format!("{key}={value}"))
+                .collect();
+            let get = |key| settings.get(key);
+            let what = format!(
+                "{:?} {:?} {:?}{}",
+                get("AmdNrQuickNr"),
+                get("AmdNrQuickPreset"),
+                get("AmdNrRuntime"),
+                if n % 2 == 1 {
+                    ", all others changed"
+                } else {
+                    ""
+                }
+            );
+            (what, changed.into())
+        });
+        testing::known_values("neural-quick", &[], all);
     }
 }

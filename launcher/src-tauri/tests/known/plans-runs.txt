@@ -1,0 +1,1931 @@
+runs/3/Preview/ [install 3] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + dry run: Command  run "@/3/local/game/Game.exe" --execute --console series-x -- -skipToIIS
+  + dry run: Dry run. Package fallbacks and connected devices are resolved during Play.
+  + dry run: Engine  @/3/jaxe/bin/jaxe.exe
+  + dry run: Engine switches
+  + dry run: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + dry run: Game settings
+  + dry run: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + dry run: Save profile  Default
+  + dry run: [launcher] JAXE_ALIAS_SHARE=1
+  + dry run: [launcher] JAXE_ANTILAG2=1
+  + dry run: [launcher] JAXE_APU_WORKERS=4
+  + dry run: [launcher] JAXE_ASYNC_COMPUTE=1
+  + dry run: [launcher] JAXE_ASYNC_RESIDENT=1
+  + dry run: [launcher] JAXE_BACKGROUND_FPS=30
+  + dry run: [launcher] JAXE_BATCH_SIGNALS=0
+  + dry run: [launcher] JAXE_BC7_DISK=0
+  + dry run: [launcher] JAXE_CACHE_DIR=<redacted>
+  + dry run: [launcher] JAXE_COMPACT_HEAPS=1
+  + dry run: [launcher] JAXE_CONTROLS=auto
+  + dry run: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + dry run: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + dry run: [launcher] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_D3D12_DRED=1
+  + dry run: [launcher] JAXE_DATA_DIR=<redacted>
+  + dry run: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + dry run: [launcher] JAXE_DOF=off
+  + dry run: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + dry run: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + dry run: [launcher] JAXE_FAST_SIM=0
+  + dry run: [launcher] JAXE_FED_HEAP_HIGH=0
+  + dry run: [launcher] JAXE_FEED_DIRECT=1
+  + dry run: [launcher] JAXE_FOG_DEFAULT=title
+  + dry run: [launcher] JAXE_FOLD_SENDS=1
+  + dry run: [launcher] JAXE_GAME_DIR=<redacted>
+  + dry run: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + dry run: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + dry run: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + dry run: [launcher] JAXE_HEAT_HAZE=0
+  + dry run: [launcher] JAXE_JOIN_WAKE=1
+  + dry run: [launcher] JAXE_LAUNCHER_DIR=<redacted>
+  + dry run: [launcher] JAXE_LAZY_COMPUTE=0
+  + dry run: [launcher] JAXE_LOADING_FPS=60
+  + dry run: [launcher] JAXE_MATCH_MONITOR=1
+  + dry run: [launcher] JAXE_MEMORY_AUTO=1
+  + dry run: [launcher] JAXE_MEMORY_ORPHANS=1
+  + dry run: [launcher] JAXE_MESH_WAVE32=1
+  + dry run: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + dry run: [launcher] JAXE_MIP_TILES=0
+  + dry run: [launcher] JAXE_NATIVE_RENDER=0
+  + dry run: [launcher] JAXE_OBJECT_DIRECT=1
+  + dry run: [launcher] JAXE_PAUSE_FPS=60
+  + dry run: [launcher] JAXE_PIECES_DIRECT=0
+  + dry run: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  + dry run: [launcher] JAXE_PREPARE_AHEAD=0
+  + dry run: [launcher] JAXE_PRESENT_CAP=1
+  + dry run: [launcher] JAXE_PROBE_OPT=auto
+  + dry run: [launcher] JAXE_RAIN_FIX=1
+  + dry run: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + dry run: [launcher] JAXE_RECENT_PIPELINES=0
+  + dry run: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + dry run: [launcher] JAXE_RELEASE=<redacted>
+  + dry run: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + dry run: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + dry run: [launcher] JAXE_RT_FAST_TRACE=1
+  + dry run: [launcher] JAXE_SEND_AS_PREPARED=1
+  + dry run: [launcher] JAXE_SHADER_OPT=16716287
+  + dry run: [launcher] JAXE_SMART_TRIM=1
+  + dry run: [launcher] JAXE_SMEM_VEC=0
+  + dry run: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + dry run: [launcher] JAXE_STARTUP_PROFILE=<redacted>
+  + dry run: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + dry run: [launcher] JAXE_SUBMIT_AHEAD=1
+  + dry run: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + dry run: [launcher] JAXE_THEME=<redacted>
+  + dry run: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + dry run: [launcher] JAXE_THEME_BG=<redacted>
+  + dry run: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + dry run: [launcher] JAXE_TRANSFER_LANES=0
+  + dry run: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + dry run: [launcher] JAXE_ULTRAWIDE=off
+  + dry run: [launcher] JAXE_UPSCALER=fsr
+  + dry run: [launcher] JAXE_UPSCALER_BIAS=0
+  + dry run: [launcher] JAXE_VIEW_RESIDENCY=1
+  + dry run: [launcher] JAXE_VIGNETTE=on
+  + dry run: [launcher] JAXE_VRR_HZ=0
+  + dry run: [launcher] JAXE_WAIT_SPIN_US=50
+  + dry run: [launcher] JAXE_WEATHER_FIX=1
+  + dry run: [launcher] JAXE_WORLD_LIGHTING=0
+  + dry run: anti_lag = on
+  + dry run: bvh_quality = default
+  + dry run: directional_shadow_quality = medium
+  + dry run: display_mode = borderless
+  + dry run: fov_scale = default
+  + dry run: frame_gen = off
+  + dry run: frame_generation = off
+  + dry run: frame_rate = 60
+  + dry run: fsr_version = 4.1
+  + dry run: full_size_glass = off
+  + dry run: full_size_reflections = off
+  + dry run: full_size_water = off
+  + dry run: global_illumination_quality = default
+  + dry run: grass_lod = default
+  + dry run: hair_gpu_memory_budget = default
+  + dry run: lens_flare_intensity = 1.0
+  + dry run: local_shadow_quality = medium
+  + dry run: lod_scale = default
+  + dry run: motion_blur = off
+  + dry run: particle_quality = default
+  + dry run: reflection_quality = medium
+  + dry run: resolution = 2560x1440
+  + dry run: rt_directional_shadows = default
+  + dry run: rt_dynamic_shadows = default
+  + dry run: rt_local_shadows = default
+  + dry run: rt_lod_light_shadows = default
+  + dry run: scaling_mode = default
+  + dry run: screen_lighting = off
+  + dry run: small_cull_threshold = default
+  + dry run: taa = default
+  + dry run: tex_lod_scale_global = 1.5
+  + dry run: texture_detail = default
+  + dry run: texture_streaming_quality = default
+  + dry run: ultrawide = off
+  + dry run: upscaler_mode = default
+  + dry run: upscaler_sharpening = 1
+  + dry run: volumetrics_quality = default
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + preview: Command  run --console series-x
+  + preview: Engine  @/3/jaxe/bin/jaxe.exe
+  + preview: Engine switches
+  + preview: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + preview: Game settings
+  + preview: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + preview: Save profile  Default
+  + preview: [launcher] JAXE_ALIAS_SHARE=1
+  + preview: [launcher] JAXE_ANTILAG2=1
+  + preview: [launcher] JAXE_APU_WORKERS=4
+  + preview: [launcher] JAXE_ASYNC_COMPUTE=1
+  + preview: [launcher] JAXE_ASYNC_RESIDENT=1
+  + preview: [launcher] JAXE_BACKGROUND_FPS=30
+  + preview: [launcher] JAXE_BATCH_SIGNALS=0
+  + preview: [launcher] JAXE_BC7_DISK=0
+  + preview: [launcher] JAXE_COMPACT_HEAPS=1
+  + preview: [launcher] JAXE_CONTROLS=auto
+  + preview: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + preview: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + preview: [launcher] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + preview: [launcher] JAXE_DOF=off
+  + preview: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + preview: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + preview: [launcher] JAXE_FAST_SIM=0
+  + preview: [launcher] JAXE_FED_HEAP_HIGH=0
+  + preview: [launcher] JAXE_FEED_DIRECT=1
+  + preview: [launcher] JAXE_FOG_DEFAULT=title
+  + preview: [launcher] JAXE_FOLD_SENDS=1
+  + preview: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + preview: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + preview: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + preview: [launcher] JAXE_HEAT_HAZE=0
+  + preview: [launcher] JAXE_JOIN_WAKE=1
+  + preview: [launcher] JAXE_LAZY_COMPUTE=0
+  + preview: [launcher] JAXE_LOADING_FPS=60
+  + preview: [launcher] JAXE_MATCH_MONITOR=1
+  + preview: [launcher] JAXE_MEMORY_AUTO=1
+  + preview: [launcher] JAXE_MEMORY_ORPHANS=1
+  + preview: [launcher] JAXE_MESH_WAVE32=1
+  + preview: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + preview: [launcher] JAXE_MIP_TILES=0
+  + preview: [launcher] JAXE_NATIVE_RENDER=0
+  + preview: [launcher] JAXE_OBJECT_DIRECT=1
+  + preview: [launcher] JAXE_PAUSE_FPS=60
+  + preview: [launcher] JAXE_PIECES_DIRECT=0
+  + preview: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=5
+  + preview: [launcher] JAXE_PREPARE_AHEAD=0
+  + preview: [launcher] JAXE_PRESENT_CAP=1
+  + preview: [launcher] JAXE_PROBE_OPT=auto
+  + preview: [launcher] JAXE_RAIN_FIX=1
+  + preview: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + preview: [launcher] JAXE_RECENT_PIPELINES=0
+  + preview: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + preview: [launcher] JAXE_RELEASE=<redacted>
+  + preview: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + preview: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + preview: [launcher] JAXE_RT_FAST_TRACE=1
+  + preview: [launcher] JAXE_SEND_AS_PREPARED=1
+  + preview: [launcher] JAXE_SHADER_OPT=16716287
+  + preview: [launcher] JAXE_SMART_TRIM=1
+  + preview: [launcher] JAXE_SMEM_VEC=0
+  + preview: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + preview: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + preview: [launcher] JAXE_SUBMIT_AHEAD=1
+  + preview: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + preview: [launcher] JAXE_THEME=<redacted>
+  + preview: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + preview: [launcher] JAXE_THEME_BG=<redacted>
+  + preview: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + preview: [launcher] JAXE_TRANSFER_LANES=0
+  + preview: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + preview: [launcher] JAXE_ULTRAWIDE=off
+  + preview: [launcher] JAXE_UPSCALER=fsr
+  + preview: [launcher] JAXE_UPSCALER_BIAS=0
+  + preview: [launcher] JAXE_VIEW_RESIDENCY=1
+  + preview: [launcher] JAXE_VIGNETTE=on
+  + preview: [launcher] JAXE_VRR_HZ=0
+  + preview: [launcher] JAXE_WAIT_SPIN_US=50
+  + preview: [launcher] JAXE_WEATHER_FIX=1
+  + preview: [launcher] JAXE_WORLD_LIGHTING=0
+  + preview: anti_lag = on
+  + preview: bvh_quality = default
+  + preview: directional_shadow_quality = medium
+  + preview: display_mode = borderless
+  + preview: fov_scale = default
+  + preview: frame_gen = off
+  + preview: frame_generation = off
+  + preview: frame_rate = 60
+  + preview: fsr_version = 4.1
+  + preview: full_size_glass = off
+  + preview: full_size_reflections = off
+  + preview: full_size_water = off
+  + preview: global_illumination_quality = default
+  + preview: grass_lod = default
+  + preview: hair_gpu_memory_budget = default
+  + preview: lens_flare_intensity = 1.0
+  + preview: local_shadow_quality = medium
+  + preview: lod_scale = default
+  + preview: motion_blur = off
+  + preview: particle_quality = default
+  + preview: reflection_quality = medium
+  + preview: resolution = 2560x1440
+  + preview: rt_directional_shadows = default
+  + preview: rt_dynamic_shadows = default
+  + preview: rt_local_shadows = default
+  + preview: rt_lod_light_shadows = default
+  + preview: scaling_mode = default
+  + preview: screen_lighting = off
+  + preview: small_cull_threshold = default
+  + preview: taa = default
+  + preview: tex_lod_scale_global = 1.5
+  + preview: texture_detail = default
+  + preview: texture_streaming_quality = default
+  + preview: ultrawide = off
+  + preview: upscaler_mode = default
+  + preview: upscaler_sharpening = 1
+  + preview: volumetrics_quality = default
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/3/Preview/ [install 3] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Preview/JAXE_CPU_BALANCED=1 [install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+runs/3/Preview/JAXE_CPU_BALANCED=1 [install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Preview/JAXE_X=1 [install 3] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+runs/3/Preview/JAXE_X=1 [install 3] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Preview/JAXE_NATIVE_NR=pre,100,0 [install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+runs/3/Preview/JAXE_NATIVE_NR=pre,100,0 [install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Play/ [Play, install 3] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + dry run: Command  run "@/3/local/game/Game.exe" --execute --console series-x -- -skipToIIS
+  + dry run: Dry run. Package fallbacks and connected devices are resolved during Play.
+  + dry run: Engine  @/3/jaxe/bin/jaxe.exe
+  + dry run: Engine switches
+  + dry run: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + dry run: Game settings
+  + dry run: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + dry run: Save profile  Default
+  + dry run: [launcher] JAXE_ALIAS_SHARE=1
+  + dry run: [launcher] JAXE_ANTILAG2=1
+  + dry run: [launcher] JAXE_APU_WORKERS=4
+  + dry run: [launcher] JAXE_ASYNC_COMPUTE=1
+  + dry run: [launcher] JAXE_ASYNC_RESIDENT=1
+  + dry run: [launcher] JAXE_BACKGROUND_FPS=30
+  + dry run: [launcher] JAXE_BATCH_SIGNALS=0
+  + dry run: [launcher] JAXE_BC7_DISK=0
+  + dry run: [launcher] JAXE_CACHE_DIR=<redacted>
+  + dry run: [launcher] JAXE_COMPACT_HEAPS=1
+  + dry run: [launcher] JAXE_CONTROLS=auto
+  + dry run: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + dry run: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + dry run: [launcher] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_D3D12_DRED=1
+  + dry run: [launcher] JAXE_DATA_DIR=<redacted>
+  + dry run: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + dry run: [launcher] JAXE_DOF=off
+  + dry run: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + dry run: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + dry run: [launcher] JAXE_FAST_SIM=0
+  + dry run: [launcher] JAXE_FED_HEAP_HIGH=0
+  + dry run: [launcher] JAXE_FEED_DIRECT=1
+  + dry run: [launcher] JAXE_FOG_DEFAULT=title
+  + dry run: [launcher] JAXE_FOLD_SENDS=1
+  + dry run: [launcher] JAXE_GAME_DIR=<redacted>
+  + dry run: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + dry run: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + dry run: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + dry run: [launcher] JAXE_HEAT_HAZE=0
+  + dry run: [launcher] JAXE_JOIN_WAKE=1
+  + dry run: [launcher] JAXE_LAUNCHER_DIR=<redacted>
+  + dry run: [launcher] JAXE_LAZY_COMPUTE=0
+  + dry run: [launcher] JAXE_LOADING_FPS=60
+  + dry run: [launcher] JAXE_MATCH_MONITOR=1
+  + dry run: [launcher] JAXE_MEMORY_AUTO=1
+  + dry run: [launcher] JAXE_MEMORY_ORPHANS=1
+  + dry run: [launcher] JAXE_MESH_WAVE32=1
+  + dry run: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + dry run: [launcher] JAXE_MIP_TILES=0
+  + dry run: [launcher] JAXE_NATIVE_RENDER=0
+  + dry run: [launcher] JAXE_OBJECT_DIRECT=1
+  + dry run: [launcher] JAXE_PAUSE_FPS=60
+  + dry run: [launcher] JAXE_PIECES_DIRECT=0
+  + dry run: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  + dry run: [launcher] JAXE_PREPARE_AHEAD=0
+  + dry run: [launcher] JAXE_PRESENT_CAP=1
+  + dry run: [launcher] JAXE_PROBE_OPT=auto
+  + dry run: [launcher] JAXE_RAIN_FIX=1
+  + dry run: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + dry run: [launcher] JAXE_RECENT_PIPELINES=0
+  + dry run: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + dry run: [launcher] JAXE_RELEASE=<redacted>
+  + dry run: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + dry run: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + dry run: [launcher] JAXE_RT_FAST_TRACE=1
+  + dry run: [launcher] JAXE_SEND_AS_PREPARED=1
+  + dry run: [launcher] JAXE_SHADER_OPT=16716287
+  + dry run: [launcher] JAXE_SMART_TRIM=1
+  + dry run: [launcher] JAXE_SMEM_VEC=0
+  + dry run: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + dry run: [launcher] JAXE_STARTUP_PROFILE=<redacted>
+  + dry run: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + dry run: [launcher] JAXE_SUBMIT_AHEAD=1
+  + dry run: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + dry run: [launcher] JAXE_THEME=<redacted>
+  + dry run: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + dry run: [launcher] JAXE_THEME_BG=<redacted>
+  + dry run: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + dry run: [launcher] JAXE_TRANSFER_LANES=0
+  + dry run: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + dry run: [launcher] JAXE_ULTRAWIDE=off
+  + dry run: [launcher] JAXE_UPSCALER=fsr
+  + dry run: [launcher] JAXE_UPSCALER_BIAS=0
+  + dry run: [launcher] JAXE_VIEW_RESIDENCY=1
+  + dry run: [launcher] JAXE_VIGNETTE=on
+  + dry run: [launcher] JAXE_VRR_HZ=0
+  + dry run: [launcher] JAXE_WAIT_SPIN_US=50
+  + dry run: [launcher] JAXE_WEATHER_FIX=1
+  + dry run: [launcher] JAXE_WORLD_LIGHTING=0
+  + dry run: anti_lag = on
+  + dry run: bvh_quality = default
+  + dry run: directional_shadow_quality = medium
+  + dry run: display_mode = borderless
+  + dry run: fov_scale = default
+  + dry run: frame_gen = off
+  + dry run: frame_generation = off
+  + dry run: frame_rate = 60
+  + dry run: fsr_version = 4.1
+  + dry run: full_size_glass = off
+  + dry run: full_size_reflections = off
+  + dry run: full_size_water = off
+  + dry run: global_illumination_quality = default
+  + dry run: grass_lod = default
+  + dry run: hair_gpu_memory_budget = default
+  + dry run: lens_flare_intensity = 1.0
+  + dry run: local_shadow_quality = medium
+  + dry run: lod_scale = default
+  + dry run: motion_blur = off
+  + dry run: particle_quality = default
+  + dry run: reflection_quality = medium
+  + dry run: resolution = 2560x1440
+  + dry run: rt_directional_shadows = default
+  + dry run: rt_dynamic_shadows = default
+  + dry run: rt_local_shadows = default
+  + dry run: rt_lod_light_shadows = default
+  + dry run: scaling_mode = default
+  + dry run: screen_lighting = off
+  + dry run: small_cull_threshold = default
+  + dry run: taa = default
+  + dry run: tex_lod_scale_global = 1.5
+  + dry run: texture_detail = default
+  + dry run: texture_streaming_quality = default
+  + dry run: ultrawide = off
+  + dry run: upscaler_mode = default
+  + dry run: upscaler_sharpening = 1
+  + dry run: volumetrics_quality = default
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  + preview: Command  run --console series-x
+  + preview: Engine  @/3/jaxe/bin/jaxe.exe
+  + preview: Engine switches
+  + preview: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + preview: Game settings
+  + preview: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + preview: Save profile  Default
+  + preview: [launcher] JAXE_ALIAS_SHARE=1
+  + preview: [launcher] JAXE_ANTILAG2=1
+  + preview: [launcher] JAXE_APU_WORKERS=4
+  + preview: [launcher] JAXE_ASYNC_COMPUTE=1
+  + preview: [launcher] JAXE_ASYNC_RESIDENT=1
+  + preview: [launcher] JAXE_BACKGROUND_FPS=30
+  + preview: [launcher] JAXE_BATCH_SIGNALS=0
+  + preview: [launcher] JAXE_BC7_DISK=0
+  + preview: [launcher] JAXE_COMPACT_HEAPS=1
+  + preview: [launcher] JAXE_CONTROLS=auto
+  + preview: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + preview: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + preview: [launcher] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_D3D12_DRED=1
+  + preview: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + preview: [launcher] JAXE_DOF=off
+  + preview: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + preview: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + preview: [launcher] JAXE_FAST_SIM=0
+  + preview: [launcher] JAXE_FED_HEAP_HIGH=0
+  + preview: [launcher] JAXE_FEED_DIRECT=1
+  + preview: [launcher] JAXE_FOG_DEFAULT=title
+  + preview: [launcher] JAXE_FOLD_SENDS=1
+  + preview: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + preview: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + preview: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + preview: [launcher] JAXE_HEAT_HAZE=0
+  + preview: [launcher] JAXE_JOIN_WAKE=1
+  + preview: [launcher] JAXE_LAZY_COMPUTE=0
+  + preview: [launcher] JAXE_LOADING_FPS=60
+  + preview: [launcher] JAXE_MATCH_MONITOR=1
+  + preview: [launcher] JAXE_MEMORY_AUTO=1
+  + preview: [launcher] JAXE_MEMORY_ORPHANS=1
+  + preview: [launcher] JAXE_MESH_WAVE32=1
+  + preview: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + preview: [launcher] JAXE_MIP_TILES=0
+  + preview: [launcher] JAXE_NATIVE_RENDER=0
+  + preview: [launcher] JAXE_OBJECT_DIRECT=1
+  + preview: [launcher] JAXE_PAUSE_FPS=60
+  + preview: [launcher] JAXE_PIECES_DIRECT=0
+  + preview: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=5
+  + preview: [launcher] JAXE_PREPARE_AHEAD=0
+  + preview: [launcher] JAXE_PRESENT_CAP=1
+  + preview: [launcher] JAXE_PROBE_OPT=auto
+  + preview: [launcher] JAXE_RAIN_FIX=1
+  + preview: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + preview: [launcher] JAXE_RECENT_PIPELINES=0
+  + preview: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + preview: [launcher] JAXE_RELEASE=<redacted>
+  + preview: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + preview: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + preview: [launcher] JAXE_RT_FAST_TRACE=1
+  + preview: [launcher] JAXE_SEND_AS_PREPARED=1
+  + preview: [launcher] JAXE_SHADER_OPT=16716287
+  + preview: [launcher] JAXE_SMART_TRIM=1
+  + preview: [launcher] JAXE_SMEM_VEC=0
+  + preview: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + preview: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + preview: [launcher] JAXE_SUBMIT_AHEAD=1
+  + preview: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + preview: [launcher] JAXE_THEME=<redacted>
+  + preview: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + preview: [launcher] JAXE_THEME_BG=<redacted>
+  + preview: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + preview: [launcher] JAXE_TRANSFER_LANES=0
+  + preview: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + preview: [launcher] JAXE_ULTRAWIDE=off
+  + preview: [launcher] JAXE_UPSCALER=fsr
+  + preview: [launcher] JAXE_UPSCALER_BIAS=0
+  + preview: [launcher] JAXE_VIEW_RESIDENCY=1
+  + preview: [launcher] JAXE_VIGNETTE=on
+  + preview: [launcher] JAXE_VRR_HZ=0
+  + preview: [launcher] JAXE_WAIT_SPIN_US=50
+  + preview: [launcher] JAXE_WEATHER_FIX=1
+  + preview: [launcher] JAXE_WORLD_LIGHTING=0
+  + preview: anti_lag = on
+  + preview: bvh_quality = default
+  + preview: directional_shadow_quality = medium
+  + preview: display_mode = borderless
+  + preview: fov_scale = default
+  + preview: frame_gen = off
+  + preview: frame_generation = off
+  + preview: frame_rate = 60
+  + preview: fsr_version = 4.1
+  + preview: full_size_glass = off
+  + preview: full_size_reflections = off
+  + preview: full_size_water = off
+  + preview: global_illumination_quality = default
+  + preview: grass_lod = default
+  + preview: hair_gpu_memory_budget = default
+  + preview: lens_flare_intensity = 1.0
+  + preview: local_shadow_quality = medium
+  + preview: lod_scale = default
+  + preview: motion_blur = off
+  + preview: particle_quality = default
+  + preview: reflection_quality = medium
+  + preview: resolution = 2560x1440
+  + preview: rt_directional_shadows = default
+  + preview: rt_dynamic_shadows = default
+  + preview: rt_local_shadows = default
+  + preview: rt_lod_light_shadows = default
+  + preview: scaling_mode = default
+  + preview: screen_lighting = off
+  + preview: small_cull_threshold = default
+  + preview: taa = default
+  + preview: tex_lod_scale_global = 1.5
+  + preview: texture_detail = default
+  + preview: texture_streaming_quality = default
+  + preview: ultrawide = off
+  + preview: upscaler_mode = default
+  + preview: upscaler_sharpening = 1
+  + preview: volumetrics_quality = default
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/3/Play/ [Play, install 3] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Play/JAXE_CPU_BALANCED=1 [Play, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+runs/3/Play/JAXE_CPU_BALANCED=1 [Play, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Play/JAXE_X=1 [Play, install 3] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+runs/3/Play/JAXE_X=1 [Play, install 3] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+runs/3/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Tune/ [Tune, install 3] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + dry run: Command  run "@/3/local/game/Game.exe" --execute --console series-x -- -skipToIIS
+  + dry run: Dry run. Package fallbacks and connected devices are resolved during Play.
+  + dry run: Engine  @/3/jaxe/bin/jaxe.exe
+  + dry run: Engine switches
+  + dry run: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + dry run: Game settings
+  + dry run: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + dry run: Save profile  Default
+  + dry run: [launcher] JAXE_ALIAS_SHARE=1
+  + dry run: [launcher] JAXE_ANTILAG2=1
+  + dry run: [launcher] JAXE_APU_WORKERS=4
+  + dry run: [launcher] JAXE_ASYNC_COMPUTE=1
+  + dry run: [launcher] JAXE_ASYNC_RESIDENT=1
+  + dry run: [launcher] JAXE_BACKGROUND_FPS=30
+  + dry run: [launcher] JAXE_BATCH_SIGNALS=0
+  + dry run: [launcher] JAXE_BC7_DISK=0
+  + dry run: [launcher] JAXE_CACHE_DIR=<redacted>
+  + dry run: [launcher] JAXE_COMPACT_HEAPS=1
+  + dry run: [launcher] JAXE_CONTROLS=auto
+  + dry run: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + dry run: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + dry run: [launcher] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_D3D12_DRED=1
+  + dry run: [launcher] JAXE_DATA_DIR=<redacted>
+  + dry run: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + dry run: [launcher] JAXE_DOF=off
+  + dry run: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + dry run: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + dry run: [launcher] JAXE_FAST_SIM=0
+  + dry run: [launcher] JAXE_FED_HEAP_HIGH=0
+  + dry run: [launcher] JAXE_FEED_DIRECT=1
+  + dry run: [launcher] JAXE_FOG_DEFAULT=title
+  + dry run: [launcher] JAXE_FOLD_SENDS=1
+  + dry run: [launcher] JAXE_GAME_DIR=<redacted>
+  + dry run: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + dry run: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + dry run: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + dry run: [launcher] JAXE_HEAT_HAZE=0
+  + dry run: [launcher] JAXE_JOIN_WAKE=1
+  + dry run: [launcher] JAXE_LAUNCHER_DIR=<redacted>
+  + dry run: [launcher] JAXE_LAZY_COMPUTE=0
+  + dry run: [launcher] JAXE_LOADING_FPS=60
+  + dry run: [launcher] JAXE_MATCH_MONITOR=1
+  + dry run: [launcher] JAXE_MEMORY_AUTO=1
+  + dry run: [launcher] JAXE_MEMORY_ORPHANS=1
+  + dry run: [launcher] JAXE_MESH_WAVE32=1
+  + dry run: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + dry run: [launcher] JAXE_MIP_TILES=0
+  + dry run: [launcher] JAXE_NATIVE_RENDER=0
+  + dry run: [launcher] JAXE_OBJECT_DIRECT=1
+  + dry run: [launcher] JAXE_PAUSE_FPS=60
+  + dry run: [launcher] JAXE_PIECES_DIRECT=0
+  + dry run: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  + dry run: [launcher] JAXE_PREPARE_AHEAD=0
+  + dry run: [launcher] JAXE_PRESENT_CAP=1
+  + dry run: [launcher] JAXE_PROBE_OPT=auto
+  + dry run: [launcher] JAXE_RAIN_FIX=1
+  + dry run: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + dry run: [launcher] JAXE_RECENT_PIPELINES=0
+  + dry run: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + dry run: [launcher] JAXE_RELEASE=<redacted>
+  + dry run: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + dry run: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + dry run: [launcher] JAXE_RT_FAST_TRACE=1
+  + dry run: [launcher] JAXE_SEND_AS_PREPARED=1
+  + dry run: [launcher] JAXE_SHADER_OPT=16716287
+  + dry run: [launcher] JAXE_SMART_TRIM=1
+  + dry run: [launcher] JAXE_SMEM_VEC=0
+  + dry run: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + dry run: [launcher] JAXE_STARTUP_PROFILE=<redacted>
+  + dry run: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + dry run: [launcher] JAXE_SUBMIT_AHEAD=1
+  + dry run: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + dry run: [launcher] JAXE_THEME=<redacted>
+  + dry run: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + dry run: [launcher] JAXE_THEME_BG=<redacted>
+  + dry run: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + dry run: [launcher] JAXE_TRANSFER_LANES=0
+  + dry run: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + dry run: [launcher] JAXE_ULTRAWIDE=off
+  + dry run: [launcher] JAXE_UPSCALER=fsr
+  + dry run: [launcher] JAXE_UPSCALER_BIAS=0
+  + dry run: [launcher] JAXE_VIEW_RESIDENCY=1
+  + dry run: [launcher] JAXE_VIGNETTE=on
+  + dry run: [launcher] JAXE_VRR_HZ=0
+  + dry run: [launcher] JAXE_WAIT_SPIN_US=50
+  + dry run: [launcher] JAXE_WEATHER_FIX=1
+  + dry run: [launcher] JAXE_WORLD_LIGHTING=0
+  + dry run: anti_lag = on
+  + dry run: bvh_quality = default
+  + dry run: directional_shadow_quality = medium
+  + dry run: display_mode = borderless
+  + dry run: fov_scale = default
+  + dry run: frame_gen = off
+  + dry run: frame_generation = off
+  + dry run: frame_rate = 60
+  + dry run: fsr_version = 4.1
+  + dry run: full_size_glass = off
+  + dry run: full_size_reflections = off
+  + dry run: full_size_water = off
+  + dry run: global_illumination_quality = default
+  + dry run: grass_lod = default
+  + dry run: hair_gpu_memory_budget = default
+  + dry run: lens_flare_intensity = 1.0
+  + dry run: local_shadow_quality = medium
+  + dry run: lod_scale = default
+  + dry run: motion_blur = off
+  + dry run: particle_quality = default
+  + dry run: reflection_quality = medium
+  + dry run: resolution = 2560x1440
+  + dry run: rt_directional_shadows = default
+  + dry run: rt_dynamic_shadows = default
+  + dry run: rt_local_shadows = default
+  + dry run: rt_lod_light_shadows = default
+  + dry run: scaling_mode = default
+  + dry run: screen_lighting = off
+  + dry run: small_cull_threshold = default
+  + dry run: taa = default
+  + dry run: tex_lod_scale_global = 1.5
+  + dry run: texture_detail = default
+  + dry run: texture_streaming_quality = default
+  + dry run: ultrawide = off
+  + dry run: upscaler_mode = default
+  + dry run: upscaler_sharpening = 1
+  + dry run: volumetrics_quality = default
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + preview: Command  run --console series-x
+  + preview: Engine  @/3/jaxe/bin/jaxe.exe
+  + preview: Engine switches
+  + preview: Game SHA-256  3C05532B0279FB11707418DF0DCAD58A9E8A73985DA9E9026F2D311C94A205A1
+  + preview: Game settings
+  + preview: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  + preview: Save profile  Default
+  + preview: [launcher] JAXE_ALIAS_SHARE=1
+  + preview: [launcher] JAXE_ANTILAG2=1
+  + preview: [launcher] JAXE_APU_WORKERS=4
+  + preview: [launcher] JAXE_ASYNC_COMPUTE=1
+  + preview: [launcher] JAXE_ASYNC_RESIDENT=1
+  + preview: [launcher] JAXE_BACKGROUND_FPS=30
+  + preview: [launcher] JAXE_BATCH_SIGNALS=0
+  + preview: [launcher] JAXE_BC7_DISK=0
+  + preview: [launcher] JAXE_COMPACT_HEAPS=1
+  + preview: [launcher] JAXE_CONTROLS=auto
+  + preview: [launcher] JAXE_COPY_ON_GRAPHICS=1
+  + preview: [launcher] JAXE_COPY_SHARED_BUDGET=0
+  + preview: [launcher] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_DISPLAY_MODE=<redacted>
+  + preview: [launcher] JAXE_DOF=off
+  + preview: [launcher] JAXE_DYNAMIC_ASYNC=0
+  + preview: [launcher] JAXE_FAST_COMPUTE_SHADERS=1
+  + preview: [launcher] JAXE_FAST_SIM=0
+  + preview: [launcher] JAXE_FED_HEAP_HIGH=0
+  + preview: [launcher] JAXE_FEED_DIRECT=1
+  + preview: [launcher] JAXE_FOG_DEFAULT=title
+  + preview: [launcher] JAXE_FOLD_SENDS=1
+  + preview: [launcher] JAXE_GPU_PROFILE_SHOWN=<redacted>
+  + preview: [launcher] JAXE_GROUP_BARRIER_LISTS=0
+  + preview: [launcher] JAXE_GUARD_MESH_INDIRECT=0
+  + preview: [launcher] JAXE_HEAT_HAZE=0
+  + preview: [launcher] JAXE_JOIN_WAKE=1
+  + preview: [launcher] JAXE_LAZY_COMPUTE=0
+  + preview: [launcher] JAXE_LOADING_FPS=60
+  + preview: [launcher] JAXE_MATCH_MONITOR=1
+  + preview: [launcher] JAXE_MEMORY_AUTO=1
+  + preview: [launcher] JAXE_MEMORY_ORPHANS=1
+  + preview: [launcher] JAXE_MESH_WAVE32=1
+  + preview: [launcher] JAXE_MIP_SAMPLE_SHADER=0
+  + preview: [launcher] JAXE_MIP_TILES=0
+  + preview: [launcher] JAXE_NATIVE_RENDER=0
+  + preview: [launcher] JAXE_OBJECT_DIRECT=1
+  + preview: [launcher] JAXE_PAUSE_FPS=60
+  + preview: [launcher] JAXE_PIECES_DIRECT=0
+  + preview: [launcher] JAXE_PIPELINE_SMOOTH=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=5
+  + preview: [launcher] JAXE_PREPARE_AHEAD=0
+  + preview: [launcher] JAXE_PRESENT_CAP=1
+  + preview: [launcher] JAXE_PROBE_OPT=auto
+  + preview: [launcher] JAXE_RAIN_FIX=1
+  + preview: [launcher] JAXE_RDNA4=tiles,probe,limit,mips,prebuild
+  + preview: [launcher] JAXE_RECENT_PIPELINES=0
+  + preview: [launcher] JAXE_RELAY_COPY_QUEUE=0
+  + preview: [launcher] JAXE_RELEASE=<redacted>
+  + preview: [launcher] JAXE_RETAIN_GEOMETRY=0
+  + preview: [launcher] JAXE_ROAD_GRADIENTS=auto
+  + preview: [launcher] JAXE_RT_FAST_TRACE=1
+  + preview: [launcher] JAXE_SEND_AS_PREPARED=1
+  + preview: [launcher] JAXE_SHADER_OPT=16716287
+  + preview: [launcher] JAXE_SMART_TRIM=1
+  + preview: [launcher] JAXE_SMEM_VEC=0
+  + preview: [launcher] JAXE_SPARSE_UNMAP_BATCH=0
+  + preview: [launcher] JAXE_STREAM_KEEP_TOTAL=1
+  + preview: [launcher] JAXE_SUBMIT_AHEAD=1
+  + preview: [launcher] JAXE_SUBRENDER_WORKERS=5
+  + preview: [launcher] JAXE_THEME=<redacted>
+  + preview: [launcher] JAXE_THEME_ACCENT=<redacted>
+  + preview: [launcher] JAXE_THEME_BG=<redacted>
+  + preview: [launcher] JAXE_TITLE_PRIO_CLAMP=1
+  + preview: [launcher] JAXE_TRANSFER_LANES=0
+  + preview: [launcher] JAXE_TRANSLATE_DEMAND=0
+  + preview: [launcher] JAXE_ULTRAWIDE=off
+  + preview: [launcher] JAXE_UPSCALER=fsr
+  + preview: [launcher] JAXE_UPSCALER_BIAS=0
+  + preview: [launcher] JAXE_VIEW_RESIDENCY=1
+  + preview: [launcher] JAXE_VIGNETTE=on
+  + preview: [launcher] JAXE_VRR_HZ=0
+  + preview: [launcher] JAXE_WAIT_SPIN_US=50
+  + preview: [launcher] JAXE_WEATHER_FIX=1
+  + preview: [launcher] JAXE_WORLD_LIGHTING=0
+  + preview: anti_lag = on
+  + preview: bvh_quality = default
+  + preview: directional_shadow_quality = medium
+  + preview: display_mode = borderless
+  + preview: fov_scale = default
+  + preview: frame_gen = off
+  + preview: frame_generation = off
+  + preview: frame_rate = 60
+  + preview: fsr_version = 4.1
+  + preview: full_size_glass = off
+  + preview: full_size_reflections = off
+  + preview: full_size_water = off
+  + preview: global_illumination_quality = default
+  + preview: grass_lod = default
+  + preview: hair_gpu_memory_budget = default
+  + preview: lens_flare_intensity = 1.0
+  + preview: local_shadow_quality = medium
+  + preview: lod_scale = default
+  + preview: motion_blur = off
+  + preview: particle_quality = default
+  + preview: reflection_quality = medium
+  + preview: resolution = 2560x1440
+  + preview: rt_directional_shadows = default
+  + preview: rt_dynamic_shadows = default
+  + preview: rt_local_shadows = default
+  + preview: rt_lod_light_shadows = default
+  + preview: scaling_mode = default
+  + preview: screen_lighting = off
+  + preview: small_cull_threshold = default
+  + preview: taa = default
+  + preview: tex_lod_scale_global = 1.5
+  + preview: texture_detail = default
+  + preview: texture_streaming_quality = default
+  + preview: ultrawide = off
+  + preview: upscaler_mode = default
+  + preview: upscaler_sharpening = 1
+  + preview: volumetrics_quality = default
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/3/Tune/ [Tune, install 3] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Tune/JAXE_CPU_BALANCED=1 [Tune, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+runs/3/Tune/JAXE_CPU_BALANCED=1 [Tune, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_CPU_BALANCED=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [advanced] JAXE_CPU_BALANCED=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_CPU_BALANCED=1
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_CPU_BALANCED=1
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Tune/JAXE_X=1 [Tune, install 3] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+runs/3/Tune/JAXE_X=1 [Tune, install 3] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [advanced] JAXE_X=1
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  + preview: [advanced] JAXE_X=1
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+runs/3/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + dry run: [ignored] JAXE_NATIVE_NR=<redacted>
+  + dry run: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  + env: JAXE_PRELOAD_THREADS=max
+  + preview: [ignored] JAXE_NATIVE_NR=<redacted>
+  + preview: [launcher] JAXE_PRELOAD_THREADS=<redacted>
+  - dry run: [launcher] JAXE_PRELOAD_THREADS=5
+  - preview: [launcher] JAXE_PRELOAD_THREADS=5
+runs/3/Bench { custom: false }/ [Bench { custom: false }, install 3] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/3/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/3/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/3/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_HISTORY_DIR=@/3/local/jaxe/data/7A3B/history
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_REPLAY_SCENE=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/3/Bench { custom: false }/ [Bench { custom: false }, install 3] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/3/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/3/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/3/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 3] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/3/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 3] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/3/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/3/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/3/Bench { custom: true }/ [Bench { custom: true }, install 3] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/3/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/3/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/3/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/3/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_HISTORY_DIR=@/3/local/jaxe/data/7A3B/history
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_REPLAY_SCENE=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/3/Bench { custom: true }/ [Bench { custom: true }, install 3] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/3/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/3/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/3/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 3] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/3/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 3] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/3/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 3] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/3/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 3] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Preview/ [install 4] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + cpu policy: Ryzen off
+  + engine: @/4/jaxe/bin/jaxe.exe
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/4/Preview/ [install 4] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Preview/JAXE_CPU_BALANCED=1 [install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Preview/JAXE_CPU_BALANCED=1 [install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Preview/JAXE_X=1 [install 4] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/4/Preview/JAXE_X=1 [install 4] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/4/Preview/JAXE_NATIVE_NR=pre,100,0 [install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/4/Preview/JAXE_NATIVE_NR=pre,100,0 [install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Play/ [Play, install 4] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + cpu policy: Ryzen off
+  + engine: @/4/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - capture once: False
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/4/Play/ [Play, install 4] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Play/JAXE_CPU_BALANCED=1 [Play, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Play/JAXE_CPU_BALANCED=1 [Play, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Play/JAXE_X=1 [Play, install 4] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/4/Play/JAXE_X=1 [Play, install 4] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/4/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/4/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Tune/ [Tune, install 4] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + cpu policy: Ryzen off
+  + engine: @/4/jaxe/bin/jaxe.exe
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/4/Tune/ [Tune, install 4] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Tune/JAXE_CPU_BALANCED=1 [Tune, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Tune/JAXE_CPU_BALANCED=1 [Tune, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/4/Tune/JAXE_X=1 [Tune, install 4] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/4/Tune/JAXE_X=1 [Tune, install 4] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/4/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/4/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Bench { custom: false }/ [Bench { custom: false }, install 4] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + cpu policy: Ryzen off
+  + engine: @/4/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/4/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/4/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/4/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/4/Bench { custom: false }/ [Bench { custom: false }, install 4] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/4/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/4/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 4] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/4/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 4] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/4/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/4/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Bench { custom: true }/ [Bench { custom: true }, install 4] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + cpu policy: Ryzen off
+  + engine: @/4/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/4/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/4/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/4/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/4/Bench { custom: true }/ [Bench { custom: true }, install 4] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/4/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/4/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/4/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 4] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/4/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 4] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/4/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 4] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/4/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 4] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Preview/ [install 5] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + cpu policy: Ryzen off
+  + engine: @/5/jaxe/bin/jaxe.exe
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/5/Preview/ [install 5] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Preview/JAXE_CPU_BALANCED=1 [install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Preview/JAXE_CPU_BALANCED=1 [install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Preview/JAXE_X=1 [install 5] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/5/Preview/JAXE_X=1 [install 5] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/5/Preview/JAXE_NATIVE_NR=pre,100,0 [install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/5/Preview/JAXE_NATIVE_NR=pre,100,0 [install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Play/ [Play, install 5] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + cpu policy: Ryzen off
+  + engine: @/5/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - capture once: False
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/5/Play/ [Play, install 5] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Play/JAXE_CPU_BALANCED=1 [Play, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Play/JAXE_CPU_BALANCED=1 [Play, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Play/JAXE_X=1 [Play, install 5] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/5/Play/JAXE_X=1 [Play, install 5] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/5/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/5/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Tune/ [Tune, install 5] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + cpu policy: Ryzen off
+  + engine: @/5/jaxe/bin/jaxe.exe
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/5/Tune/ [Tune, install 5] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Tune/JAXE_CPU_BALANCED=1 [Tune, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Tune/JAXE_CPU_BALANCED=1 [Tune, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2
+  - cpu policy: Ryzen off
+runs/5/Tune/JAXE_X=1 [Tune, install 5] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/5/Tune/JAXE_X=1 [Tune, install 5] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/5/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/5/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Bench { custom: false }/ [Bench { custom: false }, install 5] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + cpu policy: Ryzen off
+  + engine: @/5/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/5/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/5/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/5/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/5/Bench { custom: false }/ [Bench { custom: false }, install 5] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/5/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/5/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 5] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/5/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 5] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/5/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/5/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Bench { custom: true }/ [Bench { custom: true }, install 5] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + cpu policy: Ryzen off
+  + engine: @/5/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/5/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/5/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/5/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/5/Bench { custom: true }/ [Bench { custom: true }, install 5] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/5/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/5/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+runs/5/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 5] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/5/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 5] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/5/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 5] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/5/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 5] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Preview/ [install 6] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/6/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/6/Preview/ [install 6] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Preview/JAXE_CPU_BALANCED=1 [install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Preview/JAXE_CPU_BALANCED=1 [install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Preview/JAXE_X=1 [install 6] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/6/Preview/JAXE_X=1 [install 6] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/6/Preview/JAXE_NATIVE_NR=pre,100,0 [install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Preview/JAXE_NATIVE_NR=pre,100,0 [install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Play/ [Play, install 6] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + engine: @/6/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/6/Play/ [Play, install 6] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Play/JAXE_CPU_BALANCED=1 [Play, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Play/JAXE_CPU_BALANCED=1 [Play, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Play/JAXE_X=1 [Play, install 6] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/6/Play/JAXE_X=1 [Play, install 6] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/6/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Tune/ [Tune, install 6] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/6/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/6/Tune/ [Tune, install 6] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Tune/JAXE_CPU_BALANCED=1 [Tune, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Tune/JAXE_CPU_BALANCED=1 [Tune, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Tune/JAXE_X=1 [Tune, install 6] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/6/Tune/JAXE_X=1 [Tune, install 6] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/6/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: false }/ [Bench { custom: false }, install 6] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + engine: @/6/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/6/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/6/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/6/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/6/Bench { custom: false }/ [Bench { custom: false }, install 6] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 6] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/6/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 6] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/6/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: true }/ [Bench { custom: true }, install 6] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/6/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/6/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/6/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/6/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/6/Bench { custom: true }/ [Bench { custom: true }, install 6] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/6/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 6] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/6/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 6] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/6/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 6] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/6/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 6] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Preview/ [install 7] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/7/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/7/Preview/ [install 7] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Preview/JAXE_CPU_BALANCED=1 [install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Preview/JAXE_CPU_BALANCED=1 [install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Preview/JAXE_X=1 [install 7] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/7/Preview/JAXE_X=1 [install 7] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/7/Preview/JAXE_NATIVE_NR=pre,100,0 [install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Preview/JAXE_NATIVE_NR=pre,100,0 [install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Play/ [Play, install 7] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + engine: @/7/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/7/Play/ [Play, install 7] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Play/JAXE_CPU_BALANCED=1 [Play, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Play/JAXE_CPU_BALANCED=1 [Play, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Play/JAXE_X=1 [Play, install 7] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/7/Play/JAXE_X=1 [Play, install 7] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/7/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Tune/ [Tune, install 7] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/7/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/7/Tune/ [Tune, install 7] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Tune/JAXE_CPU_BALANCED=1 [Tune, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Tune/JAXE_CPU_BALANCED=1 [Tune, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Tune/JAXE_X=1 [Tune, install 7] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/7/Tune/JAXE_X=1 [Tune, install 7] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/7/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Bench { custom: false }/ [Bench { custom: false }, install 7] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + cpu policy: Ryzen off
+  + engine: @/7/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/7/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/7/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/7/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen off, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  + trial: 44
+  + trial: 61.5
+  + trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+  - cpu policy: Ryzen on
+  - engine: @/0/jaxe/bin/jaxe.exe
+  - env: JAXE_APU_WORKERS
+  - env: JAXE_CPU_BALANCED
+  - env: JAXE_PRELOAD_THREADS
+  - env: JAXE_SUBRENDER_WORKERS
+runs/7/Bench { custom: false }/ [Bench { custom: false }, install 7] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 7] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + env: JAXE_X=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 7] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + env: JAXE_X=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=5
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + cpu policy: Ryzen on
+  + env: JAXE_APU_WORKERS=4
+  + env: JAXE_CPU_BALANCED=1
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_SUBRENDER_WORKERS=5
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - cpu policy: Ryzen off
+  - trial: 44
+  - trial: 61.5
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/7/Bench { custom: true }/ [Bench { custom: true }, install 7] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/7/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/7/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/7/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/7/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/7/Bench { custom: true }/ [Bench { custom: true }, install 7] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/7/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 7] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/7/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 7] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/7/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 7] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/7/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 7] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Preview/ [install 8] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/8/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/8/Preview/ [install 8] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Preview/JAXE_CPU_BALANCED=1 [install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Preview/JAXE_CPU_BALANCED=1 [install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Preview/JAXE_X=1 [install 8] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/8/Preview/JAXE_X=1 [install 8] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/8/Preview/JAXE_NATIVE_NR=pre,100,0 [install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Preview/JAXE_NATIVE_NR=pre,100,0 [install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Play/ [Play, install 8] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + engine: @/8/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/8/Play/ [Play, install 8] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Play/JAXE_CPU_BALANCED=1 [Play, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Play/JAXE_CPU_BALANCED=1 [Play, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Play/JAXE_X=1 [Play, install 8] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/8/Play/JAXE_X=1 [Play, install 8] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/8/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Tune/ [Tune, install 8] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/8/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/8/Tune/ [Tune, install 8] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Tune/JAXE_CPU_BALANCED=1 [Tune, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Tune/JAXE_CPU_BALANCED=1 [Tune, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Tune/JAXE_X=1 [Tune, install 8] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/8/Tune/JAXE_X=1 [Tune, install 8] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/8/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Bench { custom: false }/ [Bench { custom: false }, install 8] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + engine: @/8/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/8/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/8/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/8/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  + trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/8/Bench { custom: false }/ [Bench { custom: false }, install 8] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 8] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 8] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/8/Bench { custom: true }/ [Bench { custom: true }, install 8] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/8/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/8/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/8/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/8/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/8/Bench { custom: true }/ [Bench { custom: true }, install 8] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/8/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 8] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/8/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 8] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/8/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 8] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/8/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 8] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Preview/ [install 9] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/9/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/9/Preview/ [install 9] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Preview/JAXE_CPU_BALANCED=1 [install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Preview/JAXE_CPU_BALANCED=1 [install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Preview/JAXE_X=1 [install 9] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/9/Preview/JAXE_X=1 [install 9] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/9/Preview/JAXE_NATIVE_NR=pre,100,0 [install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Preview/JAXE_NATIVE_NR=pre,100,0 [install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Play/ [Play, install 9] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + engine: @/9/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/9/Play/ [Play, install 9] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Play/JAXE_CPU_BALANCED=1 [Play, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Play/JAXE_CPU_BALANCED=1 [Play, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Play/JAXE_X=1 [Play, install 9] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/9/Play/JAXE_X=1 [Play, install 9] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/9/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Tune/ [Tune, install 9] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/9/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/9/Tune/ [Tune, install 9] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Tune/JAXE_CPU_BALANCED=1 [Tune, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Tune/JAXE_CPU_BALANCED=1 [Tune, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Tune/JAXE_X=1 [Tune, install 9] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/9/Tune/JAXE_X=1 [Tune, install 9] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/9/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Bench { custom: false }/ [Bench { custom: false }, install 9] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + engine: @/9/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/9/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/9/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/9/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  + trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/9/Bench { custom: false }/ [Bench { custom: false }, install 9] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 9] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 9] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/9/Bench { custom: true }/ [Bench { custom: true }, install 9] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/9/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/9/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/9/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/9/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/9/Bench { custom: true }/ [Bench { custom: true }, install 9] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/9/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 9] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/9/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 9] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/9/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 9] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/9/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 9] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Preview/ [install 10] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/10/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/10/Preview/ [install 10] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Preview/JAXE_CPU_BALANCED=1 [install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Preview/JAXE_CPU_BALANCED=1 [install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Preview/JAXE_X=1 [install 10] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/10/Preview/JAXE_X=1 [install 10] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/10/Preview/JAXE_NATIVE_NR=pre,100,0 [install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Preview/JAXE_NATIVE_NR=pre,100,0 [install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Play/ [Play, install 10] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + capture once: True
+  + engine: @/10/jaxe/bin/jaxe.exe
+  + env: JAXE_D3D12_DRED=1
+  - capture once: False
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/10/Play/ [Play, install 10] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Play/JAXE_CPU_BALANCED=1 [Play, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Play/JAXE_CPU_BALANCED=1 [Play, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Play/JAXE_X=1 [Play, install 10] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/10/Play/JAXE_X=1 [Play, install 10] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/10/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Play/JAXE_NATIVE_NR=pre,100,0 [Play, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Tune/ [Tune, install 10] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + engine: @/10/jaxe/bin/jaxe.exe
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/10/Tune/ [Tune, install 10] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Tune/JAXE_CPU_BALANCED=1 [Tune, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Tune/JAXE_CPU_BALANCED=1 [Tune, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Tune/JAXE_X=1 [Tune, install 10] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/10/Tune/JAXE_X=1 [Tune, install 10] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/10/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Tune/JAXE_NATIVE_NR=pre,100,0 [Tune, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Bench { custom: false }/ [Bench { custom: false }, install 10] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: 1
+  + engine: @/10/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/10/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/10/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/10/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  + trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/10/Bench { custom: false }/ [Bench { custom: false }, install 10] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_CPU_BALANCED=1 [Bench { custom: false }, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 10] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_X=1 [Bench { custom: false }, install 10] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: false }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: false }, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  - trial: cpu-v4|Ryzen|AuthenticAMD|True|8|8|16|1|0|2026.12.24.1|AMD Ryzen 7 7800X3D 8-Core Processor|16|32|AMD Radeon RX 9070 XT|32.0.21025.1024|Auto
+runs/10/Bench { custom: true }/ [Bench { custom: true }, install 10] Extra=; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 (beside the PC) on 0
+  + bench: custom
+  + engine: @/10/jaxe/bin/jaxe.exe
+  + env: JAXE_DATA_DIR=@/10/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/10/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/10/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_PERF_LOG=1
+  + summary: RX 9000  |  Series X, 1440p, FSR Monitor, 60 fps, CPU balancing Ryzen on, smooth compiles, Anti-Lag 2, BENCHMARK RUN
+  - engine: @/0/jaxe/bin/jaxe.exe
+runs/10/Bench { custom: true }/ [Bench { custom: true }, install 10] Extra=; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Bench { custom: true }/JAXE_CPU_BALANCED=1 [Bench { custom: true }, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+runs/10/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 10] Extra=JAXE_X=1; CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_X=1
+runs/10/Bench { custom: true }/JAXE_X=1 [Bench { custom: true }, install 10] Extra=JAXE_X=1; CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max
+  + env: JAXE_X=1
+runs/10/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 10] CompileThreads=Auto; CrashData=Next game; SmoothOnce=6 on 0
+runs/10/Bench { custom: true }/JAXE_NATIVE_NR=pre,100,0 [Bench { custom: true }, install 10] CompileThreads=Max; CrashData=Next game; SmoothOnce=6 on 0
+  + env: JAXE_PRELOAD_THREADS=max

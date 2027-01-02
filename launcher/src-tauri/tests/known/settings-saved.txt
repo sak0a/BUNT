@@ -1,0 +1,25 @@
+; my settings
+Profile=Auto
+Console=Profile
+Resolution=Profile
+profilerules=updated
+D_reflection_quality=ultra
+D_volumetrics_quality=high
+D_global_illumination_quality=high
+D_lens_flare_intensity=ultraviolet
+FlickerProtection=Auto
+Language=Español
+Extra=JAXE_A=1;JAXE_B=x=y; 
+ShowUltraPill=Off
+SmoothOnce=7
+BackgroundFps=30
+Theme=Gold
+THEME=Slate
+GameDir=D:\Games\Título
+TesterKey=jxt_not_a_real_key
+FutureSetting=keep me
+A line of text
+ =nothing
+StreamBudget=1650
+Ultrawide=2560x1080 (21:9)
+UiScale=125%

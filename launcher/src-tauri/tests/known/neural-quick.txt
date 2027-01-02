@@ -1,0 +1,360 @@
+"Off" "Quality" "Off": []
+"Off" "Quality" "Off", all others changed: []
+"Off" "Quality" "Auto": []
+"Off" "Quality" "Auto", all others changed: []
+"Off" "Quality" "Mochi (Direct D3D12 ACO)": []
+"Off" "Quality" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "Quality" "lmxxf": []
+"Off" "Quality" "lmxxf", all others changed: []
+"Off" "Quality" "Daniel NeuralHub": []
+"Off" "Quality" "Daniel NeuralHub", all others changed: []
+"Off" "Balanced" "Off": []
+"Off" "Balanced" "Off", all others changed: []
+"Off" "Balanced" "Auto": []
+"Off" "Balanced" "Auto", all others changed: []
+"Off" "Balanced" "Mochi (Direct D3D12 ACO)": []
+"Off" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "Balanced" "lmxxf": []
+"Off" "Balanced" "lmxxf", all others changed: []
+"Off" "Balanced" "Daniel NeuralHub": []
+"Off" "Balanced" "Daniel NeuralHub", all others changed: []
+"Off" "Low latency" "Off": []
+"Off" "Low latency" "Off", all others changed: []
+"Off" "Low latency" "Auto": []
+"Off" "Low latency" "Auto", all others changed: []
+"Off" "Low latency" "Mochi (Direct D3D12 ACO)": []
+"Off" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "Low latency" "lmxxf": []
+"Off" "Low latency" "lmxxf", all others changed: []
+"Off" "Low latency" "Daniel NeuralHub": []
+"Off" "Low latency" "Daniel NeuralHub", all others changed: []
+"Off" "Custom" "Off": []
+"Off" "Custom" "Off", all others changed: []
+"Off" "Custom" "Auto": []
+"Off" "Custom" "Auto", all others changed: []
+"Off" "Custom" "Mochi (Direct D3D12 ACO)": []
+"Off" "Custom" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "Custom" "lmxxf": []
+"Off" "Custom" "lmxxf", all others changed: []
+"Off" "Custom" "Daniel NeuralHub": []
+"Off" "Custom" "Daniel NeuralHub", all others changed: []
+"Off" "QUALITY" "Off": []
+"Off" "QUALITY" "Off", all others changed: []
+"Off" "QUALITY" "Auto": []
+"Off" "QUALITY" "Auto", all others changed: []
+"Off" "QUALITY" "Mochi (Direct D3D12 ACO)": []
+"Off" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "QUALITY" "lmxxf": []
+"Off" "QUALITY" "lmxxf", all others changed: []
+"Off" "QUALITY" "Daniel NeuralHub": []
+"Off" "QUALITY" "Daniel NeuralHub", all others changed: []
+"Off" "" "Off": []
+"Off" "" "Off", all others changed: []
+"Off" "" "Auto": []
+"Off" "" "Auto", all others changed: []
+"Off" "" "Mochi (Direct D3D12 ACO)": []
+"Off" "" "Mochi (Direct D3D12 ACO)", all others changed: []
+"Off" "" "lmxxf": []
+"Off" "" "lmxxf", all others changed: []
+"Off" "" "Daniel NeuralHub": []
+"Off" "" "Daniel NeuralHub", all others changed: []
+"On" "Quality" "Off": ["AmdNrEnabled=On","AmdNrFgPacing=Smooth (Extra pacing)","AmdNrRuntime=Auto","AmdNrPlacement=After upscaling (Sharper)","AmdNrPasses=3","AmdNrWorkingScale=100%"]
+"On" "Quality" "Off", all others changed: ["AmdNrRuntime=Auto","AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Quality" "Auto": ["AmdNrEnabled=On","AmdNrFgPacing=Smooth (Extra pacing)","AmdNrPlacement=After upscaling (Sharper)","AmdNrPasses=3","AmdNrWorkingScale=100%"]
+"On" "Quality" "Auto", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Quality" "Mochi (Direct D3D12 ACO)" = "On" "Quality" "Auto"
+"On" "Quality" "Mochi (Direct D3D12 ACO)", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Quality" "lmxxf" = "On" "Quality" "Auto"
+"On" "Quality" "lmxxf", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Quality" "Daniel NeuralHub" = "On" "Quality" "Auto"
+"On" "Quality" "Daniel NeuralHub", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Balanced" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "Balanced" "Off", all others changed: ["AmdNrFgPacing=Auto","AmdNrRuntime=Auto","AmdNrPlacement=Before upscaling (Faster)","AmdNrPasses=2","AmdNrWorkingScale=85%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Balanced" "Auto": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "Balanced" "Auto", all others changed: ["AmdNrFgPacing=Auto","AmdNrPlacement=Before upscaling (Faster)","AmdNrPasses=2","AmdNrWorkingScale=85%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "Balanced" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "Balanced" "lmxxf": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "Balanced" "lmxxf", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "Balanced" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "Balanced" "Daniel NeuralHub", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "Low latency" "Off": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrRuntime=Auto","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Off", all others changed: ["AmdNrFgPacing=Low latency","AmdNrRuntime=Auto","AmdNrPlacement=Before upscaling (Faster)","AmdNrPasses=1","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Auto": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Auto", all others changed: ["AmdNrFgPacing=Low latency","AmdNrPlacement=Before upscaling (Faster)","AmdNrPasses=1","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Low latency" "Auto", all others changed
+"On" "Low latency" "lmxxf": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "lmxxf", all others changed = "On" "Low latency" "Auto", all others changed
+"On" "Low latency" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"On" "Low latency" "Daniel NeuralHub", all others changed = "On" "Low latency" "Auto", all others changed
+"On" "Custom" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto"]
+"On" "Custom" "Off", all others changed: ["AmdNrRuntime=Auto"]
+"On" "Custom" "Auto": ["AmdNrEnabled=On"]
+"On" "Custom" "Auto", all others changed: []
+"On" "Custom" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On"]
+"On" "Custom" "Mochi (Direct D3D12 ACO)", all others changed: []
+"On" "Custom" "lmxxf": ["AmdNrEnabled=On"]
+"On" "Custom" "lmxxf", all others changed: []
+"On" "Custom" "Daniel NeuralHub": ["AmdNrEnabled=On"]
+"On" "Custom" "Daniel NeuralHub", all others changed: []
+"On" "QUALITY" "Off" = "On" "Quality" "Off"
+"On" "QUALITY" "Off", all others changed: ["AmdNrRuntime=Auto","AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "QUALITY" "Auto" = "On" "Quality" "Auto"
+"On" "QUALITY" "Auto", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "QUALITY" "Mochi (Direct D3D12 ACO)" = "On" "Quality" "Auto"
+"On" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "QUALITY" "lmxxf" = "On" "Quality" "Auto"
+"On" "QUALITY" "lmxxf", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "QUALITY" "Daniel NeuralHub" = "On" "Quality" "Auto"
+"On" "QUALITY" "Daniel NeuralHub", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"On" "" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "" "Off", all others changed = "On" "Balanced" "Off", all others changed
+"On" "" "Auto": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "" "Auto", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "" "lmxxf": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "" "lmxxf", all others changed = "On" "Balanced" "Auto", all others changed
+"On" "" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"On" "" "Daniel NeuralHub", all others changed = "On" "Balanced" "Auto", all others changed
+"Native Mochi" "Quality" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "Quality" "Off", all others changed: ["AmdNrEnabled=Off","AmdNrRayRegen=Off","AmdNrFsr4Fast=Off (Stock)","AmdNrRtgi=Off","AmdNrGi=Off","AmdNrLook=Off","AmdNrOtterRR=Off"]
+"Native Mochi" "Quality" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Quality" "Auto", all others changed: ["AmdNrEnabled=Off","AmdNrRayRegen=Off","AmdNrRuntime=Off","AmdNrFsr4Fast=Off (Stock)","AmdNrRtgi=Off","AmdNrGi=Off","AmdNrLook=Off","AmdNrOtterRR=Off"]
+"Native Mochi" "Quality" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Quality" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Quality" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Quality" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Quality" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Quality" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Balanced" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "Balanced" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"Native Mochi" "Balanced" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Balanced" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Balanced" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Balanced" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Balanced" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Balanced" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Balanced" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Low latency" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "Low latency" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"Native Mochi" "Low latency" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Low latency" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Low latency" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Low latency" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Low latency" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Low latency" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Low latency" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Custom" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "Custom" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"Native Mochi" "Custom" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Custom" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Custom" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Custom" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Custom" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Custom" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "Custom" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "Custom" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "QUALITY" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "QUALITY" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"Native Mochi" "QUALITY" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "QUALITY" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "QUALITY" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "QUALITY" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "QUALITY" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "QUALITY" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "QUALITY" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "" "Off": ["AmdNrNeuralLight=Off"]
+"Native Mochi" "" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"Native Mochi" "" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"Native Mochi" "" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"Native Mochi" "" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"on" "Quality" "Off" = "On" "Quality" "Off"
+"on" "Quality" "Off", all others changed: ["AmdNrRuntime=Auto","AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "Quality" "Auto" = "On" "Quality" "Auto"
+"on" "Quality" "Auto", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "Quality" "Mochi (Direct D3D12 ACO)" = "On" "Quality" "Auto"
+"on" "Quality" "Mochi (Direct D3D12 ACO)", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "Quality" "lmxxf" = "On" "Quality" "Auto"
+"on" "Quality" "lmxxf", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "Quality" "Daniel NeuralHub" = "On" "Quality" "Auto"
+"on" "Quality" "Daniel NeuralHub", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "Balanced" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "Balanced" "Off", all others changed = "On" "Balanced" "Off", all others changed
+"on" "Balanced" "Auto": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "Balanced" "Auto", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "Balanced" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "Balanced" "lmxxf": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "Balanced" "lmxxf", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "Balanced" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "Balanced" "Daniel NeuralHub", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "Low latency" "Off" = "On" "Low latency" "Off"
+"on" "Low latency" "Off", all others changed = "On" "Low latency" "Off", all others changed
+"on" "Low latency" "Auto": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"on" "Low latency" "Auto", all others changed = "On" "Low latency" "Auto", all others changed
+"on" "Low latency" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"on" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Low latency" "Auto", all others changed
+"on" "Low latency" "lmxxf": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"on" "Low latency" "lmxxf", all others changed = "On" "Low latency" "Auto", all others changed
+"on" "Low latency" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrFgPacing=Low latency","AmdNrWorkingScale=67%","AmdNrInterleave=On (Faster)","AmdNrFastMode=On"]
+"on" "Low latency" "Daniel NeuralHub", all others changed = "On" "Low latency" "Auto", all others changed
+"on" "Custom" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto"]
+"on" "Custom" "Off", all others changed: ["AmdNrRuntime=Auto"]
+"on" "Custom" "Auto": ["AmdNrEnabled=On"]
+"on" "Custom" "Auto", all others changed: []
+"on" "Custom" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On"]
+"on" "Custom" "Mochi (Direct D3D12 ACO)", all others changed: []
+"on" "Custom" "lmxxf": ["AmdNrEnabled=On"]
+"on" "Custom" "lmxxf", all others changed: []
+"on" "Custom" "Daniel NeuralHub": ["AmdNrEnabled=On"]
+"on" "Custom" "Daniel NeuralHub", all others changed: []
+"on" "QUALITY" "Off" = "On" "Quality" "Off"
+"on" "QUALITY" "Off", all others changed: ["AmdNrRuntime=Auto","AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "QUALITY" "Auto" = "On" "Quality" "Auto"
+"on" "QUALITY" "Auto", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "QUALITY" "Mochi (Direct D3D12 ACO)" = "On" "Quality" "Auto"
+"on" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "QUALITY" "lmxxf" = "On" "Quality" "Auto"
+"on" "QUALITY" "lmxxf", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "QUALITY" "Daniel NeuralHub" = "On" "Quality" "Auto"
+"on" "QUALITY" "Daniel NeuralHub", all others changed: ["AmdNrWorkingScale=100%","AmdNrInterleave=Off","AmdNrFastMode=Auto"]
+"on" "" "Off": ["AmdNrEnabled=On","AmdNrRuntime=Auto","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "" "Off", all others changed = "On" "Balanced" "Off", all others changed
+"on" "" "Auto": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "" "Auto", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "" "Mochi (Direct D3D12 ACO)": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "" "Mochi (Direct D3D12 ACO)", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "" "lmxxf": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "" "lmxxf", all others changed = "On" "Balanced" "Auto", all others changed
+"on" "" "Daniel NeuralHub": ["AmdNrEnabled=On","AmdNrPasses=2","AmdNrWorkingScale=85%"]
+"on" "" "Daniel NeuralHub", all others changed = "On" "Balanced" "Auto", all others changed
+"NATIVE MOCHI" "Quality" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Quality" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "Quality" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Quality" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Quality" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Quality" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Quality" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Quality" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Quality" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Quality" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Balanced" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Balanced" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "Balanced" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Balanced" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Balanced" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Balanced" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Balanced" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Balanced" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Balanced" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Low latency" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Low latency" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "Low latency" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Low latency" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Low latency" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Low latency" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Low latency" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Low latency" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Low latency" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Custom" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Custom" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "Custom" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Custom" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Custom" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Custom" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Custom" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Custom" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "Custom" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "Custom" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "QUALITY" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "QUALITY" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "QUALITY" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "QUALITY" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "QUALITY" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "QUALITY" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "QUALITY" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "QUALITY" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "QUALITY" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "" "Off": ["AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "" "Off", all others changed = "Native Mochi" "Quality" "Off", all others changed
+"NATIVE MOCHI" "" "Auto": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "" "Auto", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "" "Mochi (Direct D3D12 ACO)": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "" "Mochi (Direct D3D12 ACO)", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "" "lmxxf": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "" "lmxxf", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"NATIVE MOCHI" "" "Daniel NeuralHub": ["AmdNrRuntime=Off","AmdNrNeuralLight=Off"]
+"NATIVE MOCHI" "" "Daniel NeuralHub", all others changed = "Native Mochi" "Quality" "Auto", all others changed
+"" "Quality" "Off": []
+"" "Quality" "Off", all others changed: []
+"" "Quality" "Auto": []
+"" "Quality" "Auto", all others changed: []
+"" "Quality" "Mochi (Direct D3D12 ACO)": []
+"" "Quality" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "Quality" "lmxxf": []
+"" "Quality" "lmxxf", all others changed: []
+"" "Quality" "Daniel NeuralHub": []
+"" "Quality" "Daniel NeuralHub", all others changed: []
+"" "Balanced" "Off": []
+"" "Balanced" "Off", all others changed: []
+"" "Balanced" "Auto": []
+"" "Balanced" "Auto", all others changed: []
+"" "Balanced" "Mochi (Direct D3D12 ACO)": []
+"" "Balanced" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "Balanced" "lmxxf": []
+"" "Balanced" "lmxxf", all others changed: []
+"" "Balanced" "Daniel NeuralHub": []
+"" "Balanced" "Daniel NeuralHub", all others changed: []
+"" "Low latency" "Off": []
+"" "Low latency" "Off", all others changed: []
+"" "Low latency" "Auto": []
+"" "Low latency" "Auto", all others changed: []
+"" "Low latency" "Mochi (Direct D3D12 ACO)": []
+"" "Low latency" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "Low latency" "lmxxf": []
+"" "Low latency" "lmxxf", all others changed: []
+"" "Low latency" "Daniel NeuralHub": []
+"" "Low latency" "Daniel NeuralHub", all others changed: []
+"" "Custom" "Off": []
+"" "Custom" "Off", all others changed: []
+"" "Custom" "Auto": []
+"" "Custom" "Auto", all others changed: []
+"" "Custom" "Mochi (Direct D3D12 ACO)": []
+"" "Custom" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "Custom" "lmxxf": []
+"" "Custom" "lmxxf", all others changed: []
+"" "Custom" "Daniel NeuralHub": []
+"" "Custom" "Daniel NeuralHub", all others changed: []
+"" "QUALITY" "Off": []
+"" "QUALITY" "Off", all others changed: []
+"" "QUALITY" "Auto": []
+"" "QUALITY" "Auto", all others changed: []
+"" "QUALITY" "Mochi (Direct D3D12 ACO)": []
+"" "QUALITY" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "QUALITY" "lmxxf": []
+"" "QUALITY" "lmxxf", all others changed: []
+"" "QUALITY" "Daniel NeuralHub": []
+"" "QUALITY" "Daniel NeuralHub", all others changed: []
+"" "" "Off": []
+"" "" "Off", all others changed: []
+"" "" "Auto": []
+"" "" "Auto", all others changed: []
+"" "" "Mochi (Direct D3D12 ACO)": []
+"" "" "Mochi (Direct D3D12 ACO)", all others changed: []
+"" "" "lmxxf": []
+"" "" "lmxxf", all others changed: []
+"" "" "Daniel NeuralHub": []
+"" "" "Daniel NeuralHub", all others changed: []

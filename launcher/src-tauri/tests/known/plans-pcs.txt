@@ -1,0 +1,1356 @@
+0: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+1: AMD Radeon RX 7800 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+2: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+3: AMD Radeon RX 7600, AMD Ryzen 7 7800X3D 8-Core Processor
+4: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+5: AMD Radeon RX 9060 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+6: AMD Radeon RX 7900 XTX, AMD Ryzen 7 7800X3D 8-Core Processor
+7: AMD Radeon RX 7900 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+8: AMD Radeon RX7900XT, AMD Ryzen 7 7800X3D 8-Core Processor
+9: AMD Radeon RX 7900 GRE, AMD Ryzen 7 7800X3D 8-Core Processor
+10: AMD Radeon RX 7600M XT, AMD Ryzen 7 7800X3D 8-Core Processor
+11: AMD Radeon(TM) 890M Graphics, AMD Ryzen 7 7800X3D 8-Core Processor
+12: AMD Radeon 880M, AMD Ryzen 7 7800X3D 8-Core Processor
+13: AMD Radeon RX 6950 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+14: AMD Radeon RX 6700M, AMD Ryzen 7 7800X3D 8-Core Processor
+15: AMD Radeon RX 6800S, AMD Ryzen 7 7800X3D 8-Core Processor
+16: AMD Radeon RX 6600, AMD Ryzen 7 7800X3D 8-Core Processor
+17: AMD Radeon RX 6400, AMD Ryzen 7 7800X3D 8-Core Processor
+18: AMD Radeon RX 5700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+19: NVIDIA GeForce RTX 3080, AMD Ryzen 7 7800X3D 8-Core Processor
+20: NVIDIA GeForce RTX 5090, AMD Ryzen 7 7800X3D 8-Core Processor
+21: NVIDIA GeForce RTX 4080 Laptop GPU, AMD Ryzen 7 7800X3D 8-Core Processor
+22: Intel(R) Arc(TM) B580 Graphics, AMD Ryzen 7 7800X3D 8-Core Processor
+23: Microsoft Basic Display Adapter, AMD Ryzen 7 7800X3D 8-Core Processor
+24: AMD Radeon RX 7900 XTX, AMD Ryzen 7 7800X3D 8-Core Processor
+25: , AMD Ryzen 7 7800X3D 8-Core Processor
+26: AMD Radeon RX 580 2048SP, AMD Ryzen 7 7800X3D 8-Core Processor
+27: Radeon RX 460 Graphics, AMD Ryzen 7 7800X3D 8-Core Processor
+28: AMD Radeon RX 560X, AMD Ryzen 7 7800X3D 8-Core Processor
+29: Radeon RX 590 GME, AMD Ryzen 7 7800X3D 8-Core Processor
+30: AMD Radeon RX 570, AMD Ryzen 7 7800X3D 8-Core Processor
+31: AMD Radeon RX 580, AMD Ryzen 7 7800X3D 8-Core Processor
+32: AMD Radeon RX 5600 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+33: AMD Radeon RX 5500 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+34: AMD Radeon RX 5700, AMD Ryzen 7 7800X3D 8-Core Processor
+35: Radeon RX Vega, AMD Ryzen 7 7800X3D 8-Core Processor
+36: Radeon RX Vega 56, AMD Ryzen 7 7800X3D 8-Core Processor
+37: NVIDIA GeForce GTX 970, AMD Ryzen 7 7800X3D 8-Core Processor
+38: NVIDIA GeForce GTX 1060 6GB, AMD Ryzen 7 7800X3D 8-Core Processor
+39: NVIDIA GeForce GTX 1050 Ti, AMD Ryzen 7 7800X3D 8-Core Processor
+40: NVIDIA GeForce GTX 1650 SUPER, AMD Ryzen 7 7800X3D 8-Core Processor
+41: NVIDIA GeForce GTX 1660 Ti, AMD Ryzen 7 7800X3D 8-Core Processor
+42: NVIDIA GeForce RTX 2060 SUPER, AMD Ryzen 7 7800X3D 8-Core Processor
+43: NVIDIA GeForce RTX 3050 Laptop GPU, AMD Ryzen 7 7800X3D 8-Core Processor
+44: NVIDIA GeForce GT 1030, AMD Ryzen 7 7800X3D 8-Core Processor
+45: AMD Radeon RX 5700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+46: NVIDIA GeForce RTX 4090, AMD Ryzen 7 7800X3D 8-Core Processor
+47: Intel(R) Arc(TM) A770 Graphics, AMD Ryzen 7 7800X3D 8-Core Processor
+48: AMD Radeon RX 7600, AMD Ryzen 3 3100 4-Core Processor
+49: AMD Radeon RX 6400, AMD Ryzen 3 3100 4-Core Processor
+50: AMD Radeon RX 7600M XT, AMD Ryzen 5 5600X 6-Core Processor
+51: NVIDIA GeForce GTX 1060 6GB, Intel(R) Core(TM) i7 6700K CPU @ 4.00GHz
+52: NVIDIA GeForce GTX 970, AMD FX-8350 Eight-Core Processor
+53: AMD Radeon RX 7600, AMD FX-8350 Eight-Core Processor
+54: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+55: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+56: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+57: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+58: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+59: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+60: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+61: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+62: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+63: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+64: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+65: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+66: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+67: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+68: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+69: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+70: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+71: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+72: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+73: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+74: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+75: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+76: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+77: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+78: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+79: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+80: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+81: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+82: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+83: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+84: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+85: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+86: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+87: AMD Radeon RX 7800 XT, AMD Ryzen 5 5600X 6-Core Processor
+88: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+89: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+90: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+91: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+92: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+93: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+94: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+95: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+96: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+97: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+98: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+99: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+100: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+101: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+102: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+103: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+104: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+105: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+106: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+107: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+108: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+109: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+110: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+111: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+112: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+113: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+114: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+115: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+116: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+117: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+118: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+119: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+120: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+121: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+122: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+123: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+124: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+125: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+126: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+127: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+128: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+129: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+130: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+131: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+132: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+133: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+134: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+135: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+136: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+137: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+138: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+139: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+140: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+141: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+142: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+143: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+144: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+145: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+146: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+147: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+148: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+149: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+150: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+151: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+152: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+153: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+154: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+155: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 155H
+156: AMD Radeon RX 6700 XT, Intel(R) Core(TM) Ultra 7 155H
+157: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+158: AMD Radeon RX 9070 XT, AMD Ryzen 7 9800X3D 8-Core Processor
+159: AMD Radeon RX 6700 XT, AMD Ryzen 7 9800X3D 8-Core Processor
+160: NVIDIA GeForce RTX 4070, AMD Ryzen 7 9800X3D 8-Core Processor
+161: AMD Radeon RX 9070 XT, AMD Ryzen 9 9950X3D 16-Core Processor
+162: AMD Radeon RX 6700 XT, AMD Ryzen 9 9950X3D 16-Core Processor
+163: NVIDIA GeForce RTX 4070, AMD Ryzen 9 9950X3D 16-Core Processor
+164: AMD Radeon RX 9070 XT, AMD Ryzen 9 3900X 12-Core Processor
+165: AMD Radeon RX 6700 XT, AMD Ryzen 9 3900X 12-Core Processor
+166: NVIDIA GeForce RTX 4070, AMD Ryzen 9 3900X 12-Core Processor
+167: AMD Radeon RX 9070 XT, AMD Ryzen 3 3100 4-Core Processor
+168: AMD Radeon RX 6700 XT, AMD Ryzen 3 3100 4-Core Processor
+169: NVIDIA GeForce RTX 4070, AMD Ryzen 3 3100 4-Core Processor
+170: AMD Radeon RX 9070 XT, AMD Ryzen 5 5600X 6-Core Processor
+171: AMD Radeon RX 6700 XT, AMD Ryzen 5 5600X 6-Core Processor
+172: NVIDIA GeForce RTX 4070, AMD Ryzen 5 5600X 6-Core Processor
+173: AMD Radeon RX 9070 XT, AMD Ryzen 7 5800X 8-Core Processor
+174: AMD Radeon RX 6700 XT, AMD Ryzen 7 5800X 8-Core Processor
+175: NVIDIA GeForce RTX 4070, AMD Ryzen 7 5800X 8-Core Processor
+176: AMD Radeon RX 9070 XT, AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+177: AMD Radeon RX 6700 XT, AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+178: NVIDIA GeForce RTX 4070, AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+179: AMD Radeon RX 9070 XT, AMD Ryzen Threadripper 1900X 8-Core Processor
+180: AMD Radeon RX 6700 XT, AMD Ryzen Threadripper 1900X 8-Core Processor
+181: NVIDIA GeForce RTX 4070, AMD Ryzen Threadripper 1900X 8-Core Processor
+182: AMD Radeon RX 9070 XT, AMD FX-8350 Eight-Core Processor
+183: AMD Radeon RX 6700 XT, AMD FX-8350 Eight-Core Processor
+184: NVIDIA GeForce RTX 4070, AMD FX-8350 Eight-Core Processor
+185: AMD Radeon RX 9070 XT, AMD Ryzen 5 3600
+186: AMD Radeon RX 6700 XT, AMD Ryzen 5 3600
+187: NVIDIA GeForce RTX 4070, AMD Ryzen 5 3600
+188: AMD Radeon RX 9070 XT, AMD Ryzen 5 3600
+189: AMD Radeon RX 6700 XT, AMD Ryzen 5 3600
+190: NVIDIA GeForce RTX 4070, AMD Ryzen 5 3600
+191: AMD Radeon RX 9070 XT, AMD Ryzen 5 3600
+192: AMD Radeon RX 6700 XT, AMD Ryzen 5 3600
+193: NVIDIA GeForce RTX 4070, AMD Ryzen 5 3600
+194: AMD Radeon RX 9070 XT, Intel(R) Core(TM) i7 6700K CPU @ 4.00GHz
+195: AMD Radeon RX 6700 XT, Intel(R) Core(TM) i7 6700K CPU @ 4.00GHz
+196: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) i7 6700K CPU @ 4.00GHz
+197: AMD Radeon RX 9070 XT, Intel(R) Core(TM) i7-2600K CPU @ 3.40GHz
+198: AMD Radeon RX 6700 XT, Intel(R) Core(TM) i7-2600K CPU @ 3.40GHz
+199: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) i7-2600K CPU @ 3.40GHz
+200: AMD Radeon RX 9070 XT, Intel(R) Xeon(R) CPU E5-1650 v3
+201: AMD Radeon RX 6700 XT, Intel(R) Xeon(R) CPU E5-1650 v3
+202: NVIDIA GeForce RTX 4070, Intel(R) Xeon(R) CPU E5-1650 v3
+203: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 Processor 155H
+204: AMD Radeon RX 6700 XT, Intel(R) Core(TM) Ultra 7 Processor 155H
+205: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 Processor 155H
+206: AMD Radeon RX 9070 XT, AMD Ryzen 7 5800X 8-Core Processor
+207: AMD Radeon RX 6700 XT, AMD Ryzen 7 5800X 8-Core Processor
+208: NVIDIA GeForce RTX 4070, AMD Ryzen 7 5800X 8-Core Processor
+209: AMD Radeon RX 9070 XT, 
+210: AMD Radeon RX 6700 XT, 
+211: NVIDIA GeForce RTX 4070, 
+212: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+213: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+214: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+215: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+216: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+217: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+218: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+219: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+220: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+221: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+222: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+223: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+224: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+225: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+226: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+227: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+228: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+229: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+230: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+231: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+232: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+233: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+234: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+235: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+236: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+237: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+238: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+239: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+240: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+241: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+242: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+243: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+244: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+245: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+246: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+247: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+248: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+249: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+250: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+251: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+252: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+253: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+254: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+255: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+256: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+257: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+258: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+259: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+260: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+261: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+262: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+263: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+264: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+265: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+266: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+267: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+268: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+269: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+270: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+271: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+272: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+273: AMD Radeon RX 6700 XT, 12th Gen Intel(R) Core(TM) i9-12900K
+274: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K
+275: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+276: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+277: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+278: AMD Radeon RX 9070 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+279: AMD Radeon RX 6700 XT, AMD Ryzen 7 7800X3D 8-Core Processor
+280: NVIDIA GeForce RTX 4070, AMD Ryzen 7 7800X3D 8-Core Processor
+281: AMD Radeon RX 9070 XT, 
+282: AMD Radeon RX 6700 XT, 
+283: NVIDIA GeForce RTX 4070, 
+284: AMD Radeon RX 9070 XT, 
+285: AMD Radeon RX 6700 XT, 
+286: NVIDIA GeForce RTX 4070, 
+287: AMD Radeon RX 9070 XT, 
+288: AMD Radeon RX 6700 XT, 
+289: NVIDIA GeForce RTX 4070, 
+290: AMD Radeon RX 9070 XT, 
+291: AMD Radeon RX 6700 XT, 
+292: NVIDIA GeForce RTX 4070, 
+293: AMD Radeon RX 9070 XT, 
+294: AMD Radeon RX 6700 XT, 
+295: NVIDIA GeForce RTX 4070, 
+296: AMD Radeon RX 9070 XT, 
+297: AMD Radeon RX 6700 XT, 
+298: NVIDIA GeForce RTX 4070, 
+299: AMD Radeon RX 9070 XT, 
+300: AMD Radeon RX 6700 XT, 
+301: NVIDIA GeForce RTX 4070, 
+302: AMD Radeon RX 9070 XT, 
+303: AMD Radeon RX 6700 XT, 
+304: NVIDIA GeForce RTX 4070, 
+305: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 3 304
+306: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 3 304
+307: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 3 304
+308: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-L13G4 CPU @ 2.90GHz
+309: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-L13G4 CPU @ 2.90GHz
+310: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-L13G4 CPU @ 2.90GHz
+311: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-L16G7 CPU @ 2.90GHz
+312: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-L16G7 CPU @ 2.90GHz
+313: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-L16G7 CPU @ 2.90GHz
+314: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1305U CPU @ 2.90GHz
+315: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1305U CPU @ 2.90GHz
+316: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1305U CPU @ 2.90GHz
+317: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 315
+318: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 315
+319: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 315
+320: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 320
+321: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 320
+322: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 320
+323: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 330
+324: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 330
+325: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 330
+326: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 350
+327: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 350
+328: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 350
+329: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 360
+330: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 360
+331: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 360
+332: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 322
+333: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 322
+334: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 322
+335: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 332
+336: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 332
+337: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 332
+338: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 3 100U
+339: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 3 100U
+340: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 3 100U
+341: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1210U CPU @ 2.90GHz
+342: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1210U CPU @ 2.90GHz
+343: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1210U CPU @ 2.90GHz
+344: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1215U CPU @ 2.90GHz
+345: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1215U CPU @ 2.90GHz
+346: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1215U CPU @ 2.90GHz
+347: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1315U CPU @ 2.90GHz
+348: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1315U CPU @ 2.90GHz
+349: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1315U CPU @ 2.90GHz
+350: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 120U
+351: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 120U
+352: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 5 120U
+353: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220U
+354: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220U
+355: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220U
+356: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 150U
+357: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 150U
+358: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 150U
+359: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 250U
+360: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 250U
+361: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 250U
+362: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1220P CPU @ 2.90GHz
+363: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1220P CPU @ 2.90GHz
+364: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1220P CPU @ 2.90GHz
+365: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1230U CPU @ 2.90GHz
+366: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1230U CPU @ 2.90GHz
+367: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1230U CPU @ 2.90GHz
+368: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1235U CPU @ 2.90GHz
+369: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1235U CPU @ 2.90GHz
+370: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1235U CPU @ 2.90GHz
+371: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1240U CPU @ 2.90GHz
+372: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1240U CPU @ 2.90GHz
+373: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1240U CPU @ 2.90GHz
+374: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1245U CPU @ 2.90GHz
+375: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1245U CPU @ 2.90GHz
+376: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1245U CPU @ 2.90GHz
+377: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1334U CPU @ 2.90GHz
+378: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1334U CPU @ 2.90GHz
+379: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1334U CPU @ 2.90GHz
+380: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1335U CPU @ 2.90GHz
+381: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1335U CPU @ 2.90GHz
+382: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1335U CPU @ 2.90GHz
+383: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1345U CPU @ 2.90GHz
+384: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1345U CPU @ 2.90GHz
+385: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1345U CPU @ 2.90GHz
+386: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1250U CPU @ 2.90GHz
+387: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1250U CPU @ 2.90GHz
+388: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1250U CPU @ 2.90GHz
+389: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1255U CPU @ 2.90GHz
+390: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1255U CPU @ 2.90GHz
+391: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1255U CPU @ 2.90GHz
+392: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260U CPU @ 2.90GHz
+393: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260U CPU @ 2.90GHz
+394: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260U CPU @ 2.90GHz
+395: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1265U CPU @ 2.90GHz
+396: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1265U CPU @ 2.90GHz
+397: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1265U CPU @ 2.90GHz
+398: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1355U CPU @ 2.90GHz
+399: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1355U CPU @ 2.90GHz
+400: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1355U CPU @ 2.90GHz
+401: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1365U CPU @ 2.90GHz
+402: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1365U CPU @ 2.90GHz
+403: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1365U CPU @ 2.90GHz
+404: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 125U
+405: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 125U
+406: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 125U
+407: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 125U
+408: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 134U
+409: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 134U
+410: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 134U
+411: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 134U
+412: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135U
+413: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135U
+414: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135U
+415: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135U
+416: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225U
+417: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225U
+418: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225U
+419: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225U
+420: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235U
+421: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235U
+422: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235U
+423: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235U
+424: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 155U
+425: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 155U
+426: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 155U
+427: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 155U
+428: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 164U
+429: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 164U
+430: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 164U
+431: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 164U
+432: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165U
+433: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165U
+434: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165U
+435: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165U
+436: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 255U
+437: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 255U
+438: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 255U
+439: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 255U
+440: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265U
+441: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265U
+442: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265U
+443: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265U
+444: NVIDIA GeForce RTX 4070, Intel(R) Arc(TM) G3
+445: NVIDIA GeForce RTX 4070, Intel(R) Arc(TM) G3
+446: NVIDIA GeForce RTX 4070, Intel(R) Arc(TM) G3
+447: NVIDIA GeForce RTX 4070, Intel(R) Arc(TM) G3
+448: AMD Radeon RX 9070 XT, Intel(R) Arc(TM) G3 Extreme
+449: AMD Radeon RX 9070 XT, Intel(R) Arc(TM) G3 Extreme
+450: AMD Radeon RX 9070 XT, Intel(R) Arc(TM) G3 Extreme
+451: AMD Radeon RX 9070 XT, Intel(R) Arc(TM) G3 Extreme
+452: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10100 CPU @ 2.90GHz
+453: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10100 CPU @ 2.90GHz
+454: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10100F CPU @ 2.90GHz
+455: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10100F CPU @ 2.90GHz
+456: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10100T CPU @ 2.90GHz
+457: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10100T CPU @ 2.90GHz
+458: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10105 CPU @ 2.90GHz
+459: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10105 CPU @ 2.90GHz
+460: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10105F CPU @ 2.90GHz
+461: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10105F CPU @ 2.90GHz
+462: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10105T CPU @ 2.90GHz
+463: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10105T CPU @ 2.90GHz
+464: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10300 CPU @ 2.90GHz
+465: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10300 CPU @ 2.90GHz
+466: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10300T CPU @ 2.90GHz
+467: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10300T CPU @ 2.90GHz
+468: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10305 CPU @ 2.90GHz
+469: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10305 CPU @ 2.90GHz
+470: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10305T CPU @ 2.90GHz
+471: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10305T CPU @ 2.90GHz
+472: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10320 CPU @ 2.90GHz
+473: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-10320 CPU @ 2.90GHz
+474: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10325 CPU @ 2.90GHz
+475: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-10325 CPU @ 2.90GHz
+476: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1120G4 CPU @ 2.90GHz
+477: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-1120G4 CPU @ 2.90GHz
+478: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1125G4 CPU @ 2.90GHz
+479: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-1125G4 CPU @ 2.90GHz
+480: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12100 CPU @ 2.90GHz
+481: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12100 CPU @ 2.90GHz
+482: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-12100F CPU @ 2.90GHz
+483: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-12100F CPU @ 2.90GHz
+484: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12100T CPU @ 2.90GHz
+485: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12100T CPU @ 2.90GHz
+486: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-12300 CPU @ 2.90GHz
+487: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-12300 CPU @ 2.90GHz
+488: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12300T CPU @ 2.90GHz
+489: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-12300T CPU @ 2.90GHz
+490: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-13100 CPU @ 2.90GHz
+491: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-13100 CPU @ 2.90GHz
+492: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-13100F CPU @ 2.90GHz
+493: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-13100F CPU @ 2.90GHz
+494: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-13100T CPU @ 2.90GHz
+495: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-13100T CPU @ 2.90GHz
+496: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-14100 CPU @ 2.90GHz
+497: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-14100 CPU @ 2.90GHz
+498: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-14100F CPU @ 2.90GHz
+499: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i3-14100F CPU @ 2.90GHz
+500: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-14100T CPU @ 2.90GHz
+501: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i3-14100T CPU @ 2.90GHz
+502: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10200H CPU @ 2.90GHz
+503: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10200H CPU @ 2.90GHz
+504: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10210U CPU @ 2.90GHz
+505: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10210U CPU @ 2.90GHz
+506: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10210Y CPU @ 2.90GHz
+507: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10210Y CPU @ 2.90GHz
+508: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10300H CPU @ 2.90GHz
+509: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10300H CPU @ 2.90GHz
+510: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1030G4 CPU @ 2.90GHz
+511: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1030G4 CPU @ 2.90GHz
+512: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1030G7 CPU @ 2.90GHz
+513: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1030G7 CPU @ 2.90GHz
+514: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10310U CPU @ 2.90GHz
+515: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10310U CPU @ 2.90GHz
+516: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10310Y CPU @ 2.90GHz
+517: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10310Y CPU @ 2.90GHz
+518: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1035G1 CPU @ 2.90GHz
+519: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1035G1 CPU @ 2.90GHz
+520: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1035G4 CPU @ 2.90GHz
+521: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1035G4 CPU @ 2.90GHz
+522: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1035G7 CPU @ 2.90GHz
+523: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1035G7 CPU @ 2.90GHz
+524: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1038NG7 CPU @ 2.90GHz
+525: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1038NG7 CPU @ 2.90GHz
+526: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400H CPU @ 2.90GHz
+527: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400H CPU @ 2.90GHz
+528: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11300H CPU @ 2.90GHz
+529: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11300H CPU @ 2.90GHz
+530: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1130G7 CPU @ 2.90GHz
+531: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1130G7 CPU @ 2.90GHz
+532: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11320H CPU @ 2.90GHz
+533: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11320H CPU @ 2.90GHz
+534: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1135G7 CPU @ 2.90GHz
+535: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1135G7 CPU @ 2.90GHz
+536: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1140G7 CPU @ 2.90GHz
+537: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1140G7 CPU @ 2.90GHz
+538: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1145G7 CPU @ 2.90GHz
+539: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1145G7 CPU @ 2.90GHz
+540: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1155G7 CPU @ 2.90GHz
+541: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1155G7 CPU @ 2.90GHz
+542: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8250U CPU @ 2.90GHz
+543: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8250U CPU @ 2.90GHz
+544: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8257U CPU @ 2.90GHz
+545: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8257U CPU @ 2.90GHz
+546: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8259U CPU @ 2.90GHz
+547: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8259U CPU @ 2.90GHz
+548: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8260U CPU @ 2.90GHz
+549: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8260U CPU @ 2.90GHz
+550: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8265U CPU @ 2.90GHz
+551: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8265U CPU @ 2.90GHz
+552: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8269U CPU @ 2.90GHz
+553: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8269U CPU @ 2.90GHz
+554: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8279U CPU @ 2.90GHz
+555: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8279U CPU @ 2.90GHz
+556: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8300H CPU @ 2.90GHz
+557: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8300H CPU @ 2.90GHz
+558: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8305G CPU @ 2.90GHz
+559: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8305G CPU @ 2.90GHz
+560: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8350U CPU @ 2.90GHz
+561: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8350U CPU @ 2.90GHz
+562: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8365U CPU @ 2.90GHz
+563: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-8365U CPU @ 2.90GHz
+564: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8400H CPU @ 2.90GHz
+565: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-8400H CPU @ 2.90GHz
+566: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-9300H CPU @ 2.90GHz
+567: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-9300H CPU @ 2.90GHz
+568: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-9300HF CPU @ 2.90GHz
+569: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-9300HF CPU @ 2.90GHz
+570: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-9400H CPU @ 2.90GHz
+571: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-9400H CPU @ 2.90GHz
+572: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10510U CPU @ 2.90GHz
+573: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10510U CPU @ 2.90GHz
+574: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10510Y CPU @ 2.90GHz
+575: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10510Y CPU @ 2.90GHz
+576: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1060G7 CPU @ 2.90GHz
+577: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1060G7 CPU @ 2.90GHz
+578: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10610U CPU @ 2.90GHz
+579: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10610U CPU @ 2.90GHz
+580: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1065G7 CPU @ 2.90GHz
+581: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1065G7 CPU @ 2.90GHz
+582: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1068NG7 CPU @ 2.90GHz
+583: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1068NG7 CPU @ 2.90GHz
+584: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11370H CPU @ 2.90GHz
+585: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11370H CPU @ 2.90GHz
+586: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11375H CPU @ 2.90GHz
+587: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11375H CPU @ 2.90GHz
+588: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11390H CPU @ 2.90GHz
+589: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11390H CPU @ 2.90GHz
+590: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1160G7 CPU @ 2.90GHz
+591: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1160G7 CPU @ 2.90GHz
+592: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1165G7 CPU @ 2.90GHz
+593: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1165G7 CPU @ 2.90GHz
+594: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1180G7 CPU @ 2.90GHz
+595: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1180G7 CPU @ 2.90GHz
+596: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1185G7 CPU @ 2.90GHz
+597: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1185G7 CPU @ 2.90GHz
+598: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1195G7 CPU @ 2.90GHz
+599: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1195G7 CPU @ 2.90GHz
+600: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6700 CPU @ 2.90GHz
+601: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6700 CPU @ 2.90GHz
+602: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6700HQ CPU @ 2.90GHz
+603: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6700HQ CPU @ 2.90GHz
+604: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6700K CPU @ 2.90GHz
+605: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6700K CPU @ 2.90GHz
+606: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6700T CPU @ 2.90GHz
+607: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6700T CPU @ 2.90GHz
+608: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6770HQ CPU @ 2.90GHz
+609: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6770HQ CPU @ 2.90GHz
+610: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6785R CPU @ 2.90GHz
+611: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6785R CPU @ 2.90GHz
+612: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6820HK CPU @ 2.90GHz
+613: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6820HK CPU @ 2.90GHz
+614: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6820HQ CPU @ 2.90GHz
+615: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6820HQ CPU @ 2.90GHz
+616: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6870HQ CPU @ 2.90GHz
+617: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6870HQ CPU @ 2.90GHz
+618: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6920HQ CPU @ 2.90GHz
+619: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-6920HQ CPU @ 2.90GHz
+620: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6970HQ CPU @ 2.90GHz
+621: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-6970HQ CPU @ 2.90GHz
+622: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7700 CPU @ 2.90GHz
+623: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7700 CPU @ 2.90GHz
+624: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7700HQ CPU @ 2.90GHz
+625: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7700HQ CPU @ 2.90GHz
+626: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7700K CPU @ 2.90GHz
+627: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7700K CPU @ 2.90GHz
+628: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz
+629: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz
+630: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7740X CPU @ 2.90GHz
+631: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7740X CPU @ 2.90GHz
+632: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7820HK CPU @ 2.90GHz
+633: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7820HK CPU @ 2.90GHz
+634: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz
+635: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz
+636: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7920HQ CPU @ 2.90GHz
+637: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7920HQ CPU @ 2.90GHz
+638: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8550U CPU @ 2.90GHz
+639: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8550U CPU @ 2.90GHz
+640: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8557U CPU @ 2.90GHz
+641: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8557U CPU @ 2.90GHz
+642: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8559U CPU @ 2.90GHz
+643: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8559U CPU @ 2.90GHz
+644: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8565U CPU @ 2.90GHz
+645: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8565U CPU @ 2.90GHz
+646: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8569U CPU @ 2.90GHz
+647: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8569U CPU @ 2.90GHz
+648: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8650U CPU @ 2.90GHz
+649: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8650U CPU @ 2.90GHz
+650: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8665U CPU @ 2.90GHz
+651: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8665U CPU @ 2.90GHz
+652: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8705G CPU @ 2.90GHz
+653: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8705G CPU @ 2.90GHz
+654: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8706G CPU @ 2.90GHz
+655: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8706G CPU @ 2.90GHz
+656: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8709G CPU @ 2.90GHz
+657: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8709G CPU @ 2.90GHz
+658: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8809G CPU @ 2.90GHz
+659: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8809G CPU @ 2.90GHz
+660: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 226V
+661: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 226V
+662: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 226V
+663: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 228V
+664: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 228V
+665: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 228V
+666: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 236V
+667: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 236V
+668: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 236V
+669: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 238V
+670: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 238V
+671: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 238V
+672: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 325
+673: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 325
+674: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 325
+675: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 335
+676: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 335
+677: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 335
+678: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 256V
+679: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 256V
+680: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 256V
+681: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 258V
+682: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 258V
+683: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 258V
+684: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 266V
+685: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 266V
+686: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 266V
+687: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 268V
+688: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 268V
+689: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 268V
+690: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 355
+691: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 355
+692: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 355
+693: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 365
+694: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 365
+695: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 365
+696: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 288V
+697: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 288V
+698: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 288V
+699: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 210H
+700: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 210H
+701: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 210H
+702: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12450H CPU @ 2.90GHz
+703: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12450H CPU @ 2.90GHz
+704: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12450H CPU @ 2.90GHz
+705: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12450HX CPU @ 2.90GHz
+706: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12450HX CPU @ 2.90GHz
+707: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12450HX CPU @ 2.90GHz
+708: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13420H CPU @ 2.90GHz
+709: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13420H CPU @ 2.90GHz
+710: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13420H CPU @ 2.90GHz
+711: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 336H
+712: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 336H
+713: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 336H
+714: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 336H
+715: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 338H
+716: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 338H
+717: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 338H
+718: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 338H
+719: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220H
+720: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220H
+721: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 5 220H
+722: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1240P CPU @ 2.90GHz
+723: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1240P CPU @ 2.90GHz
+724: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1240P CPU @ 2.90GHz
+725: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12500H CPU @ 2.90GHz
+726: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12500H CPU @ 2.90GHz
+727: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12500H CPU @ 2.90GHz
+728: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1250P CPU @ 2.90GHz
+729: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1250P CPU @ 2.90GHz
+730: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1250P CPU @ 2.90GHz
+731: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600H CPU @ 2.90GHz
+732: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600H CPU @ 2.90GHz
+733: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600H CPU @ 2.90GHz
+734: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600HX CPU @ 2.90GHz
+735: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600HX CPU @ 2.90GHz
+736: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600HX CPU @ 2.90GHz
+737: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1340P CPU @ 2.90GHz
+738: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1340P CPU @ 2.90GHz
+739: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-1340P CPU @ 2.90GHz
+740: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500H CPU @ 2.90GHz
+741: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500H CPU @ 2.90GHz
+742: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500H CPU @ 2.90GHz
+743: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13505H CPU @ 2.90GHz
+744: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13505H CPU @ 2.90GHz
+745: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13505H CPU @ 2.90GHz
+746: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1350P CPU @ 2.90GHz
+747: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1350P CPU @ 2.90GHz
+748: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-1350P CPU @ 2.90GHz
+749: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600H CPU @ 2.90GHz
+750: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600H CPU @ 2.90GHz
+751: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600H CPU @ 2.90GHz
+752: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260P CPU @ 2.90GHz
+753: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260P CPU @ 2.90GHz
+754: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1260P CPU @ 2.90GHz
+755: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1270P CPU @ 2.90GHz
+756: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1270P CPU @ 2.90GHz
+757: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-1270P CPU @ 2.90GHz
+758: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1360P CPU @ 2.90GHz
+759: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1360P CPU @ 2.90GHz
+760: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1360P CPU @ 2.90GHz
+761: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225H
+762: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225H
+763: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225H
+764: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225H
+765: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235H
+766: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235H
+767: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235H
+768: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235H
+769: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 125H
+770: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 125H
+771: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 125H
+772: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 125H
+773: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135H
+774: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135H
+775: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135H
+776: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 135H
+777: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 356H
+778: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 356H
+779: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 356H
+780: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 356H
+781: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 366H
+782: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 366H
+783: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 366H
+784: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 366H
+785: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 386H
+786: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 386H
+787: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 386H
+788: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 386H
+789: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 358H
+790: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 358H
+791: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 358H
+792: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 358H
+793: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X7 358HR
+794: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X7 358HR
+795: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X7 358HR
+796: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X7 358HR
+797: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 368H
+798: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 368H
+799: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 368H
+800: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X7 368H
+801: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X9 378H
+802: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X9 378H
+803: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X9 378H
+804: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra X9 378H
+805: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X9 388H
+806: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X9 388H
+807: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X9 388H
+808: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra X9 388H
+809: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz
+810: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz
+811: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz
+812: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz
+813: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400T CPU @ 2.90GHz
+814: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10400T CPU @ 2.90GHz
+815: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10500 CPU @ 2.90GHz
+816: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10500 CPU @ 2.90GHz
+817: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10500H CPU @ 2.90GHz
+818: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10500H CPU @ 2.90GHz
+819: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10500T CPU @ 2.90GHz
+820: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10500T CPU @ 2.90GHz
+821: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10505 CPU @ 2.90GHz
+822: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10505 CPU @ 2.90GHz
+823: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10600 CPU @ 2.90GHz
+824: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10600 CPU @ 2.90GHz
+825: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10600K CPU @ 2.90GHz
+826: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10600K CPU @ 2.90GHz
+827: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10600KF CPU @ 2.90GHz
+828: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-10600KF CPU @ 2.90GHz
+829: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10600T CPU @ 2.90GHz
+830: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-10600T CPU @ 2.90GHz
+831: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11260H CPU @ 2.90GHz
+832: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11260H CPU @ 2.90GHz
+833: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11400 CPU @ 2.90GHz
+834: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11400 CPU @ 2.90GHz
+835: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11400F CPU @ 2.90GHz
+836: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11400F CPU @ 2.90GHz
+837: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11400H CPU @ 2.90GHz
+838: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11400H CPU @ 2.90GHz
+839: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11400T CPU @ 2.90GHz
+840: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11400T CPU @ 2.90GHz
+841: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11500 CPU @ 2.90GHz
+842: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11500 CPU @ 2.90GHz
+843: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11500H CPU @ 2.90GHz
+844: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11500H CPU @ 2.90GHz
+845: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11500T CPU @ 2.90GHz
+846: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11500T CPU @ 2.90GHz
+847: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11600 CPU @ 2.90GHz
+848: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11600 CPU @ 2.90GHz
+849: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11600K CPU @ 2.90GHz
+850: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11600K CPU @ 2.90GHz
+851: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11600KF CPU @ 2.90GHz
+852: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-11600KF CPU @ 2.90GHz
+853: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11600T CPU @ 2.90GHz
+854: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-11600T CPU @ 2.90GHz
+855: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12400 CPU @ 2.90GHz
+856: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12400 CPU @ 2.90GHz
+857: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12400F CPU @ 2.90GHz
+858: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12400F CPU @ 2.90GHz
+859: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12400T CPU @ 2.90GHz
+860: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12400T CPU @ 2.90GHz
+861: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12500 CPU @ 2.90GHz
+862: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12500 CPU @ 2.90GHz
+863: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12500T CPU @ 2.90GHz
+864: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12500T CPU @ 2.90GHz
+865: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600 CPU @ 2.90GHz
+866: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600 CPU @ 2.90GHz
+867: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600T CPU @ 2.90GHz
+868: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600T CPU @ 2.90GHz
+869: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10710U CPU @ 2.90GHz
+870: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10710U CPU @ 2.90GHz
+871: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10750H CPU @ 2.90GHz
+872: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10750H CPU @ 2.90GHz
+873: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10810U CPU @ 2.90GHz
+874: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10810U CPU @ 2.90GHz
+875: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10850H CPU @ 2.90GHz
+876: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10850H CPU @ 2.90GHz
+877: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11600H CPU @ 2.90GHz
+878: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11600H CPU @ 2.90GHz
+879: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7800X CPU @ 2.90GHz
+880: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7800X CPU @ 2.90GHz
+881: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8086K CPU @ 2.90GHz
+882: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8086K CPU @ 2.90GHz
+883: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8700 CPU @ 2.90GHz
+884: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8700 CPU @ 2.90GHz
+885: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8700B CPU @ 2.90GHz
+886: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8700B CPU @ 2.90GHz
+887: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8700K CPU @ 2.90GHz
+888: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8700K CPU @ 2.90GHz
+889: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8700T CPU @ 2.90GHz
+890: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8700T CPU @ 2.90GHz
+891: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8750H CPU @ 2.90GHz
+892: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-8750H CPU @ 2.90GHz
+893: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8850H CPU @ 2.90GHz
+894: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-8850H CPU @ 2.90GHz
+895: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-9750H CPU @ 2.90GHz
+896: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-9750H CPU @ 2.90GHz
+897: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-9750HF CPU @ 2.90GHz
+898: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-9750HF CPU @ 2.90GHz
+899: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-9850H CPU @ 2.90GHz
+900: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-9850H CPU @ 2.90GHz
+901: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-8950HK CPU @ 2.90GHz
+902: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-8950HK CPU @ 2.90GHz
+903: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225
+904: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225
+905: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225
+906: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225F
+907: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225F
+908: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 225F
+909: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225T
+910: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225T
+911: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 225T
+912: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 240H
+913: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 240H
+914: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 7 240H
+915: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600K CPU @ 2.90GHz
+916: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600K CPU @ 2.90GHz
+917: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-12600K CPU @ 2.90GHz
+918: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600KF CPU @ 2.90GHz
+919: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600KF CPU @ 2.90GHz
+920: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-12600KF CPU @ 2.90GHz
+921: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400 CPU @ 2.90GHz
+922: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400 CPU @ 2.90GHz
+923: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400 CPU @ 2.90GHz
+924: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13400F CPU @ 2.90GHz
+925: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13400F CPU @ 2.90GHz
+926: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13400F CPU @ 2.90GHz
+927: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400T CPU @ 2.90GHz
+928: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400T CPU @ 2.90GHz
+929: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13400T CPU @ 2.90GHz
+930: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13450HX CPU @ 2.90GHz
+931: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13450HX CPU @ 2.90GHz
+932: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13450HX CPU @ 2.90GHz
+933: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400 CPU @ 2.90GHz
+934: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400 CPU @ 2.90GHz
+935: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400 CPU @ 2.90GHz
+936: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14400F CPU @ 2.90GHz
+937: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14400F CPU @ 2.90GHz
+938: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14400F CPU @ 2.90GHz
+939: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400T CPU @ 2.90GHz
+940: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400T CPU @ 2.90GHz
+941: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14400T CPU @ 2.90GHz
+942: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14450HX CPU @ 2.90GHz
+943: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14450HX CPU @ 2.90GHz
+944: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14450HX CPU @ 2.90GHz
+945: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12650H CPU @ 2.90GHz
+946: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12650H CPU @ 2.90GHz
+947: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12650H CPU @ 2.90GHz
+948: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13620H CPU @ 2.90GHz
+949: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13620H CPU @ 2.90GHz
+950: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13620H CPU @ 2.90GHz
+951: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235
+952: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235
+953: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235
+954: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235A
+955: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235A
+956: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235A
+957: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235HX
+958: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235HX
+959: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235HX
+960: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235T
+961: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235T
+962: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 235T
+963: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235TA
+964: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235TA
+965: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 235TA
+966: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245
+967: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245
+968: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245
+969: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245HX
+970: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245HX
+971: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245HX
+972: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245K
+973: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245K
+974: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245K
+975: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245KF
+976: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245KF
+977: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 245KF
+978: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245T
+979: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245T
+980: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 245T
+981: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 250H
+982: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 250H
+983: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) 7 250H
+984: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 9 270H
+985: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 9 270H
+986: AMD Radeon RX 9070 XT, Intel(R) Core(TM) 9 270H
+987: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500 CPU @ 2.90GHz
+988: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500 CPU @ 2.90GHz
+989: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500 CPU @ 2.90GHz
+990: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13500HX CPU @ 2.90GHz
+991: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13500HX CPU @ 2.90GHz
+992: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13500HX CPU @ 2.90GHz
+993: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500T CPU @ 2.90GHz
+994: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500T CPU @ 2.90GHz
+995: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13500T CPU @ 2.90GHz
+996: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600 CPU @ 2.90GHz
+997: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600 CPU @ 2.90GHz
+998: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600 CPU @ 2.90GHz
+999: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600HX CPU @ 2.90GHz
+1000: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600HX CPU @ 2.90GHz
+1001: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600HX CPU @ 2.90GHz
+1002: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600K CPU @ 2.90GHz
+1003: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600K CPU @ 2.90GHz
+1004: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600K CPU @ 2.90GHz
+1005: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600KF CPU @ 2.90GHz
+1006: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600KF CPU @ 2.90GHz
+1007: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-13600KF CPU @ 2.90GHz
+1008: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600T CPU @ 2.90GHz
+1009: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600T CPU @ 2.90GHz
+1010: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-13600T CPU @ 2.90GHz
+1011: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500 CPU @ 2.90GHz
+1012: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500 CPU @ 2.90GHz
+1013: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500 CPU @ 2.90GHz
+1014: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14500HX CPU @ 2.90GHz
+1015: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14500HX CPU @ 2.90GHz
+1016: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14500HX CPU @ 2.90GHz
+1017: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500T CPU @ 2.90GHz
+1018: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500T CPU @ 2.90GHz
+1019: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14500T CPU @ 2.90GHz
+1020: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600 CPU @ 2.90GHz
+1021: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600 CPU @ 2.90GHz
+1022: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600 CPU @ 2.90GHz
+1023: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600K CPU @ 2.90GHz
+1024: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600K CPU @ 2.90GHz
+1025: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600K CPU @ 2.90GHz
+1026: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600KF CPU @ 2.90GHz
+1027: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600KF CPU @ 2.90GHz
+1028: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i5-14600KF CPU @ 2.90GHz
+1029: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600T CPU @ 2.90GHz
+1030: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600T CPU @ 2.90GHz
+1031: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i5-14600T CPU @ 2.90GHz
+1032: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12650HX CPU @ 2.90GHz
+1033: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12650HX CPU @ 2.90GHz
+1034: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12650HX CPU @ 2.90GHz
+1035: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700H CPU @ 2.90GHz
+1036: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700H CPU @ 2.90GHz
+1037: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700H CPU @ 2.90GHz
+1038: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12800H CPU @ 2.90GHz
+1039: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12800H CPU @ 2.90GHz
+1040: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12800H CPU @ 2.90GHz
+1041: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1280P CPU @ 2.90GHz
+1042: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1280P CPU @ 2.90GHz
+1043: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1280P CPU @ 2.90GHz
+1044: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13650HX CPU @ 2.90GHz
+1045: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13650HX CPU @ 2.90GHz
+1046: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13650HX CPU @ 2.90GHz
+1047: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700H CPU @ 2.90GHz
+1048: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700H CPU @ 2.90GHz
+1049: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700H CPU @ 2.90GHz
+1050: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13705H CPU @ 2.90GHz
+1051: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13705H CPU @ 2.90GHz
+1052: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13705H CPU @ 2.90GHz
+1053: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1370P CPU @ 2.90GHz
+1054: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1370P CPU @ 2.90GHz
+1055: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-1370P CPU @ 2.90GHz
+1056: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13800H CPU @ 2.90GHz
+1057: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13800H CPU @ 2.90GHz
+1058: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13800H CPU @ 2.90GHz
+1059: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900H CPU @ 2.90GHz
+1060: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900H CPU @ 2.90GHz
+1061: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900H CPU @ 2.90GHz
+1062: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HK CPU @ 2.90GHz
+1063: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HK CPU @ 2.90GHz
+1064: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HK CPU @ 2.90GHz
+1065: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900H CPU @ 2.90GHz
+1066: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900H CPU @ 2.90GHz
+1067: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900H CPU @ 2.90GHz
+1068: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900HK CPU @ 2.90GHz
+1069: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900HK CPU @ 2.90GHz
+1070: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900HK CPU @ 2.90GHz
+1071: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13905H CPU @ 2.90GHz
+1072: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13905H CPU @ 2.90GHz
+1073: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13905H CPU @ 2.90GHz
+1074: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255H
+1075: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255H
+1076: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255H
+1077: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255H
+1078: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265H
+1079: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265H
+1080: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265H
+1081: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265H
+1082: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285H
+1083: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285H
+1084: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285H
+1085: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285H
+1086: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+1087: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+1088: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+1089: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 155H
+1090: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165H
+1091: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165H
+1092: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165H
+1093: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 165H
+1094: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 185H
+1095: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 185H
+1096: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 185H
+1097: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 185H
+1098: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 250KF Plus
+1099: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 250KF Plus
+1100: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 5 250KF Plus
+1101: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 250K Plus
+1102: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 250K Plus
+1103: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 5 250K Plus
+1104: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 251HX
+1105: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 251HX
+1106: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 251HX
+1107: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz
+1108: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz
+1109: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz
+1110: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz
+1111: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700K CPU @ 2.90GHz
+1112: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700K CPU @ 2.90GHz
+1113: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10700KF CPU @ 2.90GHz
+1114: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10700KF CPU @ 2.90GHz
+1115: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700T CPU @ 2.90GHz
+1116: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10700T CPU @ 2.90GHz
+1117: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10870H CPU @ 2.90GHz
+1118: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-10870H CPU @ 2.90GHz
+1119: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10875H CPU @ 2.90GHz
+1120: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-10875H CPU @ 2.90GHz
+1121: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700 CPU @ 2.90GHz
+1122: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700 CPU @ 2.90GHz
+1123: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11700F CPU @ 2.90GHz
+1124: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11700F CPU @ 2.90GHz
+1125: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700K CPU @ 2.90GHz
+1126: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700K CPU @ 2.90GHz
+1127: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11700KF CPU @ 2.90GHz
+1128: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11700KF CPU @ 2.90GHz
+1129: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700T CPU @ 2.90GHz
+1130: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11700T CPU @ 2.90GHz
+1131: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11800H CPU @ 2.90GHz
+1132: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-11800H CPU @ 2.90GHz
+1133: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11850H CPU @ 2.90GHz
+1134: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-11850H CPU @ 2.90GHz
+1135: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7820X CPU @ 2.90GHz
+1136: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-7820X CPU @ 2.90GHz
+1137: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-9800X CPU @ 2.90GHz
+1138: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-9800X CPU @ 2.90GHz
+1139: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-10885H CPU @ 2.90GHz
+1140: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-10885H CPU @ 2.90GHz
+1141: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-10980HK CPU @ 2.90GHz
+1142: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-10980HK CPU @ 2.90GHz
+1143: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900 CPU @ 2.90GHz
+1144: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900 CPU @ 2.90GHz
+1145: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900F CPU @ 2.90GHz
+1146: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900F CPU @ 2.90GHz
+1147: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900H CPU @ 2.90GHz
+1148: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900H CPU @ 2.90GHz
+1149: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900K CPU @ 2.90GHz
+1150: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900K CPU @ 2.90GHz
+1151: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900KF CPU @ 2.90GHz
+1152: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11900KF CPU @ 2.90GHz
+1153: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900T CPU @ 2.90GHz
+1154: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11900T CPU @ 2.90GHz
+1155: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11950H CPU @ 2.90GHz
+1156: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-11950H CPU @ 2.90GHz
+1157: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11980HK CPU @ 2.90GHz
+1158: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-11980HK CPU @ 2.90GHz
+1159: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9880H CPU @ 2.90GHz
+1160: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9880H CPU @ 2.90GHz
+1161: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900 CPU @ 2.90GHz
+1162: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900 CPU @ 2.90GHz
+1163: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9900K CPU @ 2.90GHz
+1164: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9900K CPU @ 2.90GHz
+1165: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900KF CPU @ 2.90GHz
+1166: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900KF CPU @ 2.90GHz
+1167: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9900KS CPU @ 2.90GHz
+1168: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9900KS CPU @ 2.90GHz
+1169: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900T CPU @ 2.90GHz
+1170: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-9900T CPU @ 2.90GHz
+1171: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9980HK CPU @ 2.90GHz
+1172: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-9980HK CPU @ 2.90GHz
+1173: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700 CPU @ 2.90GHz
+1174: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700 CPU @ 2.90GHz
+1175: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700 CPU @ 2.90GHz
+1176: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700F CPU @ 2.90GHz
+1177: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700F CPU @ 2.90GHz
+1178: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700F CPU @ 2.90GHz
+1179: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700K CPU @ 2.90GHz
+1180: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700K CPU @ 2.90GHz
+1181: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700K CPU @ 2.90GHz
+1182: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700KF CPU @ 2.90GHz
+1183: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700KF CPU @ 2.90GHz
+1184: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12700KF CPU @ 2.90GHz
+1185: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700T CPU @ 2.90GHz
+1186: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700T CPU @ 2.90GHz
+1187: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12700T CPU @ 2.90GHz
+1188: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12800HX CPU @ 2.90GHz
+1189: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12800HX CPU @ 2.90GHz
+1190: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-12800HX CPU @ 2.90GHz
+1191: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12850HX CPU @ 2.90GHz
+1192: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12850HX CPU @ 2.90GHz
+1193: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-12850HX CPU @ 2.90GHz
+1194: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700 CPU @ 2.90GHz
+1195: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700 CPU @ 2.90GHz
+1196: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700 CPU @ 2.90GHz
+1197: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700F CPU @ 2.90GHz
+1198: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700F CPU @ 2.90GHz
+1199: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700F CPU @ 2.90GHz
+1200: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700HX CPU @ 2.90GHz
+1201: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700HX CPU @ 2.90GHz
+1202: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700HX CPU @ 2.90GHz
+1203: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700K CPU @ 2.90GHz
+1204: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700K CPU @ 2.90GHz
+1205: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700K CPU @ 2.90GHz
+1206: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700KF CPU @ 2.90GHz
+1207: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700KF CPU @ 2.90GHz
+1208: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13700KF CPU @ 2.90GHz
+1209: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700T CPU @ 2.90GHz
+1210: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700T CPU @ 2.90GHz
+1211: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-13700T CPU @ 2.90GHz
+1212: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14650HX CPU @ 2.90GHz
+1213: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14650HX CPU @ 2.90GHz
+1214: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14650HX CPU @ 2.90GHz
+1215: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900 CPU @ 2.90GHz
+1216: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900 CPU @ 2.90GHz
+1217: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900 CPU @ 2.90GHz
+1218: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900F CPU @ 2.90GHz
+1219: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900F CPU @ 2.90GHz
+1220: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900F CPU @ 2.90GHz
+1221: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HX CPU @ 2.90GHz
+1222: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HX CPU @ 2.90GHz
+1223: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900HX CPU @ 2.90GHz
+1224: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K CPU @ 2.90GHz
+1225: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K CPU @ 2.90GHz
+1226: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900K CPU @ 2.90GHz
+1227: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900KF CPU @ 2.90GHz
+1228: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900KF CPU @ 2.90GHz
+1229: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900KF CPU @ 2.90GHz
+1230: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900KS CPU @ 2.90GHz
+1231: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900KS CPU @ 2.90GHz
+1232: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12900KS CPU @ 2.90GHz
+1233: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900T CPU @ 2.90GHz
+1234: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900T CPU @ 2.90GHz
+1235: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-12900T CPU @ 2.90GHz
+1236: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12950HX CPU @ 2.90GHz
+1237: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12950HX CPU @ 2.90GHz
+1238: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-12950HX CPU @ 2.90GHz
+1239: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255HX
+1240: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255HX
+1241: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 255HX
+1242: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 260K
+1243: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 260K
+1244: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 260K
+1245: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265
+1246: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265
+1247: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265
+1248: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265F
+1249: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265F
+1250: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265F
+1251: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265HX
+1252: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265HX
+1253: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265HX
+1254: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265K
+1255: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265K
+1256: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265K
+1257: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265KF
+1258: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265KF
+1259: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 265KF
+1260: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265T
+1261: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265T
+1262: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 7 265T
+1263: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270HX Plus
+1264: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270HX Plus
+1265: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270HX Plus
+1266: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13850HX CPU @ 2.90GHz
+1267: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13850HX CPU @ 2.90GHz
+1268: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-13850HX CPU @ 2.90GHz
+1269: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700 CPU @ 2.90GHz
+1270: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700 CPU @ 2.90GHz
+1271: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700 CPU @ 2.90GHz
+1272: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700F CPU @ 2.90GHz
+1273: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700F CPU @ 2.90GHz
+1274: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700F CPU @ 2.90GHz
+1275: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700HX CPU @ 2.90GHz
+1276: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700HX CPU @ 2.90GHz
+1277: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700HX CPU @ 2.90GHz
+1278: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700K CPU @ 2.90GHz
+1279: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700K CPU @ 2.90GHz
+1280: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700K CPU @ 2.90GHz
+1281: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700KF CPU @ 2.90GHz
+1282: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700KF CPU @ 2.90GHz
+1283: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i7-14700KF CPU @ 2.90GHz
+1284: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700T CPU @ 2.90GHz
+1285: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700T CPU @ 2.90GHz
+1286: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i7-14700T CPU @ 2.90GHz
+1287: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270K Plus
+1288: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270K Plus
+1289: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 7 270K Plus
+1290: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 275HX
+1291: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 275HX
+1292: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 275HX
+1293: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285
+1294: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285
+1295: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285
+1296: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285HX
+1297: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285HX
+1298: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285HX
+1299: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285K
+1300: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285K
+1301: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 285K
+1302: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285T
+1303: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285T
+1304: NVIDIA GeForce RTX 4070, Intel(R) Core(TM) Ultra 9 285T
+1305: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 290HX Plus
+1306: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 290HX Plus
+1307: AMD Radeon RX 9070 XT, Intel(R) Core(TM) Ultra 9 290HX Plus
+1308: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900 CPU @ 2.90GHz
+1309: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900 CPU @ 2.90GHz
+1310: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900 CPU @ 2.90GHz
+1311: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900F CPU @ 2.90GHz
+1312: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900F CPU @ 2.90GHz
+1313: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900F CPU @ 2.90GHz
+1314: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900HX CPU @ 2.90GHz
+1315: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900HX CPU @ 2.90GHz
+1316: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900HX CPU @ 2.90GHz
+1317: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900K CPU @ 2.90GHz
+1318: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900K CPU @ 2.90GHz
+1319: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900K CPU @ 2.90GHz
+1320: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900KF CPU @ 2.90GHz
+1321: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900KF CPU @ 2.90GHz
+1322: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900KF CPU @ 2.90GHz
+1323: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900KS CPU @ 2.90GHz
+1324: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900KS CPU @ 2.90GHz
+1325: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13900KS CPU @ 2.90GHz
+1326: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900T CPU @ 2.90GHz
+1327: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900T CPU @ 2.90GHz
+1328: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13900T CPU @ 2.90GHz
+1329: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13950HX CPU @ 2.90GHz
+1330: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13950HX CPU @ 2.90GHz
+1331: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-13950HX CPU @ 2.90GHz
+1332: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13980HX CPU @ 2.90GHz
+1333: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13980HX CPU @ 2.90GHz
+1334: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-13980HX CPU @ 2.90GHz
+1335: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900 CPU @ 2.90GHz
+1336: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900 CPU @ 2.90GHz
+1337: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900 CPU @ 2.90GHz
+1338: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900F CPU @ 2.90GHz
+1339: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900F CPU @ 2.90GHz
+1340: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900F CPU @ 2.90GHz
+1341: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900HX CPU @ 2.90GHz
+1342: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900HX CPU @ 2.90GHz
+1343: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900HX CPU @ 2.90GHz
+1344: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900K CPU @ 2.90GHz
+1345: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900K CPU @ 2.90GHz
+1346: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900K CPU @ 2.90GHz
+1347: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900KF CPU @ 2.90GHz
+1348: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900KF CPU @ 2.90GHz
+1349: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900KF CPU @ 2.90GHz
+1350: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900KS CPU @ 2.90GHz
+1351: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900KS CPU @ 2.90GHz
+1352: NVIDIA GeForce RTX 4070, 12th Gen Intel(R) Core(TM) i9-14900KS CPU @ 2.90GHz
+1353: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900T CPU @ 2.90GHz
+1354: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900T CPU @ 2.90GHz
+1355: AMD Radeon RX 9070 XT, 12th Gen Intel(R) Core(TM) i9-14900T CPU @ 2.90GHz

@@ -677,12 +677,7 @@ fn opening_the_launcher_takes_away_what_only_older_versions_used() {
     tree(&root, files);
     begin(&test.ctx);
     let left: Vec<_> = content(&root).into_keys().collect();
-    let mine = [
-        "bin/scripts/mine.luau",
-        "jaxe.ini",
-        "jaxe.ps1",
-        "mods/mine.asi",
-    ];
+    let mine = ["bin/scripts/mine.luau", "jaxe.ini", "mods/mine.asi"];
     assert_eq!(left, mine);
 }
 

@@ -316,7 +316,7 @@ test("the other names and the switches belong to something that is there", async
     .flatMap((part) => {
       const folder = new URL(`../src-tauri/src/${part}`, import.meta.url);
       return readdirSync(folder, { recursive: true })
-        .filter((name) => name.endsWith(".rs") && !/(^|[\\/])(tests?|parity)([\\/.]|$)/.test(name))
+        .filter((name) => name.endsWith(".rs") && !/(^|[\\/])(tests?|known|window)([\\/.]|$)/.test(name))
         .map((name) => readFileSync(new URL(name, folder), "utf8"));
     })
     .join("\n");

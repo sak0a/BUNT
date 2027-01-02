@@ -7,9 +7,9 @@ mod frames;
 mod game;
 mod held;
 mod history;
-mod measure;
 #[cfg(test)]
-mod parity;
+mod known;
+mod measure;
 mod report;
 mod score;
 mod steps;

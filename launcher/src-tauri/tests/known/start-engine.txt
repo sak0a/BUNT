@@ -1,0 +1,160 @@
+Auto, Rdna2, without it, version None: {"older":false,"wants its package":true}
+Auto, Rdna2, without it, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Rdna2, without it, version Some("3"): {"older":false,"wants its package":true}
+Auto, Rdna2, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Auto, Rdna2, with the older engine, version None: {"older":false,"wants its package":true}
+Auto, Rdna2, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Rdna2, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+Auto, Rdna2, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Auto, Rdna2, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":true}
+Auto, Rdna2, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Auto, Rdna3, without it, version None: {"older":false,"wants its package":false}
+Auto, Rdna3, without it, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Rdna3, without it, version Some("3"): {"older":false,"wants its package":false}
+Auto, Rdna3, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version None: {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Auto, Rdna3, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Auto, Polaris, without it, version None: {"older":false,"wants its package":false}
+Auto, Polaris, without it, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Polaris, without it, version Some("3"): {"older":false,"wants its package":false}
+Auto, Polaris, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version None: {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Auto, Polaris, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Auto, Other, without it, version None: {"older":false,"wants its package":false}
+Auto, Other, without it, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Other, without it, version Some("3"): {"older":false,"wants its package":false}
+Auto, Other, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version None: {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Auto, Other, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna2, without it, version None: {"older":false,"wants its package":true}
+auto, Rdna2, without it, version None, benchmark: {"older":false,"wants its package":false}
+auto, Rdna2, without it, version Some("3"): {"older":false,"wants its package":true}
+auto, Rdna2, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna2, with the older engine, version None: {"older":false,"wants its package":true}
+auto, Rdna2, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+auto, Rdna2, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+auto, Rdna2, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna2, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":true}
+auto, Rdna2, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna3, without it, version None: {"older":false,"wants its package":false}
+auto, Rdna3, without it, version None, benchmark: {"older":false,"wants its package":false}
+auto, Rdna3, without it, version Some("3"): {"older":false,"wants its package":false}
+auto, Rdna3, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version None: {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+auto, Rdna3, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+auto, Polaris, without it, version None: {"older":false,"wants its package":false}
+auto, Polaris, without it, version None, benchmark: {"older":false,"wants its package":false}
+auto, Polaris, without it, version Some("3"): {"older":false,"wants its package":false}
+auto, Polaris, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version None: {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+auto, Polaris, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+auto, Other, without it, version None: {"older":false,"wants its package":false}
+auto, Other, without it, version None, benchmark: {"older":false,"wants its package":false}
+auto, Other, without it, version Some("3"): {"older":false,"wants its package":false}
+auto, Other, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+auto, Other, with the older engine, version None: {"older":false,"wants its package":false}
+auto, Other, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+auto, Other, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+auto, Other, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+auto, Other, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+auto, Other, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna2, without it, version None: {"older":false,"wants its package":false}
+Newest, Rdna2, without it, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Rdna2, without it, version Some("3"): {"older":false,"wants its package":false}
+Newest, Rdna2, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version None: {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Newest, Rdna2, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna3, without it, version None: {"older":false,"wants its package":false}
+Newest, Rdna3, without it, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Rdna3, without it, version Some("3"): {"older":false,"wants its package":false}
+Newest, Rdna3, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version None: {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Newest, Rdna3, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Newest, Polaris, without it, version None: {"older":false,"wants its package":false}
+Newest, Polaris, without it, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Polaris, without it, version Some("3"): {"older":false,"wants its package":false}
+Newest, Polaris, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version None: {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Newest, Polaris, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+Newest, Other, without it, version None: {"older":false,"wants its package":false}
+Newest, Other, without it, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Other, without it, version Some("3"): {"older":false,"wants its package":false}
+Newest, Other, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version None: {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version Some("2"): {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version Some(" 3\r\n"): {"older":false,"wants its package":false}
+Newest, Other, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna2, without it, version None: {"older":false,"wants its package":true}
+RX 6000 build, Rdna2, without it, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna2, without it, version Some("3"): {"older":false,"wants its package":true}
+RX 6000 build, Rdna2, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna2, with the older engine, version None: {"older":false,"wants its package":true}
+RX 6000 build, Rdna2, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna2, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+RX 6000 build, Rdna2, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna2, with the older engine, version Some(" 3\r\n"): {"older":true,"wants its package":true}
+RX 6000 build, Rdna2, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna3, without it, version None: {"older":false,"wants its package":true}
+RX 6000 build, Rdna3, without it, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna3, without it, version Some("3"): {"older":false,"wants its package":true}
+RX 6000 build, Rdna3, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna3, with the older engine, version None: {"older":false,"wants its package":true}
+RX 6000 build, Rdna3, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna3, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+RX 6000 build, Rdna3, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Rdna3, with the older engine, version Some(" 3\r\n"): {"older":true,"wants its package":true}
+RX 6000 build, Rdna3, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Polaris, without it, version None: {"older":false,"wants its package":true}
+RX 6000 build, Polaris, without it, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Polaris, without it, version Some("3"): {"older":false,"wants its package":true}
+RX 6000 build, Polaris, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Polaris, with the older engine, version None: {"older":false,"wants its package":true}
+RX 6000 build, Polaris, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Polaris, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+RX 6000 build, Polaris, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Polaris, with the older engine, version Some(" 3\r\n"): {"older":true,"wants its package":true}
+RX 6000 build, Polaris, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Other, without it, version None: {"older":false,"wants its package":true}
+RX 6000 build, Other, without it, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Other, without it, version Some("3"): {"older":false,"wants its package":true}
+RX 6000 build, Other, without it, version Some("3"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Other, with the older engine, version None: {"older":false,"wants its package":true}
+RX 6000 build, Other, with the older engine, version None, benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Other, with the older engine, version Some("2"): {"older":true,"wants its package":true}
+RX 6000 build, Other, with the older engine, version Some("2"), benchmark: {"older":false,"wants its package":false}
+RX 6000 build, Other, with the older engine, version Some(" 3\r\n"): {"older":true,"wants its package":true}
+RX 6000 build, Other, with the older engine, version Some(" 3\r\n"), benchmark: {"older":false,"wants its package":false}

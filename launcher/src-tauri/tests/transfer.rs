@@ -1,9 +1,9 @@
-//! Exports and imports as the PowerShell launcher makes and reads them: `tools/transfer.ps1` runs the real functions of
-//! `release/jaxe.ps1` on the same files. Needs PowerShell, as tests/parity.rs does.
+//! Exports and imports. What is in an exported file and what an import changes is in `tests/known/transfer-*.txt`, written
+//! while the PowerShell launcher made and read the same files. Players still have files of both.
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -21,7 +21,7 @@ fn settings(path: &Path) -> Settings {
     Settings::read(&Document::decode(&fs::read(path).unwrap()))
 }
 
-/// The settings before and the file to import, for what the two launchers could take differently.
+/// The settings before and the file to import.
 fn cases() -> Vec<(String, String)> {
     let mut cases: Vec<(String, String)> = [
         ("", "Resolution=4K\nUpscaleQuality=Quality\nFrameRate=60\n"),
@@ -77,7 +77,7 @@ fn cases() -> Vec<(String, String)> {
     .into_iter()
     .map(|(now, file)| (now.to_owned(), file.to_owned()))
     .collect();
-    // The last choice of every row: nothing else that one launcher exports is lost in the other.
+    // The last choice of every row: nothing that is exported is lost.
     let last: Vec<String> = schema()
         .defaults
         .iter()
@@ -150,10 +150,6 @@ fn files(t: &Test) -> BTreeMap<String, Vec<u8>> {
     found
 }
 
-fn copy(from: &Path, to: &Path) {
-    jaxe_launcher::files::copy_tree(from, to).unwrap();
-}
-
 fn json(path: &Path) -> Value {
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
@@ -183,93 +179,97 @@ fn change(t: &Test) {
     );
 }
 
-#[test]
-fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
-    let work = testing::ctx("transfer-parity");
-    let cases = cases();
-    let case =
-        |i: usize, end: &str| -> PathBuf { work.dir().join(format!("settings/{i:02}{end}")) };
-    for (i, (now, file)) in cases.iter().enumerate() {
-        work.file(&format!("settings/{i:02}.ini"), format!("\u{feff}{now}\n"));
-        work.file(
-            &format!("settings/{i:02}.import.ini"),
-            format!("\u{feff}{file}"),
-        );
-        write_settings(&settings(&case(i, ".ini")), &case(i, ".own.ini")).unwrap();
-    }
+fn changed(before: &Settings, now: &Settings) -> Value {
+    let now = now.iter().filter(|(key, value)| before.get(key) != *value);
+    now.map(|(key, value)| format!("{key}={value}")).collect()
+}
 
+#[test]
+fn settings_are_exported_and_imported_as_known() {
+    let work = testing::ctx("transfer-settings");
+    let usual = Settings::read(&Document::parse(""));
+    let mut all = vec![];
+    for (i, (now, file)) in cases().iter().enumerate() {
+        let ini = work.file(&format!("{i}.ini"), format!("\u{feff}{now}\n"));
+        let import = work.file(&format!("{i}.import.ini"), format!("\u{feff}{file}"));
+        let (now, export) = (settings(&ini), work.dir().join(format!("{i}.export.ini")));
+        write_settings(&now, &export).unwrap();
+        let exported = text_of(&export);
+        // The rest of it are defaults.
+        let own = exported.lines().filter(|line| {
+            let pair = line.split_once('=');
+            pair.is_none_or(|(key, value)| usual.get(key) != value)
+        });
+        let accepted = read_settings(&import, &now).unwrap();
+        let next = apply_settings(&now, &accepted);
+        let is_upstream = |s: &Settings| s.is("KeroseneChannel", "Latest upstream");
+        assert!(!is_upstream(&next) || is_upstream(&now), "{file}");
+        assert!(
+            !exported.contains("synthetic"),
+            "the tester's key stays here"
+        );
+        all.extend([
+            (format!("{i} has"), changed(&usual, &now)),
+            (
+                format!("{i} exports {} lines", exported.lines().count()),
+                own.collect(),
+            ),
+            (format!("{i} imports"), file.lines().collect()),
+            (
+                format!("{i} takes {}", accepted.len()),
+                changed(&now, &next),
+            ),
+        ]);
+    }
+    testing::known_values("transfer-settings", &[], all);
+}
+
+#[test]
+fn a_portable_profile_is_written_and_read_as_known() {
     let (from, to) = (install("transfer-from"), install("transfer-to"));
     change(&to);
-    let profile = |name: &str| work.dir().join("profile").join(name);
-    fs::create_dir_all(profile("")).unwrap();
-    export_profile(&from, &profile("launcher.jaxeprofile")).unwrap();
-    copy(from.dir(), &profile("from"));
-    copy(to.dir(), &profile("to"));
-
-    // The settings before the PowerShell launcher saves its result over them.
-    let before: Vec<_> = (0..cases.len())
-        .map(|i| settings(&case(i, ".ini")))
-        .collect();
-    let dir = work.dir().to_str().unwrap();
-    testing::script("transfer.ps1", &["-Cases", dir, "-TitleId", TITLE]);
-
-    for (i, now) in before.iter().enumerate() {
-        let what = &cases[i];
-        assert_eq!(
-            text_of(&case(i, ".own.ini")),
-            text_of(&case(i, ".export.ini")),
-            "export of {what:?}"
-        );
-        let accepted = read_settings(&case(i, ".import.ini"), now).unwrap();
-        let next = apply_settings(now, &accepted);
-        let theirs = json(&case(i, ".json"));
-        assert_eq!(theirs["Count"], accepted.len(), "import of {what:?}");
-        let is_upstream = |s: &Settings| s.is("KeroseneChannel", "Latest upstream");
-        assert!(!is_upstream(&next) || is_upstream(now), "{what:?}");
-        for pair in theirs["Settings"].as_array().unwrap() {
-            let key = pair[0].as_str().unwrap();
-            let own = next.iter().find(|(k, _)| k.eq_ignore_ascii_case(key));
-            // The other launcher's list writes an amount set by hand with its unit.
-            let amount = |value: &str| value.trim_end_matches(" MB").to_owned();
-            let (own, theirs) = (own.unwrap().1, pair[1].as_str().unwrap());
-            assert_eq!(amount(own), amount(theirs), "{key} after {what:?}");
-        }
-    }
-
-    // The same profile, whoever wrote it.
-    let own = json(&profile("launcher.jaxeprofile"));
-    let theirs = json(&profile("powershell.jaxeprofile"));
-    for part in ["Version", "Title", "Files", "Profile", "Launcher", "Slots"] {
-        assert_eq!(own[part], theirs[part], "{part}");
-    }
-    assert_eq!(
-        own.as_object().unwrap().len(),
-        theirs.as_object().unwrap().len()
-    );
+    let file = to.dir().join("portable.jaxeprofile");
+    export_profile(&from, &file).unwrap();
+    let own = json(&file);
     assert!(!own.to_string().contains("synthetic-key"));
-
-    // The other launcher's import of this one's file, and this one's import of the other's.
-    import_profile(&to, &profile("powershell.jaxeprofile")).unwrap();
-    let mut here = files(&to);
-    let ini = to.dir().join("jaxe/jaxe.ini");
-    let there = profile("to");
-    for (name, content) in &mut here {
-        let other = there.join(name);
-        if name.ends_with("jaxe.ini") {
-            assert_eq!(settings(&ini), settings(&other));
-        } else if name.ends_with(".json") {
-            assert_eq!(json(&to.dir().join(name)), json(&other), "{name}");
-        } else {
-            assert_eq!(*content, fs::read(&other).unwrap(), "{name}");
+    let mut parts = own.as_object().unwrap().clone();
+    // The launcher's settings are those of `settings_are_exported_and_imported_as_known`.
+    let usual = Settings::read(&Document::parse(""));
+    for list in ["Launcher", "Settings"] {
+        if let Some(Value::Object(settings)) = parts.get_mut(list) {
+            settings.retain(|key, value| value.as_str() != Some(usual.get(key)));
         }
     }
+    let parts = parts
+        .into_iter()
+        .filter(|(name, _)| !["Created", "Saved"].contains(&name.as_str()));
+    testing::known_values("transfer-profile", &[(from.dir(), "")], parts);
+
+    let before = files(&to);
+    import_profile(&to, &file).unwrap();
+    let here = files(&to);
+    let ini = to.dir().join("jaxe/jaxe.ini");
+    let was = Settings::read(&Document::decode(&before["jaxe/jaxe.ini"]));
+    let mut all = vec![("jaxe/jaxe.ini".to_owned(), changed(&was, &settings(&ini)))];
+    for (name, content) in &here {
+        if before.get(name) == Some(content) || name.ends_with("jaxe.ini") {
+            continue;
+        }
+        let content = String::from_utf8_lossy(content).into_owned();
+        let content = match name.ends_with(".json") {
+            true => serde_json::from_str(content.trim_start_matches('\u{feff}')).unwrap(),
+            false => content.into(),
+        };
+        all.push((name.clone(), content));
+    }
+    testing::known_values("transfer-import", &[(to.dir(), "")], all);
+
     assert!(here.contains_key("jaxe/mods/order.ini") && here.contains_key("jaxe/profiles.json"));
     assert_eq!(settings(&ini).get("KeroseneChannel"), "Jaxe managed");
-    let setup = &json(&to.dir().join("jaxe/profiles.json"))["Slot1"]["Settings"];
-    assert_eq!(setup["Kerosene"], "On");
-    assert!(setup["KeroseneChannel"].is_null());
     let setups = json(&to.dir().join("jaxe/profiles.json"));
-    assert!(setups["Slot4"].is_null());
+    let setup = &setups["Slot1"]["Settings"];
+    assert_eq!(setup["Kerosene"], "On");
+    assert!(setup["KeroseneChannel"].is_null() && setups["Slot4"].is_null());
     let own = &setups["SlotBefore"];
     assert_eq!(
         (&own["Extra"], &own["Settings"]["Mods"]),
@@ -278,6 +278,6 @@ fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
     let exact = "FSR 4 INT8 Exact (RX 6000/7000)";
     assert_eq!(setups["Slot2"]["Settings"]["Upscaler"], exact);
     assert_eq!(setups["Slot5"]["Settings"]["Upscaler"], "FSR");
-    let backups = fs::read_dir(there.join("jaxe/profile-backups")).unwrap();
-    assert_eq!(backups.count(), 1, "the other launcher imported it");
+    let backups = fs::read_dir(to.dir().join("jaxe/profile-backups")).unwrap();
+    assert_eq!(backups.count(), 1);
 }

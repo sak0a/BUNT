@@ -1,8 +1,7 @@
-//! The same steps on two copies of an install, one for the functions of `release/jaxe.ps1` (`tools/neural.ps1`) and
-//! one for this launcher: `twin.rs` runs them and compares, `cases.rs` has the steps. What only this launcher does, and
-//! failures that cannot be provoked in both, are in `faults.rs`.
+//! Steps on an install: `steps.rs` runs them and has what comes of each, `cases.rs` has the steps themselves. Failures in
+//! the middle of one are in `faults.rs`.
 
 mod cases;
 pub mod ends;
 mod faults;
-mod twin;
+mod steps;

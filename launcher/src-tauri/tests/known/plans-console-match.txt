@@ -1,0 +1,1904 @@
+console match Resolution=Monitor (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=1 (1-47)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit (0)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=1 (1-47)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (0)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=1 (1-47)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match D_reflection_quality=medium (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Custom (High, 1 own row) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 1 own row) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 1 own row) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (1-47)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (0)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (1-47)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (0)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (1-47)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 2 own rows) · 1440p · native TAA · no frame limit (0)
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit (1-47)
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match D_lod_scale=Profile (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (1-47)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (1-47)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (0)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (1-47)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match D_directional_shadow_quality=Profile (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=default (0 4-5 18-47)
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Custom (High, 2 own rows) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=default (0 4-5 18-47)
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=default (0 4-5 18-47)
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match D_grass_lod=1.5 (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (0)
+  + game: lod_scale=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (0)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (0)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1 (0)
+  + game: lod_scale=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match D_volumetrics_quality=low (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (0)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit (0)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (0)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (0)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (3 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low (0)
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 2 own rows) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit (0)
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 2 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)
+console match Extra=JAXE_VRS=1 (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=1
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Custom (High, 2 own rows) · 1440p · native TAA · no frame limit
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Custom (High, 2 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Custom (High, 2 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + env: JAXE_VRS=1 (0)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=default (3 5 10-12 14-18 23 25-28 30-45)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=default (3 5 10-12 14-18 23 25-28 30-45)
+  + headline: Console match (1 setting changed) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (0)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (1 setting changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (1 setting changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Play, matched] Quality=Auto (beside the PC) on 0-47
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DOF=on
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=0 (2 13-17)
+  + env: JAXE_VRS=1 (0)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=medium (39-40 43)
+  + headline: Console match (2 settings changed) · 1440p · native TAA · no frame limit (1-47)
+  + headline: Console match (3 settings changed) · 1440p · native TAA · no frame limit (0)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (30 34-35 45)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (23 25)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (26 31)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (27-28)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (18 32)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (15-16)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (14 17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (3 10)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (2 settings changed) (11-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, quality Console match (3 settings changed) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, Hardware support (textures), quality Console match (2 settings changed) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_PIPELINE_SMOOTH
+console match [Bench { custom: true }, matched] D_volumetrics_quality=high (beside the PC) on 0-47
+  + bench: custom
+  + cmd: series-x (18 26-29 32-33 36 38-40 43)
+  + env: JAXE_DATA_DIR=@/0/jaxe/bench-data/<new>
+  + env: JAXE_DRIVE_BENCH=1
+  + env: JAXE_DRIVE_DIR=@/0/jaxe/logs/bench-<new>
+  + env: JAXE_DRIVE_DONE=@/0/jaxe/logs/bench-<new>/done.txt
+  + env: JAXE_DRIVE_LAPS=1
+  + env: JAXE_NO_MODS=1
+  + env: JAXE_PERF_LOG=1
+  + env: JAXE_ROAD_GRADIENTS=protected
+  + env: JAXE_SHADOW_DISTANCE=low
+  + env: JAXE_UPSCALER=off
+  + env: JAXE_UPSCALER_BIAS=1
+  + env: JAXE_VRS=1 (0)
+  + game: anti_lag=off
+  + game: directional_shadow_quality=high
+  + game: exposure=0.0
+  + game: frame_rate=0
+  + game: fsr_version=off
+  + game: global_illumination_quality=medium (0-2 4 6-9 13 19-22 24 29 46-47)
+  + game: grass_lod=1.5
+  + game: hair_gpu_memory_budget=high
+  + game: local_shadow_quality=high
+  + game: lod_scale=1
+  + game: motion_blur=on
+  + game: particle_quality=medium
+  + game: reflection_quality=low
+  + game: resolution=2560x1440 (18 26-29 32-33 36 38-40 43)
+  + game: rt_directional_shadows=low
+  + game: rt_dynamic_shadows=on
+  + game: scaling_mode=1/1
+  + game: small_cull_threshold=1
+  + game: tex_lod_scale_global=1
+  + game: texture_detail=full (0-2 4 6-9 12-13 17 19-25 27-29 33 37 39-40 43-44 46-47)
+  + game: texture_streaming_quality=medium
+  + game: upscaler_sharpening=off
+  + game: volumetrics_quality=high
+  + headline: Custom (High, 3 own rows) · 1440p · native TAA · no frame limit
+  + nvidia mesh available: False (4 19-21 37-44 46)
+  + summary: GTX 10xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (38)
+  + summary: GTX 10xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (39)
+  + summary: GTX 16xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (41)
+  + summary: GTX 16xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (40)
+  + summary: GTX 9xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (37)
+  + summary: Intel Arc  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (22 47)
+  + summary: NVIDIA (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (44)
+  + summary: Other  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (24)
+  + summary: Other (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (23 25 30 34-35 45)
+  + summary: RTX 20xx (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (42)
+  + summary: RTX 30xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (19)
+  + summary: RTX 30xx / NVIDIA 4 GB (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (43)
+  + summary: RTX 40xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (4 21 46)
+  + summary: RTX 50xx  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (20)
+  + summary: RX 400/500  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (29)
+  + summary: RX 400/500 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (26-28 31)
+  + summary: RX 5000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (18 32-33)
+  + summary: RX 6000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (2 13)
+  + summary: RX 6000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (14-17)
+  + summary: RX 7000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (1 6-9)
+  + summary: RX 7000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (3 10-12)
+  + summary: RX 9000  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (0)
+  + summary: RX 9000 (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (5)
+  + summary: Vega (lighter)  |  Series X, 1440p, native TAA, no frame limit, CPU balancing Ryzen on, BENCHMARK RUN, quality Custom (High, 3 own rows) (36)
+  - cmd: series-s (18 26-29 32-33 36 38-40 43)
+  - env: JAXE_ANTILAG2
+  - env: JAXE_HEAT_HAZE
+  - env: JAXE_MOTION_DENOISE (18 32-33)
+  - env: JAXE_NVIDIA_MESH_GUARD (4 19-21 37-44 46)
+  - env: JAXE_PIPELINE_SMOOTH
+  - env: JAXE_SUPPORT_PACK (3 5 10 15-16 18 26 30-32 34-36 38 41-42 45)
+  - nvidia mesh available: True (4 19-21 37-44 46)

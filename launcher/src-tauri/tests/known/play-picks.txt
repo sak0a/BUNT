@@ -1,0 +1,4 @@
+pick-new RX 9000: [["Profile","RX 9000"],["Console","Profile"],["Resolution","Profile"],["Upscaler","Profile"],["D_texture_detail","Profile"],["D_lod_scale","Profile"]]
+pick-other Other: [["Profile","Auto"],["Console","Profile"],["Resolution","Profile"],["Upscaler","Profile"],["D_texture_detail","Profile"],["D_lod_scale","Profile"]]
+pick-wide RX 6000: [["Profile","RX 6000"],["Console","Profile"],["Resolution","Profile"],["Upscaler","Profile"],["D_texture_detail","Profile"],["D_lod_scale","Profile"]]
+pick-own RX 6000: []

@@ -1,0 +1,2 @@
+out.jaxeshaders: ["shader-archive","@/cases/archive/cache","@/cases/archive/out.jaxeshaders","MUEyQjNDNER8U2FtcGxlIEdQVSDCrnwzMi4wLjF8QUJD"]
+new.jaxeshaders: ["shader-archive","@/cases/archive/cache","@/cases/archive/new.jaxeshaders","MUEyQjNDNER8U2FtcGxlIEdQVSDCrnwzMi4wLjF8QUJD","--restore"]

@@ -1,0 +1,12 @@
+0 []: {"resumes with":[]}
+1 [("Upscaler", "FSR"), ("Resolution", "1920x1080")]: "The previous configuration contains an unsupported setting."
+2 [("Extra", "JAXE_LOG=debug")]: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
+3 [("AddEmotes", "Off")]: {"resumes with":[]}
+4 [("Multiplayer", "On")]: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
+5 []: "The previous configuration contains an unsupported setting."
+6 []: "The previous configuration contains an unsupported setting."
+7 []: "The previous configuration contains an unsupported setting."
+8 []: "This configuration needs a different engine."
+9 []: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
+10 []: "The build, GPU, save profile, cache or overrides changed. Use normal Play."
+11 [("Upscaler", "Odd")]: "The previous configuration contains an unsupported setting."

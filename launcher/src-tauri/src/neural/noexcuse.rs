@@ -128,7 +128,7 @@ mod tests {
     use crate::testing;
 
     #[test]
-    fn its_installer_finds_the_folder_and_the_page_is_that_of_jaxe_ps1() {
+    fn its_installer_finds_the_folder() {
         let test = testing::ctx("noexcuse-setup");
         let kit = Kit::of(&test.ctx);
         fs::remove_dir_all(&kit.bin).unwrap();
@@ -147,8 +147,5 @@ mod tests {
             &kit.bin.join("OptiScaler/custom"),
         );
         prepare_folder(&kit).unwrap_err();
-        let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../release/jaxe.ps1");
-        let script = fs::read_to_string(script).unwrap();
-        assert!(script.contains(&format!("Start-Process -FilePath '{PAGE}'")));
     }
 }

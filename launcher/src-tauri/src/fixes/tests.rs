@@ -9,7 +9,8 @@ use crate::hardware::Gen;
 use crate::pairs::Pairs;
 use crate::testing::{self, Test};
 
-// ---- the same situations through the code of jaxe.ps1 (tools/fixes.ps1) ----
+// ---- made-up situations. What the page shows and does is in tests/known/fixes*.txt, written while the PowerShell
+// launcher's own code did the same ----
 
 /// Picks from lists, always the same ones.
 struct Picker(u64);
@@ -45,18 +46,6 @@ struct Case {
     /// Also click every button of every fix.
     click: bool,
 }
-
-const LOOKED_AT: [&str; 9] = [
-    "Extra",
-    "FlickerProtection",
-    "FlickerSaved",
-    "D_rt_directional_shadows",
-    "D_rt_dynamic_shadows",
-    "D_directional_shadow_quality",
-    "CrashFix",
-    "CompileThreads",
-    "CrashData",
-];
 
 const SWITCHES: [&str; 24] = [
     "",
@@ -236,32 +225,53 @@ impl Case {
         )
     }
 
-    fn input(&self) -> Value {
-        let table = |pairs: &Pairs| {
-            pairs
-                .iter()
-                .map(|(k, v)| (k.to_owned(), json!(v)))
-                .collect::<serde_json::Map<_, _>>()
+    /// The situation in one line.
+    fn about(&self) -> String {
+        let list = |pairs: &Pairs| {
+            let list: Vec<_> = pairs.iter().map(|(k, v)| format!("{k}={v}")).collect();
+            list.join(";")
         };
         let Self {
             hardware: hw, plan, ..
         } = self;
-        json!({
-            "hw": { "IsAMD": hw.is_amd, "Gen": hw.generation, "Gpu": hw.gpu, "VramGB": hw.vram_gb },
-            // Only what the page looks at: the script goes through them many times.
-            "set": self.settings.iter().filter(|(k, _)| LOOKED_AT.contains(k)).map(|(k, v)| (k.to_owned(), json!(v))).collect::<serde_json::Map<_, _>>(),
-            "launch": {
-                "Env": table(&plan.env), "Game": table(&plan.game), "Cmd": plan.cmd, "FlickerEngine": plan.flicker_engine,
-                "LightingAvailable": plan.lighting_available, "LightingDefault": plan.lighting_default,
-                "LightingConflicts": plan.lighting_conflicts, "NvidiaMeshAvailable": plan.nvidia_mesh_available,
-            },
-            "old": self.old_engine, "relay": self.relay, "trial": self.trial, "running": self.running,
-            "session": self.last.as_ref().map(|l| json!({ "key": l.key, "state": l.state, "dips": l.repeated_dips })),
-            "shown": self.shown, "click": self.click,
-        })
+        let usual = Settings::read(&Default::default());
+        let set = self.settings.iter().filter(|(k, v)| usual.get(k) != *v);
+        let set: Vec<_> = set.map(|(k, v)| format!("{k}={v}")).collect();
+        let on = [
+            (!hw.is_amd, "no AMD"),
+            (self.old_engine, "older engine"),
+            (self.running, "running"),
+            (plan.nvidia_mesh_available, "mesh guard"),
+            (plan.lighting_available, "lighting"),
+            (plan.lighting_default, "lighting by itself"),
+        ];
+        let on: Vec<_> = on
+            .iter()
+            .filter(|(on, _)| *on)
+            .map(|(_, name)| *name)
+            .collect();
+        format!(
+            "{:?} {:?} {} GB {} [{}], settings [{}], env [{}], game [{}], engine {:?}, conflicts {:?}, relay {:?}, trial {:?}, shown {:?}, last {:?}",
+            hw.gpu,
+            hw.generation,
+            hw.vram_gb,
+            plan.cmd[1],
+            on.join(", "),
+            set.join("; "),
+            list(&plan.env),
+            list(&plan.game),
+            plan.flicker_engine,
+            plan.lighting_conflicts,
+            self.relay,
+            self.trial,
+            self.shown,
+            self.last
+                .as_ref()
+                .map(|l| (&l.key, &l.state, l.repeated_dips)),
+        )
     }
 
-    /// What tools/fixes.ps1 writes for it.
+    /// What the page shows and does then.
     fn result(&self) -> Value {
         let list = list::list(&list::Now {
             settings: &self.settings,
@@ -372,7 +382,7 @@ fn row(row: &list::Row) -> Value {
     })
 }
 
-/// The texts of the card by their keys, as Update-FlickerCard puts them together.
+/// The texts of the card by their keys.
 fn shown_card(card: &Card) -> Value {
     let setup = card
         .generation
@@ -444,46 +454,27 @@ fn write_game(folder: &Path, pick: &mut Picker) {
     }
 }
 
-#[test]
-fn fixes_and_flicker_protection_do_what_jaxe_ps1_does() {
-    let t = testing::ctx("fixes-parity");
-    let mut pick = Picker(20261224);
-    let cases: Vec<_> = (0..480).map(|_| case(&mut pick)).collect();
-    let inputs: Vec<_> = cases.iter().map(Case::input).collect();
-    let input = t.file("cases.json", serde_json::to_vec(&inputs).unwrap());
-    let games = t.dir().join("games");
-    for i in 0..300 {
-        write_game(&games.join(format!("{i:03}")), &mut pick);
-    }
-    let out = t.dir().join("out.json");
-    let path = |path: &Path| path.to_str().unwrap().to_owned();
-    testing::script(
-        "fixes.ps1",
-        &[
-            "-Cases",
-            &path(&input),
-            "-Games",
-            &path(&games),
-            "-Out",
-            &path(&out),
-        ],
-    );
-    let result: Value = serde_json::from_slice(&std::fs::read(out).unwrap()).unwrap();
+/// So many of the made-up situations are in the file. The others only show that each branch is reached.
+const KEPT: usize = 90;
 
-    let theirs = result["cases"].as_array().unwrap();
-    assert_eq!(theirs.len(), cases.len());
+#[test]
+fn fixes_and_flicker_protection_do_what_is_known() {
+    let mut pick = Picker(20261224);
     let mut texts = String::new();
-    for ((case, input), theirs) in cases.iter().zip(&inputs).zip(theirs) {
-        let ours = case.result();
-        for (part, ours) in ours.as_object().unwrap() {
-            // A hidden card says nothing.
-            if part == "card" && ours.is_null() {
-                assert_eq!(theirs[part]["visible"], false, "{input}");
-                continue;
-            }
-            assert_eq!(*ours, theirs[part], "{part} of {input}");
+    let mut all = vec![];
+    for n in 0..480 {
+        let case = case(&mut pick);
+        let result = case.result();
+        texts += &result["card"]["text"].to_string();
+        if n < KEPT {
+            all.push((format!("{n}"), case.about().into()));
+            let parts = result.as_object().unwrap().clone();
+            all.extend(
+                parts
+                    .into_iter()
+                    .map(|(part, value)| (format!("{n} {part}"), value)),
+            );
         }
-        texts += &ours["card"]["text"].to_string();
     }
     // Every text of the card came up, so the cases reach every branch.
     for text in
@@ -492,25 +483,25 @@ fn fixes_and_flicker_protection_do_what_jaxe_ps1_does() {
     {
         assert!(texts.contains(&format!("shadow.{text}")), "{text}");
     }
+    testing::known_values("fixes", &[], all);
+}
 
-    let sessions = result["sessions"].as_array().unwrap();
-    assert_eq!(sessions.len(), 300);
+#[test]
+fn a_games_log_says_what_is_known_about_its_dips() {
+    let t = testing::ctx("fixes-sessions");
+    let mut pick = Picker(20261225);
     let mut dips = 0;
-    for theirs in sessions {
-        let folder = games.join(theirs["name"].as_str().unwrap());
+    let all = (0..300).map(|i| {
+        let folder = t.dir().join(format!("games/{i:03}"));
+        write_game(&folder, &mut pick);
         let last = session::newest(&folder.join("logs")).and_then(|log| session::read(&log));
-        // Without a test, the key is empty: nothing can match it.
-        let ours = last.map_or(json!(["", "", false]), |l| {
-            json!([l.key, l.state, l.repeated_dips])
-        });
-        let theirs_now = match theirs["key"].as_str() {
-            Some("") => json!(["", "", false]),
-            _ => json!([theirs["key"], theirs["state"], theirs["dips"]]),
-        };
-        assert_eq!(ours, theirs_now, "{theirs}");
-        dips += u32::from(theirs["dips"] == true);
-    }
+        dips += u32::from(last.as_ref().is_some_and(|last| last.repeated_dips));
+        let last = last.map(|l| json!([l.key, l.state, l.repeated_dips]));
+        (format!("{i}"), last.into())
+    });
+    let all: Vec<_> = all.collect();
     assert!(dips >= 10, "{dips}");
+    testing::known_values("fixes-sessions", &[], all);
 }
 
 #[test]

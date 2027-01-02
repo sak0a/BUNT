@@ -306,7 +306,7 @@ fn a_lap_takes_from_a_switch_what_the_player_picked_in_the_game() {
         backup::benchmark(&world.place, &world.test.dir().join("jaxe"), &data).unwrap();
         fs::read_to_string(data.join(TITLE).join("settings.ini")).unwrap()
     };
-    let picked = super::parity::PICKED;
+    let picked = super::known::PICKED;
     put(own.clone(), picked);
     let expected = "[picture]\r\nresolution = 1920x1080\r\n\
         volumetrics_raymarch_resolution_unclamped = default\r\n\train_fix= default\r\nupscaler_mode = native\r\n\

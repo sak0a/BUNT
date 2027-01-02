@@ -202,7 +202,7 @@ test("the sidebar names who is logged in with Fluxer, and nobody otherwise", () 
   assert.equal(left, 1);
 });
 
-test("the sidebar leads to BUNT's Fluxer server, and BUNT Classic to BUNT's list of problems", async () => {
+test("the sidebar leads to BUNT's Fluxer server, and a problem to BUNT's list", async () => {
   globalThis.ResizeObserver ??= class {
     observe() {}
   };
@@ -211,11 +211,7 @@ test("the sidebar leads to BUNT's Fluxer server, and BUNT Classic to BUNT's list
     resolve: (name, context, next) => (name.endsWith(".css?inline") ? { url: "data:text/javascript,export default ''", shortCircuit: true } : next(name, context)),
   });
   const { sidebar } = await import("../src/shell/sidebar.ts");
-  const script = readFileSync(new URL("../../release/jaxe.ps1", import.meta.url), "utf8");
   assert.equal(schema.issues, "https://github.com/sak0a/BUNT/issues");
-  assert.ok(script.includes("$uiIssuesBtn.Add_Click({ try { Start-Process -FilePath $IssuesUrl "));
-  // Jaxe's own server and lists are not for what BUNT does.
-  assert.doesNotMatch(script, /fluxer\.gg/);
 
   const opened = [];
   const { element } = sidebar({ version: "2026.12.30.1", facts: { known: {} }, open: (item) => opened.push(item) });

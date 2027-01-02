@@ -1,0 +1,5 @@
+jaxe/jaxe.ini: ["Profile=RX 6000","Resolution=1440p","D_texture_detail=full","Theme=Gold"]
+jaxe/mods/order.ini: "First.dll=on"
+jaxe/profiles.json: {"Slot1":{"Name":"Nocheseñal","Settings":{"Resolution":"4K","D_lod_scale":"1.5","Upscaler":"FSR","LensExposure":"Upscaler auto exposure","Kerosene":"On"},"Profile":"RX 7000","Extra":""},"Slot2":{"Name":"","Settings":{"Upscaler":"FSR 4 INT8 Exact (RX 6000/7000)","FsrVersion":"Auto"},"Profile":"Auto","Extra":""},"Slot3":{"Name":"","Settings":{},"Profile":"Auto","Extra":""},"Slot5":{"Name":"","Settings":{"Upscaler":"FSR","FsrVersion":"3.1 (FSR 3)"},"Profile":"Auto","Extra":""},"SlotBefore":{"Profile":"Auto","Extra":"JAXE_OWN=1","Settings":{"Mods":"On"}}}
+local/jaxe/data/1A2B3C4D/pad.ini: "A=X"
+local/jaxe/data/1A2B3C4D/settings.ini: "[Video]\r\nHud=1\r\n"

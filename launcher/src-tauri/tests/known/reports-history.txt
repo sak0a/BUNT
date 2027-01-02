@@ -1,0 +1,296 @@
+cut, started None, before None, process None, made None: {"all":"unix time 1797000400, process 42\r\nfour\r\nstack\r\n","latest":"four"}
+cut, started None, before None, process None, made Some(200): {"all":"unix time 1797000200, process 41\r\njaxe: two\r\nstack\r\nunix time 1797000300, process 41\r\nthree\r\nstack\r\nunix time 1797000400, process 42\r\nfour\r\nstack\r\n","latest":"four"}
+cut, started None, before None, process Some(40), made None: {"all":"unix time 1797000000, process 40\r\none\r\nstack\r\nunix time 1797000100, process 40\r\n\r\nstack\r\n","latest":""}
+cut, started None, before None, process Some(40), made Some(200): {"all":"","latest":null}
+cut, started None, before None, process Some(41), made None: {"all":"unix time 1797000200, process 41\r\njaxe: two\r\nstack\r\nunix time 1797000300, process 41\r\nthree\r\nstack\r\n","latest":"three"}
+cut, started None, before None, process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started None, before Some(200), process None, made None: {"all":"unix time 1797000100, process 40\r\n\r\nstack\r\n","latest":""}
+cut, started None, before Some(200), process None, made Some(200): {"all":"","latest":null}
+cut, started None, before Some(200), process Some(40), made None = cut, started None, before None, process Some(40), made None
+cut, started None, before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started None, before Some(200), process Some(41), made None: {"all":"","latest":null}
+cut, started None, before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+cut, started None, before Some(301), process None, made None: {"all":"unix time 1797000300, process 41\r\nthree\r\nstack\r\n","latest":"three"}
+cut, started None, before Some(301), process None, made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started None, before Some(301), process Some(40), made None = cut, started None, before None, process Some(40), made None
+cut, started None, before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started None, before Some(301), process Some(41), made None = cut, started None, before None, process Some(41), made None
+cut, started None, before Some(301), process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(0), before None, process None, made None: {"all":"unix time 1797000000, process 40\r\none\r\nstack\r\nunix time 1797000100, process 40\r\n\r\nstack\r\nunix time 1797000200, process 41\r\njaxe: two\r\nstack\r\nunix time 1797000300, process 41\r\nthree\r\nstack\r\nunix time 1797000400, process 42\r\nfour\r\nstack\r\n","latest":"four"}
+cut, started Some(0), before None, process None, made Some(200) = cut, started Some(0), before None, process None, made None
+cut, started Some(0), before None, process Some(40), made None = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before None, process Some(40), made Some(200) = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before None, process Some(41), made None = cut, started None, before None, process Some(41), made None
+cut, started Some(0), before None, process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(0), before Some(200), process None, made None = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(200), process None, made Some(200) = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(200), process Some(40), made None = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(200), process Some(40), made Some(200) = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(200), process Some(41), made None: {"all":"","latest":null}
+cut, started Some(0), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+cut, started Some(0), before Some(301), process None, made None: {"all":"unix time 1797000000, process 40\r\none\r\nstack\r\nunix time 1797000100, process 40\r\n\r\nstack\r\nunix time 1797000200, process 41\r\njaxe: two\r\nstack\r\nunix time 1797000300, process 41\r\nthree\r\nstack\r\n","latest":"three"}
+cut, started Some(0), before Some(301), process None, made Some(200) = cut, started Some(0), before Some(301), process None, made None
+cut, started Some(0), before Some(301), process Some(40), made None = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(301), process Some(40), made Some(200) = cut, started None, before None, process Some(40), made None
+cut, started Some(0), before Some(301), process Some(41), made None = cut, started None, before None, process Some(41), made None
+cut, started Some(0), before Some(301), process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before None, process None, made None = cut, started None, before None, process None, made Some(200)
+cut, started Some(150), before None, process None, made Some(200) = cut, started None, before None, process None, made Some(200)
+cut, started Some(150), before None, process Some(40), made None: {"all":"","latest":null}
+cut, started Some(150), before None, process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(150), before None, process Some(41), made None = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before None, process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before Some(200), process None, made None: {"all":"","latest":null}
+cut, started Some(150), before Some(200), process None, made Some(200): {"all":"","latest":null}
+cut, started Some(150), before Some(200), process Some(40), made None: {"all":"","latest":null}
+cut, started Some(150), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(150), before Some(200), process Some(41), made None: {"all":"","latest":null}
+cut, started Some(150), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+cut, started Some(150), before Some(301), process None, made None = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before Some(301), process None, made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before Some(301), process Some(40), made None: {"all":"","latest":null}
+cut, started Some(150), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(150), before Some(301), process Some(41), made None = cut, started None, before None, process Some(41), made None
+cut, started Some(150), before Some(301), process Some(41), made Some(200) = cut, started None, before None, process Some(41), made None
+cut, started Some(900), before None, process None, made None: {"all":"","latest":null}
+cut, started Some(900), before None, process None, made Some(200): {"all":"","latest":null}
+cut, started Some(900), before None, process Some(40), made None: {"all":"","latest":null}
+cut, started Some(900), before None, process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(900), before None, process Some(41), made None: {"all":"","latest":null}
+cut, started Some(900), before None, process Some(41), made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(200), process None, made None: {"all":"","latest":null}
+cut, started Some(900), before Some(200), process None, made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(200), process Some(40), made None: {"all":"","latest":null}
+cut, started Some(900), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(200), process Some(41), made None: {"all":"","latest":null}
+cut, started Some(900), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(301), process None, made None: {"all":"","latest":null}
+cut, started Some(900), before Some(301), process None, made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(301), process Some(40), made None: {"all":"","latest":null}
+cut, started Some(900), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+cut, started Some(900), before Some(301), process Some(41), made None: {"all":"","latest":null}
+cut, started Some(900), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started None, before None, process None, made None: {"all":"","latest":null}
+empty, started None, before None, process None, made Some(200): {"all":"","latest":null}
+empty, started None, before None, process Some(40), made None: {"all":"","latest":null}
+empty, started None, before None, process Some(40), made Some(200): {"all":"","latest":null}
+empty, started None, before None, process Some(41), made None: {"all":"","latest":null}
+empty, started None, before None, process Some(41), made Some(200): {"all":"","latest":null}
+empty, started None, before Some(200), process None, made None: {"all":"","latest":null}
+empty, started None, before Some(200), process None, made Some(200): {"all":"","latest":null}
+empty, started None, before Some(200), process Some(40), made None: {"all":"","latest":null}
+empty, started None, before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started None, before Some(200), process Some(41), made None: {"all":"","latest":null}
+empty, started None, before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started None, before Some(301), process None, made None: {"all":"","latest":null}
+empty, started None, before Some(301), process None, made Some(200): {"all":"","latest":null}
+empty, started None, before Some(301), process Some(40), made None: {"all":"","latest":null}
+empty, started None, before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started None, before Some(301), process Some(41), made None: {"all":"","latest":null}
+empty, started None, before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before None, process None, made None: {"all":"","latest":null}
+empty, started Some(0), before None, process None, made Some(200): {"all":"","latest":null}
+empty, started Some(0), before None, process Some(40), made None: {"all":"","latest":null}
+empty, started Some(0), before None, process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before None, process Some(41), made None: {"all":"","latest":null}
+empty, started Some(0), before None, process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(200), process None, made None: {"all":"","latest":null}
+empty, started Some(0), before Some(200), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(200), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(0), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(200), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(0), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(301), process None, made None: {"all":"","latest":null}
+empty, started Some(0), before Some(301), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(301), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(0), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(0), before Some(301), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(0), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before None, process None, made None: {"all":"","latest":null}
+empty, started Some(150), before None, process None, made Some(200): {"all":"","latest":null}
+empty, started Some(150), before None, process Some(40), made None: {"all":"","latest":null}
+empty, started Some(150), before None, process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before None, process Some(41), made None: {"all":"","latest":null}
+empty, started Some(150), before None, process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(200), process None, made None: {"all":"","latest":null}
+empty, started Some(150), before Some(200), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(200), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(150), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(200), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(150), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(301), process None, made None: {"all":"","latest":null}
+empty, started Some(150), before Some(301), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(301), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(150), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(150), before Some(301), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(150), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before None, process None, made None: {"all":"","latest":null}
+empty, started Some(900), before None, process None, made Some(200): {"all":"","latest":null}
+empty, started Some(900), before None, process Some(40), made None: {"all":"","latest":null}
+empty, started Some(900), before None, process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before None, process Some(41), made None: {"all":"","latest":null}
+empty, started Some(900), before None, process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(200), process None, made None: {"all":"","latest":null}
+empty, started Some(900), before Some(200), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(200), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(900), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(200), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(900), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(301), process None, made None: {"all":"","latest":null}
+empty, started Some(900), before Some(301), process None, made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(301), process Some(40), made None: {"all":"","latest":null}
+empty, started Some(900), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+empty, started Some(900), before Some(301), process Some(41), made None: {"all":"","latest":null}
+empty, started Some(900), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+none, started None, before None, process None, made None: {"all":"","latest":null}
+none, started None, before None, process None, made Some(200): {"all":"","latest":null}
+none, started None, before None, process Some(40), made None: {"all":"","latest":null}
+none, started None, before None, process Some(40), made Some(200): {"all":"","latest":null}
+none, started None, before None, process Some(41), made None: {"all":"","latest":null}
+none, started None, before None, process Some(41), made Some(200): {"all":"","latest":null}
+none, started None, before Some(200), process None, made None: {"all":"","latest":null}
+none, started None, before Some(200), process None, made Some(200): {"all":"","latest":null}
+none, started None, before Some(200), process Some(40), made None: {"all":"","latest":null}
+none, started None, before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+none, started None, before Some(200), process Some(41), made None: {"all":"","latest":null}
+none, started None, before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+none, started None, before Some(301), process None, made None: {"all":"","latest":null}
+none, started None, before Some(301), process None, made Some(200): {"all":"","latest":null}
+none, started None, before Some(301), process Some(40), made None: {"all":"","latest":null}
+none, started None, before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+none, started None, before Some(301), process Some(41), made None: {"all":"","latest":null}
+none, started None, before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(0), before None, process None, made None: {"all":"","latest":null}
+none, started Some(0), before None, process None, made Some(200): {"all":"","latest":null}
+none, started Some(0), before None, process Some(40), made None: {"all":"","latest":null}
+none, started Some(0), before None, process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(0), before None, process Some(41), made None: {"all":"","latest":null}
+none, started Some(0), before None, process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(200), process None, made None: {"all":"","latest":null}
+none, started Some(0), before Some(200), process None, made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(200), process Some(40), made None: {"all":"","latest":null}
+none, started Some(0), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(200), process Some(41), made None: {"all":"","latest":null}
+none, started Some(0), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(301), process None, made None: {"all":"","latest":null}
+none, started Some(0), before Some(301), process None, made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(301), process Some(40), made None: {"all":"","latest":null}
+none, started Some(0), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(0), before Some(301), process Some(41), made None: {"all":"","latest":null}
+none, started Some(0), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(150), before None, process None, made None: {"all":"","latest":null}
+none, started Some(150), before None, process None, made Some(200): {"all":"","latest":null}
+none, started Some(150), before None, process Some(40), made None: {"all":"","latest":null}
+none, started Some(150), before None, process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(150), before None, process Some(41), made None: {"all":"","latest":null}
+none, started Some(150), before None, process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(200), process None, made None: {"all":"","latest":null}
+none, started Some(150), before Some(200), process None, made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(200), process Some(40), made None: {"all":"","latest":null}
+none, started Some(150), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(200), process Some(41), made None: {"all":"","latest":null}
+none, started Some(150), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(301), process None, made None: {"all":"","latest":null}
+none, started Some(150), before Some(301), process None, made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(301), process Some(40), made None: {"all":"","latest":null}
+none, started Some(150), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(150), before Some(301), process Some(41), made None: {"all":"","latest":null}
+none, started Some(150), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(900), before None, process None, made None: {"all":"","latest":null}
+none, started Some(900), before None, process None, made Some(200): {"all":"","latest":null}
+none, started Some(900), before None, process Some(40), made None: {"all":"","latest":null}
+none, started Some(900), before None, process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(900), before None, process Some(41), made None: {"all":"","latest":null}
+none, started Some(900), before None, process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(200), process None, made None: {"all":"","latest":null}
+none, started Some(900), before Some(200), process None, made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(200), process Some(40), made None: {"all":"","latest":null}
+none, started Some(900), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(200), process Some(41), made None: {"all":"","latest":null}
+none, started Some(900), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(301), process None, made None: {"all":"","latest":null}
+none, started Some(900), before Some(301), process None, made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(301), process Some(40), made None: {"all":"","latest":null}
+none, started Some(900), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+none, started Some(900), before Some(301), process Some(41), made None: {"all":"","latest":null}
+none, started Some(900), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+lines, started None, before None, process None, made None: {"all":"unix time 1797000400, process 42\nfour\nstack\n","latest":"four"}
+lines, started None, before None, process None, made Some(200): {"all":"unix time 1797000200, process 41\njaxe: two\nstack\nunix time 1797000300, process 41\nthree\nstack\nunix time 1797000400, process 42\nfour\nstack\n","latest":"four"}
+lines, started None, before None, process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started None, before None, process Some(40), made Some(200): {"all":"","latest":null}
+lines, started None, before None, process Some(41), made None: {"all":"unix time 1797000200, process 41\njaxe: two\nstack\nunix time 1797000300, process 41\nthree\nstack\n","latest":"three"}
+lines, started None, before None, process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started None, before Some(200), process None, made None: {"all":"unix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started None, before Some(200), process None, made Some(200): {"all":"","latest":null}
+lines, started None, before Some(200), process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started None, before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started None, before Some(200), process Some(41), made None: {"all":"","latest":null}
+lines, started None, before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+lines, started None, before Some(301), process None, made None: {"all":"unix time 1797000300, process 41\nthree\nstack\n","latest":"three"}
+lines, started None, before Some(301), process None, made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started None, before Some(301), process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started None, before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started None, before Some(301), process Some(41), made None = lines, started None, before None, process Some(41), made None
+lines, started None, before Some(301), process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(0), before None, process None, made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\nunix time 1797000200, process 41\njaxe: two\nstack\nunix time 1797000300, process 41\nthree\nstack\nunix time 1797000400, process 42\nfour\nstack\n","latest":"four"}
+lines, started Some(0), before None, process None, made Some(200) = lines, started Some(0), before None, process None, made None
+lines, started Some(0), before None, process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before None, process Some(40), made Some(200): {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before None, process Some(41), made None = lines, started None, before None, process Some(41), made None
+lines, started Some(0), before None, process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(0), before Some(200), process None, made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(200), process None, made Some(200): {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(200), process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(200), process Some(40), made Some(200): {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(200), process Some(41), made None: {"all":"","latest":null}
+lines, started Some(0), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+lines, started Some(0), before Some(301), process None, made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\nunix time 1797000200, process 41\njaxe: two\nstack\nunix time 1797000300, process 41\nthree\nstack\n","latest":"three"}
+lines, started Some(0), before Some(301), process None, made Some(200) = lines, started Some(0), before Some(301), process None, made None
+lines, started Some(0), before Some(301), process Some(40), made None: {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(301), process Some(40), made Some(200): {"all":"unix time 1797000000, process 40\none\nstack\nunix time 1797000100, process 40\n\nstack\n","latest":""}
+lines, started Some(0), before Some(301), process Some(41), made None = lines, started None, before None, process Some(41), made None
+lines, started Some(0), before Some(301), process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before None, process None, made None = lines, started None, before None, process None, made Some(200)
+lines, started Some(150), before None, process None, made Some(200) = lines, started None, before None, process None, made Some(200)
+lines, started Some(150), before None, process Some(40), made None: {"all":"","latest":null}
+lines, started Some(150), before None, process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(150), before None, process Some(41), made None = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before None, process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before Some(200), process None, made None: {"all":"","latest":null}
+lines, started Some(150), before Some(200), process None, made Some(200): {"all":"","latest":null}
+lines, started Some(150), before Some(200), process Some(40), made None: {"all":"","latest":null}
+lines, started Some(150), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(150), before Some(200), process Some(41), made None: {"all":"","latest":null}
+lines, started Some(150), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+lines, started Some(150), before Some(301), process None, made None = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before Some(301), process None, made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before Some(301), process Some(40), made None: {"all":"","latest":null}
+lines, started Some(150), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(150), before Some(301), process Some(41), made None = lines, started None, before None, process Some(41), made None
+lines, started Some(150), before Some(301), process Some(41), made Some(200) = lines, started None, before None, process Some(41), made None
+lines, started Some(900), before None, process None, made None: {"all":"","latest":null}
+lines, started Some(900), before None, process None, made Some(200): {"all":"","latest":null}
+lines, started Some(900), before None, process Some(40), made None: {"all":"","latest":null}
+lines, started Some(900), before None, process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(900), before None, process Some(41), made None: {"all":"","latest":null}
+lines, started Some(900), before None, process Some(41), made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(200), process None, made None: {"all":"","latest":null}
+lines, started Some(900), before Some(200), process None, made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(200), process Some(40), made None: {"all":"","latest":null}
+lines, started Some(900), before Some(200), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(200), process Some(41), made None: {"all":"","latest":null}
+lines, started Some(900), before Some(200), process Some(41), made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(301), process None, made None: {"all":"","latest":null}
+lines, started Some(900), before Some(301), process None, made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(301), process Some(40), made None: {"all":"","latest":null}
+lines, started Some(900), before Some(301), process Some(40), made Some(200): {"all":"","latest":null}
+lines, started Some(900), before Some(301), process Some(41), made None: {"all":"","latest":null}
+lines, started Some(900), before Some(301), process Some(41), made Some(200): {"all":"","latest":null}
+sending: prepare: "Could not prepare the report. Check that the log files are readable and there is space in the temporary folder."
+sending: timeout: "The report service did not confirm delivery within 25 seconds."
+sending: offline: "Delivery could not be confirmed (offline). Tools > Save Logs saves the logs to your desktop."
+sending: http 500: "Delivery could not be confirmed (http 500). Tools > Save Logs saves the logs to your desktop."
+sending: channel_error: "Delivery could not be confirmed (channel_error). Tools > Save Logs saves the logs to your desktop."
+sending: rate_limited: "Not sent. This connection or tester key has reached its hourly or daily report limit."
+sending: again: "Sent. Thank you!"
+sending: sent: "This crash has already been reported. Your occurrence was counted. No need to resend."

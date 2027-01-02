@@ -4,7 +4,6 @@ use jaxe_launcher::cli::Options;
 use jaxe_launcher::hardware::{Gen, Hardware, Screen};
 use jaxe_launcher::launch::{Menus, Run};
 use jaxe_launcher::schema::schema;
-use serde_json::{Value, json};
 
 use super::pcs;
 
@@ -76,52 +75,10 @@ impl Case {
         self.settings.extend(own);
         self
     }
-
-    pub fn json(&self) -> Value {
-        let Options {
-            irradiance_limit,
-            rx6700_test,
-            mesh_guard_test,
-            mesh_lane_test,
-            default_theme: _,
-            plain_window: _,
-            no_gui: _,
-        } = self.options;
-        let options = [
-            (irradiance_limit, "limit"),
-            (rx6700_test, "rx6700"),
-            (mesh_guard_test, "guard"),
-            (mesh_lane_test, "lane"),
-        ];
-        let options: Vec<&str> = options
-            .iter()
-            .filter(|(on, _)| *on)
-            .map(|(_, n)| *n)
-            .collect();
-        json!({
-            "room": self.room,
-            "machine": self.pc,
-            "updated": self.updated,
-            "play": self.run == Run::Play,
-            "bench": match self.run {
-                Run::Bench { custom: false } => "1",
-                Run::Bench { custom: true } => "custom",
-                _ => "",
-            },
-            "menus": self.menus.map(|m| [m.vise, m.kerosene]),
-            "screen": [self.screen.width, self.screen.height],
-            "hdr": self.hdr,
-            "saved": self.saved,
-            "rustLog": self.rust_log,
-            "options": options,
-            "settings": self.settings,
-            "preview": self.preview,
-        })
-    }
 }
 
 /// Settings that others depend on, switched on together so that those can show what they do.
-const EVERYTHING: &[(&str, &str)] = &[
+pub const EVERYTHING: &[(&str, &str)] = &[
     ("LensEffects", "Custom"),
     ("FwOn", "On"),
     ("AmdNrEnabled", "On"),
@@ -145,15 +102,15 @@ const HELPERS: &[(&str, &str)] = &[
     ("Extra", "JAXE_DSTORAGE_WORKERS=2"),
 ];
 
-/// Every choice of every row, one at a time over the bases, on the five PCs of `pcs::EVERY`. `each/<base>/<pc>` is
-/// the base itself, `each/<base>/<pc>/<key>=<value>` a choice.
+/// Every choice of every row, one at a time over the bases, on the five PCs of `pcs::EVERY`. `each/<base>/<PC>` is
+/// the base itself, `each/<base>/<PC>/<key>=<value>` a choice.
 fn each_choice(cases: &mut Vec<Case>) {
     let own = ["Extra", "GameDir", "TesterKey"];
     let keys: Vec<&str> = schema().defaults.iter().map(|(k, _)| k.as_str()).collect();
     for (base, settings) in [&[][..], EVERYTHING, NEURAL].into_iter().enumerate() {
         for pc in pcs::EVERY {
             let start = Case {
-                name: format!("each/{base}/{pc}"),
+                name: format!("each/{base}/PC{pc}"),
                 room: if pc == 2 { RX6000 } else { PLAIN },
                 pc,
                 run: if base == 0 { Run::Preview } else { Run::Play },
@@ -189,7 +146,7 @@ fn each_choice(cases: &mut Vec<Case>) {
         (5, 2, &[("Upscaler", "NoExcuse-SR")], &["NoExcuseMode"]),
     ] {
         let start = Case {
-            name: format!("each/{base}/{pc}"),
+            name: format!("each/{base}/PC{pc}"),
             pc,
             ..Case::default()
         }
@@ -245,7 +202,9 @@ fn odd_values(cases: &mut Vec<Case>) {
     let odd = [
         "", "garbage", "on", "OFF ", "★ high", "3", "-1", "Custom", "100 %",
     ];
-    for (n, (key, default)) in schema().defaults.iter().enumerate() {
+    for (key, default) in &schema().defaults {
+        // By its name, so that a new setting does not give the others another PC.
+        let n: usize = key.bytes().map(usize::from).sum();
         if ["Extra", "GameDir", "TesterKey"].contains(&key.as_str()) {
             continue;
         }
@@ -267,7 +226,7 @@ fn odd_values(cases: &mut Vec<Case>) {
 fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     for (pc, hardware) in pcs.iter().enumerate() {
         let case = Case {
-            name: format!("pc/{pc} {} {}", hardware.gpu, hardware.cpu),
+            name: format!("pc/PC{pc} {} {}", hardware.gpu, hardware.cpu),
             pc,
             ..Case::default()
         };
@@ -311,7 +270,7 @@ fn console_match(cases: &mut Vec<Case>, pcs: &[Hardware]) {
         .collect();
     for (pc, hardware) in pcs.iter().enumerate().take(pcs::CARDS.len()) {
         let case = Case {
-            name: format!("console match/{pc} {}", hardware.gpu),
+            name: format!("console match/PC{pc} {}", hardware.gpu),
             pc,
             ..Case::default()
         };
@@ -356,7 +315,7 @@ fn quality_levels(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     for (pc, hardware) in pcs.iter().enumerate().take(pcs::CARDS.len()) {
         for level in ["Low", "Medium", "High", "ultra", "Nonsense"] {
             let case = Case {
-                name: format!("quality/{level}/{pc} {}", hardware.gpu),
+                name: format!("quality/{level}/PC{pc} {}", hardware.gpu),
                 pc,
                 ..Case::default()
             };
@@ -471,7 +430,7 @@ fn screens(cases: &mut Vec<Case>) {
             for rules in ["Updated", "Classic"] {
                 for (size, wide) in [("Profile", "Off"), ("Monitor", "Auto (this monitor)")] {
                     let case = Case {
-                        name: format!("screen/{width}x{height}/{pc}"),
+                        name: format!("screen/{width}x{height}/PC{pc}"),
                         pc,
                         screen: Screen { width, height },
                         hdr: width % 3 == 0,
@@ -566,7 +525,8 @@ const EXTRAS: &[&str] = &[
 ];
 
 fn advanced_switches(cases: &mut Vec<Case>) {
-    for extra in EXTRAS {
+    // First without any, which the others are beside.
+    for extra in [""].iter().chain(EXTRAS) {
         // 26: Polaris. 32: RX 5000. 48 and later: other processors and little memory.
         for pc in [0, 1, 2, 4, 7, 16, 18, 26, 32, 48, 54, 60, 87] {
             for (room, run) in [
@@ -576,7 +536,7 @@ fn advanced_switches(cases: &mut Vec<Case>) {
                 (PLAIN, Run::Bench { custom: false }),
             ] {
                 let case = Case {
-                    name: format!("extra/{pc}/{room}/{extra}"),
+                    name: format!("extra/PC{pc}/{room}/{extra}"),
                     room,
                     pc,
                     run,
@@ -630,7 +590,7 @@ fn polaris(cases: &mut Vec<Case>) {
                     ("RX 6000", "Profile", "1440p"),
                 ] {
                     let case = Case {
-                        name: format!("polaris/{pc}/{updated:?}/{profile}/{extra}"),
+                        name: format!("polaris/PC{pc}/{updated:?}/{profile}/{extra}"),
                         pc,
                         updated,
                         ..Case::default()
@@ -692,7 +652,7 @@ fn older(cases: &mut Vec<Case>) {
             for (m, pick) in picks.into_iter().enumerate() {
                 let bench = (n + m) % 7 == 3;
                 let case = Case {
-                    name: format!("older/{pc}/{n}/{m}"),
+                    name: format!("older/PC{pc}/{n}/{m}"),
                     pc,
                     room: if (n * m) % 11 == 5 { OLD } else { PLAIN },
                     updated: readings[(pc + n + m) % 4],
@@ -734,7 +694,7 @@ fn support(cases: &mut Vec<Case>, count: usize) {
             let modes = ["Auto", "Custom", "Off"];
             let mode = modes[(pc + n) % 3];
             let mut case = Case {
-                name: format!("support/{pc}/{n}/{mode}"),
+                name: format!("support/PC{pc}/{n}/{mode}"),
                 pc,
                 room: if (pc + n) % 13 == 0 { OLD } else { PLAIN },
                 run: match (pc + n) % 17 {
@@ -781,7 +741,7 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
         for (n, pick) in picks.into_iter().enumerate() {
             let updated = [None, None, Some(0), Some(46)][(pc + n) % 4];
             let case = Case {
-                name: format!("pro/{pc}/{n}"),
+                name: format!("pro/PC{pc}/{n}"),
                 pc,
                 updated,
                 ..Case::default()
@@ -818,7 +778,7 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
             for pc in [0, 1] {
                 let native = pick.contains(&("UpscaleQuality", "Native"));
                 let case = Case {
-                    name: format!("advised/{n}/{pc}"),
+                    name: format!("advised/{n}/PC{pc}"),
                     room: if native { ADVISED_NATIVE } else { ADVISED },
                     pc,
                     run,
@@ -857,7 +817,7 @@ fn own_details(cases: &mut Vec<Case>, count: usize) {
                 ] {
                     for pc in [0, 2, 3, 4] {
                         let case = Case {
-                            name: format!("upscaler/{upscaler}/{version}/{fg}/{own:?}/{pc}"),
+                            name: format!("upscaler/{upscaler}/{version}/{fg}/{own:?}/PC{pc}"),
                             pc,
                             run: Run::Play,
                             ..Case::default()
@@ -891,7 +851,7 @@ fn trials(cases: &mut Vec<Case>, pcs: &[Hardware]) {
             for console in ["Profile", "PS5 Pro"] {
                 for pc in [0, 1] {
                     let case = Case {
-                        name: format!("light/{light}/{extra}/{console}/{pc}"),
+                        name: format!("light/{light}/{extra}/{console}/PC{pc}"),
                         pc,
                         ..Case::default()
                     };
@@ -943,7 +903,7 @@ fn trials(cases: &mut Vec<Case>, pcs: &[Hardware]) {
         for (n, extra) in extras.into_iter().enumerate() {
             for (m, pick) in picks.into_iter().enumerate() {
                 let case = Case {
-                    name: format!("nvidia/{pc}/{n}/{m}"),
+                    name: format!("nvidia/PC{pc}/{n}/{m}"),
                     pc,
                     room: if (n + m) % 3 == 0 { PLAIN } else { DLSS },
                     run: match (n + m) % 7 {
@@ -1004,7 +964,7 @@ fn runs(cases: &mut Vec<Case>) {
         for pc in [0, 1, 2, 4, 13] {
             for run in [Run::Play, Run::Bench { custom: false }] {
                 let case = Case {
-                    name: format!("options/{flags}/{pc}"),
+                    name: format!("options/{flags}/PC{pc}"),
                     room: if pc == 2 { RX6000 } else { PLAIN },
                     pc,
                     run,
@@ -1052,72 +1012,32 @@ fn runs(cases: &mut Vec<Case>) {
     }
 }
 
-/// xorshift64*, so that a failure can be repeated.
-struct Dice(u64);
-
-impl Dice {
-    fn roll(&mut self, sides: usize) -> usize {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        (self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 33) as usize % sides
-    }
-
-    fn pick<T: Copy>(&mut self, list: &[T]) -> T {
-        list[self.roll(list.len())]
-    }
-}
-
-fn random(cases: &mut Vec<Case>, pcs: usize, count: usize) {
-    let mut dice = Dice(0x6A61_7865);
-    let rows: Vec<(&str, &[String])> = schema()
-        .defaults
-        .iter()
-        .map(|(key, _)| (key.as_str(), schema().choices(key)))
-        .filter(|(key, choices)| choices.len() > 1 && *key != "Extra")
-        .collect();
-    for n in 0..count {
-        let mut settings: Vec<(String, String)> = Vec::new();
-        let changed = 1 + dice.roll(60);
-        for _ in 0..changed {
-            let (key, choices) = dice.pick(&rows);
-            let value = &choices[dice.roll(choices.len())];
-            settings.push((key.to_owned(), value.clone()));
+/// What no other case has: a console that the older engine does not know, and switches that the launcher sets after the
+/// player's own.
+fn rest(cases: &mut Vec<Case>) {
+    for (n, (room, settings)) in [
+        (OLD, [("Console", "PS5 Pro"), ("Engine", "RX 6000 build")]),
+        (
+            TITLE,
+            [
+                ("Extra", "JAXE_GPU_PROFILE_SHOWN=x;JAXE_RELEASE=1;JAXE_ANTILAG2=0;JAXE_NO_MODS=0;JAXE_SDL_PATH=x"),
+                ("Engine", "Newest"),
+            ],
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for run in [Run::Preview, Run::Play] {
+            let case = Case {
+                name: format!("rest/{n}/PC2"),
+                room,
+                pc: 2,
+                run,
+                ..Case::default()
+            };
+            cases.push(case.with(&settings));
         }
-        if dice.roll(3) == 0 {
-            settings.push(("Extra".to_owned(), dice.pick(EXTRAS).to_owned()));
-        }
-        if dice.roll(4) == 0 {
-            let wide = hidden_values("Ultrawide");
-            settings.push(("Ultrawide".to_owned(), dice.pick(wide).to_owned()));
-        }
-        let widths = [
-            (1920, 1080),
-            (2560, 1440),
-            (3840, 2160),
-            (3440, 1440),
-            (1600, 900),
-        ];
-        let (width, height) = dice.pick(&widths);
-        // Mostly the graphics cards, now and then any PC.
-        let pc = if dice.roll(3) == 0 { pcs } else { 100.min(pcs) };
-        cases.push(Case {
-            name: format!("random/{n}"),
-            room: dice.pick(&[PLAIN, PLAIN, RX6000, OLD, TITLE]),
-            pc: dice.roll(pc),
-            run: dice.pick(&[
-                Run::Preview,
-                Run::Play,
-                Run::Play,
-                Run::Tune,
-                Run::Bench { custom: false },
-            ]),
-            screen: Screen { width, height },
-            hdr: dice.roll(2) == 0,
-            rust_log: dice.pick(&["", "", "debug"]),
-            settings,
-            ..Case::default()
-        });
     }
 }
 
@@ -1137,7 +1057,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     own_details(&mut cases, pcs.len());
     trials(&mut cases, pcs);
     runs(&mut cases);
-    random(&mut cases, pcs.len(), 3000);
+    rest(&mut cases);
     // Only Play is shown as text.
     for case in &mut cases {
         case.preview = case.room == TITLE && !case.run.is_bench();

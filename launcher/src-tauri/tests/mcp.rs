@@ -64,7 +64,6 @@ impl Install {
             "game/MicrosoftGame.Config",
             r#"<Game><Executable Name="Game.exe"/><TitleId>AB12</TitleId></Game>"#,
         );
-        install.put("jaxe/jaxe.ps1", "");
         install.put("jaxe/version.txt", "2026.12.24.1");
         let ini = [
             "Theme=Red".to_owned(),
@@ -619,7 +618,9 @@ fn a_wrong_level_ends_with_code_2_and_says_nothing_on_the_output() {
 #[test]
 fn without_an_install_every_tool_says_so() {
     let install = Install::new("no-install", "exit 1");
-    fs::remove_file(install.dir.join("jaxe/jaxe.ps1")).unwrap();
+    for file in ["version.txt", "jaxe.ini", "bin/jaxe.exe"] {
+        fs::remove_file(install.dir.join("jaxe").join(file)).unwrap();
+    }
     let mut server = install.server("Play");
     for name in ["status", "change_settings", "start_game"] {
         let why = server.call(name, json!({})).unwrap_err();
