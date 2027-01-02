@@ -17,6 +17,7 @@ mod detail_points;
 mod first_level;
 mod frame_pools;
 mod gone_children;
+mod gone_effects;
 mod gone_junctions;
 mod gone_parts;
 mod leg_ik;
@@ -133,7 +134,7 @@ struct Guard {
     install: unsafe fn(Image) -> Result<(), String>,
 }
 
-const GUARDS: [Guard; 20] = [
+const GUARDS: [Guard; 21] = [
     Guard {
         switch: frame_pools::SWITCH,
         does: "a thread that asks a frame pool for memory before it is set up waits for it",
@@ -218,6 +219,11 @@ const GUARDS: [Guard; 20] = [
         switch: wheel_contacts::SWITCH,
         does: "what a vehicle's wheels touch is let go of once",
         install: wheel_contacts::install,
+    },
+    Guard {
+        switch: gone_effects::SWITCH,
+        does: "a sound effect that is gone is passed over by its mixer",
+        install: gone_effects::install,
     },
     Guard {
         switch: pools::models::SWITCH,
@@ -366,6 +372,7 @@ pub(crate) unsafe fn answered(info: *mut EXCEPTION_POINTERS) -> bool {
                 || gone_children::answered(record, context)
                 || gone_parts::answered(record, context)
                 || gone_junctions::answered(record, context)
+                || gone_effects::answered(record, context)
                 || script_reads::answered(record, context)
         }
         _ => false,
