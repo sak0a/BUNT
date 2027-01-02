@@ -802,7 +802,7 @@ $QualityRows = [ordered]@{
     D_rt_directional_shadows      = 'default',      'default', 'default', 'high',                'low',     ''
     D_rt_dynamic_shadows          = 'off',          'default', 'default', 'on',                  'on',      ''
     D_reflection_quality          = 'default',      'default', 'medium',  'ultra',               'low',     ''
-    D_full_size_water             = 'off',          'off',     'off',     'on',                  'off',     ''
+    D_full_size_water             = 'off',          'off',     'off',     'on',                  'off',     'little'
     D_global_illumination_quality = 'medium',       'medium',  'default', 'high',                'medium',  ''
     # The console's sharper textures wait for picture pairs on a PC. Then this line goes in:
     # TextureSharpness            = 'Soft',         'Soft',    'As on the console', 'As on the console', 'As on the console', 'little'
@@ -818,7 +818,6 @@ $QualitySteps = @{
 }
 # Rows on which Ultra waits at High's value until we have looked at them on a PC. Take a line out to let it go up.
 $QualityHeld = @(
-    'D_full_size_water'
     'Anisotropy'
     'D_rt_directional_shadows'
 )

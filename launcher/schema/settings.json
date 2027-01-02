@@ -1787,8 +1787,8 @@
         "key": "D_full_size_water",
         "picks": ["off", "off", "off", "on"],
         "console": "off",
-        "costs": "",
-        "held": true,
+        "costs": "little",
+        "held": false,
         "steps": ["off", "on"]
       },
       {
