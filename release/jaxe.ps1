@@ -873,8 +873,82 @@ function Test-OwnRow($s, [string]$row) {
     if ($pick -eq 'default') { $pick = $QualityRows[$row][4] }
     !$pick -or $value -ne $pick
 }
+# ---- Console match ----
+# For benchmarks and for comparing builds: the game as the Xbox Series X has it, without an upscaler, generated frames or
+# a frame limit. It is no fifth level: one button sets all of this, and another brings the player's settings back. The
+# level is High, which leaves everything to the game that has no row.
+# docs\console-match.md has what stays different and why.
+function Get-ConsoleMatch {
+    $set = [ordered]@{ Quality = 'High' }
+    foreach ($row in $QualityRows.Keys) { $set[$row] = if ($QualityRows[$row][4]) { $QualityRows[$row][4] } else { 'Profile' } }
+    foreach ($pair in @(
+        # The picture.
+        'Console=Series X', 'Upscaler=Off', 'Taa=Default', 'TextureSharpness=As on the console', 'D_upscaler_sharpening=off'
+        'D_motion_blur=on', 'Vignette=On', 'DepthOfField=On', 'HeatHaze=On', 'SpeckleFilter=Off', 'D_exposure=0.0'
+        'LensEffects=Native', 'D_lens_flare_intensity=Profile', 'D_full_size_glass=off', 'D_screen_lighting=off'
+        'CameraFov=Default', 'FirstPerson=Off', 'CrowdDensity=100%', 'TrafficDensity=100%'
+        # The speed. Smooth leaves out what has no shader yet.
+        'FrameRate=Uncapped', 'VSync=Off', 'FrameGen=Off', 'AmdNrFgMode=Off', 'AntiLag=Off', 'Compile=Complete', 'FastSimulation=Off'
+        'ShaderOptimizer=Auto', 'WaveWidth=Auto', 'MemoryManagement=Auto', 'StreamBudget=Auto', 'UploadMode=Auto', 'UploadReserve=Off'
+        'DirectObjects=Auto', 'DirectPieces=Off', 'CrashFix=Auto', 'MeshGuard=Profile', 'Engine=Auto', 'CrashData=Off', 'DebugMode=Off'
+        # What others add to the game. Mods stays the one switch for everything in the mods folder, and no file there is touched.
+        'Mods=Off', 'ModMenu=Off', 'Multiplayer=Off', 'AmdNrQuickNr=Off', 'AmdNrEnabled=Off', 'FwOn=Off'
+    )) { $key, $value = $pair -split '=', 2; $set[$key] = $value }
+    $set
+}
+# What is not as Console match has it: the key, its value and the one it should have. Nothing at all is a match.
+function Get-MatchGaps($s) {
+    $want = Get-ConsoleMatch
+    foreach ($key in $want.Keys) {
+        $value = Remove-Star "$($s[$key])"
+        if ($value -eq $want[$key]) { continue }
+        # A level can have the console's value as well. The suns' shadows can be held lower on some cards then.
+        if ($value -in '', 'Profile' -and $QualityRows.Contains($key) -and $key -ne 'D_directional_shadow_quality') {
+            $pick = Get-LevelPick $s $key
+            if ($pick -eq 'default') { $pick = $want[$key] }
+            if ($pick -eq $want[$key]) { continue }
+        }
+        [pscustomobject]@{ Key = $key; Value = $value; Want = $want[$key] }
+    }
+    $extra = (Get-UserSwitches "$($s.Extra)").Trim()
+    if ($extra) { [pscustomobject]@{ Key = 'Extra'; Value = $extra; Want = '' } }
+}
+# What was picked in F10 and has no row in the launcher, from the game's settings file: "fur_display_quality = high".
+# $known: the keys that the launcher writes. Texts, sound, controls and the map are nobody's business here.
+function Get-GamePicks([string]$text, $known) {
+    foreach ($line in $text -split '\r?\n') {
+        if ($line -notmatch '^[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$') { continue }
+        $key, $value = $Matches[1], $Matches[2]
+        if ($key -in $known -or $value -in '', 'default') { continue }
+        if ($key -match '^(language|interface_colour|dualsense|rain_fix|reflex|borderless|frame_generator|sync_interval)$|^game_(?!(ped_density|vehicle_density|ai_\w+|physics\w*|fov)$)') { continue }
+        "$key = $value"
+    }
+}
+# What goes with a result: on what it ran, with which settings, and in one line whether it compares. In English, for
+# whoever reads it. BUNT.exe writes the same (launch\console_match.rs).
+function Get-TestInfo($hw, $s, $about) {
+    $say = { param($value) if ($value -in '', 'Profile') { 'automatic' } elseif ($value -eq 'Uncapped') { 'no limit' } else { $value } }
+    $gaps = @(foreach ($gap in Get-MatchGaps $s) {
+        # A switch can name a folder, and that somebody.
+        if ($gap.Key -eq 'Extra') { 'Advanced switches ' + ($gap.Value -replace '=[^;]*[\\/:][^;]*', '=...'); continue }
+        $name = $about.Labels[$gap.Key] -replace '\s*\(.*\)$', ''
+        # "Mods are on", "Depth of field is off", "Reflections medium instead of low".
+        if ($gap.Value -in 'On', 'Off' -and $gap.Want -in 'On', 'Off') { "$name $(if ($name -match '[^s]s$') { 'are' } else { 'is' }) $($gap.Value.ToLowerInvariant())" }
+        else { "$name $(& $say $gap.Value) instead of $(& $say $gap.Want)" }
+    }) + @(foreach ($pick in $about.Picks) { "in F10 $pick" })
+    $card = @([string]$hw.Gpu; $(if ($hw.VramGB -and !$hw.ClassicVramGB) { "$($hw.VramGB) GB" }); $(if ($hw.DriverVersion) { "driver $($hw.DriverVersion)" })) -ne '' -join ', '
+    @(
+        (@("BUNT $($about.Version)"; $(if ($about.Commit) { "commit $($about.Commit)" }); $(if ($about.Engine) { "engine $($about.Engine)" })) -ne '' -join ', ')
+        "Graphics card: $card"
+        "Processor: $($hw.Cpu) ($($hw.Threads) threads), memory: $($hw.RamGB) GB"
+        "Picture: $($about.Headline)"
+        "Resolution: $($about.Size), screen: $($about.Screen), console: $($about.Console)"
+        "Console match: $(if ($gaps) { 'no: ' + ($gaps -join '; ') } else { 'yes' })"
+    ) -join "`r`n"
+}
 # The level in words, with the number of such rows: "High", "Custom (High, 2 own rows)".
 function Get-LevelText($s) {
+    if (!@(Get-MatchGaps $s).Count) { return 'Console match' }
     $level = $QualityLevels | Where-Object { $_ -eq $s.Quality } | Select-Object -First 1
     if (!$level) { $level = 'Auto' }
     $own = @($QualityRows.Keys | Where-Object { Test-OwnRow $s $_ }).Count
@@ -1939,7 +2013,9 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # RX 6000 / RX 7000: sun shadows one step down (medium): players' fix for flickering shadows on these cards,
     # and less GPU time. The Detail page still sets them. It holds on every quality level above Low too.
     if (!$pro -and $hw.Gen -in 'RDNA2', 'RDNA3', 'RDNA3.5' -and $game['directional_shadow_quality'] -ne 'low') { $game['directional_shadow_quality'] = 'medium' }
-    foreach ($k in @($s.Keys)) { if ($k -like 'D_*' -and $s[$k] -and $s[$k] -ne 'Profile') { $game[$k.Substring(2)] = (Remove-Star $s[$k]) } }
+    # A value from before its row went out is no pick of Console match.
+    $unpicked = if (!@(Get-MatchGaps $s).Count) { $UnreadRows }
+    foreach ($k in @($s.Keys)) { if ($k -like 'D_*' -and $s[$k] -and $s[$k] -ne 'Profile' -and $k -notin $unpicked) { $game[$k.Substring(2)] = (Remove-Star $s[$k]) } }
     Set-ReflectionSettings $game $s ($low -and !$pro -and !$leveled)
     # Draw distance / crowd / traffic (Detail page, as vodka-amd offers them; 100% = unchanged). Draw distance scales the
     # world detail distance picked above (the title's own 1 where none is); crowd and traffic thin the title's ambient
@@ -2466,6 +2542,8 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
     # players and XeSS FG ran well before it was added (12.09.1).
     if ($s.FrameGen -and $s.FrameGen -ne 'Off' -and $s.FrameGen -notmatch '^XeSS') { $e.JAXE_EVEN_PACING = 1 }
     if ($s.Compile -eq 'Smooth') { $e.JAXE_PIPELINE_SMOOTH = 1 }
+    # An RX 6000 under load draws some surfaces at half the resolution.
+    if ($hw.Gen -eq 'RDNA2' -and !@(Get-MatchGaps $s).Count) { $e.JAXE_VRS = 0 }
     # Faster shader translation options (native 16-bit, plain multiply, exact min/max and half rounding) and the
     # graphics heap fed straight from title memory: about +17 % fps on an RX 9070 XT. Extra can override either.
     # 200959 = every translation pass + native 16-bit + half rounding + the exact min/max by a
@@ -8589,7 +8667,7 @@ function Get-LaunchDiagnosis([string]$tail, [string]$commitPrefix = '', [ref]$re
 
 # Prepare known pipelines on disk using the same settings and cache as Play.
 # Tools that only read or open something, and so can be used while shaders compile.
-$CompileSafeTools = 'Export Bindings', 'Export Settings', 'Create Desktop Shortcut', 'Copy Launch Info', 'Open Mods Folder', 'Open VISE Scripts Folder', 'Open AMD-NR Folder', 'AMD Fluid Motion Frames', 'Open Logs', 'Send Feedback'
+$CompileSafeTools = 'Export Bindings', 'Export Settings', 'Create Desktop Shortcut', 'Copy Launch Info', 'Copy Test Info', 'Open Mods Folder', 'Open VISE Scripts Folder', 'Open AMD-NR Folder', 'AMD Fluid Motion Frames', 'Open Logs', 'Send Feedback'
 $script:compileTools = New-Object Collections.ArrayList   # The other tools' buttons.
 function Set-CompileBar([bool]$on) {
     $script:compiling = $on
@@ -11988,6 +12066,18 @@ function Update-Folder {
 }
 $gt.Add_TextChanged({ Update-Folder })
 
+# Console match is on: said on Play too, with the way back.
+$uiMatchNote = New-Object Windows.Controls.Border; $uiMatchNote.CornerRadius = 7; $uiMatchNote.Padding = '14,10'; $uiMatchNote.Margin = '0,0,0,14'; $uiMatchNote.Visibility = 'Collapsed'
+Res $uiMatchNote 'Background' 'AccentFaintBrush'
+$uiMatchNoteGrid = New-Grid @('Auto', '*', 'Auto')
+$uiMatchNoteGlyph = New-Glyph 'E7F4' 13 'AccentBrush'; $uiMatchNoteGlyph.Margin = '0,0,10,0'
+$uiMatchNoteText = New-Tb '' 13 'TextBrush' -Wrap; $uiMatchNoteText.VerticalAlignment = 'Center'
+$uiMatchNoteBack = New-Btn 'Back to my settings' 'Btn'; $uiMatchNoteBack.Margin = '10,0,0,0'; Reg-T $uiMatchNoteBack.Label 'match.backBtn' 'Back to my settings'
+$uiMatchNoteBack.Add_Click({ Stop-ConsoleMatch })
+[void](Add-Kids $uiMatchNoteGrid @($uiMatchNoteGlyph, (Set-Cell $uiMatchNoteText 1), (Set-Cell $uiMatchNoteBack 2)))
+$uiMatchNote.Child = $uiMatchNoteGrid
+[void]$pPlBody.Children.Add($uiMatchNote)
+
 # Profiles: the cards of a series show only for a graphics card that the launcher does not know. Another one is found and
 # needs no choice: then one quiet line says for which card the launcher is set up.
 $profHead = New-Grid @('Auto', '*'); $profHead.Margin = '0,0,0,0'
@@ -12549,15 +12639,18 @@ function Update-SlotButtons {
         }
     }
 }
-function Save-ProfileSlot($num) {
+# All that a saved setup keeps, as the settings are now.
+function Get-SetupNow {
     Read-Form
     $set = [ordered]@{}
     foreach ($k in ($choices.Keys | Where-Object { $_ -notin 'Theme','Language','AutoHideHelp','GenericProfile','LegacyGpu','SupportPack','PackStorage','PackTextures','PackRam','PackApu','PackDsp' } | Sort-Object)) { $set[$k] = [string]$s[$k] }
-    if ($set.CrashData -eq 'Next game') { $set.Remove('CrashData') }
-    $extra = Get-UserSwitches $xt.Text
+    [ordered]@{ Profile = [string]$s.Profile; Extra = (Get-UserSwitches $xt.Text); Settings = $set; Saved = (Get-Date -Format s) }
+}
+function Save-ProfileSlot($num) {
+    $slot = Get-SetupNow
+    if ($slot.Settings.CrashData -eq 'Next game') { $slot.Settings.Remove('CrashData') }
     try {
         $slots = Get-ProfileSlots
-        $slot = [ordered]@{ Profile = [string]$s.Profile; Extra = $extra; Settings = $set; Saved = (Get-Date -Format s) }
         if ($slots."Slot$num".Name) { $slot.Name = $slots."Slot$num".Name }
         $slots | Add-Member -NotePropertyName "Slot$num" -NotePropertyValue $slot -Force
         Write-ProfileSlots $slots
@@ -12568,6 +12661,11 @@ function Save-ProfileSlot($num) {
 function Restore-ProfileSlot($num) {
     try { $slot = (Get-ProfileSlots)."Slot$num" } catch { $slot = $null }
     if (-not $slot.Settings) { Show-Msg ((TL 'msg.slotEmpty' 'Slot {0} is empty. Set things up the way you like, then click Save Slot {0} first.') -f $num) | Out-Null; return }
+    Set-Setup $slot
+    $uiSlotNote.Text = (TL 'msg.slotLoaded' 'Loaded Slot {0}.') -f $num
+    Show-Toast $uiSlotNote.Text 'E896'
+}
+function Set-Setup($slot) {
     $script:ready = $false
     try {
         # A slot from before the selector must not inherit a manual experiment.
@@ -12601,8 +12699,62 @@ function Restore-ProfileSlot($num) {
         $xt.Text = Get-UserSwitches $slot.Extra
     } finally { $script:ready = $true }
     Read-Form; Save-Settings $s; Show-Tier
-    $uiSlotNote.Text = (TL 'msg.slotLoaded' 'Loaded Slot {0}.') -f $num
-    Show-Toast $uiSlotNote.Text 'E896'
+}
+
+# The player's own setup while Console match is on: SlotBefore in profiles.json, beside the five. As long as it is there,
+# "Back to my settings" is offered, whatever happened in between, and nothing is saved over it. Throws when it is there and
+# cannot be read.
+function Get-SetupBefore {
+    $slots = Get-ProfileSlots
+    if ($null -eq $slots.PSObject.Properties['SlotBefore']) { return }
+    if ($slots.SlotBefore.Settings -isnot [pscustomobject]) { throw (TL 'msg.slotInvalid' 'Invalid profiles.json') }
+    $slots.SlotBefore
+}
+function Start-ConsoleMatch {
+    try {
+        if (!(Get-SetupBefore)) {
+            $slot = Get-SetupNow
+            # The row Resolution shows it, and that is how a setup keeps it.
+            if ($s.Ultrawide -and $s.Ultrawide -ne 'Off') { $slot.Settings['Resolution'] = [string]$s.Ultrawide }
+            $slots = Get-ProfileSlots
+            $slots | Add-Member -NotePropertyName 'SlotBefore' -NotePropertyValue $slot -Force
+            Write-ProfileSlots $slots
+            if (!(Get-SetupBefore)) { throw (TL 'msg.slotInvalid' 'Invalid profiles.json') }
+        }
+    } catch {
+        Show-Msg ((TL 'match.refused' 'Console match is not on, and nothing was changed. Your own settings could not be saved first: {0}') -f $_.Exception.Message) 'OK' 'Warning' | Out-Null
+        return
+    }
+    Read-Form
+    $script:ready = $false
+    try {
+        $want = Get-ConsoleMatch
+        foreach ($k in $want.Keys) { $s[$k] = $want[$k]; Set-Val $k }
+        $xt.Text = ''
+    } finally { $script:ready = $true }
+    Read-Form; Save-Settings $s; Show-Tier
+    Show-Toast (TL 'match.on' 'Console match is on from the next start of the game. Your own settings are saved.') 'E7F4'
+}
+# $keep: what is set now stays, and the saved setup goes without coming back.
+function Stop-ConsoleMatch([switch]$Keep) {
+    try {
+        $before = Get-SetupBefore
+        if (!$before) { return }
+        if (!$Keep) {
+            # Other setups leave an ultrawide size alone. This one knows that there was none.
+            $size = [string]$before.Settings.Resolution
+            $s.Ultrawide = if ($LinkedUw.Contains($size)) { $size } else { 'Off' }
+            Set-Setup $before
+        }
+        $slots = Get-ProfileSlots
+        $slots.PSObject.Properties.Remove('SlotBefore')
+        Write-ProfileSlots $slots
+    } catch {
+        Show-Msg ((TL 'match.stuck' 'Your settings from before Console match could not be read or put away: {0}') -f $_.Exception.Message) 'OK' 'Warning' | Out-Null
+        return
+    }
+    Show-Tier
+    Show-Toast $(if ($Keep) { TL 'match.kept' 'The settings stay as they are now.' } else { TL 'match.back' 'Your own settings are back.' }) 'E7A7'
 }
 
 # =============================== Graphics, Detail, System ===============================
@@ -12616,6 +12768,83 @@ Add-Choice $sec 'HDR' 'Hdr' @('Auto', 'Off', 'On')
 Add-Choice $sec 'HDR paper white (nits)' 'HdrPaperWhite' @('100', '150', '200', '250', '300', '400', '500')
 Add-Choice $sec 'Texture filtering' 'Anisotropy' @('Profile', 'Game', '4x', '8x', '16x', '16x (all textures)')
 Add-Choice $sec 'V-Sync' 'VSync' @('Off', 'On')
+# Console match, and what goes with a result. Beside the quality, because it is no level.
+function Copy-TestInfo {
+    Read-Form
+    try {
+        $plan = Get-Launch $hw $s
+        $engine = Select-PlayEngine $hw $s
+        $labels = @{}
+        foreach ($k in (Get-ConsoleMatch).Keys) { $labels[$k] = [string]$script:i18n['English']["lbl.$k"] }
+        $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $file = Join-Path $DataRoot "$TitleId\settings.ini"
+        $text = if ($TitleId -and [IO.File]::Exists($file)) { [IO.File]::ReadAllText($file) } else { '' }
+        $about = @{
+            Version = $Version; Headline = $plan.Headline; Labels = $labels; Screen = "$($bounds.Width)x$($bounds.Height)"
+            # One that another package left says nothing about this one.
+            Commit = $(if ([IO.File]::Exists("$Root\commit.txt") -and [IO.File]::ReadAllText("$Root\commit.txt") -match '^(\S+) ([0-9a-f]{8})[0-9a-f]{32}(\+?)\s*$' -and $Matches[1] -eq $Version) { $Matches[2] + $Matches[3] })
+            Engine = $(if ([IO.File]::Exists($engine)) { (Get-FileHash -LiteralPath $engine -Algorithm SHA256).Hash.Substring(0, 8) })
+            Size = $(if ($plan.Game.ultrawide -notin $null, 'off') { $plan.Game.ultrawide } elseif ($plan.Game.resolution -eq 'default') { 'the game''s own' } else { $plan.Game.resolution })
+            Console = @{ 'series-x' = 'Xbox Series X'; 'series-s' = 'Xbox Series S'; 'ps5-pro' = 'PS5 Pro' }[$plan.Cmd[1]]
+            Picks = @(Get-GamePicks $text $plan.Game.Keys)
+        }
+        [Windows.Clipboard]::SetText((Protect-ReportSecrets (Get-TestInfo $hw $s $about)))
+        Show-Toast (TL 'match.copied' 'Test info copied. Paste it beside your result.') 'E8C8'
+    } catch { Show-Msg ('Could not copy the test info: ' + $_.Exception.Message) 'OK' 'Warning' | Out-Null }
+}
+$matchSection = New-UiSection $pGr 'Console match'
+$matchBody = New-Stack; $matchBody.Margin = '18,14,18,16'
+$matchAbout = New-Tb '' 13 'MutedBrush' -Wrap; $matchAbout.LineHeight = 20
+Reg-T $matchAbout 'match.about' 'For benchmarks and comparing builds. Sets the game as the Xbox Series X has it, without upscaling, frame generation or a frame limit.'
+$matchWays = New-Tb '' 12.5 'FaintBrush' -Wrap; $matchWays.Margin = '0,4,0,0'
+Reg-T $matchWays 'match.ways' 'Your own settings are saved first and come back with one press. Mods and Advanced switches are off meanwhile.'
+$uiMatchState = New-Tb '' 13 'TextBrush' -Wrap; $uiMatchState.Margin = '0,10,0,0'
+$matchRow = New-Object Windows.Controls.WrapPanel; $matchRow.Margin = '0,12,0,0'
+$uiMatchOn = New-Btn 'Set Console match' 'Btn' 'E7F4'; Reg-T $uiMatchOn.Label 'match.setBtn' 'Set Console match'
+$uiMatchBack = New-Btn 'Back to my settings' 'BtnAccent' 'E7A7'; Reg-T $uiMatchBack.Label 'match.backBtn' 'Back to my settings'
+$uiMatchKeep = New-Btn 'Keep what is set now' 'Btn'; Reg-T $uiMatchKeep.Label 'match.keepBtn' 'Keep what is set now'
+$uiMatchCopy = New-Btn 'Copy test info' 'Btn' 'E8C8'; Reg-T $uiMatchCopy.Label 'match.copyBtn' 'Copy test info'
+$uiMatchOn.Add_Click({ Start-ConsoleMatch }); $uiMatchBack.Add_Click({ Stop-ConsoleMatch }); $uiMatchKeep.Add_Click({ Stop-ConsoleMatch -Keep }); $uiMatchCopy.Add_Click({ Copy-TestInfo })
+foreach ($button in $uiMatchBack, $uiMatchOn, $uiMatchKeep, $uiMatchCopy) { $button.Margin = '0,0,8,0'; [void]$matchRow.Children.Add($button) }
+[void](Add-Kids $matchBody @($matchAbout, $matchWays, $uiMatchState, $matchRow))
+[void]$matchSection.Rows.Children.Add($matchBody)
+# "Console match, 2 settings changed". It is one choice, so nothing but what differs from it counts while it is on.
+function Get-MatchChanged([int]$count) {
+    if ($count -eq 1) { TL 'match.changedOne' 'Console match, 1 setting changed' } else { (TL 'match.changedMany' 'Console match, {0} settings changed') -f $count }
+}
+function Get-GapNames($keys) {
+    $names = @(foreach ($key in @($keys) | Select-Object -First 4) { ((T "lbl.$key") -replace '\s*\(.*\)$', '') }) -join ', '
+    if ($keys.Count -gt 4) { $names += ' ' + ((TL 'quality.more' 'and {0} more') -f ($keys.Count - 4)) }
+    $names
+}
+# The level in the bar at the bottom gives way to that.
+function Get-MatchHead([string]$headline) {
+    if (!$script:matchGaps.Count) { return $headline }
+    $dot = " $([char]0xB7) "
+    (Get-MatchChanged $script:matchGaps.Count), ($headline -split [regex]::Escape($dot), 2)[1] -join $dot
+}
+# What the card and the line on Play say, and which buttons there are. Nobody should play for a week without their mods
+# and wonder. $script:matchGaps: the settings that differ while Console match is on, and nothing while it is not.
+function Update-MatchCard {
+    $isBroken = $false
+    $isSaved = try { [bool](Get-SetupBefore) } catch { $isBroken = $true; $false }
+    $gaps = @(Get-MatchGaps $s | ForEach-Object Key)
+    $isOn = $isSaved -or !$gaps.Count
+    $script:matchGaps = if ($isOn) { , $gaps }
+    $uiMatchState.Text = if ($isBroken) { TL 'match.broken' 'The saved settings in profiles.json cannot be read. Console match stays off until they can.' }
+        elseif (!$isOn) { '' }
+        elseif ($gaps.Count) { (TL 'match.differs' '{0}: {1}. A result does not compare like this.') -f (Get-MatchChanged $gaps.Count), (Get-GapNames $gaps) }
+        else { TL 'match.playOn' 'Console match is on: the picture of an Xbox Series X, without your mods, upscaling and frame limit.' }
+    $uiMatchState.Visibility = if ($uiMatchState.Text) { 'Visible' } else { 'Collapsed' }
+    # What it does is said before it is pressed.
+    foreach ($element in $matchAbout, $matchWays) { $element.Visibility = if ($isOn) { 'Collapsed' } else { 'Visible' } }
+    $uiMatchOn.Visibility = if ($gaps.Count) { 'Visible' } else { 'Collapsed' }
+    $uiMatchOn.IsEnabled = !$isBroken
+    foreach ($element in $uiMatchBack, $uiMatchKeep, $uiMatchNote) { $element.Visibility = if ($isSaved) { 'Visible' } else { 'Collapsed' } }
+    $uiMatchNoteText.Text = if (!$isSaved) { '' }
+        elseif ($gaps.Count) { "$(Get-MatchChanged $gaps.Count): $(Get-GapNames $gaps)." }
+        else { TL 'match.playOn' 'Console match is on: the picture of an Xbox Series X, without your mods, upscaling and frame limit.' }
+}
 $sec = New-UiSection $pGr 'Upscaling'
 Add-Choice $sec 'Upscaler' 'Upscaler' @('Profile', 'Game', 'FSR', 'FSR 4.1.2 Lite (Experimental)', 'DittoSR (Experimental)', 'NoExcuse-SR', 'FSR 4 INT8 Exact (RX 6000/7000)', 'FSR 4 FP8 Exact (RX 9000)', 'XeSS', 'Off') -Combo
 Add-Choice $sec 'NoExcuse-SR mode' 'NoExcuseMode' @('Quality','Balanced','Performance') -Combo
@@ -13465,7 +13694,12 @@ function Import-PortableProfile($path,$settings) {
     } finally { [IO.File]::Delete($tmp) }
     if ($doc.Profile -eq 'Auto' -or $doc.Profile -in $SeriesProfiles) { $next.Profile = [string]$doc.Profile }
     $slots = Get-PortableSlots $doc.Slots
-    if ($slots.Count) { $pending[$ProfFile] = ConvertTo-Json $slots -Depth 7 }
+    if ($slots.Count) {
+        # What "Back to my settings" brings back belongs to this install and stays.
+        $own = try { (Get-ProfileSlots).SlotBefore } catch { }
+        if ($own) { $slots.SlotBefore = $own }
+        $pending[$ProfFile] = ConvertTo-Json $slots -Depth 7
+    }
     $pending[$script:Ini] = [string][char]0xfeff + (($next.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join [Environment]::NewLine)
     $backup = Join-Path $Root ("profile-backups\" + [guid]::NewGuid().ToString('N'))
     [void][IO.Directory]::CreateDirectory($backup)
@@ -13909,6 +14143,7 @@ Add-Tool 'Settings' 'E8C8' 'Copy Launch Info' "Copies your detected GPU/VRAM, ac
         Show-Toast (T 'msg.launchInfoCopied') 'E8C8'
     } catch { Show-Msg ('Could not copy launch info: ' + $_.Exception.Message) 'OK' 'Warning' | Out-Null }
 }
+Add-Tool 'Settings' 'E8C8' 'Copy Test Info' "Copies what goes with a benchmark result: version, graphics card, driver, resolution and whether Console match is on." { Copy-TestInfo }
 Add-Tool 'Mods and add-ons' 'E8B7' 'Open Mods Folder' "Mods: put a mod's .dll or .asi here; it loads the next time the game starts (Mods > Mods turns them all off). Share mods as these files." { New-Item -ItemType Directory -Force "$Root\mods" | Out-Null; Start-Process "$Root\mods" }
 Add-Tool 'Mods and add-ons' 'E943' 'Open VISE Scripts Folder' "VISE Luau mods (.luau): put them here; they load with the mod menu on (Mods > Mod menu)." { New-Item -ItemType Directory -Force (Join-Path $Bin 'scripts') | Out-Null; Start-Process (Join-Path $Bin 'scripts') }
 Add-Tool 'Mods and add-ons' 'E896' 'Get XeSS' "Download and set up Intel XeSS (upscaler and frame generation) from Intel's own release, about 60 MB. Also happens by itself the first time XeSS is picked." { if (Get-Xess $true) { Update-AmdNrStatusCard; Show-Msg "Intel XeSS is set up in bin\xess. Pick XeSS under Graphics > Upscaler or Frame generation." | Out-Null } else { Show-Msg "XeSS could not be downloaded (offline?). Try again later." 'OK' 'Warning' | Out-Null } }
@@ -15061,6 +15296,7 @@ function Show-Tier([switch]$FromEdit) {
         }
     } finally { $script:uiSetting = $prev }
     Set-StatusLine
+    Update-MatchCard
 
     # Settings changed from their default: an accent dot by the name; counts on the sidebar tabs.
     $modCount = @{}
@@ -15075,13 +15311,14 @@ function Show-Tier([switch]$FromEdit) {
                 else { $script:lensAvailable -and ($key -eq 'LensEffects' -or $s.LensEffects -eq 'Custom') }
         }
         if ($isMod -and $keyPage[$key] -eq 'Neural') { $isMod = Test-NeuralRow $key }
+        if ($null -ne $script:matchGaps) { $isMod = $key -in $script:matchGaps }
         if ($rec.Changed -ne $isMod) {
             $rec.Changed = $isMod
             if ($rec.Dot) { $rec.Dot.Visibility = $(if ($isMod) { 'Visible' } else { 'Collapsed' }) }
         }
         if ($isMod) { $modCount[$keyPage[$key]] = 1 + [int]$modCount[$keyPage[$key]] }
         # The level has its own word for the rows it sets.
-        if ($isMod -and $key -ne 'Quality' -and !$QualityRows.Contains($key)) { $others++ }
+        if ($isMod -and $key -ne 'Quality' -and !$QualityRows.Contains($key) -and $null -eq $script:matchGaps) { $others++ }
     }
     foreach ($pg in $script:uiPages) {
         if (-not $pg.Settings) { continue }
@@ -15093,7 +15330,7 @@ function Show-Tier([switch]$FromEdit) {
     # Launch dock: a chip when anything beside the quality level differs from the defaults.
     $uiTweakChip.Visibility = $(if ($others -gt 0) { 'Visible' } else { 'Collapsed' })
     $uiTweakText.Text = "$others " + $(if ($s.Language -eq 'English') { "other setting$(if ($others -ne 1) { 's' }) changed" } elseif ($others -ne 1) { T 'footer.tweaks' } else { T 'footer.tweak' })
-    Set-DockSummary $launchSummary $preview.Headline $(if ($script:detectedSeries -ne 'Other' -and $s.GenericProfile -ne 'On') { $script:updatedHardware.Gpu })
+    Set-DockSummary $launchSummary (Get-MatchHead $preview.Headline) $(if ($script:detectedSeries -ne 'Other' -and $s.GenericProfile -ne 'On') { $script:updatedHardware.Gpu })
     Update-PlayState
     if ($script:uiDescKey) { Set-Desc $script:uiDescKey }
     try { Sync-DiscordPresence } catch { Write-Verbose $_ }

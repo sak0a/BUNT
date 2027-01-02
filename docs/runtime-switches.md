@@ -946,7 +946,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_VRAM_TARGET_PCT` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRAM_TRACE` | [hostmem.rs](../crates/jaxe-gpu/src/hostmem.rs) |
 | `JAXE_VRR_HZ` | [main.rs](../apps/jaxe/src/main.rs), [frame_schedule.rs](../crates/jaxe-gpu/src/host/frame_schedule.rs), [jaxe.ps1](../release/jaxe.ps1) |
-| `JAXE_VRS` | [vrs.rs](../crates/jaxe-gpu/src/draw/vrs.rs) |
+| `JAXE_VRS` | [vrs.rs](../crates/jaxe-gpu/src/draw/vrs.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VSYNC` | [host.rs](../crates/jaxe-gpu/src/host.rs), [threads.rs](../crates/jaxe-gpu/src/overlay/threads.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_WAITABLE_PRESENT` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_WAIT_BOOST` | [perf_flags.rs](../crates/jaxe-gpu/src/perf_flags.rs) |

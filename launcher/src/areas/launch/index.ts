@@ -1,8 +1,10 @@
 import { t } from "../../state/i18n.ts";
 import type { Area } from "../area.ts";
+import { copyTestInfo } from "../quality/match.ts";
 
 export const area: Area = {
   tools: {
+    "Copy Test Info": { run: copyTestInfo },
     "Copy Launch Info": {
       run: async (app) => {
         const text = await app.run<string>("launch.info");

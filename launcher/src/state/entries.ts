@@ -20,7 +20,7 @@ export interface Card {
 
 // Keep the tool IDs stable for search and the backend while grouping actions by task.
 const destinations: Partial<Record<Card["page"], string[]>> = {
-  Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Launch Info"],
+  Play: ["Preview Launch", "Resume Previous Launch", "Start Benchmark Preset", "Copy Test Info", "Copy Launch Info"],
   Graphics: ["Get XeSS", "AMD Fluid Motion Frames"],
   Controls: ["Export Bindings", "Import Bindings"],
   System: ["Export Settings", "Import Settings", "Reset Game Settings", "Portable Profile", "Reset All Settings", "Create Desktop Shortcut", "Update DirectX"],
@@ -39,7 +39,7 @@ function toolPage(name: string, group: string): Card["page"] {
 function toolSection(page: Card["page"], name: string): string {
   switch (page) {
     case "Play":
-      return t(name === "Start Benchmark Preset" || name === "Benchmark History" ? "play.benchmarks" : "play.launchTools");
+      return t(["Start Benchmark Preset", "Copy Test Info", "Benchmark History"].includes(name) ? "play.benchmarks" : "play.launchTools");
     case "Tools":
       if (name === "Save Logs" || name === "Open Logs") return t("manage.diagnostics");
       if (name === "Check Updates" || name === "Switch Version") return t("manage.updates");

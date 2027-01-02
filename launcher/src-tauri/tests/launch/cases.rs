@@ -297,6 +297,35 @@ fn every_pc(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     }
 }
 
+/// Console match on every PC, whole and with one value that is not its own.
+fn console_match(cases: &mut Vec<Case>, pcs: &[Hardware]) {
+    let all: Vec<(&str, &str)> = schema()
+        .console_match
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    for (pc, hardware) in pcs.iter().enumerate().take(pcs::CARDS.len()) {
+        let case = Case {
+            name: format!("console match/{pc} {}", hardware.gpu),
+            pc,
+            ..Case::default()
+        };
+        let case = case.with(&all).with(&[("Resolution", "1440p")]);
+        for other in [
+            ("Resolution", "Monitor"),
+            ("D_reflection_quality", "medium"),
+            ("D_lod_scale", "Profile"),
+            ("D_directional_shadow_quality", "Profile"),
+            // Their rows are gone, and what was saved for them is no pick of it.
+            ("D_grass_lod", "1.5"),
+            ("D_volumetrics_quality", "low"),
+            ("Extra", "JAXE_VRS=1"),
+        ] {
+            cases.push(case.clone().with(&[other]));
+        }
+    }
+}
+
 /// Each level on every PC, with every console, with picks of the player's own and where the level does not count.
 fn quality_levels(cases: &mut Vec<Case>, pcs: &[Hardware]) {
     for (pc, hardware) in pcs.iter().enumerate().take(pcs::CARDS.len()) {
@@ -1072,6 +1101,7 @@ pub fn all(pcs: &[Hardware]) -> Vec<Case> {
     odd_values(&mut cases);
     every_pc(&mut cases, pcs);
     quality_levels(&mut cases, pcs);
+    console_match(&mut cases, pcs);
     older_engine_on_series_s(&mut cases, pcs);
     screens(&mut cases);
     advanced_switches(&mut cases);

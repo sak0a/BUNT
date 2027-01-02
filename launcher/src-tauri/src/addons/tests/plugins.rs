@@ -266,6 +266,68 @@ fn vice_hustling_needs_both_files_and_the_current_bundles_luau() {
 }
 
 #[test]
+fn console_match_moves_and_deletes_nothing_in_the_mods_folder() {
+    let place = Place::new("console-match");
+    let base = place.base();
+    bundle(&place, "0.9.8");
+    tree(
+        &place.root(),
+        &[
+            ("kerosene/mods/ViceHook.dll", "host"),
+            ("mods/ViceHook.dll", "host"),
+            ("mods/Kerosene.asi", "menu"),
+            ("mods/Kerosene/settings.ini", "mine"),
+            ("mods/sixm_host.dll", "multiplayer"),
+            ("mods/own.dll", "by hand"),
+            ("addons/AddProne/files/mods/prone-firing.asi", "prone"),
+            ("addons/AddProne/version.txt", "v1"),
+            ("mods/prone-firing.asi", "prone"),
+            (
+                "addons/AddProtagonist/files/mods/protagonist-swap.dll",
+                "swap",
+            ),
+            ("addons/AddProtagonist/version.txt", "v1"),
+            ("mods/protagonist-swap.dll", "swap"),
+        ],
+    );
+    let before = content(&base.mods());
+    // The player's own switches of single mods stay on.
+    let on = &["Kerosene", "AddProtagonist", "ModMenu", "Mods"];
+    play(
+        &base,
+        &[
+            "ModMenu",
+            "Mods",
+            "AddProtagonist",
+            "AddProne",
+            "Kerosene=Off",
+        ],
+    );
+    assert!(base.bin().join("xinput1_4.dll").exists());
+    tree(
+        &place.root(),
+        &[
+            ("mods/ViceHook.dll", "host"),
+            ("mods/Kerosene.asi", "menu"),
+            ("mods/sixm_host.dll", "multiplayer"),
+        ],
+    );
+    let mut matched = settings(on);
+    for (key, value) in &crate::schema::schema().console_match {
+        matched.set(key, value);
+    }
+    let ui = Script::default();
+    super::super::set_up(&base, &ui, &matched, false).unwrap();
+    assert_eq!(content(&base.mods()), before);
+    // The place has no DirectX files, and that alone is said.
+    let told = ui.told();
+    assert!(told.iter().all(|text| text.contains("D3D12")), "{told:?}");
+    // The mod menu loads from the engine's folder by its name. Its package is kept.
+    assert!(!base.bin().join("xinput1_4.dll").exists());
+    assert!(place.root().join("vise/xinput1_4.dll").exists());
+}
+
+#[test]
 fn multiplayer_uses_only_the_matching_patch_and_stops_on_a_locked_loader() {
     let place = Place::new("patch");
     let base = place.base();

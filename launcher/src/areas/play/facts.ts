@@ -79,8 +79,17 @@ export interface Session {
   hitches: number | null;
 }
 
+/** Console match: the game as the Xbox Series X has it, to compare results. */
+export interface ConsoleMatch {
+  /** The player's own settings from before it: none, kept, or there and not to be read. */
+  saved: "no" | "yes" | "broken";
+  /** The settings that are not as it has them. None at all: it is on. */
+  differ: readonly string[];
+}
+
 declare module "../../state/facts.ts" {
   interface Facts {
+    consoleMatch: ConsoleMatch;
     gameFolder: GameFolder;
     playProfile: PlayProfile;
     playStatus: PlayStatus;

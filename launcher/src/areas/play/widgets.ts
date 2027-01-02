@@ -19,7 +19,7 @@ import { clock, profileName, size } from "./texts.ts";
 
 export type Grid = (cards: Card[]) => View;
 const actions = {
-  benchmarks: ["Start Benchmark Preset", "Benchmark History"],
+  benchmarks: ["Start Benchmark Preset", "Copy Test Info", "Benchmark History"],
   launch: ["Preview Launch", "Resume Previous Launch", "Copy Launch Info"],
   diagnostics: ["Send Feedback", "Open Logs", "Save Logs", "Tester Key"],
 };

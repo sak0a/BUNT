@@ -176,7 +176,11 @@ fn change(t: &Test) {
     t.file(&format!("local/jaxe/data/{TITLE}/pad.ini"), "A=B");
     t.file(&format!("local/jaxe/data/{TITLE}/hud.ini"), "Own=1");
     fs::remove_file(t.dir().join("jaxe/mods/order.ini")).unwrap();
-    fs::remove_file(t.dir().join("jaxe/profiles.json")).unwrap();
+    // Console match is on there.
+    t.file(
+        "jaxe/profiles.json",
+        r#"{"Slot4":{"Settings":{"Resolution":"4K"}},"SlotBefore":{"Profile":"Auto","Extra":"JAXE_OWN=1","Settings":{"Mods":"On"}}}"#,
+    );
 }
 
 #[test]
@@ -265,6 +269,12 @@ fn a_file_of_either_launcher_is_read_by_the_other_with_the_same_result() {
     assert_eq!(setup["Kerosene"], "On");
     assert!(setup["KeroseneChannel"].is_null());
     let setups = json(&to.dir().join("jaxe/profiles.json"));
+    assert!(setups["Slot4"].is_null());
+    let own = &setups["SlotBefore"];
+    assert_eq!(
+        (&own["Extra"], &own["Settings"]["Mods"]),
+        (&"JAXE_OWN=1".into(), &"On".into())
+    );
     let exact = "FSR 4 INT8 Exact (RX 6000/7000)";
     assert_eq!(setups["Slot2"]["Settings"]["Upscaler"], exact);
     assert_eq!(setups["Slot5"]["Settings"]["Upscaler"], "FSR");

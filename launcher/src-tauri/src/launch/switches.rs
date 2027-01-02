@@ -6,7 +6,7 @@ use crate::hardware::Gen;
 
 use super::plan::{Draft, is_number, starts_with, text};
 use super::policy::{is_mesh_guard_gpu, is_one_of, set_upload};
-use super::{Run, links, profile, quality};
+use super::{Run, console_match, links, profile, quality};
 
 impl Draft<'_> {
     pub fn window_and_input(&mut self) {
@@ -294,6 +294,10 @@ impl Draft<'_> {
         }
         if s.is("Compile", "Smooth") {
             e.set("JAXE_PIPELINE_SMOOTH", 1);
+        }
+        // An RX 6000 under load draws some surfaces at half the resolution.
+        if self.hw.generation == Gen::Rdna2 && console_match::is_on(&self.s) {
+            e.set("JAXE_VRS", 0);
         }
     }
 

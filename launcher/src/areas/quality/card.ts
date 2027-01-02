@@ -55,8 +55,9 @@ function levelButton(app: App, level: string) {
   return {
     element,
     level,
-    sync(now: Quality) {
-      const on = now.level === level;
+    /** `isMatch`: Console match is on, which is no level. */
+    sync(now: Quality, isMatch: boolean) {
+      const on = now.level === level && !isMatch;
       element.setAttribute("aria-checked", String(on));
       element.classList.toggle("closest", now.closest === level);
       element.classList.toggle("own", on && now.own.length > 0);
@@ -80,12 +81,12 @@ function meter(app: App) {
     group(title, keys)));
   return {
     element,
-    sync(now: Quality, label: string) {
+    sync(now: Quality, label: string, isMatch: boolean) {
       element.setAttribute("aria-label", label);
       for (const standing of now.rows) {
         const { key, row, step, best, own, why } = standing;
         const bar = bars.get(key)!;
-        bar.className = ["quality-bar", step >= best && "top", own && "own", why && "held", best < row.steps.length - 1 && step === best && "beyond"].filter(Boolean).join(" ");
+        bar.className = ["quality-bar", step >= best && "top", own && !isMatch && "own", why && "held", best < row.steps.length - 1 && step === best && "beyond"].filter(Boolean).join(" ");
         bar.style.setProperty("--level", String(step >= best ? 1 : Math.max(0.16, step / best)));
         setTip(bar, [t("quality.row", t(`lbl.${key}`), standsAt(standing)), why ? capital(t(why)) : whyEnough(standing)].filter(Boolean).join("\n"));
       }
@@ -103,7 +104,7 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
     {
       class: "quality-levels",
       attrs: { role: "radiogroup", "aria-labelledby": title },
-      // An arrow key moves the focus only: a level changes twenty settings, so Space or Enter picks it.
+      // An arrow key moves the focus only: a level changes many settings, so Space or Enter picks it.
       onkeydown: (event) => {
         const next = arrowTarget(event, elements, "row");
         if (!next) return;
@@ -142,7 +143,9 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
     sync() {
       const world = app.world();
       const now = quality(world);
-      for (const entry of buttons) entry.sync(now);
+      // Its rows are the console's, and then no level describes them.
+      const isMatch = world.facts.consoleMatch?.differ.length === 0;
+      for (const entry of buttons) entry.sync(now, isMatch);
       const stop = buttons.find(({ level }) => level === now.level)!.element;
       for (const element of elements) element.tabIndex = element === stop ? 0 : -1;
 
@@ -151,33 +154,35 @@ export function qualityCard(app: App, where: "page" | "play" = "page"): View {
       const all = now.rows.length;
       const under = now.rows.filter(({ step, best }) => step < best);
       const level = t(`quality.${now.level}`);
-      const said = wholeText(now);
-      if (name.textContent !== said) name.replaceChildren(...(now.own.length ? [] : [icon("E73E", 16)]), said);
-      name.classList.toggle("whole", now.own.length === 0);
+      const said = isMatch ? t("match.title") : wholeText(now);
+      if (name.textContent !== said) name.replaceChildren(...(now.own.length && !isMatch ? [] : [icon("E73E", 16)]), said);
+      name.classList.toggle("whole", now.own.length === 0 || isMatch);
       count.textContent = [now.closest && t("quality.closest", t(`quality.${now.closest}`)), now.top === all ? t("quality.meterAll", all) : t("quality.meter", all - now.top, all)].filter(Boolean).join(" · ");
-      bars.sync(now, `${said}. ${count.textContent}`);
+      bars.sync(now, `${said}. ${count.textContent}`, isMatch);
 
       const heavy = world.facts.playProfile?.low && levels.indexOf(now.level) >= levels.indexOf("High");
-      line.textContent = heavy ? t("quality.line.memory", level) : `${now.own.length ? t("quality.line.Custom", level) : t(`quality.line.${now.level}`)} ${t("quality.unchanged")}`;
-      line.classList.toggle("warn", !!heavy);
+      line.textContent = isMatch ? t("match.line") : heavy ? t("quality.line.memory", level) : `${now.own.length ? t("quality.line.Custom", level) : t(`quality.line.${now.level}`)} ${t("quality.unchanged")}`;
+      line.classList.toggle("warn", !!heavy && !isMatch);
       // What is furthest below its maximum first, and the player's own before the level's. Play has room for some.
       const order = under.toSorted((a, b) => Number(b.own) - Number(a.own) || a.step / a.best - b.step / b.best);
       const few = where === "play" ? order.slice(0, order.length > SOME + 1 ? SOME : undefined) : order;
       lower.replaceChildren(...(under.length ? [h("span", { class: "quality-lower-word" }, t("quality.lower")), ...few.map(chip), ...(few.length < order.length ? [more(order.length - few.length)] : [])] : []));
-      lower.hidden = lower.childElementCount === 0;
+      // Nothing here invites to change one of its rows.
+      count.hidden = isMatch;
+      lower.hidden = isMatch || lower.childElementCount === 0;
       const whys = Map.groupBy(now.rows.filter(({ why }) => why), ({ why }) => why!);
       const stays = now.rows.filter((row) => row.stays).map((row) => `${shortName(row.key)}: ${whyEnough(row)}`);
       held.replaceChildren(
         ...[...whys].map(([why, rows]) => note(`${rows.map(({ key }) => shortName(key)).join(", ")}: ${t(why)}`)),
         ...(stays.length ? [note(t("quality.held", stays.join(" ")))] : []),
       );
-      held.hidden = held.childElementCount === 0;
+      held.hidden = isMatch || held.childElementCount === 0;
 
       for (const [name, back] of backs) {
-        back.hidden = now.own.length === 0 || name !== now.level;
+        back.hidden = isMatch || now.own.length === 0 || name !== now.level;
         back.disabled = !app.settings.editable;
       }
-      up.hidden = now.level === TOP || now.top === all;
+      up.hidden = isMatch || now.level === TOP || now.top === all;
       up.disabled = !app.settings.editable;
     },
   };

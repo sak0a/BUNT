@@ -6,6 +6,7 @@ import { rules as hardware } from "../areas/hardware/rules.ts";
 import { rules as neural } from "../areas/neural/rules.ts";
 import { rules as play } from "../areas/play/rules.ts";
 import type { Known } from "./facts.ts";
+import { matchGaps } from "./match.ts";
 import type { Row } from "./schema.ts";
 import { availability as basic, isChanged as differs, isCounted, same, shown as saved, type Availability, type Values } from "./values.ts";
 
@@ -83,6 +84,6 @@ export function resets(row: Row, world: World): boolean {
   return isOther(row, world) && (enabled || anyway === true);
 }
 
-/** Whether the row counts as changed. One that is not there does not. */
+/** Whether the row counts as changed. One that is not there does not. Console match is one choice, so while it is on only what differs from it counts. */
 export const isChanged = (row: Row, world: World): boolean =>
-  visible(row, world) && all.every((rules) => rules.counts?.(row, world) !== false) && differs({ ...row, base: baseOf(row, world) }, world.values);
+  matchGaps(world.facts.consoleMatch)?.includes(row.key) ?? (visible(row, world) && all.every((rules) => rules.counts?.(row, world) !== false) && differs({ ...row, base: baseOf(row, world) }, world.values));

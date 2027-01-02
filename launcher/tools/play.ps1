@@ -11,12 +11,14 @@ Set-StrictMode -Off
 
 $names = 'Get-LastSession', 'Get-Series', 'Get-SeriesProfile', 'Get-Profile', 'Get-TitleDisplayName', 'Sync-DiscordPresence',
     'Get-ExposureChoice', 'Get-ExactChoice', 'Load-Settings', 'Save-Settings', 'Get-UserSwitches', 'Read-Form', 'Set-Val', 'Get-Val', 'Remove-Star', 'Get-LangKey', 'Get-LangLabel',
-    'Get-ProfileSlots', 'Write-ProfileSlots', 'Save-ProfileSlot', 'Restore-ProfileSlot', 'Update-ProfileHardware', 'Update-ProfCardTexts'
+    'Get-ProfileSlots', 'Write-ProfileSlots', 'Get-SetupNow', 'Save-ProfileSlot', 'Set-Setup', 'Restore-ProfileSlot',
+    'Get-ConsoleMatch', 'Get-SetupBefore', 'Start-ConsoleMatch', 'Stop-ConsoleMatch', 'Get-LevelPick', 'Get-MatchGaps', 'Get-GamePicks', 'Get-TestInfo', 'Update-ProfileHardware', 'Update-ProfCardTexts'
 foreach ($name in $names) { . (New-Piece (Find-Function $name).Extent.Text) }
-foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles', 'DiscordAppId', 'DiscordAssetKey', 'LangShow') {
+foreach ($name in 'Defaults', 'LinkedUw', 'SeriesProfiles', 'DiscordAppId', 'DiscordAssetKey', 'LangShow', 'QualityLevels', 'QualityRows', 'QualityHeld', 'UnreadRows') {
     $piece = $main.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and (Get-Target $n) -eq $name -and -not (Test-Nested $n $main) }, $true)
     . (New-Piece $piece.Extent.Text)
 }
+foreach ($row in $UnreadRows) { $QualityRows.Remove($row) }
 # A script block written in place, by what is in it.
 function Find-Block($root, [string]$has) {
     $hit = $root.FindAll({ param($n) $n -is [Management.Automation.Language.ScriptBlockExpressionAst] }, $true) | Where-Object { $_.Extent.Text.Contains($has) } | Select-Object -Last 1
@@ -135,7 +137,13 @@ $out.scans = @(foreach ($case in $in.scans) {
 
 $out.slots = @(foreach ($case in $in.slots) {
     Open-Install $case.root
-    if ($case.act -eq 'save') { Save-ProfileSlot $case.slot } else { Restore-ProfileSlot $case.slot }
+    switch ($case.act) {
+        'save' { Save-ProfileSlot $case.slot }
+        'load' { Restore-ProfileSlot $case.slot }
+        'match' { Start-ConsoleMatch }
+        'back' { Stop-ConsoleMatch }
+        'keep' { Stop-ConsoleMatch -Keep }
+    }
     [string]$script:said[0]
 })
 
@@ -148,5 +156,14 @@ $out.picks = @(foreach ($case in $in.picks) {
     . $pick
     Save-Settings $s
     [string]$script:said[0]
+})
+
+$words = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/locales/en.json')) | ConvertFrom-Json -AsHashtable
+$out.infos = @(foreach ($case in $in.infos) {
+    $set = @{}; foreach ($pair in $case.settings) { $set[$pair[0]] = $pair[1] }
+    $labels = @{}; foreach ($key in (Get-ConsoleMatch).Keys) { $labels[$key] = $words["lbl.$key"] }
+    $about = @{ Version = $case.version; Commit = $case.commit; Engine = $case.engine; Headline = $case.headline; Size = $case.size; Screen = $case.screen
+        Console = $case.console; Labels = $labels; Picks = @(Get-GamePicks $case.text $case.known) }
+    Get-TestInfo $case.hw $set $about
 })
 ConvertTo-Json -InputObject $out -Depth 6 -Compress

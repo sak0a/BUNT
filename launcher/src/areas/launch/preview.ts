@@ -1,5 +1,6 @@
 import type { PreviewArea, World } from "../preview.ts";
 import { isOwn, levelOf, levels, pickOf, tableRows } from "../../state/quality.ts";
+import { schema } from "../../state/schema.ts";
 import type { Launch } from "./facts.ts";
 
 // The real plan of an RX 9070 XT, first with the defaults and then with the sample settings.
@@ -93,6 +94,7 @@ function profileOf(values: World["values"]): Record<string, string> {
 }
 
 function levelText(values: World["values"]): string {
+  if (schema.consoleMatch.every(([key, value]) => values[key] === value)) return "Console match";
   const own = tableRows.filter((row) => isOwn(row, values)).length;
   return own ? `Custom (${levelOf(values)}, ${own} own ${own === 1 ? "row" : "rows"})` : levelOf(values);
 }
@@ -104,9 +106,11 @@ function launch(values: World["values"] = {}): Launch {
     .split(";")
     .map((entry) => entry.trim().split(/=(.*)/s))
     .filter(([name, value]) => name && value);
+  const level = levelText(values);
+  const isMatch = level === "Console match";
   return {
-    headline: [levelText(values), "1440p", "FSR Quality", "60 fps"].join(" · "),
-    summary: "RX 9000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, smooth compiles, Anti-Lag 2",
+    headline: [level, "1440p", ...(isMatch ? ["native TAA", "no frame limit"] : ["FSR Quality", "60 fps"])].join(" · "),
+    summary: isMatch ? "RX 9000  |  Series X, 1440p, native TAA, no frame limit, quality Console match" : "RX 9000  |  Series X, 1440p, FSR Quality, 60 fps + FSR 2x frame gen, smooth compiles, Anti-Lag 2",
     stock,
     active: { ...stock, ...sample, ...Object.fromEntries(own) },
     hardware: ["JAXE_HEAP_FIRST_LANE", "JAXE_MESH_COUNTS"],
@@ -119,6 +123,7 @@ function launch(values: World["values"] = {}): Launch {
 export const preview: PreviewArea = {
   facts: { launch: launch() },
   actions: {
+    testInfo: () => "BUNT 2027.01.02.1, engine 0A1B2C3D\r\nGraphics card: AMD Radeon RX 9070 XT, 16 GB, driver 32.0.1\r\nConsole match: yes (sample)",
     info: (_: null, { values }: World) => `jaxe launch info (sample)\r\nLaunch summary: ${launch(values).summary}`,
   },
   refresh: ({ values, fact }) => fact("launch", launch(values)),

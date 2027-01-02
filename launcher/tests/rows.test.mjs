@@ -43,7 +43,9 @@ function situations(count) {
     if (i % 4 === 1) set.SupportPack = "Custom";
     // The parts of Hardware support that the plan has.
     const support = ["storage", "textures", "ram", "apu", "dsp"].filter(() => next(2) === 0);
-    return { set, old: next(3) === 0, flare: next(3) > 0, starburst: next(3) > 0, support };
+    // Console match is on, and these differ from it.
+    const match = i % 8 === 7 ? ["D_reflection_quality", "Upscaler"] : undefined;
+    return { set, match, old: next(3) === 0, flare: next(3) > 0, starburst: next(3) > 0, support };
   });
 }
 
@@ -154,8 +156,8 @@ test("the same rows are there, can be used and count as changed in mixed situati
   assert.equal(theirs.situations.length, 40);
   const states = situations(40);
   const list = theirs.situations.flatMap(({ set, rows: real }, i) => {
-    const { old, flare, starburst, support } = states[i];
-    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst }, launch: { support, profile: {} } } };
+    const { old, flare, starburst, support, match } = states[i];
+    const world = { values: { ...defaults, Extra: "", ...set }, facts: { engine: { old, flare, lens: starburst }, launch: { support, profile: {} }, ...(match && { consoleMatch: { saved: "yes", differ: match } }) } };
     return Object.entries(real)
       .map(([key, { value, enabled, visible: there, changed }]) => ({
         key,
@@ -163,7 +165,7 @@ test("the same rows are there, can be used and count as changed in mixed situati
         ours: [rules.shown(row(key), world), rules.availability(row(key), world).enabled, rules.visible(row(key), world), rules.isChanged(row(key), world)],
         // There an ultrawide size counts only until the launcher is opened again, and a mode of NoExcuse-SR also while
         // another upscaler is picked and its row is not there.
-        real: [value, enabled, there, (changed && (key !== "NoExcuseMode" || there)) || (key === "Resolution" && !!set.Ultrawide)],
+        real: [value, enabled, there, match ? changed : (changed && (key !== "NoExcuseMode" || there)) || (key === "Resolution" && !!set.Ultrawide)],
       }));
   });
   assert.ok(list.some(({ real }) => !real[1]) && list.some(({ real }) => real[3]));

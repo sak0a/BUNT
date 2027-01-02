@@ -3,6 +3,7 @@
 import type { App } from "../app.ts";
 import { smallCard, unknownCard } from "../areas/play/card.ts";
 import { qualityCard } from "../areas/quality/card.ts";
+import { matchCard } from "../areas/quality/match.ts";
 import { tuneCard } from "../areas/tune/card.ts";
 import { arrowTarget, h } from "../dom.ts";
 import { icon } from "../icons/index.ts";
@@ -57,7 +58,7 @@ export function graphicsParts(app: App, page: Page): PartsView {
     page.sections.filter((own) => own.part === part).map((own) => section(t(`sec.${own.title}`), own.rows.map((row) => settingRow(app, row))));
   const tools = allCards().filter(({ page: own, id }) => own === page.key && id.startsWith("Tools/"));
   const views: Record<string, () => View[]> = {
-    Quality: () => [qualityCard(app), smallCard(app), tune(app)],
+    Quality: () => [qualityCard(app), smallCard(app), matchCard(app), tune(app)],
     Upscaling: () => [...sections("Upscaling"), toolGrid(app, tools)],
     [EXPERT]: () => [expert(app, page, [unknownCard(app), ...sections(EXPERT)])],
   };

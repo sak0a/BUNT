@@ -279,6 +279,8 @@ Use **Controls → Export Bindings** to create a portable `.ini` file. With the 
 
 A level sets textures, distances, shadows, reflections, ray tracing and effects. It never changes resolution, upscaler, frame rate or frame generation. The bars under the levels show how far each setting goes, and below them stands what is lower than its maximum. Change a setting yourself and the level becomes **Custom**. **Back to High** takes your changes back. A small console marks the value the Xbox Series X uses.
 
+**Console match** under the levels is for benchmarks and for comparing builds, and nothing else. One press sets the game as the Xbox Series X has it, without upscaling, frame generation or a frame limit, and without mods. Your own settings are saved first, and **Back to my settings** brings them back. Pick your resolution yourself and say which. **Copy test info** puts version, graphics card, driver, resolution and one line on the clipboard: `Console match: yes`, or `no` with what differs. Only results with `yes` at the same resolution compare. [What stays different from the console](docs/console-match.md).
+
 What your graphics card needs, such as fixes and memory limits, is found without a question and is no part of the level. Where a card cannot take a step, the setting says why.
 
 **System** has the game folder, this PC’s hardware and **Detect best settings**. **Graphics → Quality** can tune settings toward a target frame rate. **Play → Start Benchmark Preset** runs a [benchmark](#benchmark-a-favorite-spot). **Detect now** asks before resetting overrides. Save your current setup first if you want to compare.

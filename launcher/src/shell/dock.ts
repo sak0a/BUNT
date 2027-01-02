@@ -3,6 +3,7 @@ import { setTip } from "../controls/tooltip.ts";
 import { h } from "../dom.ts";
 import { icon } from "../icons/index.ts";
 import { aboutLine } from "../areas/launch/line.ts";
+import { gapNames, matchGaps, matchHead } from "../state/match.ts";
 import { languageCode, t, upper } from "../state/i18n.ts";
 import { schema } from "../state/schema.ts";
 import { isOn } from "../state/values.ts";
@@ -48,14 +49,15 @@ export function dock(app: App, job: HTMLElement, signal: AbortSignal) {
     if (others) {
       const total = [...others.values()].reduce((sum, n) => sum + n, 0);
       first = schema.pages.find((page) => others.get(page.key))?.key;
-      chip.hidden = !total;
+      // While Console match is on, the line beside it says what differs from it.
+      chip.hidden = !total || !!matchGaps(app.facts.known.consoleMatch);
       // The other languages have a text for it that says no more than "changed".
       chip.textContent = languageCode() !== "en" ? tweaks(total) : total === 1 ? t("quality.otherOne") : t("quality.otherMany", total);
     }
     updates.checked = isOn(app.settings.values, "CheckUpdatesOnPlay");
     updates.disabled = !app.settings.editable;
 
-    const { launch, game, playProfile, hardware } = app.facts.known;
+    const { launch, game, playProfile, hardware, consoleMatch } = app.facts.known;
     const running = game?.running ?? false;
     const ready = game?.folder === "ok";
     const state = running ? "running" : ready ? "ready" : "setup";
@@ -66,14 +68,15 @@ export function dock(app: App, job: HTMLElement, signal: AbortSignal) {
       status.setAttribute("aria-label", name);
       setTip(status, name);
     }
-    const all = launch?.summary ?? "";
     // First what the player chose and compares with others, then the card and the rest without saying it again.
-    const { headline = "" } = launch ?? {};
+    const headline = matchHead(launch?.headline ?? "", consoleMatch);
     const about = launch ? aboutLine(launch, playProfile, hardware?.gpu ?? "") : "";
     if (running) title.textContent = `${t("ui.runTitle")}  ·  ${since(game!.since ?? Date.now())}`;
     else title.textContent = headline || t(ready ? "ui.ready" : "ui.setup");
     summary.textContent = running && headline ? `${headline} · ${about}` : about;
     // What is set here counts for the next start.
+    const gaps = matchGaps(consoleMatch);
+    const all = [gaps?.length && gapNames(gaps), launch?.summary].filter(Boolean).join("\n");
     setTip(text, running ? `${t("ui.runSub", started(game!.since))}\n\n${all}`.trim() : all);
 
     play.classList.toggle("live", running);

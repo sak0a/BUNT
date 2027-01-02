@@ -5,6 +5,7 @@ import { icon } from "../../icons/index.ts";
 import { note } from "../../pages/parts.ts";
 import type { View } from "../../pages/row.ts";
 import { t } from "../../state/i18n.ts";
+import { matchNote } from "../quality/match.ts";
 import { quickBackground } from "../backdrops/gallery.ts";
 import { assistantLink, previewProposal } from "./assistant.ts";
 import { drafts, Editor, editorBar, editorPanel, layoutPicker, makeMovable } from "./editor.ts";
@@ -122,6 +123,10 @@ export function playHome(app: App, grid: Grid): View {
       bar.append(button({ text: t("home.aiDismiss"), look: "ghost", click: () => link.sync?.(undefined, suggestion.id) }));
       children.push(bar);
     }
+    // Nor what is off for a comparison.
+    const match = matchNote(app);
+    views.push(match);
+    children.push(match.element);
     // Never let an empty preset, a condition or a compact card hide the repair path.
     if (real.missing) {
       const folder = folderCard(app);

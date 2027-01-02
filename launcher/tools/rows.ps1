@@ -84,7 +84,7 @@ function Sty($name) { $name }
 function Set-Cell($element) { $element }
 foreach ($name in 'Reg-T', 'Res', 'New-UiBrush', 'Add-Kids', 'Add-RowControl', 'Update-RowLines', 'Save-Settings', 'Apply-Language', 'Show-Toast', 'Show-Msg',
         'Show-AmdNrDownloadDialog', 'Update-GlobalSearch', 'Update-ProfileHardware', 'Update-NeuralChoices', 'Update-NeuralView', 'Update-FixRows',
-        'Update-FlickerCard', 'Sync-AutoHideHelp', 'Sync-UiScale', 'Update-CpuRamBadge', 'Get-SeriesProfile', 'Get-Profile', 'Set-StatusLine', 'Set-DockSummary',
+        'Update-FlickerCard', 'Sync-AutoHideHelp', 'Sync-UiScale', 'Update-CpuRamBadge', 'Get-SeriesProfile', 'Get-Profile', 'Set-StatusLine', 'Update-MatchCard', 'Get-MatchHead', 'Set-DockSummary',
         'Update-PlayState', 'Set-Desc', 'Sync-DiscordPresence') { Set-Item "function:$name" { } }
 function Switch-Theme($name) { $script:CurTheme = $name }
 foreach ($name in 'Test-AmdNr', 'Test-AmdNrMochi', 'Test-Xess', 'Test-OtterRR') { Set-Item "function:$name" { $true } }
@@ -256,6 +256,7 @@ $situations = @(foreach ($case in (ConvertFrom-Json ([IO.File]::ReadAllText($Sta
     foreach ($p in $case.set.PSObject.Properties) { $s[$p.Name] = $p.Value }
     $xt = $null
     foreach ($rec in $order) { Set-Val $rec.Key }
+    $script:matchGaps = $case.match
     Show-Tier
     $rows = [ordered]@{}
     foreach ($rec in $order) {

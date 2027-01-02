@@ -47,6 +47,10 @@ interface Schema {
   /** `generations`: the graphics cards for which the guide lists the switch, missing when it is for all. */
   switches: { name: string; example: string; unset: string; generations?: string[] }[];
   quality: { levels: string[]; rows: QualityRow[] };
+  /** Settings without a row, for they do nothing. */
+  unread: string[];
+  /** Console match: what it sets. */
+  consoleMatch: [string, string][];
 }
 
 /** A row that the quality levels set, `$QualityRows`. */

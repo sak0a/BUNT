@@ -16,6 +16,7 @@ use super::place::{
 };
 use super::turn::Turn;
 use crate::files::{TempDir, move_new, sha256, write_whole};
+use crate::launch::console_match;
 use crate::settings::Settings;
 use crate::text;
 use crate::text::Text;
@@ -610,7 +611,9 @@ fn set_one(
             }
             return Ok(Some(why));
         }
-        let expected = matches!(out, Out::Off | Out::Multiplayer | Out::Benchmark);
+        // Console match says itself that the game runs without mods.
+        let expected = matches!(out, Out::Off | Out::Multiplayer | Out::Benchmark)
+            || console_match::is_on(start.settings);
         let tell = m.pin.is_none() && !expected;
         return Ok(tell.then(|| text!("addons.modOut", &m.name, out.text())));
     }
