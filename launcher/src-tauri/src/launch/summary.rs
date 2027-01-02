@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 
+use crate::hardware::Gen;
 use crate::neural::GONE;
 use crate::pairs::Pairs;
 
@@ -47,9 +48,14 @@ impl Draft<'_> {
             sum += ", DEBUG MODE (slower)";
         }
         sum += &self.mod_menus(menus);
-        if !self.e.text("JAXE_ANTILAG2").is_empty() {
+        // Only AMD's driver has it, for RDNA cards. The others get the switch, and nothing comes of it.
+        let hw = self.hw;
+        let has_anti_lag = hw.is_amd
+            && hw.generation != Gen::Polaris
+            && !hw.gpu.to_ascii_lowercase().contains("vega");
+        if has_anti_lag && !self.e.text("JAXE_ANTILAG2").is_empty() {
             sum += ", Anti-Lag 2";
-        } else if self.s.on("AntiLag") {
+        } else if has_anti_lag && self.s.on("AntiLag") {
             sum += ", Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)";
         }
         sum
@@ -236,5 +242,44 @@ fn without_note(value: &str) -> &str {
     match value.find('(') {
         Some(at) if value.ends_with(')') => value[..at].trim_end(),
         _ => value,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::hardware::{Gen, Hardware};
+    use crate::launch::{Run, plan};
+    use crate::testing;
+
+    /// Only AMD's driver has Anti-Lag 2. On another card the switch does nothing, so the plan does not promise it.
+    #[test]
+    fn a_plan_names_anti_lag_2_only_where_the_driver_has_it() {
+        let test = testing::ctx("summary-anti-lag");
+        for (gpu, generation, named) in [
+            ("AMD Radeon RX 9070 XT", Gen::Rdna4, true),
+            ("AMD Radeon RX 5700 XT", Gen::Rdna1, true),
+            ("AMD Radeon 780M Graphics", Gen::Other, true),
+            ("AMD Radeon RX 580 2048SP", Gen::Polaris, false),
+            ("Radeon RX Vega 56", Gen::Other, false),
+            ("NVIDIA GeForce RTX 5070", Gen::Other, false),
+            ("Intel(R) Arc(TM) B580 Graphics", Gen::Other, false),
+        ] {
+            let hw = Hardware {
+                gpu: gpu.to_owned(),
+                generation,
+                is_amd: gpu.contains("Radeon"),
+                vram_gb: 12,
+                ram_gb: 32,
+                threads: 16,
+                ..Hardware::default()
+            };
+            for (frames, says) in [("Off", ", Anti-Lag 2"), ("XeSS 2x", ", Anti-Lag 2 OFF")] {
+                let mut settings = test.ctx.settings();
+                settings.set("FrameGen", frames);
+                let summary = plan(&test.ctx, &hw, &settings, Run::Play, None).summary;
+                assert_eq!(summary.contains(says), named, "{gpu}: {summary}");
+                assert_eq!(summary.contains("Anti-Lag"), named, "{gpu}: {summary}");
+            }
+        }
     }
 }

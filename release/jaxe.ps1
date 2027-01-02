@@ -2834,8 +2834,10 @@ function Get-Launch($hw, $s, [switch]$ForGame, $Menus) {
         if (!$menuFile) { ' OFF (multiplayer compatibility file is missing)' } elseif ($Menus -and !$installed) { ' OFF (setup failed)' } }
     if ($s.ModMenu -eq 'On') { $sum += ', mod menu' + (& $menuOff $Menus.Vise) }
     if ($s.Kerosene -eq 'On') { $sum += ', Kerosene' + $(if ($s.Mods -eq 'Off') { ' OFF (Mods is off)' } else { & $menuOff $Menus.Kerosene }) }
-    if ($e.JAXE_ANTILAG2) { $sum += ', Anti-Lag 2' }
-    elseif ($s.AntiLag -eq 'On') { $sum += ', Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)' }
+    # Only AMD's driver has it, for RDNA cards. The others get the switch, and nothing comes of it.
+    $hasAntiLag = $hw.IsAMD -and $hw.Gen -ne 'Polaris' -and $hw.Gpu -notlike '*Vega*'
+    if ($hasAntiLag -and $e.JAXE_ANTILAG2) { $sum += ', Anti-Lag 2' }
+    elseif ($hasAntiLag -and $s.AntiLag -eq 'On') { $sum += ', Anti-Lag 2 OFF (it works with frame gen Off or FSR 2x only)' }
     # The launcher owns this switch. Recompute it after overrides on every launch.
     $e.Remove('JAXE_SUPPORT_PACK')
     if ($s.SupportPack -in 'Auto','Custom' -and !$oldEngine -and !$s.Contains('_Bench') -and !$script:IrradianceLimit) {
