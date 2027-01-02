@@ -4768,6 +4768,7 @@ pub(crate) struct HostList {
     pub(crate) stages: crate::barriers::Stages,
     pub(crate) cable_batch: crate::barriers::CableBatch,
     pub(crate) window_order: crate::draw::window_order::WindowOrder,
+    pub(crate) argument_wait: crate::draw::argument_wait::OnList,
     pub(crate) local_shadow: crate::local_shadow::OnList,
     pub(crate) list: ID3D12GraphicsCommandList,
     /// Its allocator kind (`crate::allocators`): a compute list where host
@@ -10664,6 +10665,7 @@ impl Host {
                 stages: Default::default(),
                 cable_batch: Default::default(),
                 window_order: Default::default(),
+                argument_wait: Default::default(),
                 local_shadow: Default::default(),
                 list,
                 kind,
@@ -17031,6 +17033,7 @@ impl HostList {
         self.stages.reset();
         self.cable_batch.reset();
         self.window_order.end();
+        self.argument_wait.reset();
         if let Err(e) = self.open_side(LEASE_LIST, &self.list) {
             fail(format_args!("a host command list did not reset ({e})"));
         }
