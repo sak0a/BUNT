@@ -457,6 +457,9 @@ static RAN: Mutex<Vec<[u64; 2]>> = Mutex::new(Vec::new());
 /// From `release_held`: a held submission is sent behind these fence values.
 pub(super) fn ran(after: [u64; 2]) {
     lock(&RAN).push(after);
+    if let Some(look) = &*lock(&AT_RUN) {
+        look();
+    }
 }
 
 #[test]
@@ -534,58 +537,172 @@ fn a_present_may_wait_for_its_queues_waits() {
     assert_eq!(release(graphics as This), 0);
 }
 
-/// The title's own order behind its loading screen: a picture is due, its lists stand at the
-/// gate word, and it is presented before the job that stores the word has had its turn.
+/// Done when a part a queue held runs.
+static AT_RUN: Mutex<Option<Box<dyn Fn() + Send>>> = Mutex::new(None);
+
+/// What a frame's lists find in memory. Its job comes `late`: it writes what they read, and then stores
+/// the gate word they stand at. Nothing of the title's orders it before the present.
+fn found_by_a_frame(graphics: usize, gate: &'static AtomicU64, late: Duration) -> u64 {
+    static RECORD: AtomicU64 = AtomicU64::new(0);
+    static FOUND: AtomicU64 = AtomicU64::new(0);
+    // (As an earlier frame left it.)
+    RECORD.store(228_063, Ordering::SeqCst);
+    *lock(&AT_RUN) = Some(Box::new(|| FOUND.store(RECORD.load(Ordering::SeqCst), Ordering::SeqCst)));
+    stand_at(graphics, gate);
+    lock(&queue(graphics as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+    std::thread::scope(|s| {
+        s.spawn(move || {
+            std::thread::sleep(late);
+            RECORD.store(30, Ordering::SeqCst);
+            gate.store(1, Ordering::SeqCst);
+        });
+        show(graphics);
+        *lock(&AT_RUN) = None;
+        FOUND.load(Ordering::SeqCst)
+    })
+}
+
+/// In the first pictures after a load the job was late by more than the 12 ms a loading picture waited, and
+/// a picture of the world did not wait at all.
 #[test]
-fn a_loading_picture_waits_for_its_gate_and_no_other_does() {
+fn no_frame_runs_before_what_it_reads_is_written() {
     use crate::host::test_card::apart_with;
     const SWITCH: &str = "JAXE_PRESENT_WAIT_MS";
     // (Empty: as without the switch.)
-    if ["", "0"].map(|ms| apart_with(&[(SWITCH, ms)])) == [true; 2] {
+    if ["", "0", "12"].map(|ms| apart_with(&[(SWITCH, ms)])) == [true; 3] {
         return;
     }
     let waits = std::env::var(SWITCH).unwrap().is_empty();
     let _one = alone();
-    static GATES: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
-    let (graphics, shown) = (new_queue(), new_fence());
+    static GATES: [AtomicU64; 4] = [const { AtomicU64::new(0) }; 4];
+    let graphics = new_queue();
     let passed = || counted(Cut::ValuePassed);
-    // The gate's job comes so many ms late. Whether the picture ran ahead of it.
-    let ahead = |gate: &'static AtomicU64, picture: u64, late: u64| {
-        let before = passed();
-        stand_at(graphics, gate);
-        signal(graphics as This, shown as This, picture);
-        std::thread::scope(|s| {
-            s.spawn(|| {
-                std::thread::sleep(Duration::from_millis(late));
-                gate.store(1, Ordering::SeqCst);
-            });
-            show(graphics);
-        });
-        assert_eq!(crate::fence::value(shown as This), picture, "presented either way");
-        passed() != before
-    };
-    assert!(ahead(&GATES[0], 1, 200), "the control: a picture of play does not wait");
-    // (On a busy PC the job can be later than the wait is long, or the present later than the job.)
-    static MORE: [AtomicU64; 20] = [const { AtomicU64::new(0) }; 20];
-    let (goes, late) = if waits { (20, 3) } else { (2, 200) };
-    let met = MORE[..goes].iter().enumerate().any(|(i, gate)| {
-        assert!(crate::frame::picture_due(&mut None), "nothing holds it");
-        !ahead(gate, 2 + i as u64, late)
-    });
-    assert_eq!(met, waits, "a loading picture ran ahead of its gate");
-
-    // One that never comes: as long as the next picture is not due, and then as before.
-    assert!(crate::frame::picture_due(&mut None));
-    let (before, began) = (passed(), Instant::now());
-    stand_at(graphics, &GATES[1]);
+    for (n, gate) in GATES[..3].iter().enumerate() {
+        let found = found_by_a_frame(graphics, gate, Duration::from_millis(300));
+        assert_eq!(found, if waits { 30 } else { 228_063 }, "frame {n}");
+        assert_eq!(passed(), if waits { 0 } else { 1 + n as u64 });
+    }
+    // Control: a gate that is met ahead of the present, as in play, costs nothing.
+    GATES[3].store(1, Ordering::SeqCst);
+    stand_at(graphics, &GATES[3]);
+    let began = Instant::now();
     show(graphics);
-    assert_eq!(passed(), before + 1);
-    assert!(!waits || began.elapsed() >= LOADING_WAIT);
-    // The screen is gone: the world's pictures do not wait.
-    std::thread::sleep(Duration::from_millis(150));
-    assert!(!crate::frame::shows_loading());
-    assert!(ahead(&GATES[2], 99, 200));
+    assert!(began.elapsed() < Duration::from_millis(100));
     assert_eq!(release(graphics as This), 0);
+}
+
+/// The same on a device: the frame's part has the card copy its record out of memory that the title's job
+/// writes in place, as the graphics heap is written. `cargo test -- --ignored the_card_finds`.
+#[test]
+#[ignore = "requires a D3D12 device"]
+fn the_card_finds_what_the_late_job_wrote_for_the_frame() {
+    use crate::host::{HostList, host};
+    use crate::hostmem::Pool;
+    const RECORD: [u32; 5] = [30, 9_884, 0, 0, 0];
+    const OLD: [u32; 5] = [228_063, 228_091, 7, 8, 9];
+    static GATE: AtomicU64 = AtomicU64::new(0);
+    let _one = alone();
+    let host = host().unwrap();
+    let (heap, at) = host.upload_buffer(Pool::Upload, 64).unwrap();
+    let back = host.read_back_buffer(Pool::ReadBack, 64).unwrap();
+    // SAFETY: the mapping of that many bytes, which lives as long as `heap`. The card reads it when told to.
+    let write = |at: usize, record: [u32; 5]| unsafe { (at as *mut [u32; 5]).write_volatile(record) };
+    let (at, graphics) = (at as usize, new_queue());
+    write(at, OLD);
+    let (from, to) = (heap.clone(), back.clone());
+    *lock(&AT_RUN) = Some(Box::new(move || {
+        let list: HostList = host.new_list().unwrap();
+        // SAFETY: an open list and live buffers.
+        unsafe { list.list.CopyBufferRegion(&to, 0, &from, 0, 20) };
+        list.note_gpu_work();
+        list.close();
+        host.execute(&[&list]);
+    }));
+    stand_at(graphics, &GATE);
+    lock(&queue(graphics as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(300));
+            write(at, RECORD);
+            GATE.store(1, Ordering::SeqCst);
+        });
+        show(graphics);
+    });
+    *lock(&AT_RUN) = None;
+    let mut found = std::ptr::null_mut();
+    // SAFETY: a mapping of bytes the card has written.
+    let found = unsafe {
+        back.Map(0, None, Some(&mut found)).unwrap();
+        found.cast::<[u32; 5]>().read()
+    };
+    assert_eq!(found, RECORD);
+    assert_eq!(release(graphics as This), 0);
+}
+
+/// Something only the title's presenting thread would do: each present waits for it in vain. The first
+/// waits long, three more a little, and then none does, until the title's queues have gone without one.
+#[test]
+fn a_gate_that_never_comes_holds_up_a_frame_once() {
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    static NEVER: AtomicU64 = AtomicU64::new(0);
+    static COMES: AtomicU64 = AtomicU64::new(0);
+    hasten();
+    let long = GATE_WAIT / 10;
+    let graphics = new_queue();
+    let took = || {
+        stand_at(graphics, &NEVER);
+        let began = Instant::now();
+        show(graphics);
+        began.elapsed()
+    };
+    assert!(took() >= long, "the first one");
+    for _ in 1..TRIES {
+        let it = took();
+        assert!(it >= SHORT_WAIT && it < long, "{it:?}");
+    }
+    // (A busy machine may hold up one of them.)
+    assert!((0..5).any(|_| took() < SHORT_WAIT), "it still waits");
+    // None of a thousand presents has a wait: the next that has one waits again, and is met.
+    (0..ANEW).for_each(|_| show(graphics));
+    assert_eq!(found_by_a_frame(graphics, &COMES, long / 2), 30);
+    assert_eq!(MISSED[0].load(Ordering::SeqCst), 0);
+    assert_eq!(release(graphics as This), 0);
+}
+
+/// A fence that nothing sent signals is waited for a little, and one that work in the air signals not at all.
+#[test]
+fn a_present_does_not_stand_at_a_fence_as_at_the_gate() {
+    use crate::queues::{COMPUTE, GRAPHICS};
+    if crate::host::test_card::apart() {
+        return;
+    }
+    let _one = alone();
+    let (graphics, compute, computed) = (new_queue(), new_queue(), new_fence());
+    let took = |value: u64| {
+        wait(graphics as This, computed as This, value);
+        lock(&queue(graphics as This).held).push(Held::Run(Vec::new(), Vec::new(), [0; 2]));
+        let began = Instant::now();
+        show(graphics);
+        began.elapsed()
+    };
+    let it = took(4);
+    assert!(it >= SHORT_WAIT && it < GATE_WAIT / 2, "{it:?}");
+    assert_eq!([Cut::FencePassed, Cut::FenceOrdered].map(counted), [1, 0]);
+    crate::host::stand_in::in_the_air(&[(GRAPHICS, 10), (COMPUTE, 5)]);
+    signal(compute as This, computed as This, 3);
+    lock(&RAN).clear();
+    let waited = MISSED[0].load(Ordering::SeqCst);
+    took(3);
+    assert_eq!(std::mem::take(&mut *lock(&RAN)), [[10, 5]], "behind it on the card");
+    assert_eq!([Cut::FencePassed, Cut::FenceOrdered].map(counted), [1, 1]);
+    assert_eq!(MISSED[0].load(Ordering::SeqCst), waited, "no present waited");
+    crate::host::stand_in::in_the_air(&[]);
+    for q in [graphics, compute] {
+        assert_eq!(release(q as This), 0);
+    }
 }
 
 /// Graphics stands at a value the processor stores. Behind it graphics and compute follow one
