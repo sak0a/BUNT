@@ -11,7 +11,7 @@
 //   POST /v1/login    { code, verifier, redirect_uri } -> { ok, key, name }
 //   POST /v1/logout   { key } -> { ok }
 //
-// The launcher sends the key with its reports in X-Jaxe-Tester. The role is looked up again at the
+// The launcher sends the key with its reports in X-BUNT-Tester. The role is looked up again at the
 // first report an hour or more after the last look: who lost it is logged out.
 
 import { clientAddress, fail, fromLauncher, HOUR_MS, DAY_MS, json, randomToken, sha256Hex } from './util.js';

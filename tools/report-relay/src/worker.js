@@ -13,12 +13,13 @@
 //                  signature (16 hex, crash), summary (crash headline), message (the user's words),
 //                  launcher_version, engine_sha256, run_mode, started_utc (optional crash fields) }
 //   logs   optional .zip of text logs (flat; .log .err .txt .ini entries only)
-//   header X-Jaxe-Tester (optional): a tester key (made on the admin page, /admin, or by logging in with Fluxer).
+//   header X-BUNT-Tester (optional): a tester key (made on the admin page, /admin, or by logging in with Fluxer).
 //          A known key gets the tester limits instead of the address's, every report in full and its tester's
 //          name on the message; an unknown one is refused (bad_tester_key), so a tester notices a mistyped key.
 // Answers JSON: { ok: true, id, duplicate } or { ok: false, error }.
 
 import { ADMIN_CSS, ADMIN_HTML, ADMIN_JS } from './admin.js';
+import { testerKey } from './former.js';
 import { findLogin, handleLogin, login, loginConfig, openLogins, readRole } from './login.js';
 import { clientAddress, DAY_MS, fail, fromLauncher, HOUR_MS, json, randomToken, sha256Hex } from './util.js';
 
@@ -497,7 +498,7 @@ export default {
         const ip = clientAddress(request);
         const day = Math.floor(Date.now() / DAY_MS);
         const ipHash = (await sha256Hex(`${env.IP_SALT || ''}:${day}:${ip}`)).slice(0, 24);
-        const key = (request.headers.get('x-jaxe-tester') || '').trim().slice(0, 128);
+        const key = testerKey(request.headers);
         let admitted;
         try {
             if (key) {
