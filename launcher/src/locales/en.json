@@ -506,6 +506,7 @@
   "msg.cacheFull": "The cache drive is full (Windows error 112). Free space on the drive containing the Jaxe cache and try again.",
   "msg.cacheMoved": "The BUNT cache is now in {0}.",
   "msg.cacheOverlap": "Choose a separate folder. Neither cache folder can contain the other.",
+  "msg.cacheSplit": "Moving the cache failed. A part of it is in {0} now. Nothing is lost. Close other launchers and choose the same folder again.",
   "msg.captureHint": "May lower FPS. GPU snapshots stay on this PC and can make the full ZIP large.",
   "msg.captureNext": "Capture extra GPU data for the next game only",
   "msg.closeModGame": "Close the game first.",

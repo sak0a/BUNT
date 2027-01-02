@@ -577,22 +577,42 @@ function Test-CacheOverlap($from, $to) {
     $a.StartsWith($b, [StringComparison]::OrdinalIgnoreCase) -or
         $b.StartsWith($a, [StringComparison]::OrdinalIgnoreCase)
 }
-# Moves (or, across drives, copies) a cache tree into the shared one. On one drive: folder renames, instant. Across
-# drives: robocopy in a window of its own showing progress, so this window never freezes on gigabytes.
-function Merge-Tree($from, $to, $move) {
-    New-Item -ItemType Directory -Force $to | Out-Null
-    $same = ([IO.Path]::GetPathRoot($from)) -eq ([IO.Path]::GetPathRoot($to))
+# Moves (or, across drives, copies) a cache tree into the shared one, and says whether all of it went. On one drive:
+# folder renames, instant. Across drives: robocopy in a window of its own showing progress, so this window never freezes
+# on gigabytes. What cannot move now, such as a file that something has open, stays where it is and the others go on. It
+# never throws, and nothing is deleted that the other folder does not have. -Keep: that one's files also stay across
+# drives. (BUNT.exe: launcher\src-tauri\src\shaders\merge.rs.)
+function Merge-Tree($from, $to, $move, [switch]$Keep) {
+    try {
+        New-Item -ItemType Directory -Force $to -ErrorAction Stop | Out-Null
+        $same = ([IO.Path]::GetPathRoot($from)) -eq ([IO.Path]::GetPathRoot($to))
+        $items = @(if ($same -and $move) { Get-ChildItem -LiteralPath $from -Force -ErrorAction Stop })
+    } catch { Write-Verbose "$_"; return $false }
     if ($same -and $move) {
-        foreach ($item in Get-ChildItem -LiteralPath $from -Force) {
+        $all = $true
+        foreach ($item in $items) {
             $dest = Join-Path $to $item.Name
-            if (-not (Test-Path -LiteralPath $dest)) { Move-Item -LiteralPath $item.FullName $dest; continue }
-            if ($item.PSIsContainer) { [void](Merge-Tree $item.FullName $dest $true) }
+            try {
+                if (-not (Test-Path -LiteralPath $dest)) {
+                    try { Move-Item -LiteralPath $item.FullName $dest -ErrorAction Stop; continue }
+                    # A folder with an open file in it does not move. The others in it can, one by one.
+                    catch { if (!$item.PSIsContainer) { throw } }
+                }
+                if (!$item.PSIsContainer) {
+                    if (!(Test-Path -LiteralPath $dest -PathType Leaf)) { throw "$dest is no file" }
+                    Remove-Item -LiteralPath $item.FullName -Force -ErrorAction Stop
+                }
+                # A link leads somewhere else, maybe back into the other folder.
+                elseif ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$($item.FullName) is a link" }
+                elseif (!(Merge-Tree $item.FullName $dest $true)) { $all = $false }
+            } catch { Write-Verbose "$_"; $all = $false }
         }
-        Remove-Item -LiteralPath $from -Recurse -Force -ErrorAction SilentlyContinue
-        return $true
+        # Only an empty folder goes this way. One that something looks at can stay.
+        if ($all) { try { [IO.Directory]::Delete($from) } catch { Write-Verbose "$_" } }
+        return $all
     }
-    $flags = if ($move) { '/MOVE' } else { '/XO' }
-    $p = Start-Process robocopy -ArgumentList "`"$from`"", "`"$to`"", '/E', $flags, '/MT:8', '/R:1', '/W:1', '/NFL', '/NDL' -PassThru -Wait
+    $flags = if ($Keep) { '/MOVE /XC /XN /XO' } elseif ($move) { '/MOVE' } else { '/XO' }
+    try { $p = Start-Process robocopy -ArgumentList "`"$from`"", "`"$to`"", '/E', $flags, '/MT:8', '/R:1', '/W:1', '/NFL', '/NDL' -PassThru -Wait } catch { Write-Verbose "$_"; return $false }
     $p.ExitCode -lt 8
 }
 function Initialize-Cache {
@@ -611,6 +631,7 @@ function Initialize-Cache {
         $script:Cache = $old; $s.CacheDir = $old; Save-Settings $s
     } elseif (-not $overlap -and (Test-Path -LiteralPath $old)) {
         if ($f) { $f.Hide() }
+        # What cannot move now stays where it is and is tried again at the next start. The game starts without it.
         [void](Merge-Tree $old $Cache $true)
         if ($f) { $f.Show() }
     }
@@ -13790,7 +13811,20 @@ Add-Tool 'Shaders' 'E8B7' 'Shader Cache Folder' "Move the entire cache, includin
         return
     }
     if (!(Test-CacheMovable)) { return }
-    if (Test-Path -LiteralPath $Cache) { if ($f) { $f.Hide() }; $ok = Merge-Tree $Cache $new $true; if ($f) { $f.Show() }; if (-not $ok) { Show-Msg 'Moving the cache failed (disk full?). It stays where it was.' 'OK' 'Warning' | Out-Null; return } }
+    if (Test-Path -LiteralPath $Cache) {
+        $isNew = !(Test-Path -LiteralPath $new)
+        if ($f) { $f.Hide() }
+        $ok = Merge-Tree $Cache $new $true
+        # One whole cache and not two halves: what has gone comes back. But not with what the folder had before.
+        $isBack = !$ok -and $isNew -and (Merge-Tree $new $Cache $true -Keep)
+        if ($f) { $f.Show() }
+        if (!$ok) {
+            $why = if ($isBack) { 'Moving the cache failed (disk full?). It stays where it was.' }
+                else { (TL 'msg.cacheSplit' 'Moving the cache failed. A part of it is in {0} now. Nothing is lost. Close other launchers and choose the same folder again.') -f $new }
+            Show-Msg $why 'OK' 'Warning' | Out-Null
+            return
+        }
+    }
     else { New-Item -ItemType Directory -Force $new | Out-Null }
     $script:Cache = $new; $s.CacheDir = $new; Save-Settings $s
     Show-Msg ((TL 'msg.cacheMoved' 'The BUNT cache is now in {0}.') -f $new) | Out-Null

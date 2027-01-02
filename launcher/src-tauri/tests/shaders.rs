@@ -173,6 +173,16 @@ fn prepare_moves(t: &Test) {
     );
     t.file(&format!("{shared}/shaders/0a/one"), "shared");
     t.file(&format!("{shared}/shaders/0c/three"), "shared");
+    // A file where the shared cache has a folder of that name, and the other way round: nothing of either goes.
+    old("clash");
+    for (path, text) in [
+        ("jaxe/cache/shaders/0d", "old"),
+        ("jaxe/cache/shaders/0e/five", "old"),
+        ("local/jaxe/cache/shaders/0d/four", "shared"),
+        ("local/jaxe/cache/shaders/0e", "shared"),
+    ] {
+        t.file(&format!("cases/move/clash/{path}"), text);
+    }
     t.file("cases/move/none/jaxe/jaxe.ini", "");
     fs::create_dir_all(t.dir().join("cases/move/empty/jaxe/cache")).unwrap();
 }
@@ -341,7 +351,7 @@ fn both_launchers_treat_the_cache_archives_and_packs_the_same() {
         );
     }
 
-    for case in ["new", "both", "none", "empty"] {
+    for case in ["new", "both", "clash", "none", "empty"] {
         let t = testing::ctx(&format!("shaders-move-{case}"));
         for part in ["jaxe", "local"] {
             let from = own.join(case).join(part);

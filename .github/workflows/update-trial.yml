@@ -121,7 +121,7 @@ jobs:
         working-directory: branch
         run: |
           $failed = @()
-          foreach ($name in 'launcher_saves', 'launcher_cache', 'cache_place', 'data_home', 'own_cache', 'own_names') {
+          foreach ($name in 'launcher_saves', 'launcher_cache', 'cache_place', 'cache_move', 'data_home', 'own_cache', 'own_names') {
             $file = "tools\test_$name.ps1"
             if (!(Test-Path $file)) { $failed += "$file, which is not there"; continue }
             "::group::$file"

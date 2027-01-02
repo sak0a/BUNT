@@ -21,6 +21,7 @@
     "lbl.D_tex_lod_scale_global",
     "lbl.Quality",
     "lbl.TextureSharpness",
+    "msg.cacheSplit",
     "msg.driverOffer",
     "msg.fileBlocked",
     "msg.gpuRetry",
