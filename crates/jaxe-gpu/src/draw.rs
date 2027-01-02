@@ -3518,6 +3518,23 @@ mod next_heap_tests {
     }
 
     #[test]
+    fn slots_for_views_of_ours_come_back_with_the_list() {
+        let heap = test_view_heap_with_host();
+        let mut state = State::default();
+        let all = take(&mut state, &heap, usize::MAX).len();
+        state.tables_done();
+        // Far more lists than the heap has slots for at once.
+        for list in 0..all {
+            state.set_heaps(&[std::ptr::from_ref(&*heap).cast()]);
+            for _ in 0..3 {
+                assert!(state.own_slot().is_some(), "none left for list {list}");
+            }
+            if list % 2 == 0 { state.tables_done() } else { state.clear() }
+        }
+        assert_eq!(take(&mut state, &heap, usize::MAX).len(), all);
+    }
+
+    #[test]
     fn the_next_heap_is_bound_anew_in_a_list_that_had_the_one_before() {
         let mut heap = test_view_heap_with_host();
         let mut state = State::default();
@@ -6541,14 +6558,7 @@ impl State {
                 }
             }
         }
-        let Some(heap) = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This)) else {
-            return false;
-        };
-        let Some(host) = heap.host() else {
-            return false;
-        };
-        let heap_key = std::ptr::from_ref(heap) as usize;
-        let (Some(srv), Some(uav)) = (self.single(heap_key, host), self.single(heap_key, host)) else {
+        let (Some((host, srv)), Some((_, uav))) = (self.own_slot(), self.own_slot()) else {
             once!("indirect light's stand-in: no free slot in the view heap, not run");
             return false;
         };
@@ -6557,7 +6567,7 @@ impl State {
         // the original resolve must still produce its complete set of outputs.
         let mut wipes = Vec::with_capacity(others.len());
         for other in others {
-            let Some(i) = self.single(heap_key, host) else { return false };
+            let Some((_, i)) = self.own_slot() else { return false };
             wipes.push((other, (host.cpu(i), host.gpu_handle(i))));
         }
         if !crate::ambient::after(list, role, &image, depth.as_ref(), slots) {
@@ -9942,7 +9952,15 @@ impl State {
         Some(index)
     }
 
-    /// A single dynamic slot of the view heap `heap_key`
+    /// A slot for a view of ours in the view heap that is bound, held as [`State::single`]'s are, with that heap. (By
+    /// any other key than the heap's number a slot never comes back, and the heap runs out within minutes.)
+    fn own_slot(&mut self) -> Option<(&'static crate::descriptor::host::HostHeap, u32)> {
+        let heap = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This))?;
+        let host = heap.host()?;
+        Some((host, self.single(heap.number(), host)?))
+    }
+
+    /// A single dynamic slot of the view heap `heap_key`, its number,
     /// for this list, taken [`SINGLES_AT_ONCE`] at a time and held with the
     /// list's other dynamic slots until its submission has run.
     fn single(&mut self, heap_key: usize, host: &crate::descriptor::host::HostHeap) -> Option<u32> {
