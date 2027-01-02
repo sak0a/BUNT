@@ -611,6 +611,12 @@ What the player can notice, or what matters when both launchers work on one inst
   help, a whole word before a part of one. `RT` or `AF` is no longer found inside other words. A setting is also found by
   its key in `jaxe.ini`, the labels of its choices, the switches it sets and names players have for it
   (`src/state/entries.ts`), and so are the cards of the Play page and the rows of the switches guide, which opens there.
+- **A program an RTX 50 was lost with.** When the engine's failure names mesh program `6ce785f9a3e65af2` (`rtx50.rs`), the
+  launcher asks after the crash, once its question about the crash is answered, whether to leave it out: a *Yes* puts
+  `JAXE_LEAVE_OUT=6ce785f9a3e65af2` into Advanced switches, where it can be taken out again. Part of the picture goes with
+  it and nobody has shown that it helps, and the question says both. Nothing is left out without the *Yes*. After it the
+  shader heap is not offered as well, so that the next game tells about one change. `jaxe.ps1` has no such question: the
+  engine's log names the switch. In `reports/crash.rs`.
 - **NVIDIA shader heap.** On a PC whose graphics card is NVIDIA's, the Fixes page and, when it is known, the hardware
   card show what the driver has for the game's shader heap: not set (the driver's 512 MiB), set to so many MiB, or
   unknown. A button sets it to 2048 MiB and another takes that back, each after a question that says what changes, that

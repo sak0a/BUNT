@@ -133,6 +133,7 @@ struct Dormant {
 }
 
 /// `JAXE_MESH_ONCE` (`emit/bitcode/mesh_once.rs` and `mesh_counts.rs`, which are in the key of the mesh programs).
+/// `JAXE_RTX50_CORNERS` (`emit/by_hash/held_corners.rs`, which is in the key of the one program it is on for).
 const DORMANT: &[Dormant] = &[
     Dormant {
         path: "emit/bitcode.rs",
@@ -189,6 +190,46 @@ const DORMANT: &[Dormant] = &[
     Dormant {
         path: "lib.rs",
         now: "        \"JAXE_TEST_MESH_ONCE_OUT\",\n        \"JAXE_TEST_SHADER_CACHE\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "pub(super) mod held_corners;\n#[cfg(test)]\nmod held_corners_tests;\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "    any |= held_corners::feed(h, &mut f);\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "pub use by_hash::held_corners::{PROGRAM as HELD_CORNERS, on as corners_held, set_on as hold_corners};\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "        // (`by_hash/held_corners.rs`)
+        let held = match e.values {
+            [Some(x), Some(y), Some(z), Some(w)]
+                if mesh && matches!(e.target, Target::Position(0)) && super::by_hash::held_corners::here() =>
+            {
+                let corner = [self.i32_of(x)?, self.i32_of(y)?, self.i32_of(z)?, self.i32_of(w)?];
+                let corner = super::by_hash::held_corners::within(&mut self.s.m, self.cur, corner);
+                Some(corner.map(|part| self.as_float(part)))
+            }
+            _ => None,
+        };\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            let x = held.map_or(x, |corner| corner[usize::from(col)]);\n",
+        before: "",
+    },
+    Dormant {
+        path: "lib.rs",
+        now: "        \"JAXE_RTX50_CORNERS\",\n",
         before: "",
     },
     // (The call that takes these lines out, for the emulated cards.)
@@ -322,7 +363,7 @@ mod tests {
             }
             let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
             assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE"].iter().all(|w| !taken.contains(w)), "{path}");
+            assert!(["mesh_once", "mesh_counts;", "mesh_asked", "JAXE_MESH_ONCE", "held_corners", "JAXE_RTX50_CORNERS"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");

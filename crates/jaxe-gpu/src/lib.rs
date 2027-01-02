@@ -199,6 +199,7 @@ pub mod root;
 pub mod rootsize;
 mod rt;
 mod rtfast;
+mod rtx50;
 mod safecopy;
 mod sampler;
 pub mod screenshot;

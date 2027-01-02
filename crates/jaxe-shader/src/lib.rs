@@ -221,6 +221,7 @@ mod switches_tests {
         "JAXE_RDNA4",
         "JAXE_REFLECTION_RULES",
         "JAXE_ROAD_GRADIENTS",
+        "JAXE_RTX50_CORNERS",
         "JAXE_RX6000_GLASS_OPT",
         "JAXE_RX6000_QUAD_EDGES",
         "JAXE_SOLID_CABLES",

@@ -118,6 +118,15 @@ pub(in crate::emit) fn run(dxil: &[u8], input: [u32; 4]) -> u32 {
 
 /// [`run`] with a texture in every view.
 pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Texture>) -> u32 {
+    let stores = stores(dxil, input, texture, 140);
+    stores.first().unwrap_or_else(|| panic!("nothing is stored")).1
+}
+
+/// What the operations `op` of the program of `dxil` store (140, to a buffer; 171, a part of a mesh program's
+/// corner), in the order they stand: the first two operands and the value's bits. Every block is run, the branches
+/// are not looked at.
+pub(super) fn stores(dxil: &[u8], input: [u32; 4], texture: Option<Texture>, op: u32) -> Vec<([u32; 2], u32)> {
+    let mut stored = Vec::new();
     const MODULE: u64 = 8;
     const CONSTANTS: u64 = 11;
     const FUNCTION: u64 = 12;
@@ -187,6 +196,7 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                 (40, Int(a), Int(b)) => Int(u32::from((a as i32) < b as i32)),
                 (3, Float(a), Float(b)) => Int(u32::from(a >= b)), // fcmp oge
                 (5, Float(a), Float(b)) => Int(u32::from(a <= b)), // fcmp ole
+                (34, Int(a), Int(b)) => Int(u32::from(a > b)),     // icmp ugt
                 (35, Int(a), Int(b)) => Int(u32::from(a >= b)),    // icmp uge
                 (36, Int(a), Int(b)) => Int(u32::from(a < b)),     // icmp ult
                 _ => Unknown,
@@ -241,11 +251,19 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
                         }
                         _ => Unknown,
                     },
-                    Int(140) => match val(8) {
-                        Int(v) => return v,
-                        Float(v) => return v.to_bits(),
-                        v => panic!("stores {v:?}"),
-                    },
+                    Int(o) if o == op => {
+                        let of = |k: usize| match val(k) {
+                            Int(v) => v,
+                            _ => u32::MAX,
+                        };
+                        let bits = match val(8) {
+                            Int(v) => v,
+                            Float(v) => v.to_bits(),
+                            v => panic!("stores {v:?}"),
+                        };
+                        stored.push(([of(5), if op == 171 { of(7) } else { of(6) }], bits));
+                        Unknown
+                    }
                     _ => Unknown,
                 };
                 if Some(returns[&ops[2]]) == void {
@@ -257,7 +275,7 @@ pub(in crate::emit) fn run_with(dxil: &[u8], input: [u32; 4], texture: Option<Te
         };
         vals.push(made);
     }
-    panic!("nothing is stored");
+    stored
 }
 
 pub(super) fn translated(hash: u64, body: &[u32]) -> Vec<u8> {

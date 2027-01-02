@@ -68,6 +68,9 @@ const FOG_CODE: &[Code] = include!("by_hash/fog.rs");
 mod fog_fix;
 #[cfg(test)]
 mod gather_border_tests;
+pub(super) mod held_corners;
+#[cfg(test)]
+mod held_corners_tests;
 pub(super) mod gather_opt;
 pub(super) mod glass_opt;
 pub(super) mod lamp_shadow_fences;
@@ -1228,6 +1231,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
     any |= fog_fix::feed(h, &mut f);
     any |= whole_places::feed(h, &mut f);
     any |= lifted_limits::feed(h, &mut f);
+    any |= held_corners::feed(h, &mut f);
     // (tag 7)
     any |= super::sites::feed(h, &mut f);
     if crate::native::ray_sound_enabled() && super::sites::listed(h) {

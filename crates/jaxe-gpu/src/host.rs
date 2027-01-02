@@ -3461,6 +3461,9 @@ fn fail_with_reason(what: std::fmt::Arguments, reason: Option<windows::core::Err
             ) {
                 text.push_str(&format!("; {note}"));
             }
+            if let Some(note) = crate::rtx50::note(&text) {
+                text.push_str(&format!("; {note}"));
+            }
         }
         // JAXE_SHADER_OPT bit 4096: whether the programs the failure names have its form.
         if let Some(note) = crate::minmax_watch::note(&format!("{text} {}", removal_context())) {
@@ -4068,6 +4071,7 @@ fn create() -> windows::core::Result<Host> {
         });
         jaxe_shader::emit::set_rx6000_gather_opt(crate::cardmem::radeon::options().gather_opt);
         jaxe_shader::emit::set_host_rdna3(device_id, &rx_name);
+        crate::rtx50::init(vendor, device_id, &rx_name);
         let rx6000 = crate::cardmem::rx6000::init(&rx_name, is_amd);
         jaxe_shader::emit::set_host_rx6000(
             crate::rt::navi2x(vendor, device_id)
@@ -16639,6 +16643,7 @@ impl Host {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .clone();
+                crate::rtx50::lost_with(&pipelines);
                 tracing::error!(
                     "the submission at the removal, list {n} of {}: pipelines {pipelines:?}",
                     runs.len()
@@ -18071,6 +18076,7 @@ impl HostList {
         self.mark_dirty(1 << 4);
         let mut pipelines = self.pipelines.lock().unwrap_or_else(|e| e.into_inner());
         if !pipelines.contains(name) {
+            crate::rtx50::binds(name);
             pipelines.insert(name.to_owned());
         }
     }
@@ -20160,6 +20166,9 @@ fn say_flights(flights: &[&Flight], what: &str, noted: usize, error: bool) {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
+            if error {
+                crate::rtx50::lost_with(&pipelines);
+            }
             #[cfg(feature = "diagnostics")]
             let notes = list.notes.lock().unwrap_or_else(|e| e.into_inner());
             #[cfg(feature = "diagnostics")]

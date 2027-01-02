@@ -17328,6 +17328,17 @@ impl<'a> Lower<'a> {
         } else {
             None
         };
+        // (`by_hash/held_corners.rs`)
+        let held = match e.values {
+            [Some(x), Some(y), Some(z), Some(w)]
+                if mesh && matches!(e.target, Target::Position(0)) && super::by_hash::held_corners::here() =>
+            {
+                let corner = [self.i32_of(x)?, self.i32_of(y)?, self.i32_of(z)?, self.i32_of(w)?];
+                let corner = super::by_hash::held_corners::within(&mut self.s.m, self.cur, corner);
+                Some(corner.map(|part| self.as_float(part)))
+            }
+            _ => None,
+        };
         for (id, col, value, half) in stores {
             let mut x = self.i32_of(value)?;
             if let Some(high) = half {
@@ -17367,6 +17378,7 @@ impl<'a> Lower<'a> {
                 }
                 _ => x,
             };
+            let x = held.map_or(x, |corner| corner[usize::from(col)]);
             if self.relay_b {
                 if !mesh || primitive || guard.is_some() || b != 43 {
                     return Err("B vertex guard changed");

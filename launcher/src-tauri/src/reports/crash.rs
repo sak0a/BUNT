@@ -16,6 +16,7 @@ use super::relay::{About, LOGIN_ENDED, result_text};
 use super::save::save;
 use super::{Ended, given_up, say, send};
 use crate::ctx::Ctx;
+use crate::fixes::switches;
 use crate::hardware::Gen;
 use crate::job;
 use crate::play::presence;
@@ -258,8 +259,11 @@ pub fn ask(ctx: &Arc<Ctx>, ui: &dyn Ui, crash: &Crash) -> Done<Option<Text>> {
     done?;
     if wish != Wish::Nothing && crash.gpu && crash.device_removed && !ui.cancelled() {
         offer_amd_fix(ctx, ui);
-        // For an NVIDIA card. It asks the driver first, and says nothing where there is nothing to set.
-        crate::fixes::offer_shader_heap(ctx, ui);
+        // One change at a time: after a yes the next game tells what it did.
+        if !offer_leaving_out(ctx, ui, crash) {
+            // For an NVIDIA card. It asks the driver first, and says nothing where there is nothing to set.
+            crate::fixes::offer_shader_heap(ctx, ui);
+        }
     }
     if capture && always {
         ui.toast("E946", text!("msg.gpuCrashTip"));
@@ -433,6 +437,27 @@ fn offer_amd_fix(ctx: &Ctx, ui: &dyn Ui) {
     {
         let _ = ctx.change(&[("CrashFix", "On (all AMD cards)")]);
     }
+}
+
+/// Leaving out the program that the engine names after an RTX 50 was lost with it. Part of the picture goes with it, so it
+/// takes the player's yes. Whether it was given.
+fn offer_leaving_out(ctx: &Ctx, ui: &dyn Ui, crash: &Crash) -> bool {
+    const SWITCH: &str = "JAXE_LEAVE_OUT";
+    let Some(program) = &crash.leave_out else {
+        return false;
+    };
+    let settings = ctx.settings();
+    let extra = settings.get("Extra");
+    if switches::has(extra, SWITCH, program)
+        || !ui.confirm(vec![
+            text!("reports.driverStopped"),
+            text!("reports.askLeaveOut", program),
+        ])
+    {
+        return false;
+    }
+    ctx.change(&[("Extra", &switches::with(extra, SWITCH, program))])
+        .is_ok()
 }
 
 #[cfg(test)]
