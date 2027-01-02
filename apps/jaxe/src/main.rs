@@ -400,6 +400,11 @@ mod held_tests {
                 }
                 "JAXE_ROAD_GRADIENTS" => assert_eq!(value, "road"),
                 "JAXE_SMEM_VEC" => assert_eq!(value, "\"0\""),
+                // (By the row *Texture sharpness*, whose own value is off.)
+                "JAXE_UPSCALER_BIAS" => {
+                    assert_eq!(value, "if sharp { \"1\" } else { \"0\" }");
+                    held.push((name, "0".to_owned()));
+                }
                 "JAXE_RDNA4" => {
                     assert_eq!(value, "RDNA4");
                     held.push((name, format!("{rdna4},place")));
