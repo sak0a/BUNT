@@ -954,3 +954,51 @@ fn the_switch_and_the_code_say_which_programs_change() {
         assert!(!may_change(&image(op)), "{op:#x}");
     }
 }
+
+/// From the console's code to what is kept: a texture sampled where EXEC holds some pixels only. Other programs, and every one
+/// where the switch is off, as on a Radeon, keep their bytes and their keys.
+#[test]
+fn only_programs_with_such_a_read_change_and_only_where_it_is_on() {
+    use crate::emit::cubes::tests::{first_words, pixel_container};
+    use crate::emit::{by_hash::NO_RULES, rules_for, translate};
+    let program = |sample: u32, behind: bool| {
+        let mut code = first_words();
+        code.extend([0x7E0C_0280, 0x7E0A_4105]); // v_mov_b32 v6, 0; v_fract_f32 v5, v5
+        if behind {
+            // v_cmp_lt_f32 vcc_lo, 0.5, v5; s_and_saveexec_b32 s12, vcc_lo
+            code.extend([0x7C00_0000 | 1 << 17 | 5 << 9 | 0xF0, 0xBE80_0000 | 12 << 16 | 0x3C << 8 | 106]);
+        }
+        if behind {
+            code.push(0xBF88_0002); // s_cbranch_execz past the sample
+        }
+        code.extend([sample, 0x0040_0602]); // v6, v[2:3], s[0:7], s[8:11]
+        if behind {
+            code.push(0xBE80_0300 | 126 << 16 | 12); // s_mov_b32 exec_lo, s12
+        }
+        code.extend([0xF800_180F, 0x0606_0606, 0xBF81_0000]); // exp mrt0 v6, v6, v6, v6 done vm; s_endpgm
+        pixel_container(&code, &[])
+    };
+    let on = |on: bool, container: &[u8]| {
+        let was = ON.replace(Some(on));
+        let made = (translate(container).unwrap().dxil, rules_for(container));
+        ON.set(was);
+        made
+    };
+    const SAMPLE: u32 = 0xF080_0108;
+    const SAMPLE_L: u32 = 0xF090_0108;
+    for (sample, behind, changes, keyed) in
+        [(SAMPLE, true, true, true), (SAMPLE, false, false, true), (SAMPLE_L, true, false, false)]
+    {
+        let container = program(sample, behind);
+        let [without, with] = [false, true].map(|x| on(x, &container));
+        assert_eq!(without.0 != with.0, changes, "{sample:#x} {behind}");
+        assert_eq!(without.1, NO_RULES);
+        assert_eq!(with.1 != NO_RULES, keyed, "{sample:#x} {behind}");
+        #[cfg(windows)]
+        if let Some(mut v) =
+            crate::emit::validator::Validator::default_path().and_then(|p| crate::emit::validator::Validator::load(Some(&p)).ok())
+        {
+            [without.0, with.0].iter_mut().for_each(|dxil| v.validate(dxil).unwrap());
+        }
+    }
+}

@@ -133,7 +133,7 @@ struct Dormant {
 }
 
 /// `JAXE_QUAD_GRADIENTS` (`emit/bitcode/opt/quad_gradients.rs`, in the key of pixel programs with a read it may change, where
-/// it is on).
+/// it is on) and the arrays of cubes of other cards than a Radeon (`emit/cubes.rs`, in the key of the programs it finds some in).
 const DORMANT: &[Dormant] = &[
     Dormant {
         path: "emit/bitcode/opt.rs",
@@ -163,13 +163,68 @@ const DORMANT: &[Dormant] = &[
         before: "",
     },
     Dormant {
+        path: "emit/by_hash.rs",
+        now: "    if super::cubes::has(&c) {
+        f.0.update(include_bytes!(\"cubes.rs\"));
+        any = true;
+    }\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/by_hash.rs",
+        now: "/// Whether its entry of [`CUBE_ARRAYS`] says where this program samples an array of cubes, or the switch says none may.
+pub(super) fn names_its_cubes(h: u64) -> bool {
+    !cube_arrays_on() || CUBE_ARRAYS.iter().any(|e| e.0 == h)
+}
+\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "mod cubes;\n",
+        before: "",
+    },
+    Dormant {
         path: "emit/mod.rs",
         now: "pub use bitcode::opt::quad_gradients::{made as quad_gradients_made, set_host_nvidia};\n",
         before: "",
     },
     Dormant {
+        path: "emit/lower.rs",
+        now: "                        5 => super::cubes::kind(array_kind(ui), ui, used),\n",
+        before: "                        5 => array_kind(ui),\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            5 => {
+                let used = self.descriptors.get(&(site, false)).and_then(|src| self.used_kind(src));
+                (super::cubes::kind(array_kind(inst), inst, used), 3)
+            }\n",
+        before: "            5 => (array_kind(inst), 3),\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "            let grads = if cube { 2 } else { spatial };\n",
+        before: "            let grads = if kind == 5 { 2 } else { spatial };\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                    for k in 0..if cube { 3 } else { spatial } {\n",
+        before: "                    for k in 0..if kind == 5 { 3 } else { spatial } {\n",
+    },
+    Dormant {
+        path: "emit/lower.rs",
+        now: "                63 if cube => {\n",
+        before: "                63 if kind == 5 => {\n",
+    },
+    Dormant {
         path: "lib.rs",
         now: "        \"JAXE_QUAD_GRADIENTS\",\n",
+        before: "",
+    },
+    Dormant {
+        path: "emit/mod.rs",
+        now: "    let _cubes = cubes::of_program(c);\n",
         before: "",
     },
     Dormant {
@@ -302,7 +357,7 @@ mod tests {
             }
             let cut: usize = lines.iter().map(|d| d.now.len() - d.before.len()).sum();
             assert_eq!(taken.len() + cut, text.len(), "{path}");
-            assert!(["quad_gradients", "JAXE_QUAD_GRADIENTS"].iter().all(|w| !taken.contains(w)), "{path}");
+            assert!(["quad_gradients", "cubes::", "JAXE_QUAD_GRADIENTS"].iter().all(|w| !taken.contains(w)), "{path}");
         }
         assert!(DORMANT.iter().all(|d| crate::OWN_SOURCES.iter().any(|(p, _)| *p == d.path)));
         assert_eq!(awake("emit/lower.rs", "a later edit"), "a later edit");
@@ -395,6 +450,7 @@ mod every_translator_file {
             || f == "emit/bitcode/opt/ped_search.rs"
             || f == "emit/bitcode/opt/road.rs"
             || f.starts_with("emit/bitcode/opt/quad_gradients") // in the key of the pixel programs it may change, where it is on
+            || f == "emit/cubes.rs" // in the key of the programs it finds some in
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

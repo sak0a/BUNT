@@ -117,6 +117,7 @@ pub use shader::MESH_EMU_SPACE;
 pub use lower::reused_inputs;
 pub use bitcode::opt::quad_gradients::{made as quad_gradients_made, set_host_nvidia};
 pub mod optics;
+mod cubes;
 mod made;
 mod own_bits;
 mod probe;
@@ -2247,6 +2248,7 @@ fn emit_for_binding(
         unused_texcoords,
         mesh_stride,
     };
+    let _cubes = cubes::of_program(c);
     sampler_feedback::emitted(false);
     let l = lower::with_idle_lds_reads(by_hash::idle_lds_reads(c), || {
         if relay_b {
