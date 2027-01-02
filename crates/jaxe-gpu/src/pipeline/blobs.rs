@@ -1397,6 +1397,7 @@ pub(crate) fn end() {
     crate::indirect::parts::say_at_the_end();
     crate::draw::argument_order::say_at_the_end();
     crate::draw::window_guard::say(true);
+    crate::draw::argument_wait::say_at_the_end();
     drain_writer(false);
     super::late::say(true);
 }

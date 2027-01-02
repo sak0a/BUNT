@@ -16,6 +16,7 @@ mod ret_b;
 pub(crate) mod vrs;
 pub(crate) mod argument_order;
 pub(crate) mod window_guard;
+pub(crate) mod argument_wait;
 pub(crate) mod window_order;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -6963,6 +6964,7 @@ impl State {
         window_order::after_dispatch(list, p);
         argument_order::after_dispatch(list, p);
         window_guard::after_dispatch(p);
+        argument_wait::after_dispatch(list, p);
         crate::lighting::after_dispatch(list, p);
         crate::lighting_probe::after(list, probe);
         if crate::lighting_probe::guard::enabled()
@@ -8490,6 +8492,7 @@ impl State {
         }
         let signature = host_signature(MESH, PART_BYTES as u32).ok_or("no host signature")?;
         window_order::before_indirect(list);
+        argument_wait::before_indirect(list, MESH, p);
         let count = self.memo.lend(at, 4, Asker::Indirect).ok_or(ARGUMENTS)?;
         count.refresh(list, at, 4, Ask::sized(Who::Indirect, 4));
         let record = crate::indirect::mesh_record(list, (&count.buffer, count.offset(at)));
@@ -10941,6 +10944,7 @@ impl State {
         if window_guard::leaves_out(p, arguments) {
             return Ok(());
         }
+        argument_wait::before_indirect(list, kind, p);
         let len = u64::from(stride) * u64::from(max.max(1));
         let Some(args) = self.memo.lend(arguments, len, Asker::Indirect) else {
             return dropped("arguments outside title buffers");
@@ -11524,6 +11528,7 @@ impl State {
             window_order::after_dispatch(list, p);
             argument_order::after_dispatch(list, p);
             window_guard::after_dispatch(p);
+            argument_wait::after_dispatch(list, p);
             crate::lighting::after_dispatch(list, p);
         }
         crate::lighting_probe::after(list, probe);

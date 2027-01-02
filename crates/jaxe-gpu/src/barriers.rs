@@ -2760,6 +2760,7 @@ fn record_groups(
                     && native_ranges::compact(read, trials.textures);
                 record(&list.list7, &read.kept, if packed { &read.packed } else { &read.textures });
                 crate::draw::argument_order::barriers(list, &read.kept);
+                list.argument_wait.barriers(&read.kept);
             }
             #[cfg(feature = "diagnostics")]
             recorded(list, stats::SITE_TITLE);
@@ -3206,7 +3207,21 @@ pub(crate) fn window_wait(list: &HostList) {
     list.note_gpu_work();
     record(&list.list7, &[window_order()], &[]);
     crate::draw::argument_order::barriers(list, &[window_order()]);
+    list.argument_wait.barriers(&[window_order()]);
     crate::work::WINDOWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Ahead of an indirect call behind compute (`crate::draw::argument_wait`): what compute wrote is
+/// there for the card's command reader, and for the clamp that reads the record before it.
+pub(crate) fn argument_wait(list: &HostList) {
+    let order = Global {
+        sync: [SYNC_COMPUTE_SHADING, SYNC_EXECUTE_INDIRECT | SYNC_COMPUTE_SHADING],
+        access: [ACCESS_UNORDERED_ACCESS, ACCESS_INDIRECT_ARGUMENT | ACCESS_SHADER_RESOURCE],
+    };
+    list.note_gpu_work();
+    record(&list.list7, &[order], &[]);
+    list.argument_wait.barriers(&[order]);
+    crate::draw::argument_order::barriers(list, &[order]);
 }
 
 /// Order compute UAV producers and consumers (histogram and phone lighting).
@@ -3228,6 +3243,7 @@ pub(crate) fn sync_wait(list: &HostList) {
     list.note_barriers(&[FULL], &[]);
     record(&list.list7, &[FULL], &[]);
     crate::draw::argument_order::barriers(list, &[FULL]);
+    list.argument_wait.barriers(&[FULL]);
     #[cfg(feature = "diagnostics")]
     recorded(list, stats::SITE_SYNC);
 }
@@ -5341,6 +5357,7 @@ fn zero_textures(list: &HostList, read: &mut Read) {
         };
         record(&list.list7, &read.kept, first);
         crate::draw::argument_order::barriers(list, &read.kept);
+        list.argument_wait.barriers(&read.kept);
         for &i in &scratch.cleared {
             let t = &read.textures[i];
             // SAFETY: the texture is borrowed from `read.copies`, live for the call.
