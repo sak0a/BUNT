@@ -69,6 +69,7 @@ pub fn load(prepared: &PreparedImage, dir: &Path) -> Result<LoadedImage> {
         (dir.join(prepared.file_name()), prepared.bytes.as_slice())
     };
     write_if_changed(&path, data)?;
+    remove_former(dir);
 
     let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
     // SAFETY: `wide` is a NUL-terminated path. The image has no entry point
@@ -206,6 +207,32 @@ impl ImportResolver for WithTitleDlls<'_> {
                 provenance: Provenance::Title,
             })
     }
+}
+
+/// Earlier versions wrote the same copy, of a few hundred megabytes, under another name. Nothing asks for it any more. One
+/// that an earlier version runs from stays.
+fn remove_former(dir: &Path) {
+    for file in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = file.file_name();
+        if name.to_str().is_some_and(|name| bunt_names::is_former_image(name)) {
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
+}
+
+#[test]
+fn only_the_copies_of_earlier_versions_are_removed() {
+    let dir = std::env::temp_dir().join(format!("bunt-former-image-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let former = format!("{}0123456789abcdef.dll", bunt_names::old_text!(b"bunt-image-"));
+    for name in [&*former, "bunt-image-0123456789abcdef.dll", "mine.dll"] {
+        std::fs::write(dir.join(name), name).unwrap();
+    }
+    remove_former(&dir);
+    let mut left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|file| file.unwrap().file_name()).collect();
+    left.sort();
+    assert_eq!(left, ["bunt-image-0123456789abcdef.dll", "mine.dll"]);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<()> {

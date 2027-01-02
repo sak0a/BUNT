@@ -449,7 +449,13 @@ mod held_tests {
 
 fn main() -> Result<()> {
     allocator::hold_defaults();
+    // Before anything reads a switch.
+    let unheard = bunt_names::switches::adopt();
+    bunt_names::switches::tell_mods();
     bunt_core::logging::init();
+    if !unheard.is_empty() {
+        tracing::warn!(names = %unheard.join(", "), "switches given twice: the value of BUNT_... counts");
+    }
     // Before any library or thread of ours takes the low 4 GiB: the title's
     // 32-bit memory needs nearly all of it (`bunt_hle::reserve_low_bank`).
     bunt_hle::reserve_low_bank();

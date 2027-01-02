@@ -13,6 +13,8 @@ use anyhow::{Context, Result, bail};
 pub const SHADER_HEAP_SETTING: u32 = 0x001A_BC0F;
 /// Our profile's name.
 pub const PROFILE: &str = "BUNT (shader heap)";
+/// The one that earlier versions made, for the engine under its earlier name.
+const FORMER: &str = bunt_names::old_text!(b"Bunt (shader heap)");
 /// The sizes offered, MiB.
 pub const SIZES_MB: [u32; 2] = [1024, 2048];
 
@@ -417,6 +419,10 @@ pub fn install(mb: u32, exes: &[String]) -> Result<()> {
             }
         }
     }
+    // The one from before was for a program that is gone.
+    if let Some(former) = drs.find_profile(FORMER)? {
+        drs.delete_profile(former)?;
+    }
     drs.save()?;
     println!(
         "shader heap set to {mb} MiB. Start the game again for it to apply; `bunt-engine nv-profile --remove` takes it away."
@@ -426,13 +432,18 @@ pub fn install(mb: u32, exes: &[String]) -> Result<()> {
 
 pub fn remove() -> Result<()> {
     let drs = Drs::open()?;
-    match drs.find_profile(PROFILE)? {
-        Some(handle) => {
+    let mut found = false;
+    for name in [PROFILE, FORMER] {
+        if let Some(handle) = drs.find_profile(name)? {
             drs.delete_profile(handle)?;
-            drs.save()?;
-            println!("removed the profile \"{PROFILE}\"; the driver's own settings apply again");
+            found = true;
         }
-        None => println!("there is no profile \"{PROFILE}\": nothing to remove"),
+    }
+    if found {
+        drs.save()?;
+        println!("removed the profile \"{PROFILE}\"; the driver's own settings apply again");
+    } else {
+        println!("there is no profile \"{PROFILE}\": nothing to remove");
     }
     Ok(())
 }

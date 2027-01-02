@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+bunt-names.workspace = true
 bunt-core.workspace = true
 bunt-pe.workspace = true
 anyhow.workspace = true

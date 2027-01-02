@@ -1555,7 +1555,7 @@ fn binding_text(keys: &[BoundKey]) -> String {
 }
 
 fn binding_keys<'a>(value: &'a str, comment: &'a str) -> impl Iterator<Item = Option<BoundKey>> + 'a {
-    let mut tags = comment.trim().strip_prefix("bunt-scan ").unwrap_or("").split_whitespace();
+    let mut tags = bunt_names::exact_keys(comment.trim()).split_whitespace();
     value.split(',').map(move |name| {
         let tag = tags.next();
         let vk = key(name)?;

@@ -136,8 +136,10 @@ pub fn report_crashes() -> anyhow::Result<()> {
     crate::console_insn::read_settings();
     unsafe {
         let handler = AddVectoredExceptionHandler(0, Some(handler));
-        anyhow::ensure!(!handler.is_null() || !crate::console_insn::legacy::selected(),
-            "cannot install the Windows handler required for legacy AVX compatibility");
+        anyhow::ensure!(
+            !handler.is_null() || !crate::console_insn::legacy::selected(),
+            "cannot install the Windows handler required for legacy AVX compatibility"
+        );
         SetUnhandledExceptionFilter(Some(filter));
     }
     #[cfg(feature = "diagnostics")]
@@ -634,7 +636,12 @@ fn write_dump(
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name();
-            let body = name.to_str()?.strip_prefix("bunt-")?.strip_suffix(".dmp")?;
+            let name = name.to_str()?;
+            // Those of an earlier version count as well, or its last three would stay for good.
+            let body = name
+                .strip_prefix("bunt-")
+                .or_else(|| name.strip_prefix(bunt_names::old_text!(b"bunt-")))?
+                .strip_suffix(".dmp")?;
             let mut fields = body.split('-');
             let timestamp = fields.next()?.parse::<u128>().ok()?;
             fields.next()?.parse::<u32>().ok()?;
@@ -657,12 +664,20 @@ fn watchdog_dump_contains_minidump_header() {
     std::fs::create_dir_all(&dir).unwrap();
     let foreign = dir.join("bunt-other.dmp");
     std::fs::write(&foreign, []).unwrap();
-    for i in 1..=3 {
-        std::fs::write(dir.join(format!("bunt-{i}-1-hang.dmp")), []).unwrap();
+    for (i, name) in [
+        (1, bunt_names::old_text!(b"bunt-")),
+        (2, "bunt-"),
+        (3, "bunt-"),
+    ] {
+        std::fs::write(dir.join(format!("{name}{i}-1-hang.dmp")), []).unwrap();
     }
     write_dump(&dir, "hang", std::ptr::null()).unwrap();
     assert!(foreign.exists());
-    assert!(!dir.join("bunt-1-1-hang.dmp").exists());
+    assert!(
+        !dir.join(bunt_names::old_text!(b"bunt-1-1-hang.dmp"))
+            .exists()
+    );
+    assert!(dir.join("bunt-2-1-hang.dmp").exists());
     assert!(
         std::fs::read_dir(&dir)
             .unwrap()
@@ -899,13 +914,15 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
     {
         line(reason);
     }
-    if to_file
-        && let Some(rva) = title_offset(&location)
-    {
+    if to_file && let Some(rva) = title_offset(&location) {
         let script = crate::scripts::told(rva, record, context);
         let before = crate::guards::answered_before();
         let pools = crate::guards::pools_at_a_crash();
-        script.into_iter().chain(before).chain(pools).for_each(&mut line);
+        script
+            .into_iter()
+            .chain(before)
+            .chain(pools)
+            .for_each(&mut line);
     }
     line(format!(
         "  rax {:#x} rbx {:#x} rcx {:#x} rdx {:#x} rsi {:#x} rdi {:#x} rsp {:#x} rbp {:#x}",
@@ -1441,7 +1458,10 @@ mod last_lines_tests {
         if std::env::var_os(CHILD).is_some() {
             bunt_core::logging::init();
             for i in 0..900 {
-                tracing::info!(i, "a line of some eighty characters to fill what the pipe can hold of them");
+                tracing::info!(
+                    i,
+                    "a line of some eighty characters to fill what the pipe can hold of them"
+                );
             }
             tracing::warn!("the last warning");
             // As the system's filter does, and then the process is gone.
@@ -1470,9 +1490,16 @@ mod last_lines_tests {
             .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(250));
         let mut log = String::new();
-        child.stderr.take().unwrap().read_to_string(&mut log).unwrap();
+        child
+            .stderr
+            .take()
+            .unwrap()
+            .read_to_string(&mut log)
+            .unwrap();
         assert_eq!(child.wait().unwrap().code(), Some(3));
-        let warning = log.find("the last warning").expect("the last warning is lost");
+        let warning = log
+            .find("the last warning")
+            .expect("the last warning is lost");
         let report = log.find("unhandled exception").expect("the report");
         assert!(warning < report);
         assert_eq!(log.matches("eighty characters").count(), 900);
@@ -1480,6 +1507,6 @@ mod last_lines_tests {
 }
 
 #[cfg(test)]
-mod unwind_tests;
-#[cfg(test)]
 mod unwind_caller_tests;
+#[cfg(test)]
+mod unwind_tests;

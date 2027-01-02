@@ -139,6 +139,23 @@ pub fn was_bytes(file: &[u8]) -> Cow<'_, [u8]> {
     }
 }
 
+/// Whether a file of the cache is the copy of the game's program that an earlier version made, `jaxe-image-<hash>.dll`.
+pub fn is_former_image(name: &str) -> bool {
+    let hash = name
+        .strip_prefix(old_text!(b"bunt-image-"))
+        .and_then(|rest| rest.strip_suffix(".dll"));
+    hash.is_some_and(|hash| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// The exact keys that the engine and the launcher note behind a line of `bindings.ini`, as the comment after the `#`:
+/// under today's word, which they write, or under the former one. Empty for any other comment.
+pub fn exact_keys(comment: &str) -> &str {
+    let found = ["bunt-scan ", old_text!(b"bunt-scan ")]
+        .iter()
+        .find_map(|word| comment.strip_prefix(word));
+    found.unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,6 +180,36 @@ mod tests {
             Cow::Borrowed(_)
         ));
         assert!(matches!(was_bytes(b"\xff\0bunt"), Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn a_former_copy_of_the_game_is_told_by_its_whole_name() {
+        assert!(is_former_image("jaxe-image-0123456789abcdef.dll"));
+        for name in [
+            "bunt-image-0123456789abcdef.dll",
+            "jaxe-image-0123.dll",
+            "jaxe-image-0123456789abcdef.tmp",
+            "jaxe-image-0123456789abcdeg.dll",
+            "my-jaxe-image-0123456789abcdef.dll",
+        ] {
+            assert!(!is_former_image(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_exact_keys_of_a_binding_are_read_under_both_words() {
+        for comment in ["bunt-scan M:32 -", "jaxe-scan M:32 -"] {
+            assert_eq!(exact_keys(comment), "M:32 -");
+        }
+        for comment in [
+            "bunt-scan",
+            "bunt-scanM:32",
+            "Bunt-scan M:32",
+            "my own note",
+            "",
+        ] {
+            assert_eq!(exact_keys(comment), "", "{comment:?}");
+        }
     }
 
     /// Every line that had to change gives back the one that stood there.
