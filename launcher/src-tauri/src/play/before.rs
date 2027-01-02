@@ -294,9 +294,13 @@ mod tests {
         let held = testing::hold(&test.install.root);
         let said = start(&test).unwrap();
         drop(held);
-        assert_eq!(said["lines"][0]["key"], "match.refused");
+        // Elsewhere the folder takes no new file, so the player's settings cannot be saved first. Windows holds the files
+        // that are there: they are saved, then jaxe.ini refuses the change, and what was saved goes again.
+        let key = said["lines"][0]["key"].as_str().unwrap();
+        let known = ["match.refused", "app.saveBusy", "app.saveFailed"];
+        assert!(known.contains(&key), "{said}");
         assert_eq!(fs::read(test.install.ini()).unwrap(), before);
-        assert!(!test.install.root.join("profiles.json").exists());
+        assert_eq!(fact(&test)["saved"], "no");
         // Nor is there a way back from something that never was on.
         fs::remove_file(test.install.ini()).unwrap();
         assert_eq!(kind(start(&test)), "warning");
