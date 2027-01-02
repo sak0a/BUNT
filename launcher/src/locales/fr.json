@@ -302,7 +302,6 @@
   "page.Graphics.sub": "Avec « Profile », Jaxe adapte les réglages à votre PC. Survolez un réglage pour voir sa valeur.",
   "page.Graphics.title": "Graphismes",
   "page.Neural.sub": "Choisissez un moteur et un préréglage. BUNT vérifie le modèle au lancement. Le rendu neuronal consomme du temps GPU.",
-  "page.Play.sub": "Votre PC, le dossier du jeu et le profil.",
   "page.Play.title": "Jouer",
   "page.System.sub": "Fenêtre, commandes et variables avancées.",
   "page.System.title": "Système",

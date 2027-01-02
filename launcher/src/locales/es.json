@@ -302,7 +302,6 @@
   "page.Graphics.sub": "Con «Profile», Jaxe ajusta las opciones a tu PC. Pasa el cursor por una opción para ver su valor.",
   "page.Graphics.title": "Gráficos",
   "page.Neural.sub": "Elige un motor y un ajuste. Al jugar, BUNT comprueba el modelo. El renderizado neuronal consume tiempo de GPU.",
-  "page.Play.sub": "Tu PC, la carpeta del juego y el perfil.",
   "page.Play.title": "Jugar",
   "page.System.sub": "Ventana, controles y variables avanzadas.",
   "page.System.title": "Sistema",

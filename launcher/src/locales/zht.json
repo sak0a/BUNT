@@ -302,7 +302,6 @@
   "page.Graphics.sub": "選擇「Profile」後，Jaxe 會依照你的電腦配備選擇設定。將滑鼠移到設定上即可查看數值。",
   "page.Graphics.title": "圖形",
   "page.Neural.sub": "選擇渲染器和預設。啟動時 BUNT 會檢查模型。神經渲染會增加 GPU 處理時間。",
-  "page.Play.sub": "你的電腦、遊戲資料夾和設定檔。",
   "page.Play.title": "開始",
   "page.System.sub": "視窗、操作和進階開關。",
   "page.System.title": "系統",

@@ -302,7 +302,6 @@
   "page.Graphics.sub": "「Profile」では、Jaxe が PC に合わせて設定を選びます。項目にカーソルを合わせると値を確認できます。",
   "page.Graphics.title": "グラフィック",
   "page.Neural.sub": "レンダラーとプリセットを選択してください。起動時にモデルを確認します。ニューラルレンダリングには追加の GPU 処理時間がかかります。",
-  "page.Play.sub": "お使いのPC、ゲームフォルダ、プロファイル。",
   "page.Play.title": "プレイ",
   "page.System.sub": "ウィンドウ、操作、詳細スイッチ。",
   "page.System.title": "システム",

@@ -130,7 +130,6 @@ play.prof.High end|Gama alta \u2014 Series X\nDetalle completo y trazado de rayo
 play.prof.Low end|Gama baja \u2014 Series S\n1080p, FSR Performance (mitad de tama\u00f1o), 60 fps, menos detalle del mundo, sombras y memoria de texturas. Para tarjetas de 8 GB+ / 16 GB+ de RAM.
 play.prof.Ultra|\u2605 Ultra \u2014 PC al m\u00e1ximo\nSeries X al m\u00e1ximo: 1440p, FSR Ultra Quality (0.77x), 60 fps, trazado de rayos completo y detalle ultra. Recomendado para 16 GB+ de VRAM / 32 GB+ de RAM.
 page.Play.title|Jugar
-page.Play.sub|Tu PC, la carpeta del juego y el perfil.
 page.Graphics.title|Gr\u00e1ficos
 page.Graphics.sub|Con \u00abProfile\u00bb, Jaxe ajusta las opciones a tu PC. Pasa el cursor por una opci\u00f3n para ver su valor.
 page.Detail.title|Detalle

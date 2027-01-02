@@ -124,7 +124,6 @@ play.prof.High end|\u00dcst Seviye \u2014 Series X\nTam ayr\u0131nt\u0131 ve \u0
 play.prof.Low end|Alt Seviye \u2014 Series S\n1080p, FSR Performance (yar\u0131 boyut), 60 fps, daha az d\u00fcnya ayr\u0131nt\u0131s\u0131, g\u00f6lge ve doku belle\u011fi. 8 GB+ ekran kartlar\u0131 / 16 GB+ RAM i\u00e7in.
 play.prof.Ultra|\u2605 Ultra \u2014 Maksimum PC\nMaksimuma ayarl\u0131 Series X: 1440p, FSR Ultra Quality (0.77x), 60 fps, tam \u0131\u015f\u0131n izleme ve ultra ayr\u0131nt\u0131. 16 GB+ VRAM / 32 GB+ RAM \u00f6nerilir.
 page.Play.title|Oyna
-page.Play.sub|Bilgisayar\u0131n, oyun klas\u00f6r\u00fc ve profil.
 page.Graphics.title|Grafik
 page.Graphics.sub|Profil, Jaxe\u2019in bilgisayar\u0131n\u0131za uygun ayarlar\u0131 se\u00e7mesini sa\u011flar. De\u011feri g\u00f6rmek i\u00e7in ayar\u0131n \u00fczerine gelin.
 page.Detail.title|Ayr\u0131nt\u0131
@@ -1006,7 +1005,6 @@ ui.changed|Varsay\u0131landan de\u011fi\u015ftirildi
 ui.choose|Oyun klas\u00f6r\u00fcn\u00fc se\u00e7
 ui.default|VARSAYILAN
 ui.detectBtn|\u015eimdi alg\u0131la
-ui.detectDesc|Bu PC'nin ekran kart\u0131n\u0131, belle\u011fini ve i\u015flemcisini okuyup uygun profil, \u00e7\u00f6z\u00fcn\u00fcrl\u00fck, \u00f6l\u00e7ekleyici ve kare h\u0131z\u0131 s\u0131n\u0131r\u0131n\u0131 se\u00e7er.
 ui.empty|(bo\u015f)
 ui.fixApplied|D\u00fczeltme uyguland\u0131.
 ui.fixOff|Uygulanmad\u0131
@@ -1028,7 +1026,6 @@ ui.pickGame|Oyun klas\u00f6r\u00fcn\u00fc se\u00e7 (MicrosoftGame.Config dosyas\
 ui.profPicked|Profil: {0}
 ui.ready|Oynamaya haz\u0131r
 ui.readyChip|HAZIR
-ui.readySub|{0} haz\u0131rland\u0131. A\u015fa\u011f\u0131dan bir profil se\u00e7, istedi\u011fin ayar\u0131 ince ayarla, sonra Oyna'ya bas.
 ui.reset|S\u0131f\u0131rla
 ui.resetSetting|Varsay\u0131lana d\u00f6nd\u00fcr
 ui.runChip|\u00c7ALI\u015eIYOR

@@ -48,6 +48,7 @@
     "msg.gpuRetry",
     "msg.shaderFailures",
     "msg.shaderFirst",
+    "page.Play.sub",
     "part.Detail",
     "part.Display",
     "part.Expert",
@@ -146,7 +147,9 @@
     "sw.JAXE_VIGNETTE",
     "tool.Copy Test Info",
     "tooldesc.Copy Test Info",
-    "tooldesc.Get Custom Radio"
+    "tooldesc.Get Custom Radio",
+    "ui.detectDesc",
+    "ui.readySub"
   ],
   "tr": [
     "help.BackgroundFps",
@@ -193,6 +196,7 @@
     "nav.DualSense",
     "page.DualSense.sub",
     "page.DualSense.title",
+    "page.Play.sub",
     "sec.Console match",
     "sec.DualSense",
     "sec.Haptics and speaker",
@@ -200,6 +204,8 @@
     "sec.Swipe buttons",
     "sw.JAXE_VIGNETTE",
     "tool.Copy Test Info",
-    "tooldesc.Copy Test Info"
+    "tooldesc.Copy Test Info",
+    "ui.detectDesc",
+    "ui.readySub"
   ]
 }

@@ -333,7 +333,6 @@
   "page.Graphics.sub": "Mit „Profile“ wählt Jaxe die Einstellungen für deinen PC. Zeige auf eine Einstellung, um den Wert zu sehen.",
   "page.Graphics.title": "Grafik",
   "page.Neural.sub": "Renderer und Voreinstellung wählen. BUNT prüft das Modell beim Start. Neuronales Rendering kostet zusätzliche GPU-Zeit.",
-  "page.Play.sub": "Dein PC, der Spielordner und das Profil.",
   "page.Play.title": "Spielen",
   "page.System.sub": "Fenster, Steuerung und erweiterte Schalter.",
   "page.System.title": "System",
