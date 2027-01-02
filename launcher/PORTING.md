@@ -154,6 +154,7 @@ does not know is an error.
 | `JAXE_LAUNCHER_READY` | Event set for the updater once the window is up | 19 | – | **Done** in `updates/ready.rs` |
 | `JAXE_REPORT_URL` | Another address for reports | 270 | – | **Done** |
 | `-AfterProcess <id>` | With `-NoGui`: waits for that program to end first. The engine starts F10's restart with it | – | – | New |
+| `-PlainWindow` | `-DefaultTheme`, and a window without the graphics card's help and with browser files of its own. For one that stays empty | – | – | New, in `rescue.rs` |
 | `-DefaultTheme` | Turns off the theme of your own that is on, and keeps its file. For a theme that hides the window | – | – | New, in `themes/` |
 | `-Mcp Layout` | Separate layout catalog and reviewable Play drafts | – | – | New, in `layout_bridge.rs` |
 | `-Mcp Read\|Settings\|Play` | Serves coding assistants over standard input and output, see [MCP.md](MCP.md) | – | – | New, in `mcp/` |

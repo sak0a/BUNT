@@ -1,0 +1,12 @@
+{
+  "rescue.webview": "BUNT's window needs Microsoft Edge WebView2, and this PC does not have it.",
+  "rescue.webviewHow": "It is a free part of Windows from Microsoft. On Microsoft's page choose the Evergreen Bootstrapper, run it and open BUNT again. Your settings and saves stay as they are.",
+  "rescue.webviewPage": "Open Microsoft's page",
+  "rescue.playWithout": "Play without the window",
+  "rescue.updateNeeds": "This version of BUNT needs Microsoft Edge WebView2, and this PC does not have it. The version you had stays installed. Install WebView2, then update again.",
+  "rescue.empty": "BUNT's window has stayed empty for {0} seconds.",
+  "rescue.emptyHow": "A plain window is drawn without the graphics card, for this start only. A theme of your own is turned off for it, and its file stays. You can also play right away with your saved settings.",
+  "rescue.emptyPlain": "The plain window stays empty too. You can play with your saved settings without it.",
+  "rescue.plain": "Open a plain window",
+  "rescue.wait": "Keep waiting"
+}

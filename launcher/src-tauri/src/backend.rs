@@ -31,6 +31,8 @@ const WATCH_EVERY: Duration = Duration::from_secs(1);
 pub struct Backend {
     ctx: Option<Arc<Ctx>>,
     begun: AtomicBool,
+    /// The page has asked for its first content.
+    shows: AtomicBool,
 }
 
 impl Backend {
@@ -39,7 +41,12 @@ impl Backend {
         Self {
             ctx,
             begun: AtomicBool::new(false),
+            shows: AtomicBool::new(false),
         }
+    }
+
+    pub fn shows(&self) -> bool {
+        self.shows.load(Ordering::Relaxed)
     }
 
     /// Starts what runs beside the window, once it can hear about it: the watch on `jaxe.ini`, and the areas' own work.
@@ -206,6 +213,7 @@ pub struct Boot {
 
 #[tauri::command(async)]
 pub fn boot(backend: State<'_, Backend>) -> Boot {
+    backend.shows.store(true, Ordering::Relaxed);
     let ctx = backend.ctx.as_ref();
     // Among the facts from the start, so that nothing is drawn in other colours first.
     if let Some(ctx) = ctx {

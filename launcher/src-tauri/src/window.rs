@@ -73,6 +73,9 @@ fn background(theme: &str) -> Color {
         .unwrap_or(Color(17, 17, 18, 255))
 }
 
+/// What WebView2 is started with for `-PlainWindow`.
+const PLAIN: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu";
+
 /// The launcher's own pages: Tauri's address on each system, and the dev server in a debug build.
 fn is_own_page(url: &Url) -> bool {
     match (url.scheme(), url.host_str()) {
@@ -118,6 +121,7 @@ pub fn create<R: Runtime>(
     title: &str,
     theme: &str,
     preview: bool,
+    plain: bool,
 ) -> tauri::Result<WebviewWindow<R>> {
     let install = if preview { None } else { Install::find() };
     let file = install.map(|install| install.root.join("winpos.json"));
@@ -144,6 +148,13 @@ pub fn create<R: Runtime>(
     }
     if preview {
         window = window.initialization_script("window.__JAXE_PREVIEW__ = true;");
+    }
+    if plain {
+        // Files of its own: the usual ones may be what is damaged, and a browser that still has them open would refuse
+        // other arguments. The first argument is the one that Tauri gives by itself.
+        window = window
+            .data_directory(app.path().app_local_data_dir()?.join("plain"))
+            .additional_browser_args(PLAIN);
     }
     let window = window.build()?;
     #[cfg(target_os = "macos")]

@@ -34,6 +34,7 @@ mod open;
 mod play;
 mod process;
 mod reports;
+mod rescue;
 mod saves;
 mod start;
 mod themes;
@@ -77,6 +78,28 @@ fn hear(app: tauri::AppHandle) -> impl Fn(tauri::DragDropEvent) + 'static {
     }
 }
 
+/// Asks the player what to do when the page does not come. In a debug build the dev server can take as long as it likes.
+fn watch_page(app: tauri::AppHandle, options: cli::Options) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let awaited = updates::ready::is_awaited();
+    let limit = match awaited {
+        true => rescue::PAGE_COMES_AFTER_UPDATE,
+        false => rescue::PAGE_COMES,
+    };
+    std::thread::spawn(move || {
+        std::thread::sleep(limit);
+        if app.try_state::<Backend>().is_some_and(|b| b.shows()) {
+            return;
+        }
+        if awaited {
+            std::process::exit(1);
+        }
+        rescue::page_missing(&options);
+    });
+}
+
 pub fn run() -> ExitCode {
     let words = std::env::args_os().skip(1);
     let words: Vec<_> = words
@@ -109,9 +132,13 @@ pub fn run() -> ExitCode {
             Err(code) => return code.into(),
         }
     };
-    // Tauri would say so in a box and stay until that is closed, while the launcher that waits can open its own window.
-    if updates::ready::is_awaited() && tauri::webview_version().is_err() {
-        return ExitCode::FAILURE;
+    if !preview && tauri::webview_version().is_err() {
+        // The launcher that waits takes its update back once this program has ended.
+        if updates::ready::is_awaited() {
+            rescue::tell_updating();
+            return ExitCode::FAILURE;
+        }
+        return rescue::without_webview(&line).into();
     }
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     // Sharing a local layout also works in the sample-data preview, without a game backend.
@@ -157,7 +184,11 @@ pub fn run() -> ExitCode {
                     app.handle().clone(),
                 ));
             }
-            let _window = window::create(app, &title, &theme, preview)?;
+            // Before the window: making it can also hang.
+            if !preview {
+                watch_page(app.handle().clone(), line.options.clone());
+            }
+            let _window = window::create(app, &title, &theme, preview, line.options.plain_window)?;
             #[cfg(windows)]
             if !preview {
                 window::files::receive(&_window, hear(app.handle().clone()));

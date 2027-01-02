@@ -18,6 +18,9 @@ pub struct Options {
     pub mesh_lane_test: bool,
     /// `-DefaultTheme`: starts without the player's own theme, for one that makes the window unusable.
     pub default_theme: bool,
+    /// `-PlainWindow`: a window without the graphics card's help and with browser files of its own, for one that stays
+    /// empty. Brings `-DefaultTheme` with it.
+    pub plain_window: bool,
     /// There is no window: `-NoGui`, and `-Tune`, which never had one.
     pub no_gui: bool,
 }
@@ -53,7 +56,7 @@ enum Kind {
 }
 
 /// The names. Those with a number or a text also have a place, in this order.
-const PARAMETERS: [(&str, Kind); 12] = [
+const PARAMETERS: [(&str, Kind); 13] = [
     ("NoGui", Kind::Switch),
     ("Tune", Kind::Number),
     ("Benchmark", Kind::Switch),
@@ -65,6 +68,7 @@ const PARAMETERS: [(&str, Kind); 12] = [
     ("PortableSave", Kind::Text),
     ("PreviewLaunch", Kind::Switch),
     ("DefaultTheme", Kind::Switch),
+    ("PlainWindow", Kind::Switch),
     ("AfterProcess", Kind::Process),
 ];
 
@@ -118,6 +122,7 @@ impl Line {
             line.set(name, *kind, Some(value))?;
         }
         line.options.no_gui |= line.tune != 0;
+        line.options.default_theme |= line.options.plain_window;
         Ok(line)
     }
 
@@ -167,6 +172,7 @@ impl Line {
             "MeshLaneTest" => &mut self.options.mesh_lane_test,
             "Rx6700Test" => &mut self.options.rx6700_test,
             "DefaultTheme" => &mut self.options.default_theme,
+            "PlainWindow" => &mut self.options.plain_window,
             _ => &mut self.preview_launch,
         }
     }
@@ -281,6 +287,7 @@ mod tests {
             mesh_guard_test: true,
             mesh_lane_test: true,
             default_theme: false,
+            plain_window: false,
             no_gui: true,
         };
         assert_eq!(all.options, options);
@@ -294,6 +301,8 @@ mod tests {
         ] {
             assert!(parse(line).unwrap().options.default_theme, "{line}");
         }
+        let plain = parse("-Pl").unwrap().options;
+        assert!(plain.plain_window && plain.default_theme && !plain.no_gui);
         // The game's own line for F10's restart. The process takes no place from the others.
         let again = parse("-NoGui -AfterProcess 4711 -SaveIdentity abc").unwrap();
         assert_eq!((again.after_process, again.tune), (4711, 0));
