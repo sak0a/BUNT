@@ -79,6 +79,21 @@ It costs reads and video memory. Hustler AMD, where the change is from, reports 
 
 Compare laps in a car at 150 km/h. Look at the road and the houses ahead, then at the frames over 25 ms, at `reads` and `avg_ms` in `storage waits`, and at the card's memory. If `reads` is no higher, the rule was not at work on that route.
 
+## Textures behind a branch on a GeForce
+
+A texture read without a level takes it from how its coordinates change across four pixels. Where only some of the four run the read, a Radeon still has that change, and a GeForce has none and takes the finest level. The road's layers, decals, skin and cloth then show grain and glitter along their edges, most of all at night and far away.
+
+On an NVIDIA card each such read now gets its change from above the branch. `JAXE_QUAD_GRADIENTS=0` in the Advanced field brings the earlier picture back, `1` turns it on for any card. Each change prepares the pixel shaders with such reads once more, no others. The log counts them as `levels_mended_in` (shaders prepared in this run) and `levels_mended` (their reads). On Linux a GeForce may be shown to the game as a Radeon, then it needs the `1`.
+
+| | |
+|---|---|
+| Place | A wide asphalt road with markings and cracks at night, parked with the headlights on, camera low behind the car. No rain |
+| Look at | The road between 10 and 40 metres, standing still and then at walking pace, in the performance mode of the upscaler, where it shows most |
+| Then | Skin and cloth of a person three metres away under the same lamp |
+| Compare | The same save with `0` and with nothing set: two screenshots standing still, one short clip moving, and the card's frame time after a minute |
+
+What it costs on a GeForce and what it changes in the game is not measured yet. Mandy, where the idea is from, measured the fault and its end on an RTX 4070 with a test texture.
+
 ## Offline route analysis
 
 Run `python -B tools/flyby_legs.py CAPTURE legs.csv` with Python 3.11 or later. Use a completed one-lap, constant-speed, detached six-waypoint route. The capture directory must contain `tp-log.txt`, `foreground.csv` with `unix,active` samples, `logs/engine.log` and exactly one `logs/perf-*.csv` with per-frame `present_us` intervals. The output path must be new.

@@ -52,6 +52,7 @@
 
 mod ped_search;
 mod place;
+pub(in crate::emit) mod quad_gradients;
 mod road;
 
 use std::collections::{BTreeMap, HashMap, HashSet};

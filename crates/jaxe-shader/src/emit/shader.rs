@@ -1076,6 +1076,13 @@ impl Shader {
                     self.m.tidy_joins(passes);
                 }
             }
+            // `JAXE_QUAD_GRADIENTS` (`bitcode/opt/quad_gradients.rs`).
+            if self.pixel && super::bitcode::opt::quad_gradients::on() {
+                let flat: Vec<bool> = self.inputs.iter().map(|e| e.interp == 1).collect();
+                if self.m.read_by_gradients(&flat) > 0 {
+                    self.flags |= flags::WAVE_OPS;
+                }
+            }
             let used = if passes & super::bitcode::opt::NEW != 0 {
                 self.m.usage()
             } else {

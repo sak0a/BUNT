@@ -108,6 +108,7 @@ pub(crate) fn report() {
     }
     detail();
     let (cube_bypassed, cube_fallback) = jaxe_shader::cube_bypass_counts();
+    let [levels_mended_in, levels_mended] = jaxe_shader::emit::quad_gradients_made();
     let r = REASONS.each_ref().map(|v| v.load(Relaxed));
     tracing::info!(
         texture_allocations = TEXTURES.load(Relaxed),
@@ -121,6 +122,8 @@ pub(crate) fn report() {
         shader_retries = jaxe_shader::emit::reused_inputs(),
         cube_bypassed,
         cube_fallback,
+        levels_mended_in,
+        levels_mended,
         manifest_queued = WARM.load(Relaxed),
         classified_drops = r.iter().sum::<u64>(),
         "optimization work"
