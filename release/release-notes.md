@@ -1,11 +1,20 @@
 **BUNT has been public since 31 December 2026.** It was measured on one PC only, with a Radeon RX 9070 XT. Expect bugs, and [report them](https://github.com/sak0a/BUNT/issues).
 
-**New since 2027.01.02.1: one Quality for the picture.** Nothing in the engine has changed, and on Auto the game starts with exactly the same settings as before, so no shaders have to be prepared again. Your settings and saves stay.
+**New since 2027.01.02.2: loading a save no longer hangs the graphics card.** Right after "Load saved game?" the picture could stand still for some 13 seconds, and then the game ended. On the PC below, with the fix, **18 of 18 loads were clean.** The same build with the fix turned off hung at the third. The engine of 2027.01.02.1, which .2 has as well, hung in 1 of 6.
+
+- **What it was:** the card draws the lit windows of houses far away by a count that stands in its own memory. In the first two seconds after a load that count was sometimes garbage, on that PC up to three billion windows, and the card tried to draw them all. BUNT looks at the count now, and draws none where it cannot be true. In play the largest we saw was some 10,000, and the limit is far above it, so no window is missing.
+- **Since when:** nobody looked at that count in any version of BUNT so far. Why it can be garbage after a load is still being looked into.
+- **If you cannot update yet:** close the game and start it again to load another save.
+- **Limits for 14 loops in BUNT's own shaders,** for water, lights, smoke and rays. They ended by a number from memory alone, and a wrong one could have kept the card busy in the same way.
+- **After the update** some 15 shaders are prepared again, which takes seconds. Your settings and saves stay, and no other setting or picture changes.
+- **Not in it:** the older engine for some RX 6000 cards, which comes as a file of its own.
+
+**If you come from 2027.01.02.1 or older,** this is new for you as well: **one Quality for the picture.**
 
 - **Low, Medium, High and Ultra,** on Play and on Graphics in BUNT.exe and as a row in the Classic launcher. With the same console picked, a level sets the same on every graphics card, so you can compare with friends. PS5 Pro has ray-traced sun shadows on High by itself, on every level. BUNT still tunes for your card by itself. Resolution, upscaler, frame rate and frame generation stay as you have them.
 - **After the update Quality stands at Auto:** BUNT picks for your PC exactly as before. Your own changes, saved setups and a graphics card you picked yourself are kept.
 - **See what you have.** "High, everything set" means that the level is complete, and on Ultra all rows are at their best. The bars show what could go higher. A setting you change counts as your own, and **Back to High** takes it back.
-- **High** has in every setting at least the value of the Xbox Series X. **Ultra** sets each as high as it helps the picture. Two stay lower on purpose, and the launcher says why: 16x filtering on all textures looked the same and costs frames, and ray-traced sun shadows at High lose the shadow in hair. On the PC below at 2560 × 1440 and native scale, one start each at the same spot: Auto 59, High 58 and **Ultra 54 FPS**. Both can cost frames and video memory: on a card with little memory stay on Auto.
+- **High** has in each of its 20 settings at least the value of the Xbox Series X. Not part of a level: textures are a step softer than on the console, which **Graphics → Detail → Texture sharpness → As on the console** changes, and motion blur, depth of field and heat haze are off until you turn them on. **Ultra** sets each as high as it helps the picture. Two stay lower on purpose, and the launcher says why: 16x filtering on all textures looked the same and costs frames, and ray-traced sun shadows at High lose the shadow in hair. On the PC below at 2560 × 1440 and native scale, one start each at the same spot: Auto 59, High 58 and **Ultra 54 FPS**. Both can cost frames and video memory: on a card with little memory stay on Auto.
 - **Graphics, Detail and Frame generation are one page now.** The game folder and **Detect best settings** are under **System**. The search finds every setting. The Classic launcher keeps its pages.
 - A level counts from the next start of the game.
 
@@ -31,7 +40,7 @@ BUNT is a Windows build of [Jaxe](https://github.com/JaxeMaster/Jaxe) for AMD Ra
 1. Download **BUNT-Setup-v{version}.exe**. It has everything. The ZIPs are for portable installs and automatic updates.
 2. BUNT is not signed, so Windows SmartScreen can warn about it. Compare the file with `SHA256SUMS.txt` before you open it, and leave your protection on. You can also check it on [VirusTotal](https://www.virustotal.com/gui/home/upload).
 3. Choose a new, empty folder, never the one of Jaxe. Open **BUNT** and pick your game folder.
-4. Press **Play**. The first start prepares all shaders, also if you had Jaxe before. That took about 14 minutes on the PC below. Let it finish.
+4. Press **Play**. The first start prepares all shaders, also if you had Jaxe before. On the PC below the title page took a key after 2 minutes, and all of it was done after about 8. Small hitches in the first minutes of play are normal and go away.
 
 [What you need](https://github.com/sak0a/BUNT#what-you-need) and [how the first start goes](https://github.com/sak0a/BUNT#first-start) are in the guide. If a file goes missing later, run the same Setup again to repair BUNT.
 
