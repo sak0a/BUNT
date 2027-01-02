@@ -1002,6 +1002,7 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_VK_ERROR` | [rebar.rs](../crates/jaxe-gpu/src/rebar.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VOICE_LOG` | [apu.rs](../crates/jaxe-hle/src/modules/apu.rs) |
 | `JAXE_VOLUME_WORK` | [build.rs](../apps/jaxe/build.rs), [gpu_cost.rs](../crates/jaxe-gpu/src/gpu_cost.rs), [volume_tests.rs](../crates/jaxe-gpu/src/gpu_cost/volume_tests.rs) |
+| `JAXE_VRAM_HEAP_ROOM` | [auto.rs](../crates/jaxe-gpu/src/cardmem/auto.rs) |
 | `JAXE_VRAM_RECLAIM` | [shadow.rs](../crates/jaxe-gpu/src/shadow.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRAM_TARGET_PCT` | [cardmem.rs](../crates/jaxe-gpu/src/cardmem.rs), [jaxe.ps1](../release/jaxe.ps1) |
 | `JAXE_VRAM_TRACE` | [hostmem.rs](../crates/jaxe-gpu/src/hostmem.rs) |

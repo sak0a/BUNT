@@ -30,6 +30,7 @@ This list has what BUNT added on top of Jaxe. Every project in the first table i
 | victory-bogdy | its authors, jstBRA, ly05010419 | The sun's shadow, the material masks and the two final gathers, by way of Jaxe, in a shorter form here for an RX 9000 | |
 | PengVIn | its authors | Detail points, missing parts, by way of LarpCity, Mandy and Jaxe's Linux tree, the render targets that get memory of their own | |
 | Shiraz, QFV | 2archiver, their authors | When that list may change, the check of the function that copies it (off) | |
+| QFV | Lewis Wood | How the game's pool of view slots gives and takes | |
 | VIvidia, LarpRTX, Bedrock | their authors | | Remembered buffers (off), wait at a present (off), records for measuring |
 
 Single faults were found by CoinTosser, Edynu, manupa14, Pipodi and others named in the code. Some things came by way of a second project of this list. The commit of each change names the project, its revision and the file.

@@ -135,6 +135,9 @@ pub(crate) fn levels_at_the_target() -> impl Iterator<Item = u8> {
 #[derive(Default, Debug, Clone, Copy)]
 struct Signals {
     used: u64,
+    /// Of `used`, what is free in the heaps of our own textures: what comes
+    /// back is placed there before a heap is made for it.
+    inside: u64,
     target: u64,
     budget: u64,
     shared: Option<(u64, u64)>,
@@ -152,6 +155,11 @@ impl Signals {
             room.saturating_add(budget)
         };
         self
+    }
+
+    /// The room that detail needs to come back.
+    fn enough(self) -> u64 {
+        (self.budget / 16).clamp(128 * MIB, 512 * MIB)
     }
 
     fn block_growth(self) -> bool {
@@ -180,7 +188,17 @@ struct Control {
     stalled: u8,
     backoff: u8,
     since_restore: Option<u8>,
+    /// The last step back went by the room in our own heaps.
+    went_inside: bool,
 }
+
+/// A step back that went by the room in our own heaps has failed if the
+/// pressure is there again within so many seconds: what comes back takes that
+/// room first, and the card's afterwards. The wait doubles with each up to
+/// [`MOST_BACKOFF`] times, from 8 seconds to 128.
+const INSIDE_FAILS: u8 = 120;
+const MOST_BACKOFF: u8 = 4;
+
 impl Control {
     // A real paging wait with little room starts reclamation immediately.
     // Repeated reports between samples must not skip straight to near textures.
@@ -197,8 +215,11 @@ impl Control {
     }
 
     fn note_pressure(&mut self) {
-        if self.since_restore.take().is_some_and(|age| age <= 12) {
-            self.backoff = (self.backoff + 1).min(2);
+        let Some(age) = self.since_restore.take() else { return };
+        if self.went_inside && age <= INSIDE_FAILS {
+            self.backoff = (self.backoff + 1).min(MOST_BACKOFF);
+        } else if age <= 12 {
+            self.backoff = self.backoff.max((self.backoff + 1).min(2));
         }
     }
 
@@ -256,28 +277,44 @@ impl Control {
             }
         } else {
             self.hot = 0;
+            // Room on the card is as good as ever. Below that, what is free in
+            // our own heaps counts too: it is part of `used`, and on a card that
+            // textures fill up to its target there is never enough beside it.
             let spare = s.target.saturating_sub(s.used);
-            let calm = limit == 0
-                && s.refused == 0
-                && spare >= (s.budget / 16).clamp(128 * MIB, 512 * MIB);
+            let quiet = limit == 0 && s.refused == 0;
+            let roomy = quiet && spare >= s.enough();
+            let calm = roomy || (quiet && spare.saturating_add(s.inside) >= s.enough());
             // Drop back to the remaining pressure floor, even if some host
             // pressure persists. Unrelated slow GPU waits cannot pin quality.
             let ease = self.level > limit && (self.level == 4 || (limit != 0 && s.refused == 0));
             if self.level > 0 && (calm || ease) {
-                self.cool += 1;
-                if self.cool >= 8 << self.backoff {
+                self.cool = self.cool.saturating_add(1);
+                let inside = !roomy && !ease;
+                if self.cool >= 8 << if inside { self.backoff } else { self.backoff.min(2) } {
                     self.level -= 1;
                     self.cool = 0;
                     self.since_restore = Some(0);
+                    self.went_inside = inside;
                 }
             } else {
                 self.cool = 0;
             }
-            if self.level == 0 && calm && self.since_restore.is_some_and(|age| age > 32) {
+            let settled = if roomy { 32 } else { INSIDE_FAILS };
+            if self.level == 0 && calm && self.since_restore.is_some_and(|age| age > settled) {
                 self.backoff = 0;
             }
         }
     }
+}
+
+/// What is free in the heaps of our own textures. `JAXE_VRAM_HEAP_ROOM=0`:
+/// none of it counts ([`Signals::inside`]).
+fn free_inside() -> u64 {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !crate::perf_flags::env_bool(&ON, "JAXE_VRAM_HEAP_ROOM", "free room in our texture heaps lets detail come back") {
+        return 0;
+    }
+    crate::texheap::bytes().map_or(0, |[heaps, taken]| heaps.saturating_sub(taken))
 }
 
 fn due(last: &AtomicU64, now: u64) -> bool {
@@ -326,6 +363,7 @@ pub(crate) fn tick(now: u64) {
         .map(|f| Signals {
             budget: f.budget,
             used: f.used,
+            inside: free_inside(),
             target: f.target(),
             refused: 0,
             stalls,
@@ -652,6 +690,109 @@ mod tests {
         }
         assert_eq!(c.level, 0);
     }
+    /// A card of 8 GB as it was played: 7,168 MiB for the game, a target of 88 %, 6,000 in use after a busy
+    /// street. Today's line wants 448 free beside that, and detail never came back.
+    #[test]
+    fn detail_comes_back_where_the_room_is_in_our_own_heaps() {
+        let budget = 7168 * MIB;
+        let after = |used: u64, inside: u64, samples: usize| {
+            let mut c = Control { level: 3, ..Default::default() };
+            let s = Signals { used: used * MIB, inside: inside * MIB, target: budget / 100 * 88, budget, ..Default::default() };
+            (0..samples).for_each(|_| c.sample(8, Some(s)));
+            (c.level, c.went_inside)
+        };
+        // 307 to the target.
+        assert_eq!(after(6000, 0, 600), (3, false));
+        assert_eq!(after(6000, 130, 600), (3, false));
+        assert_eq!(after(6000, 150, 24), (0, true));
+        // Right below it, with all of the room inside. At it that counts for nothing.
+        assert_eq!(after(6300, 450, 24), (0, true));
+        assert_eq!(after(6310, 900, 600), (3, false));
+        // Room on the card, as before.
+        assert_eq!(after(5850, 0, 24), (0, false));
+    }
+
+    /// A street of an 8 GB card, one look a second: what is no texture, the textures at full detail, what
+    /// each of two levels takes off them, and how far all goes up and down with the traffic in how many
+    /// seconds. Heaps are never packed to more than three quarters, grow as they must and go back slowly.
+    struct Street {
+        others: f64,
+        step: f64,
+        wave: f64,
+        period: f64,
+        heaps: f64,
+        textures: f64,
+        taken: f64,
+    }
+
+    impl Street {
+        const BUDGET: f64 = 7168.0;
+        const TARGET: f64 = 6307.0;
+        const PACKED: f64 = 0.75;
+
+        fn new([others, step, wave, period]: [f64; 4]) -> Self {
+            Street { others, step, wave, period, heaps: 0.0, textures: 900.0, taken: 0.0 }
+        }
+
+        fn second(&mut self, at: u32, level: u8) -> Signals {
+            let wave = (std::f64::consts::TAU * f64::from(at) / self.period).sin() * self.wave;
+            let less = [0.0, 0.0, 1.0, 2.0, 4.0][usize::from(level)];
+            let wanted = 900.0 + wave - less * self.step;
+            self.textures = if wanted < self.textures { wanted } else { self.textures + (wanted - self.textures) / 4.0 };
+            // Kept ones fill what is left, less what the trim wants free.
+            let short = (self.others + self.heaps + 448.0 - Self::TARGET).max(0.0);
+            let most = f64::from(266u32 >> level.saturating_sub(1));
+            let kept = most.min((self.heaps * Self::PACKED - self.textures - short).max(0.0));
+            self.taken = self.textures + if level == 0 && short == 0.0 { most } else { kept };
+            let needed = self.taken / Self::PACKED;
+            self.heaps = self.heaps.min(needed / 0.8).max(self.heaps - 24.0).max(needed);
+            let mib = |n: f64| n as u64 * MIB;
+            Signals {
+                used: mib(self.others + self.heaps),
+                inside: mib(self.heaps - self.taken),
+                target: mib(Self::TARGET),
+                budget: mib(Self::BUDGET),
+                ..Default::default()
+            }
+        }
+    }
+
+    /// At the edge, where the detail that comes back does not fit for long, it may not come and go all the
+    /// time: with the room in our heaps alone some of these changed five to eight times a minute.
+    #[test]
+    fn a_street_at_the_edge_does_not_swing() {
+        for street in [
+            [5000.0, 120.0, 120.0, 45.0],
+            [5000.0, 120.0, 120.0, 180.0],
+            [5000.0, 200.0, 120.0, 45.0],
+            [5100.0, 200.0, 60.0, 45.0],
+            [5200.0, 300.0, 60.0, 90.0],
+        ] {
+            let (mut s, mut c, mut changes) = (Street::new(street), Control::default(), 0);
+            let mut best = 3;
+            for at in 0..1200 {
+                let before = c.level;
+                let signals = s.second(at, before);
+                c.sample(8, Some(signals));
+                changes += u32::from(c.level != before);
+                best = if at > 60 { best.min(c.level) } else { best };
+            }
+            assert!(changes <= 2 * 20, "{street:?}: {changes} changes in 20 minutes");
+            assert!(best < 3, "{street:?}: and detail does come back");
+        }
+    }
+
+    /// The patience is for the room in our heaps alone: with room on the card detail is back as soon as ever.
+    #[test]
+    fn a_street_left_behind_gives_detail_back_at_once() {
+        let mut c = Control { level: 3, backoff: MOST_BACKOFF, went_inside: true, since_restore: Some(40), ..Default::default() };
+        let roomy = Signals { budget: 7168 * MIB, target: 6307 * MIB, used: 5000 * MIB, inside: 300 * MIB, ..Default::default() };
+        (0..3 * 32).for_each(|_| c.sample(8, Some(roomy)));
+        assert_eq!(c.level, 0);
+        (0..33).for_each(|_| c.sample(8, Some(roomy)));
+        assert_eq!(c.backoff, 0);
+    }
+
     #[test]
     fn profile_ramp_and_recovery() {
         for size in [4, 6, 8, 9, 10, 12, 16, 24] {
