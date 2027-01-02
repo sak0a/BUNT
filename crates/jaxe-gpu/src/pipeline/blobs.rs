@@ -31,6 +31,7 @@
 //!   entry replaced.
 //!   Under vkd3d-proton each such host has a folder of its own
 //!   ([`vkd3d_host`]), so only a blob it finds damaged is refused there.
+//!   On Windows the folder is the card's that is played on ([`cards`]).
 //! - Under vkd3d-proton a pipeline made without a library has a
 //!   `VkPipelineCache` of its own, and its blob holds that cache's data and
 //!   the pipeline's SPIR-V, while vkd3d-proton keeps no cache of its own
@@ -67,7 +68,7 @@ pub(crate) fn dir() -> Option<&'static PathBuf> {
 /// (`crate::pix`), and under vkd3d-proton one for each host the blobs are
 /// made for ([`vkd3d_host`]).
 fn entries() -> Option<PathBuf> {
-    static ENTRIES: OnceLock<PathBuf> = OnceLock::new();
+    static ENTRIES: OnceLock<Option<PathBuf>> = OnceLock::new();
     let dir = DIR.get()?;
     if jaxe_shader::emit::legacy_gpu() {
         let mode = jaxe_shader::emit::compatibility();
@@ -80,19 +81,14 @@ fn entries() -> Option<PathBuf> {
     if crate::barriers::legacy::enabled() {
         return Some(dir.join("blobs-polaris-v1"));
     }
-    Some(
-        ENTRIES
-            .get_or_init(|| {
-                if crate::pix::capturing() {
-                    dir.join("blobs-pix")
-                } else if let Some(host) = vkd3d_host() {
-                    dir.join(format!("blobs-{host}"))
-                } else {
-                    dir.join("blobs")
-                }
-            })
-            .clone(),
-    )
+    let own = ENTRIES.get_or_init(|| {
+        if crate::pix::capturing() {
+            Some(dir.join("blobs-pix"))
+        } else {
+            vkd3d_host().map(|host| dir.join(format!("blobs-{host}")))
+        }
+    });
+    own.clone().or_else(cards::folder).or_else(|| Some(dir.join("blobs")))
 }
 
 /// Under vkd3d-proton, what it takes a cached blob by, as 16 hex digits:
@@ -532,6 +528,7 @@ fn path_of(dir: &Path, name: &str) -> PathBuf {
 /// An entry's header: [`TAG`], the blob's length (u64, little-endian) and
 /// the first 16 bytes of its blake3 hash; the blob follows.
 const TAG: &[u8; 8] = b"VICBLOB1";
+pub(super) mod cards;
 mod pack;
 pub(super) mod repair;
 const HEADER: usize = 8 + 8 + 16;

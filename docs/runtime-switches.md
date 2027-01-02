@@ -768,6 +768,8 @@ References include launcher settings, tools and tests. Check the linked consumer
 | `JAXE_TEST_ANTILAG_CHILD` | [antilag.rs](../crates/jaxe-gpu/src/antilag.rs) |
 | `JAXE_TEST_APART` | [host.rs](../crates/jaxe-gpu/src/host.rs) |
 | `JAXE_TEST_BINDINGS_CHILD` | [mnk.rs](../crates/jaxe-hle/src/modules/gameinput/mnk.rs) |
+| `JAXE_TEST_BLOBS_DIR` | [cards.rs](../crates/jaxe-gpu/src/pipeline/blobs/cards.rs) |
+| `JAXE_TEST_BLOBS_START` | [cards.rs](../crates/jaxe-gpu/src/pipeline/blobs/cards.rs) |
 | `JAXE_TEST_BY_HAND_CASE` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
 | `JAXE_TEST_BY_HAND_FITS` | [by_hand_tests.rs](../crates/jaxe-gpu/src/shader_replace/by_hand_tests.rs) |
 | `JAXE_TEST_CAMERA_CHILD` | [menu.rs](../crates/jaxe-hle/src/settings/menu.rs) |

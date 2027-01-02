@@ -4036,6 +4036,7 @@ fn create() -> windows::core::Result<Host> {
         if trials != 0 {
             tracing::info!(device_id, trials, "JAXE_RDNA4: enabled rendering trials");
         }
+        crate::pipeline::card_is(vendor, device_id);
         crate::cardcaps::ask(&device, vendor, device_id);
         crate::rt::adapter(vendor, device_id);
         crate::shader_replace::set_adapter(vendor, device_id);

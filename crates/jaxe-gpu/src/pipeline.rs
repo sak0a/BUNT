@@ -1241,6 +1241,8 @@ pub(crate) fn prepare_host() {
     blobs::prepare_host();
 }
 
+pub(crate) use blobs::cards::is as card_is;
+
 /// Offline preparation includes saving the queued pipeline cache entries.
 pub fn precompile() -> Result<u64, String> {
     logged(|| {
