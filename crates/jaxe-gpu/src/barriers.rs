@@ -100,6 +100,7 @@ use crate::host::HostList;
 // D3D12_BARRIER_SYNC bits.
 pub(crate) const SYNC_NONE: u32 = 0;
 pub(crate) const SYNC_ALL: u32 = 0x1;
+const SYNC_SPLIT: u32 = 0x8000_0000;
 const SYNC_DEPTH_STENCIL: u32 = 0x20;
 const SYNC_RENDER_TARGET: u32 = 0x40;
 pub(crate) const SYNC_COMPUTE_SHADING: u32 = 0x80;
@@ -1280,11 +1281,15 @@ impl Read {
     ///   1. An exact duplicate (same texture, same subresource range, same
     ///      sync/access/layout pairs): the later entry is dropped.
     ///   2. A layout chain A->B then B->C on the same texture and range:
-    ///      collapsed to A->C with the first entry's SyncBefore/AccessBefore
-    ///      and the last's SyncAfter/AccessAfter. Within one Barrier call no
-    ///      title command runs between the two entries, so B is never
-    ///      observed by a use, and the merged barrier orders everything the
-    ///      two ordered.
+    ///      collapsed to A->C with the first entry's AccessBefore and the
+    ///      last's AccessAfter. Within one Barrier call no title command
+    ///      runs between the two entries, so B is never observed by a use.
+    ///      The syncs are joined, as the specification has it for such a
+    ///      pair ("behave as though all SyncBefore and SyncAfter bits are
+    ///      bitwise combined", "Sequential Barriers").
+    /// Neither over an entry between the two that overlaps their range: the
+    /// entries of one texture take effect in their order, so that one may
+    /// have changed the layout of a part, and a repeat is none any more.
     /// A whole-texture barrier followed by a narrower one to the same after-
     /// layout is NOT dropped: the narrower entry may carry a stronger
     /// sync/access pair than the whole one, and dropping it would lose that
@@ -1345,20 +1350,30 @@ impl Read {
                     continue;
                 }
                 let prev = self.textures[j];
-                if prev.sync == cur.sync
+                let repeats = prev.sync == cur.sync
                     && prev.access == cur.access
                     && prev.layout == cur.layout
-                    && prev.flags == cur.flags
-                {
+                    && prev.flags == cur.flags;
+                // (A side with no sync, or half a split one, cannot be joined with another.)
+                let chains = prev.layout[1] == cur.layout[0]
+                    && prev.flags == 0
+                    && cur.flags == 0
+                    && [prev, cur].iter().all(|t| t.sync.iter().all(|&s| s != SYNC_NONE && s & SYNC_SPLIT == 0));
+                let over = (repeats || chains)
+                    && (j + 1..i).any(|k| {
+                        let t = &self.textures[k];
+                        !drop[k] && t.resource == cur.resource && ranges_overlap(t.sub, cur.sub)
+                    });
+                if repeats && !over {
                     drop[i] = true;
                     continue;
                 }
-                if prev.layout[1] == cur.layout[0] && prev.flags == 0 && cur.flags == 0 {
-                    // Chain merge: widen syncs and accesses.
-                    // SyncBefore: keep the first; SyncAfter: keep the last.
-                    // AccessBefore: keep the first; AccessAfter: keep the last.
-                    // If either side is COMMON (any), keep COMMON.
-                    let sync = [prev.sync[0], cur.sync[1]];
+                if chains && !over {
+                    let both = |k: usize| {
+                        let all = prev.sync[k] | cur.sync[k];
+                        if all & SYNC_ALL != 0 { SYNC_ALL } else { all }
+                    };
+                    let sync = [both(0), both(1)];
                     let access = [prev.access[0], cur.access[1]];
                     let layout = [prev.layout[0], cur.layout[1]];
                     self.textures[j] = Texture {
@@ -4442,6 +4457,67 @@ mod tests {
         // says written flag follows the merged after-layout.
         assert_eq!(r.says[0].2, LAYOUT_SHADER_RESOURCE);
         assert!(!r.says[0].3);
+    }
+
+    /// The entries `(range, syncs, layouts)` of one call on one texture, coalesced.
+    fn coalesced(entries: &[([u32; 6], [u32; 2], [u32; 2])]) -> Read {
+        let mut r = Read::default();
+        for &(sub, sync, layout) in entries {
+            r.textures.push(mk_tex(0x1000usize as *mut _, sync, [ACCESS_COMMON; 2], layout, sub));
+            r.says.push((0, sub, layout[1], written_layout(layout[1])));
+            r.has_twin.push(false);
+        }
+        r.coalesce_textures();
+        assert_eq!((r.says.len(), r.has_twin.len()), (r.textures.len(), r.textures.len()));
+        r
+    }
+
+    const MIP: [[u32; 6]; 2] = [[0, 1, 0, 1, 0, 1], [1, 1, 0, 1, 0, 1]];
+
+    /// The layout the card has each of two mips in behind `r`, which were in `from`; every entry
+    /// has to find the layout it names.
+    fn left_in(r: &Read, from: u32) -> [u32; 2] {
+        [0, 1].map(|mip| {
+            r.textures.iter().filter(|t| subresource_in_range([2, 1, 1], t.sub, mip)).fold(from, |now, t| {
+                assert_eq!(t.layout[0], now, "mip {mip}");
+                t.layout[1]
+            })
+        })
+    }
+
+    #[test]
+    fn an_entry_behind_a_change_of_a_part_is_no_repeat() {
+        let (read, write, s) = (LAYOUT_COPY_SOURCE, LAYOUT_COPY_DEST, [SYNC_COPY; 2]);
+        let there = (WHOLE, s, [read, write]);
+        let r = coalesced(&[there, (MIP[0], s, [write, read]), (MIP[1], s, [write, read]), there]);
+        assert_eq!(left_in(&r, read), [write; 2]);
+        // Going on from the first would bring the change ahead of the mips' own.
+        let r = coalesced(&[
+            there,
+            (MIP[0], s, [write, read]),
+            (MIP[0], s, [read, write]),
+            (WHOLE, s, [write, LAYOUT_SHADER_RESOURCE]),
+        ]);
+        assert_eq!(left_in(&r, read), [LAYOUT_SHADER_RESOURCE; 2]);
+        // A part that is not its own does not matter, and a repeat is one.
+        let r = coalesced(&[(MIP[0], s, [read, write]), (MIP[1], s, [read, write]), (MIP[0], s, [read, write])]);
+        assert_eq!(r.textures.len(), 2);
+    }
+
+    #[test]
+    fn a_chain_of_texture_entries_waits_for_all_they_wait_for() {
+        let layouts = [[LAYOUT_COMMON, LAYOUT_RENDER_TARGET], [LAYOUT_RENDER_TARGET, LAYOUT_SHADER_RESOURCE]];
+        let chain = |a: [u32; 2], b: [u32; 2]| {
+            let r = coalesced(&[(WHOLE, a, layouts[0]), (WHOLE, b, layouts[1])]);
+            r.textures.iter().map(|t| t.sync).collect::<Vec<_>>()
+        };
+        let (copy, draw, compute) = (SYNC_COPY, SYNC_RENDER_TARGET, SYNC_COMPUTE_SHADING);
+        assert_eq!(chain([copy, draw], [draw, compute]), [[copy | draw, draw | compute]]);
+        assert_eq!(chain([copy, SYNC_ALL], [SYNC_ALL, compute]), [[SYNC_ALL; 2]]);
+        assert_eq!(chain([copy; 2], [copy; 2]), [[copy; 2]]);
+        // No sync, and half a split one, stand alone.
+        assert_eq!(chain([copy, draw], [draw, SYNC_NONE]).len(), 2);
+        assert_eq!(chain([copy, SYNC_SPLIT], [SYNC_SPLIT, compute]).len(), 2);
     }
 
     #[test]
