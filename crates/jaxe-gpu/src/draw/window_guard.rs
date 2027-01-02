@@ -14,16 +14,19 @@
 //! is copied as a draw of nothing. Any other is copied as it is, so the picture is the same, also
 //! where the record is one of a frame ago.
 //!
-//! **The limits** are [`MOST`] vertices in all, as those are what takes time, and of an indexed draw
-//! no index behind the end of its buffer. The culling's lists would give a closer one, for they
-//! hold so many windows and no more. But not every view of it is seen each time, and what an
-//! element of them is has not been read. Nor is there a limit to where a draw begins: that takes no
-//! time, and a title may keep a number of its own there. The end of a run says how many bytes the
-//! lists have, the largest draw and the highest beginnings, to find closer ones by.
+//! **Which draws, and what is a true record of theirs:** those of the two vertex programs draw
+//! 6 or 30 indices for a window ([`EACH`]), from the first index, vertex and instance on. Their record
+//! is that number, the number of windows, and nothing else. So it was in every run that was looked at,
+//! by day and by night, and with no culling as the processor makes it. Of any other form, or of more windows
+//! than the culling's lists can hold ([`Culled::most`]), the card has not got the title's record there.
+//! A limit to the size alone is not enough: a card was lost in a draw of these whose foreign numbers
+//! were small ones.
 //!
-//! **Which draws:** those of the two vertex programs. And any whose record lies in a small buffer
-//! the culling writes ([`RECORDS`]), whatever its programs, with a limit no draw comes near
-//! ([`OF_ANY`]), as another may have that memory in a later frame.
+//! And any draw whose record lies in a small buffer the culling writes ([`RECORDS`]), whatever its
+//! programs, as another may have that memory in a later frame. It may have any form, but no more
+//! vertices than no draw comes near ([`OF_ANY`]), and no index behind the end of its buffer.
+//!
+//! The end of a run says how many were left out for which reason, and the largest that was drawn.
 //!
 //! **Without their culling they are not drawn** ([`leaves_out`]). A true number over foreign places
 //! is as bad as a foreign number: a hundred thousand windows over the whole picture are seconds of
@@ -35,8 +38,8 @@
 //! draws: the first frame with a culling again may still be without windows.) Where no culling was
 //! ever seen, as with programs of another version of the title, nothing is left out.
 //!
-//! What neither sees: a foreign record with small numbers, or foreign places, while the culling
-//! runs. `JAXE_WINDOW_GUARD=records` has the look alone.
+//! What neither sees: a record of an earlier frame, or foreign places, while the culling runs.
+//! `JAXE_WINDOW_GUARD=records` has the look alone.
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
@@ -52,8 +55,16 @@ use crate::pipeline::host::HostPipeline;
 /// The kinds of calls up to this are draws: 0, and 1 with indices.
 const INDEXED: u32 = 1;
 
-/// The most vertices or indices of such a draw, all its instances together.
+/// The indices of a window, either number in a byte: the title has records of 30, and of 6 for the same
+/// programs (both seen on an RX 9070 XT, in what it wrote itself).
+const EACH: u32 = 6 | 30 << 8;
+/// The most of them.
+const MOST_EACH: u32 = EACH >> 8;
+/// The most vertices or indices of such a draw, all its windows together.
 const MOST: u32 = 1 << 22;
+/// No limit by the lists is below so many windows, as some may not have been seen: three times as
+/// many as the most drawn in any run.
+const AT_LEAST: u64 = 1 << 15;
 /// Of one known by its record's place alone: the clamp's limit for any draw (`crate::indirect`).
 const OF_ANY: u32 = 1 << 26;
 /// The culling's views of so few bytes hold records and counts, no list of windows.
@@ -65,7 +76,8 @@ const RECORDS_OF_A_CALL: u32 = 64;
 const SHADER: &str = r#"
 cbuffer Call : register(b0) {
     uint kind;
-    uint words;
+    // The two counts of indices it may have, a byte each, with `most` the windows; 0 is any, with `most` the vertices.
+    uint each;
     uint most;
     uint indices;
     uint program_low;
@@ -79,19 +91,34 @@ void main() {
     uint4 asked = uint4(given[0], given[1], given[2], given[3]);
     uint last = kind == 1u ? given[4] : 0u;
     bool none = asked.x == 0u || asked.y == 0u;
-    // (x * y > most is y > most / x, which fits.)
-    bool past = asked.x > most || asked.y > most / max(asked.x, 1u);
-    if (kind == 1u) {
-        past = past || asked.z > indices || asked.x > indices - min(asked.z, indices);
+    // Why it cannot be: 1 by its size, 2 by its indices, 3 by where it begins, 4 by its windows.
+    uint why = 0u;
+    if (each == 0u) {
+        // (x * y > most is y > most / x, which fits.)
+        why = asked.x > most || asked.y > most / max(asked.x, 1u) ? 1u : 0u;
+    } else if (asked.x != (each & 255u) && asked.x != each >> 8u) {
+        why = 2u;
+    } else if ((asked.z | asked.w | last) != 0u) {
+        why = 3u;
+    } else if (asked.y > most) {
+        why = 4u;
     }
-    past = past && !none;
+    if (why == 0u && kind == 1u && (asked.z > indices || asked.x > indices - min(asked.z, indices))) {
+        why = 1u;
+    }
+    bool past = why != 0u && !none;
     made[0] = past ? 0u : asked.x;
     made[1] = past ? 0u : asked.y;
-    for (uint i = 2; i < words; i++) {
-        made[i] = given[i];
+    made[2] = asked.z;
+    made[3] = asked.w;
+    if (kind == 1u) {
+        made[4] = last;
     }
     uint was;
     if (past) {
+        if (why > 1u) {
+            InterlockedAdd(told[11u + why], 1u, was);
+        }
         InterlockedAdd(told[0], 1u, was);
         if (was == 0u) {
             told[2] = program_low;
@@ -102,7 +129,7 @@ void main() {
             told[7] = asked.w;
             told[8] = last;
             told[9] = most;
-            told[10] = kind + 1u;
+            told[10] = kind + 1u + (each << 8);
         }
     } else if (!none) {
         InterlockedMax(told[1], asked.x * asked.y, was);
@@ -222,6 +249,14 @@ impl Culled {
         self.lists.fetch_max(views.iter().map(|v| v.1).filter(|&len| len > RECORDS).sum(), Relaxed);
     }
 
+    /// The most windows a draw can have: what the lists hold at four bytes each, as no smaller number
+    /// names one of so many, within [`AT_LEAST`] and [`MOST`].
+    fn most(&self) -> u32 {
+        let held = self.lists.load(Relaxed) / 4;
+        let most = u64::from(MOST / MOST_EACH);
+        if held == 0 { most as u32 } else { held.clamp(AT_LEAST, most) as u32 }
+    }
+
     /// How many frames `frame` is behind the last culling; 0 where none was ever seen.
     fn behind(&self, frame: u64) -> u64 {
         match self.frame.load(Relaxed) {
@@ -294,7 +329,9 @@ fn guard() -> Option<&'static Guard> {
             std::ptr::write_bytes(data, 0, bytes as usize);
             told.GetGPUVirtualAddress()
         };
-        tracing::info!(most = MOST, "distant windows: a draw of more vertices than that is left out (JAXE_WINDOW_GUARD, 0 is off)");
+        tracing::info!(
+            "distant windows: a draw of anything but 6 or 30 indices for each window is left out (JAXE_WINDOW_GUARD, 0 is off)"
+        );
         Some(Guard { shader, _told: told, gpu, data: data.cast() })
     })
     .as_ref()
@@ -311,16 +348,22 @@ pub(super) fn checked(
     indices: u32,
     p: &HostPipeline,
 ) -> Option<(ID3D12Resource, u64)> {
-    let most = if draws_windows(p) { MOST } else { OF_ANY };
-    looked_at(list, own, call, (most, indices), p.stages.first().map_or("", |s| &s.shader.hash))
+    let limits = match (draws_windows(p), call.0) {
+        (true, INDEXED) => (EACH, CULLED.most(), indices),
+        // (None was ever seen. It has no form that is known.)
+        (true, _) => (0, MOST, indices),
+        _ => (0, OF_ANY, indices),
+    };
+    looked_at(list, own, call, limits, p.stages.first().map_or("", |s| &s.shader.hash))
 }
 
-/// [`checked`] with the most vertices given.
+/// [`checked`] with its limits given: the indices of each instance ([`EACH`], 0 is any), then the most
+/// instances, or with any the most vertices, and the indices there are.
 fn looked_at(
     list: &HostList,
     (own, offset): (&ID3D12Resource, u64),
     (kind, stride, max): (u32, u32, u32),
-    (most, indices): (u32, u32),
+    (each, most, indices): (u32, u32, u32),
     hash: &str,
 ) -> Option<(ID3D12Resource, u64)> {
     let words = if kind == INDEXED { 5 } else { 4 };
@@ -335,7 +378,7 @@ fn looked_at(
         return None;
     }
     let program = u64::from_str_radix(hash, 16).unwrap_or(u64::MAX);
-    let constants = [kind, words, most, indices, program as u32, (program >> 32) as u32];
+    let constants = [kind, each, most, indices, program as u32, (program >> 32) as u32];
     #[cfg(feature = "diagnostics")]
     list.note_op(|| "the record of distant windows looked at (ours)".to_owned());
     let recorded = ordered_clamp(list, &scratch, || {
@@ -410,12 +453,16 @@ const LINES_SAID: u32 = 8;
 /// The line for a draw left out, if `words` have one.
 fn refused(words: &[u32; TOLD]) -> Option<String> {
     let [times, _, low, high, x, y, z, w, last, most, kind, ..] = *words;
-    let rest = match kind {
+    let rest = match kind & 0xff {
         0 => return None,
         1 => format!("{x} vertices, {y} instances, from vertex {z} and instance {w} on"),
         _ => format!("{x} indices, {y} instances, from index {z} and instance {last} on, {} added to each", w as i32),
     };
-    Some(format!("distant windows: left out a draw of {rest}, of program {high:08x}{low:08x}: more than {most} vertices, {times} so far"))
+    let why = match kind >> 8 {
+        0 => format!("more than {most} vertices"),
+        each => format!("not {} or {} indices for each of at most {most} windows and nothing else", each & 0xff, each >> 8),
+    };
+    Some(format!("distant windows: left out a draw of {rest}, of program {high:08x}{low:08x}: {why}, {times} so far"))
 }
 
 /// Says the first draw left out, at most once a second: from every submission.
@@ -447,9 +494,12 @@ pub(crate) fn say(end: bool) {
     if end {
         tracing::info!(
             left_out = words[0],
+            by_indices = words[13],
+            by_beginning = words[14],
+            by_windows = words[15],
             draws = DRAWS.load(Relaxed),
             most_drawn = words[1],
-            most = MOST,
+            most_windows = CULLED.most(),
             lists = CULLED.lists.load(Relaxed),
             from_vertex = words[11],
             from_instance = words[12],

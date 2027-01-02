@@ -85,8 +85,24 @@ fn a_draw_left_out_is_said_with_all_its_numbers() {
          program 5661fc67ffeefd94: more than 4194304 vertices, 3 so far"
     );
     (words[7], words[8], words[10]) = (-4_i32 as u32, 9, INDEXED + 1);
+    assert!(refused(&words).unwrap().ends_with(": more than 4194304 vertices, 3 so far"));
+    (words[9], words[10]) = (32_768, INDEXED + 1 + (EACH << 8));
+    assert!(refused(&words).unwrap().ends_with(": not 6 or 30 indices for each of at most 32768 windows and nothing else, 3 so far"));
     let line = refused(&words).unwrap();
     assert!(line.contains("6 indices, 4294967295 instances, from index 1 and instance 9 on, -4 added to each"), "{line}");
+}
+
+/// The lists hold four bytes for a window at least. One that was seen in part sets no limit a true draw
+/// could pass.
+#[test]
+fn no_more_windows_are_drawn_than_the_lists_can_hold() {
+    assert_eq!(Culled::new().most(), 139_810, "no list was seen");
+    // The two runs by night and by day, whose largest draws had 9,884 and 5,361 windows; a list seen in part; a long one.
+    for (bytes, most) in [(381_972, 95_493), (116_564, 32_768), (5_000, 32_768), (9_000_000, 139_810)] {
+        let culled = Culled::new();
+        culled.ran(&[(0x9000, bytes), (0x1000, 40)], 7);
+        assert_eq!(culled.most(), most, "{bytes}");
+    }
 }
 
 /// The limits in the shader come with the call, and it compiles.
@@ -155,12 +171,12 @@ mod on_a_device {
     }
 
     /// The copy the draw reads of `record`, the only one of its call.
-    fn copy_of(kind: u32, record: &[u32], limits: (u32, u32)) -> Vec<u32> {
+    fn copy_of(kind: u32, record: &[u32], limits: (u32, u32, u32)) -> Vec<u32> {
         copies_of(kind, 1, record, limits)
     }
 
     /// The copies the `max` draws of a call read of `record`, which has as many.
-    fn copies_of(kind: u32, max: u32, record: &[u32], limits: (u32, u32)) -> Vec<u32> {
+    fn copies_of(kind: u32, max: u32, record: &[u32], limits: (u32, u32, u32)) -> Vec<u32> {
         let host = host().unwrap();
         let back = host.read_back_buffer(Pool::ReadBack, 64).unwrap();
         let list = host.new_list().unwrap();
@@ -180,7 +196,7 @@ mod on_a_device {
     #[ignore = "requires a D3D12 device"]
     fn a_record_is_copied_as_it_is_or_as_a_draw_of_nothing() {
         const M: u32 = MOST;
-        let (most, no_limit) = ((M, ALL), (OF_ANY, ALL));
+        let (most, no_limit) = ((0, M, ALL), (0, OF_ANY, ALL));
         // True ones, among them those with no window, at the limit, and with numbers of the title's where they begin.
         for (kind, record, limits) in [
             (DRAW, vec![6, 0, 0, 0], most),
@@ -189,9 +205,9 @@ mod on_a_device {
             (DRAW, vec![1, M, 0, 0], most),
             (DRAW, vec![M, 1, ALL, ALL], most),
             (DRAW, vec![M, 16, 1, 2], no_limit),
-            (INDEXED, vec![36, 9_000, 4, -3_i32 as u32, 77], (M, 40)),
-            (INDEXED, vec![36, 0, ALL, 1, 1], (M, 40)),
-            (INDEXED, vec![6, 2, 0, 0, 0], (M, 6)),
+            (INDEXED, vec![36, 9_000, 4, -3_i32 as u32, 77], (0, M, 40)),
+            (INDEXED, vec![36, 0, ALL, 1, 1], (0, M, 40)),
+            (INDEXED, vec![6, 2, 0, 0, 0], (0, M, 6)),
         ] {
             assert_eq!(copy_of(kind, &record, limits), record, "{record:?}");
         }
@@ -202,10 +218,10 @@ mod on_a_device {
             (DRAW, vec![0x1_0000, 0x1_0000, 1, 1], most),
             (DRAW, vec![M + 1, 1, 0, 0], most),
             (DRAW, vec![M, 17, 1, 2], no_limit),
-            (INDEXED, vec![36, 9_000, 5, 0, 0], (M, 40)),
-            (INDEXED, vec![6, 1, ALL, 0, 0], (M, 40)),
-            (INDEXED, vec![41, 1, 0, 0, 0], (M, 40)),
-            (INDEXED, vec![36, M, 0, 0, 8], (M, 40)),
+            (INDEXED, vec![36, 9_000, 5, 0, 0], (0, M, 40)),
+            (INDEXED, vec![6, 1, ALL, 0, 0], (0, M, 40)),
+            (INDEXED, vec![41, 1, 0, 0, 0], (0, M, 40)),
+            (INDEXED, vec![36, M, 0, 0, 8], (0, M, 40)),
         ] {
             let mut nothing = record.clone();
             nothing[..2].fill(0);
@@ -220,6 +236,39 @@ mod on_a_device {
         assert_eq!((words[0], words[1]), (11, OF_ANY), "left out, and the largest that ran");
         let line = refused(&words).unwrap();
         assert!(line.contains("6 vertices, 4194304 instances, from vertex 5 and instance 9 on, of program 81749e9de9a48b7b"), "{line}");
+    }
+
+    /// As the title's own programs have them: 6 or 30 indices, some windows, and nothing else.
+    #[test]
+    #[ignore = "requires a D3D12 device"]
+    fn a_record_of_windows_has_one_form_and_any_other_draws_nothing() {
+        const WINDOWS: u32 = 40_000;
+        let limits = (EACH, WINDOWS, 3_000);
+        let look = |record: [u32; 5]| copy_of(INDEXED, &record, limits);
+        // (The other tests of a device count too.)
+        let counts = || guard().map_or([0; 4], |g| [0, 13, 14, 15].map(|at| g.read()[at]));
+        let before = counts();
+        // Those of a run, one with every window there can be, and one that draws nothing as it is.
+        let none_of_any = [7, 0, 9, 9, 9];
+        for each in [6, 30] {
+            for windows in [0, 1, 9_884, WINDOWS] {
+                let record = [each, windows, 0, 0, 0];
+                assert_eq!(look(record), record, "{record:?}");
+            }
+        }
+        assert_eq!(look(none_of_any), none_of_any);
+        // What an RX 9070 XT was given at its loads, then each number for itself, with sizes the look at the size let
+        // through.
+        let indices = [[50_908, 34, 1_030_590_824, 0, 0], [3_213_411_987, 1_020_984_593, 7, 8, 9], [2_900, 1_400, 0, 0, 0], [31, 5, 0, 0, 0], [7, 5, 0, 0, 0]];
+        let begins = [[30, 5, 1, 0, 0], [6, 5, 0, -4_i32 as u32, 0], [30, 5, 0, 0, 7]];
+        let windows = [[30, WINDOWS + 1, 0, 0, 0], [6, ALL, 0, 0, 0]];
+        for record in indices.iter().chain(&begins).chain(&windows) {
+            assert_eq!(look(*record), [0, 0, record[2], record[3], record[4]], "{record:?}");
+        }
+        // With a buffer that ends before a window does.
+        assert_eq!(copy_of(INDEXED, &[30, 5, 0, 0, 0], (EACH, WINDOWS, 29)), [0; 5]);
+        let now = counts();
+        assert_eq!([0, 1, 2, 3].map(|i| now[i] - before[i]), [11, 5, 3, 2], "left out, and those with a reason of their own");
     }
 
     fn compiled(text: &str, entry: PCSTR, target: PCSTR) -> windows::Win32::Graphics::Direct3D::ID3DBlob {
@@ -301,7 +350,7 @@ mod on_a_device {
             let rtv = host.rtv(0, Some(&target), None);
             l.ClearRenderTargetView(rtv, &[0.0; 4], None);
             let own = (&source, 0);
-            let copy = looked.then(|| looked_at(&list, own, (DRAW, 16, 1), (MOST, ALL), "5661fc67ffeefd94").unwrap());
+            let copy = looked.then(|| looked_at(&list, own, (DRAW, 16, 1), (0, MOST, ALL), "5661fc67ffeefd94").unwrap());
             let (from, at) = crate::indirect::checked_or_own(copy, own);
             l.OMSetRenderTargets(1, Some(&rtv), false, None);
             l.SetGraphicsRootSignature(&root);
