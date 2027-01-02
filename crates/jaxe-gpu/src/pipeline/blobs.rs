@@ -640,7 +640,7 @@ fn read_pack() -> Option<pack::Store> {
     }
     // The card, its driver, and the folder, which says how the blobs were made.
     let mut identity = blake3::Hasher::new();
-    identity.update(b"jaxe pipeline pack 1\0");
+    identity.update(bunt_names::old!(b"bunt pipeline pack 1\0"));
     identity.update(blobs.file_name().unwrap_or_default().as_encoded_bytes());
     let card = host.map(|h| (h.adapter_ids(), h.driver_version()));
     identity.update(format!("\0{card:?}").as_bytes());

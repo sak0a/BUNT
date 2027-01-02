@@ -388,7 +388,7 @@ fn a_listed_programs_other_products_keep_the_titles_arithmetic() {
 #[test]
 fn only_the_listed_programs_are_keyed_apart() {
     let key = |hash: u64| {
-        let mut f = Feed(blake3::Hasher::new());
+        let mut f = Feed(crate::key_sources::Hasher::new());
         (whole_places::feed(hash, &mut f), f.0.finalize())
     };
     let nothing = blake3::Hasher::new().finalize();

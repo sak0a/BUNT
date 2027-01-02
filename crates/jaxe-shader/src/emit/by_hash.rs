@@ -289,7 +289,7 @@ fn lod_trials_require_amd_windows_and_the_selected_rdna3_adapter() {
 
 #[test]
 fn lod_fix_keys_only_exact_programs_on_the_selected_host() {
-    let selected = |len, fnv| feed_code(&mut Feed(blake3::Hasher::new()), len, fnv);
+    let selected = |len, fnv| feed_code(&mut Feed(crate::key_sources::Hasher::new()), len, fnv);
     for amd in [false, true] {
         let prior = super::lower::TEST_HOST_AMD.replace(Some(amd));
         for &(id, ref code) in LOD_FADES.iter().chain(ALL_FADES).chain(WIDE_FADES) {
@@ -1122,7 +1122,7 @@ pub fn rules_for(container: &[u8]) -> [u8; 32] {
         return NO_RULES;
     };
     let h = hash(&c);
-    let mut f = Feed(blake3::Hasher::new());
+    let mut f = Feed(crate::key_sources::Hasher::new());
     let mut any = false;
     // [`CODE`], by the code of the program `translate` builds from
     // (`NativeProgram::patched_code`), on this host
@@ -1329,7 +1329,7 @@ fn feed_lowering(f: &mut Feed, l: Lowering) -> bool {
 
 /// The encoding [`rules_for`] digests: every number as 8 bytes little-endian, a list with its
 /// length first, a choice by a number of its own.
-pub(super) struct Feed(blake3::Hasher);
+pub(super) struct Feed(crate::key_sources::Hasher);
 
 impl Feed {
     pub(super) fn u64(&mut self, v: u64) {
@@ -1468,7 +1468,7 @@ mod tests {
     #[test]
     fn the_far_lamps_sample_cube_arrays_under_a_key_of_their_own() {
         let digest = |l: Lowering| {
-            let mut f = Feed(blake3::Hasher::new());
+            let mut f = Feed(crate::key_sources::Hasher::new());
             feed_lowering(&mut f, l).then(|| f.0.finalize())
         };
         assert_eq!(CUBE_ARRAYS.len(), 6);
@@ -1482,7 +1482,7 @@ mod tests {
         }
         assert_eq!(digest(Lowering::default()), None);
         // A program of another list keeps the digest it had before this one.
-        let mut was = Feed(blake3::Hasher::new());
+        let mut was = Feed(crate::key_sources::Hasher::new());
         was.u64(4);
         for on in [true, false, false, false, false] {
             was.bool(on);
@@ -1561,7 +1561,7 @@ fn nvidia_4gb_changes_only_named_shadow_and_cable_programs() {
         assert!(status.success());
         return;
     }
-    let keyed = |len, fnv| feed_code(&mut Feed(blake3::Hasher::new()), len, fnv);
+    let keyed = |len, fnv| feed_code(&mut Feed(crate::key_sources::Hasher::new()), len, fnv);
     super::set_host_max_wave(32);
     for active in [false, true, false] {
         crate::native::set_nvidia_4gb(active);

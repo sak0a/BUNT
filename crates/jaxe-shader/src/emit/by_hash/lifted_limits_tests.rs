@@ -91,7 +91,7 @@ fn a_limit_some_path_does_not_test_is_not_lifted() {
 #[test]
 fn only_the_classifier_is_keyed_apart() {
     let key = |hash: u64| {
-        let mut f = Feed(blake3::Hasher::new());
+        let mut f = Feed(crate::key_sources::Hasher::new());
         (lifted_limits::feed(hash, &mut f), f.0.finalize())
     };
     let nothing = blake3::Hasher::new().finalize();

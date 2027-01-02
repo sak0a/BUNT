@@ -62,7 +62,7 @@ impl Sdk {
         let compiler = dir.join("dxcompiler.dll");
         let validator = dir.join("dxil.dll");
         let mut hash = blake3::Hasher::new();
-        hash.update(include_bytes!("dxc.rs"));
+        hash.update(&bunt_names::was_bytes(include_bytes!("dxc.rs")));
         for path in [&compiler, &validator] {
             hash.update(&std::fs::read(path).ok()?);
         }

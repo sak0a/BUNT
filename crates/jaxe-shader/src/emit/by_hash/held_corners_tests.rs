@@ -135,7 +135,7 @@ fn another_program_and_another_card_have_the_translation_they_had() {
 fn only_the_one_program_is_keyed_apart_and_only_on_an_rtx_50() {
     let key = |hash: u64, rtx50: bool| {
         let was = held_corners::CARD.replace(Some(rtx50));
-        let mut f = Feed(blake3::Hasher::new());
+        let mut f = Feed(crate::key_sources::Hasher::new());
         let any = held_corners::feed(hash, &mut f);
         held_corners::CARD.set(was);
         (any, f.0.finalize())

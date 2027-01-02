@@ -50,7 +50,7 @@ pub(crate) fn check() -> bool {
             .get_or_init(|| std::env::var_os("JAXE_DSTORAGE_CACHE_CHECK").is_some_and(|v| v == "1"))
 }
 
-const MAGIC: &[u8; 16] = b"jaxe dstorage\0\0\0";
+const MAGIC: &[u8; 16] = bunt_names::old!(b"bunt dstorage\0\0\0");
 /// The layout of the two files.
 const FORMAT: u32 = 1;
 /// Magic and identity.
@@ -296,8 +296,10 @@ fn identity() -> [u8; 32] {
     let mut hash = blake3::Hasher::new();
     hash.update(&FORMAT.to_le_bytes());
     for part in jaxe_formats::bcpack::IDENTITY {
+        // The gigabytes of the store are good for the decoder they were made with, whatever its files call us.
+        let part = bunt_names::was_bytes(part);
         hash.update(&(part.len() as u64).to_le_bytes());
-        hash.update(part);
+        hash.update(&part);
     }
     // Keep comparisons between the reference and fast decoders independent.
     hash.update(&[

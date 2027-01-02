@@ -43,7 +43,7 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock, RwLockReadGuard};
 /// A pipeline's name (`super::name`), its 32 hex digits as bytes.
 pub(super) type Name = [u8; 16];
 
-const MAGIC: &[u8; 8] = b"JAXEPSO1";
+const MAGIC: &[u8; 8] = bunt_names::old!(b"BUNTPSO1");
 /// The magic, the identity, their check and eight zeros.
 const HEAD: usize = 64;
 const MARK: &[u8; 4] = b"BLOB";

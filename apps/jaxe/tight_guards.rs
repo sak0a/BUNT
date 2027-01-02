@@ -13,9 +13,10 @@ pub fn all_different(files: &[(String, Vec<u8>)]) -> Result<(), String> {
 
 /// The line by which a tight text names the text it was compared with: `name` below `shaders/replace`, and the hash of
 /// `base`. Of the text and not of the compiled file: that is another one with every version of DXC, and the text is what
-/// the comparison was about. Git may write other line ends on Windows, so they do not count.
+/// the comparison was about. Git may write other line ends on Windows, so they do not count, and neither do the names we had
+/// before.
 pub fn base_line(name: &str, base: &str) -> String {
-    format!("// Base: {name}, BLAKE3 {}", blake3::hash(base.replace("\r\n", "\n").as_bytes()).to_hex())
+    format!("// Base: {name}, BLAKE3 {}", blake3::hash(bunt_names::was(&base.replace("\r\n", "\n")).as_bytes()).to_hex())
 }
 
 /// Whether the tight text `text` was compared with `base` as it is now.

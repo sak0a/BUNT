@@ -6,10 +6,11 @@ use std::sync::{Mutex, OnceLock};
 
 const LIMIT: usize = 2048;
 const NAME: &str = "warm-order-v1.txt";
+const HEAD: &str = bunt_names::old_text!(b"BUNT-WARM-1 ");
 fn encode(keys: &[String]) -> String {
     let payload = keys.join("\n");
     format!(
-        "JAXE-WARM-1 {}\n{}",
+        "{HEAD}{}\n{}",
         blake3::hash(payload.as_bytes()).to_hex(),
         payload
     )
@@ -20,7 +21,7 @@ pub(super) fn decode(text: &str) -> Option<Vec<&str>> {
         return None;
     }
     let (header, payload) = text.split_once('\n')?;
-    if header.strip_prefix("JAXE-WARM-1 ")? != blake3::hash(payload.as_bytes()).to_hex().as_str() {
+    if header.strip_prefix(HEAD)? != blake3::hash(payload.as_bytes()).to_hex().as_str() {
         return None;
     }
     let mut seen = HashSet::new();

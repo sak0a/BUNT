@@ -6,7 +6,7 @@ use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
-const HEADER: &[u8] = b"JaxeShaders2\n";
+const HEADER: &[u8] = bunt_names::old!(b"BuntShaders2\n");
 const CATALOG: &str = "pipelines/created-pipelines.bin";
 const SHADERS: &str = "pipelines/created-shaders.bin";
 const MAX: u64 = 8 << 30;

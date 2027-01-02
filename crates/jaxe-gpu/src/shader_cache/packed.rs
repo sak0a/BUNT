@@ -9,7 +9,7 @@ use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ
 use windows_sys::Win32::System::Memory::*;
 
 const NAME: &str = "translations-v1.pack";
-const HEADER: &[u8] = b"JAXEPK01";
+const HEADER: &[u8] = bunt_names::old!(b"BUNTPK01");
 const MAX: usize = 64 << 20;
 type Key = [u8; 32];
 
@@ -298,7 +298,7 @@ fn mapped_snapshot_round_trips_and_rejects_truncation() {
     assert!(Pack::open(&dir).is_none());
     drop(start_file(&dir).unwrap());
     assert_eq!(std::fs::read(dir.join(NAME)).unwrap(), HEADER);
-    std::fs::write(dir.join(NAME), b"JAXEPK01broken").unwrap();
+    std::fs::write(dir.join(NAME), bunt_names::old!(b"BUNTPK01broken")).unwrap();
     assert!(Pack::open(&dir).is_none());
     let mut writer = start_file(&dir).unwrap();
     writer.write_all(key.as_bytes()).unwrap();

@@ -17,7 +17,8 @@ fn the_decoder_is_checked_out_with_unix_line_endings() {
 fn a_change_that_empties_every_store_is_made_on_purpose() {
     let mut hash = 0xcbf2_9ce4_8422_2325u64;
     for part in &IDENTITY[1..] {
-        for &byte in (part.len() as u64).to_le_bytes().iter().chain(*part) {
+        let part = bunt_names::was_bytes(part);
+        for &byte in (part.len() as u64).to_le_bytes().iter().chain(&*part) {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
         }
     }

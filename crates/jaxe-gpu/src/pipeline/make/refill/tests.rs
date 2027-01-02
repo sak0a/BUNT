@@ -94,9 +94,9 @@ fn only_a_whole_note_of_this_card_and_folder_is_read() {
     assert_eq!(parse(&text, &"b".repeat(32)), None);
     for bad in [
         "",
-        "JAXE-FILL-1",
+        HEAD,
         &text[..text.len() - 3],
-        "JAXE-FILL-1 a 1 2 3",
+        &format!("{HEAD} a 1 2 3"),
         &format!("{text} 4"),
     ] {
         assert_eq!(parse(bad, &here), None, "{bad:?}");

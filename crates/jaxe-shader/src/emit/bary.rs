@@ -30,10 +30,10 @@ use crate::ShaderError;
 use crate::dxbc::{Container, FourCC};
 
 /// The name of the weights input.
-pub const BARY_NAME: &str = "JAXEBARY";
+pub const BARY_NAME: &str = bunt_names::BARY;
 
 /// The start of the names of the inputs that hold one vertex's value of an attribute.
-pub const VERTEX_PREFIX: &str = "JAXEV";
+pub const VERTEX_PREFIX: &str = bunt_names::VERTEX;
 
 /// The name of the input that holds vertex `k`'s value (1 or 2) of the attribute `name`
 /// (its semantic index is the attribute's).

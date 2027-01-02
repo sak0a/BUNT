@@ -55,7 +55,7 @@ fn reflection_rules_match_only_the_stored_code_and_key_their_lds() {
         let len = length(fnv);
         assert_eq!(lds_rule(len, fnv), allocation);
         let mut occupied = vec![false; len];
-        let mut expected = Feed(blake3::Hasher::new());
+        let mut expected = Feed(crate::key_sources::Hasher::new());
         assert_eq!(code_rules_for(len, fnv).count(), count);
         // The head and the loop have unused words padded with s_nop. Every
         // other replacement must fit exactly, without erasing the next instruction.
@@ -89,11 +89,11 @@ fn reflection_rules_match_only_the_stored_code_and_key_their_lds() {
             expected.u64(10);
             expected.u32(bytes);
         }
-        let mut actual = Feed(blake3::Hasher::new());
+        let mut actual = Feed(crate::key_sources::Hasher::new());
         assert!(feed_code(&mut actual, len, fnv));
         assert_eq!(actual.0.finalize(), expected.0.finalize());
         for (n, hash) in [(len + 4, fnv), (len, fnv ^ 1)] {
-            let mut empty = Feed(blake3::Hasher::new());
+            let mut empty = Feed(crate::key_sources::Hasher::new());
             assert!(!feed_code(&mut empty, n, hash));
             assert_eq!(empty.0.finalize(), blake3::hash(&[]));
         }

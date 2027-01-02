@@ -99,7 +99,7 @@ fn before_road_test(source: &str) -> Option<String> {
     if source != include_str!("../../jaxe-shader/src/lib.rs") {
         return None;
     }
-    let fnv = source.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+    let fnv = bunt_names::was(source).bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
     });
     (fnv == 0x17bb_52da_77ec_63de)
@@ -158,11 +158,11 @@ fn hash_switch_values(
         // Explicit rollback and speculative preload retain the original key.
         if *name == "JAXE_SHADER_WORK" {
             if work {
-                hash.update(b"JAXE_SHADER_WORK=1\0");
+                hash.update(bunt_names::old!(b"BUNT_SHADER_WORK=1\0"));
             }
             continue;
         }
-        hash.update(name.as_bytes());
+        hash.update(bunt_names::was(name).as_bytes());
         hash.update(b"=");
         // Play and the preparation turn this one on where nobody says anything
         // (`launch_defaults`). Off in so many words is what no word was until
@@ -241,7 +241,7 @@ fn build(identity: Identity) -> &'static [u8; 32] {
             let prior = (identity == Identity::BeforeRoadTest)
                 .then(|| before_road_test(source))
                 .flatten();
-            let source = prior.as_deref().unwrap_or(source);
+            let source = bunt_names::was(prior.as_deref().unwrap_or(source));
             hash.update(&(source.len() as u64).to_le_bytes());
             hash.update(source.as_bytes());
         }
@@ -251,12 +251,12 @@ fn build(identity: Identity) -> &'static [u8; 32] {
         if identity != Identity::Current {
             // Frozen identity of the last compatible unsealed format (#466).
             // Preserve all of the current translator, host and per-program checks.
-            let source = include_bytes!("../../jaxe-shader/key-sources/37b9d61/shader_cache.rs");
+            let source = bunt_names::was_bytes(include_bytes!("../../jaxe-shader/key-sources/37b9d61/shader_cache.rs"));
             hash.update(&(source.len() as u64).to_le_bytes());
-            hash.update(source);
+            hash.update(&source);
             hash.update(b"0.1.0");
         } else {
-            hash.update(b"jaxe-host-shader-v1");
+            hash.update(bunt_names::old!(b"bunt-host-shader-v1"));
         }
         hash.update(&limit.to_le_bytes());
         // So are the view heap's null slot (it differs by host GPU) and the
@@ -309,6 +309,82 @@ fn build(identity: Identity) -> &'static [u8; 32] {
         }
         *hash.finalize().as_bytes()
     })
+}
+
+/// The keys of every kind of card, one line each, to compare two versions: run it in both, with `--ignored --nocapture`.
+/// A process has one card only, so each comes from a new one.
+#[test]
+#[ignore = "prints the keys, to compare them with another version's"]
+fn the_keys_of_every_kind_of_card() {
+    use jaxe_shader::emit;
+    const CHILD: &str = "JAXE_TEST_KEYS_OF";
+    // (name, Radeon, its generation, waves, 16 bit, switches)
+    type Card = (&'static str, bool, u8, u32, bool, &'static [(&'static str, &'static str)]);
+    const CARDS: &[Card] = &[
+        ("GeForce", false, 0, 32, true, &[]),
+        ("GeForce without its waves told", false, 0, 0, false, &[]),
+        ("RX 5000", true, 1, 64, true, &[]),
+        ("RX 6000", true, 2, 64, true, &[("JAXE_RX6000_LIVE_LANES", "1")]),
+        ("RX 7000", true, 3, 64, true, &[]),
+        ("RX 9000", true, 4, 64, true, &[]),
+        (
+            "RX 9000 as the launcher starts it",
+            true,
+            4,
+            64,
+            true,
+            &[
+                ("JAXE_UNIFORM_LOADS", "1"),
+                ("JAXE_JOIN_EDGES", "1"),
+                ("JAXE_SMEM_VEC", "1"),
+                ("JAXE_SHADER_OPT", "511"),
+            ],
+        ),
+        ("RX 9000 in waves of 32", true, 4, 32, true, &[("JAXE_FAST_FP", "0"), ("JAXE_MESH_ONCE", "1")]),
+        ("the passes of shader work", true, 0, 64, false, &[("JAXE_SHADER_WORK", "1")]),
+    ];
+    if let Ok(name) = std::env::var(CHILD) {
+        let card = CARDS.iter().find(|card| card.0 == name).unwrap();
+        emit::set_host_amd(card.1);
+        emit::set_host_rdna(card.2 > 0);
+        emit::set_host_rdna2(card.2 == 2);
+        emit::set_host_rx6000(card.2 == 2);
+        if card.2 == 3 {
+            emit::set_host_rdna3(0x744c, "AMD Radeon RX 7900 XTX");
+        }
+        emit::set_host_max_wave(card.3);
+        emit::set_host_native_16bit(card.4);
+        emit::set_host_nvidia(!card.1);
+        let hex = |key: &[u8; 32]| key.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        for (what, identity) in [
+            ("now", Identity::Current),
+            ("before the seal", Identity::Unsealed),
+            ("before the road test", Identity::BeforeRoadTest),
+        ] {
+            println!("KEY {name} | {what} | {}", hex(build(identity)));
+        }
+        return;
+    }
+    for card in CARDS {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child.args([
+            "--exact",
+            "shader_cache::the_keys_of_every_kind_of_card",
+            "--ignored",
+            "--nocapture",
+        ]);
+        for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("JAXE_")) {
+            child.env_remove(name);
+        }
+        let said = child.env(CHILD, card.0).envs(card.5.iter().copied()).output().unwrap();
+        let said = String::from_utf8_lossy(&said.stdout);
+        let keys: Vec<_> =
+            said.lines().filter_map(|line| line.find("KEY ").map(|at| &line[at..])).collect();
+        assert_eq!(keys.len(), 3, "{}: {said}", card.0);
+        for key in keys {
+            println!("{key}");
+        }
+    }
 }
 
 /// The translation of a console shader container, from the cache when

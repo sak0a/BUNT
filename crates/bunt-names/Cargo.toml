@@ -1,0 +1,11 @@
+[package]
+name = "bunt-names"
+description = "The names that Jaxe had for what has BUNT's now, for everything that was written under them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

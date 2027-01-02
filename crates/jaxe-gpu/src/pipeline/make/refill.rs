@@ -35,6 +35,7 @@ const SLOW: Duration = Duration::from_millis(40);
 const SLOW_ONE_IN: usize = 7;
 const LOSSES: u32 = 2;
 const FILE: &str = "driver-fill-v1.txt";
+const HEAD: &str = bunt_names::old_text!(b"BUNT-FILL-1");
 /// How often what was given is written down.
 const NOTE_EVERY: Duration = Duration::from_secs(20);
 
@@ -110,7 +111,7 @@ fn judge(sample: usize, timed: usize, slow: usize, before: Note) -> (Verdict, No
 /// The note in `text`, if it is of `place`.
 fn parse(text: &str, place: &str) -> Option<Note> {
     let mut words = text.split_ascii_whitespace();
-    if words.next()? != "JAXE-FILL-1" || words.next()? != place {
+    if words.next()? != HEAD || words.next()? != place {
         return None;
     }
     let note = Note {
@@ -124,7 +125,7 @@ fn parse(text: &str, place: &str) -> Option<Note> {
 fn write(dir: &Path, place: &str, note: Note) {
     let tmp = dir.join(format!("{FILE}.{}.tmp", std::process::id()));
     let text = format!(
-        "JAXE-FILL-1 {place} {} {} {}\n",
+        "{HEAD} {place} {} {} {}\n",
         note.given, note.of, note.losses
     );
     if let Err(error) =

@@ -153,7 +153,7 @@ fn fog_keys_require_the_right_program_and_coordinates_require_the_right_table() 
         let prior = crate::emit::lower::TEST_HOST_AMD.replace(Some(amd));
         let expected = amd && matches!(mode, "1" | "coords");
         for hash in [0xe1a4_af1d_3785_a7ab, 0xdb96_7f7b_25eb_a39a] {
-            assert!(!feed(hash, &mut Feed(blake3::Hasher::new())));
+            assert!(!feed(hash, &mut Feed(crate::key_sources::Hasher::new())));
         }
         for (hash, kind, table_offset_dwords, lower_bound) in [
             (0x022e_b453_1da1_421b, ResourceType::Uav, 24, 56),
@@ -170,7 +170,7 @@ fn fog_keys_require_the_right_program_and_coordinates_require_the_right_table() 
                 user_data: 5,
                 slot: 0,
             };
-            assert_eq!(feed(hash, &mut Feed(blake3::Hasher::new())), expected);
+            assert_eq!(feed(hash, &mut Feed(crate::key_sources::Hasher::new())), expected);
             assert_eq!(fog_coordinate(hash, &u), expected);
             assert!(!fog_coordinate(hash ^ 1, &u));
             assert!(!fog_coordinate(hash, &UsedResource { user_data: 6, ..u }));
@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn history_keys_only_four_resolves_and_pairs_all_six_bounds() {
         let enabled = options().history;
-        let keyed = |len, fnv| feed_code(&mut Feed(blake3::Hasher::new()), len, fnv);
+        let keyed = |len, fnv| feed_code(&mut Feed(crate::key_sources::Hasher::new()), len, fnv);
         for ((len, fnv), edits, at, age) in [
             (NO_ALPHA, NO_ALPHA_EDITS, 0x26f0, 26),
             (FULL, &FULL_EDITS, 0x2b44, 30),

@@ -208,7 +208,7 @@ fn reads(dxil: &[u8]) -> Vec<BTreeSet<u32>> {
 fn translated(code: &[u8], on: bool, entry: (usize, u64)) -> (Vec<u8>, bool) {
     TEST_PROGRAM.set(Some((on, entry.0, entry.1)));
     let dxil = emit_group_memory_cs(code);
-    let mut f = Feed(blake3::Hasher::new());
+    let mut f = Feed(crate::key_sources::Hasher::new());
     let keyed = feed(code, &mut f);
     assert_eq!(keyed, f.0.finalize() != blake3::Hasher::new().finalize());
     TEST_PROGRAM.set(None);
@@ -279,6 +279,6 @@ fn the_list_takes_a_program_by_length_and_hash_together() {
         assert!(len % 4 == 0 && !PROGRAMS[..n].contains(&(len, fnv)));
         // Another program of that length.
         let code = vec![0; len];
-        assert!(!fenced(&code) && !feed(&code, &mut Feed(blake3::Hasher::new())));
+        assert!(!fenced(&code) && !feed(&code, &mut Feed(crate::key_sources::Hasher::new())));
     }
 }

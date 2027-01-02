@@ -102,6 +102,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "bunt-names"
+version = "0.1.0"
+
+[[package]]
 name = "cc"
 version = "1.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -238,6 +242,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "blake3",
+ "bunt-names",
  "clap",
  "jaxe-coop",
  "jaxe-coop-shell",
@@ -287,6 +292,7 @@ name = "jaxe-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bunt-names",
  "thiserror",
  "tracing",
  "tracing-subscriber",
@@ -296,6 +302,7 @@ dependencies = [
 name = "jaxe-formats"
 version = "0.1.0"
 dependencies = [
+ "bunt-names",
  "fast-bcpack",
 ]
 
@@ -320,6 +327,7 @@ dependencies = [
  "anyhow",
  "ash",
  "blake3",
+ "bunt-names",
  "cc",
  "jaxe-core",
  "jaxe-formats",
@@ -337,6 +345,7 @@ name = "jaxe-hle"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "bunt-names",
  "jaxe-abi",
  "jaxe-core",
  "jaxe-formats",
@@ -395,6 +404,7 @@ name = "jaxe-shader"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "bunt-names",
  "jaxe-tracy",
  "thiserror",
  "windows",

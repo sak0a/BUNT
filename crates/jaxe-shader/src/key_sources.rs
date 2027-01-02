@@ -375,9 +375,31 @@ pub(crate) fn keyed(path: &str, text: &'static str) -> &'static str {
         .map_or(text, |k| k.upstream)
 }
 
-/// FNV-1a, 64 bits.
+/// A hasher of what makes a key. The texts of source files go in as they were under the old names ([`bunt_names::was`]).
+pub(crate) struct Hasher(blake3::Hasher);
+
+impl Hasher {
+    pub(crate) fn new() -> Self {
+        Self(blake3::Hasher::new())
+    }
+
+    pub(crate) fn update(&mut self, bytes: &[u8]) {
+        // A number or a word is no file.
+        if bytes.len() < 64 {
+            self.0.update(bytes);
+        } else {
+            self.0.update(&bunt_names::was_bytes(bytes));
+        }
+    }
+
+    pub(crate) fn finalize(&self) -> blake3::Hash {
+        self.0.finalize()
+    }
+}
+
+/// FNV-1a, 64 bits, of the text as it was under the old names.
 fn fnv(text: &str) -> u64 {
-    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+    bunt_names::was(text).bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
     })
 }
@@ -511,6 +533,7 @@ mod tests {
         };
         let mut out = Vec::new();
         for text in crate::sources() {
+            let text = bunt_names::was(text);
             out.extend_from_slice(&(text.len() as u64).to_le_bytes());
             out.extend_from_slice(text.as_bytes());
         }

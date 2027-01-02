@@ -11,6 +11,7 @@ publish = false
 
 [workspace.dependencies]
 # Internal crates
+bunt-names = { path = "crates/bunt-names" }
 jaxe-core = { path = "crates/jaxe-core" }
 jaxe-pe = { path = "crates/jaxe-pe" }
 jaxe-loader = { path = "crates/jaxe-loader" }
