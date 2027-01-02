@@ -56,7 +56,7 @@ mod hlsl {
 
         /// With the functions of `src` that are one `return` on one line.
         pub fn with_functions(mut self, src: &str) -> Self {
-            for line in src.lines().filter(|l| l.starts_with("float")) {
+            for line in src.lines().filter(|l| l.starts_with("float") || l.starts_with("uint")) {
                 let Some((head, body)) = line.split_once(") { return ") else { continue };
                 let Some((name, params)) = head.split_once('(') else { continue };
                 let params = params.split(", ").map(|p| p.rsplit(' ').next().unwrap().to_owned()).collect();
@@ -279,6 +279,7 @@ mod hlsl {
             "+" => U(a.wrapping_add(b)),
             "-" => U(a.wrapping_sub(b)),
             "*" => U(a.wrapping_mul(b)),
+            "/" => U(a / b),
             "|" => U(a | b),
             "^" => U(a ^ b),
             "&" => U(a & b),
@@ -720,5 +721,100 @@ fn the_ray_check_of_the_replacements_takes_only_rays_that_go_somewhere() {
     }
     for nowhere in [[0.0; 3], [-0.0, 0.0, -0.0], [1e-45, -1e-40, 0.0]] {
         assert!(!sound(at, nowhere), "{nowhere:?}");
+    }
+}
+
+/// The rays' bins (CS_GenerateRayBinOffsets) get no more rays together than their cell has, whatever the eight counts
+/// and the stride are, and the title's own counts stay as they are.
+#[test]
+fn a_cells_ray_bins_take_no_more_rays_than_the_cell_has() {
+    let text = source("shader-work/2809db6c31de483d");
+    const CELLS: u32 = 15 * 17;
+    let taken = |stride: u32, counts: [u32; 8]| {
+        let mut env = Env::default()
+            .with("stride", Val::U(stride))
+            .with("dims.x", Val::U(15))
+            .with("dims.y", Val::U(17))
+            .with("running", Val::U(0));
+        env.run(text.lines(), &["share", "most_rays"]);
+        let line = text.lines().find(|l| l.trim().starts_with("uint c = ")).unwrap().replace("asuint(srv_counts[idx_base + j].x)", "memory");
+        counts.map(|count| {
+            env.vars.insert("memory".into(), Val::U(count));
+            env.run([line.as_str()].into_iter(), &["c"]);
+            let (c, running) = (env.vars["c"].uint(), env.vars["running"].uint());
+            env.vars.insert("running".into(), Val::U(running + c));
+            c
+        })
+    };
+    for stride in [1, 2, 4, 16] {
+        let all = stride << 15;
+        for own in [[0; 8], [all, 0, 0, 0, 0, 0, 0, 0], [all / 8; 8], [1, 0, 33, all - 64, 30, 0, 0, 0]] {
+            assert_eq!(taken(stride, own), own, "stride {stride}");
+        }
+    }
+    for stride in [0, 1, 4, 4096 / CELLS, 4096 / CELLS + 1, 4096, u32::MAX] {
+        for foreign in [[u32::MAX; 8], [1.0f32.to_bits(); 8], [0, 0, 0, 0, 0, 0, 0, 1 << 31], [1 << 27; 8]] {
+            let rays: u32 = taken(stride, foreign).iter().sum();
+            assert!(rays <= (1 << 27) / CELLS, "stride {stride}: {rays} rays");
+        }
+    }
+}
+
+/// A loop whose end comes from memory has to end when that memory is not the title's (a load that gives the last world
+/// back): a text here does not go through the translator, which stops every loop after 4,096 passes.
+#[test]
+fn a_number_from_memory_ends_no_loop_later_than_the_titles_own_can() {
+    let ends = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace/memory_ends.hlsli"),
+    )
+    .unwrap()
+    .replace("\n{\n    return ", " { return ");
+    const LIGHT: u32 = 12 * 32 - 1;
+    // The file, what ends the loop, where it is read, how often that stands there, and the most the title can have.
+    for (file, name, memory, times, most) in [
+        ("2561af9577c47289", "_10871", "max(meet[MEET_BINS + 1u], meet[MEET_BINS + 7u])", 1, LIGHT),
+        ("6871d6e4b3ac9a10", "mx", "mm.y", 1, LIGHT),
+        ("926c46bab3b86bd6", "mx", "mm.y", 1, LIGHT),
+        ("a10179ab7eda0dc3", "mx", "mm.y", 1, LIGHT),
+        ("07fb4c723c4241ed", "n", "vols.Load(vs)", 1, 4096),
+        ("d72397c79be4bd1a", "n", "vols.Load(vs)", 1, 4096),
+        ("d3c330847c597f3c", "count", "records.Load(rs)", 2, 4096),
+        ("ecbdc68c0c21db6f", "count", "records.Load(rs)", 2, 4096),
+        ("1aa247ed3653b616", "slices", "raw_u(grid, 0x514u)", 1, 4096),
+        ("a1bf269d5b19f025", "n", "counts.Load((min(at < shift ? off : at, MAX_BYTE) >> 2u) << 2u)", 1, 4096 * 256),
+        ("fast-cs/b1317a69b11072be", "count", "asuint(bufCount[min(count_idx, MAX_ELEMENT)].x)", 1, 4096 * 256),
+        ("fast-cs/0aa7934094794dbf", "header.w", "header.w", 1, 4096),
+        ("fast-cs/0aa7934094794dbf", "operations", "program[table + pc++]", 1, 4096),
+        ("by-hand/5cf00dc39042edaf", "planes", "w2.y >> 24", 1, 11),
+    ] {
+        let text = source(file);
+        let stated = |name: &str| {
+            let mut lines = text.lines().chain(ends.lines());
+            let number = lines.find_map(|l| l.strip_prefix(&format!("static const uint {name} = "))?.split(';').next());
+            number.map_or(Val::U(0), |number| Env::default().eval(number))
+        };
+        let read: Vec<&str> = text
+            .split(&format!(" {name} = "))
+            .skip(1)
+            .filter_map(|after| after.split(';').next().filter(|expr| expr.contains(memory)))
+            .collect();
+        assert_eq!(read.len(), times, "{file}: {name} from {memory}");
+        for expr in read {
+            let end = |number: u32| {
+                Env::default()
+                    .with_functions(&ends)
+                    .with("LAST_LIGHT", stated("LAST_LIGHT"))
+                    .with("MOST_PLANES", stated("MOST_PLANES"))
+                    .with("memory", Val::U(number))
+                    .eval(&expr.replace(memory, "memory"))
+                    .uint()
+            };
+            for own in [0, 1, 11, 31, 32, 255, LIGHT, most - 1, most].into_iter().filter(|&n| n <= most) {
+                assert_eq!(end(own), own, "{file}: {name} of the title's own");
+            }
+            for foreign in [most + 1, 1 << 27, 1.0f32.to_bits(), (-1.0f32).to_bits(), u32::MAX - 1, u32::MAX] {
+                assert!(end(foreign) <= most, "{file}: {name} of {foreign:#x} is {}", end(foreign));
+            }
+        }
     }
 }

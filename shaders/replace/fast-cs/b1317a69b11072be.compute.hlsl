@@ -29,13 +29,15 @@
 //      loops (the translation reloaded table_lists + createHandleFromHeap 3x per element).
 //   3. Replaces the original 32-lane intra-wave scan + serial 7-iteration thread-0 sum with
 //      a 100% wave-size-independent 16x16 two-level TGSM exclusive prefix sum (zero `Wave*` ops,
-//      zero `SV_GroupIndex` wave-mapping assumptions) and removes the artificial 4096 loop cap.
+//      zero `SV_GroupIndex` wave-mapping assumptions) and removes the artificial 4096 loop cap
+//      (its end is that of memory_ends.hlsli).
 //   4. Uniform early return when `group != 0u` or `count == 0u` (0 barriers, 0 TGSM traffic, and
 //      no overlapping writes from any non-zero workgroup).
 //   5. Preserves `MAX_ELEMENT` (134,217,727) clamping and uses `view_heap_layout.hlsli` (NULL_SLOT)
 //      for 1M and 2M descriptor-heap builds.
 
 #include "view_heap_layout.hlsli"
+#include "memory_ends.hlsli"
 
 cbuffer UserData : register(b0, space0)
 {
@@ -68,7 +70,7 @@ void main(uint3 gid : SV_GroupID, uint tid : SV_GroupIndex)
 
     // Hoist count load; uniform early-exit if there are no elements to sort.
     RWBuffer<float4> bufCount = ResourceDescriptorHeap[table_slot(table0, 64u)];
-    uint count = asuint(bufCount[min(count_idx, MAX_ELEMENT)].x);
+    uint count = own_count(asuint(bufCount[min(count_idx, MAX_ELEMENT)].x), 256u);
     if (count == 0u)
         return;
 
