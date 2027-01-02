@@ -593,6 +593,7 @@ mod every_translator_file {
             || f == "emit/bitcode/mesh_counts.rs" // the same
             || f.starts_with("emit/bitcode/opt/arms") // in the key of the programs it is on for
             || f.starts_with("emit/direct_views") // the same
+            || f == "emit/bitcode/opt/atoms_census.rs" // a count, made for tests alone
             || matches!(f, "emit/mesh_emu.rs" | "emit/bary.rs"); // Emulation-only inputs in sources()
         let missing: Vec<_> = files
             .iter()

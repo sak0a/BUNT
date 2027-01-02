@@ -1645,3 +1645,7 @@ mod tests;
 #[cfg(test)]
 #[path = "arms_census.rs"]
 pub(in crate::emit) mod census;
+
+#[cfg(test)]
+#[path = "atoms_census.rs"]
+mod atoms;

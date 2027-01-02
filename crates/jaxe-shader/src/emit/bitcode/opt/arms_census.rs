@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use super::atoms::{Atoms, GATHERED};
 use super::{Ground, LOOKS, Twins, Ways};
 use crate::emit::bitcode::opt::{Effect, Module};
 use crate::emit::bitcode::{Op, V, for_each_operand};
@@ -59,6 +60,8 @@ struct Row {
     left: usize,
     arms: Vec<Found>,
     capped: bool,
+    /// Atomics of one lane, and what the clean-up leaves of a few more (`atoms_census.rs`).
+    atoms: Atoms,
 }
 
 const RUN: usize = 24;
@@ -154,6 +157,7 @@ impl Module {
             }
         }
         row.again = [0, 1].map(|n| covered.iter().filter(|c| c[n]).count());
+        row.atoms = self.atoms(&g, &number);
         row
     }
 
@@ -273,8 +277,13 @@ fn count(input: &[u8]) -> Option<Program> {
     })
 }
 
+/// The atomics of a made-up program.
+pub(super) fn atoms_of(container: &[u8]) -> Option<Atoms> {
+    count(container).map(|p| p.row.atoms)
+}
+
 /// What a rule could take from one program at most, as a share of its instructions.
-const RULES: [(&str, fn(&Program) -> f64); 5] = [
+const RULES: [(&str, fn(&Program) -> f64); 10] = [
     ("A views handed over directly", |p| p.row.view_work as f64),
     // (twenty instructions in place of one)
     ("B tests of a float's class", |p| p.classes as f64 * 19.0),
@@ -282,6 +291,11 @@ const RULES: [(&str, fn(&Program) -> f64); 5] = [
     ("C the place in our lists", |p| p.row.lists as f64 * 3.0),
     ("N an else beside its if", |p| p.row.sizes[0].saturating_sub(p.row.sizes[1]) as f64),
     ("E pieces in two arms once", |p| p.row.sizes[1].saturating_sub(p.row.sizes[2]) as f64),
+    ("F an atomic of one lane not gathered again", |p| (p.row.atoms.twice * GATHERED) as f64),
+    ("G words side by side by one load", |p| p.row.atoms.beside as f64),
+    ("H a negated compare as the opposite one", |p| p.row.atoms.opposite as f64),
+    ("I a value of several places made once above them", |p| p.row.atoms.apart as f64),
+    ("J a mask ahead of a view's number", |p| (p.row.atoms.masked + p.row.atoms.masked_first) as f64),
 ];
 
 fn line(p: &Program) -> String {
@@ -453,6 +467,41 @@ fn what_the_next_rules_would_find() {
     assert!(!all.is_empty());
 }
 
+/// Where one lane does an atomic for its wave at one place, which AMD's compiler gathers over the wave a second time.
+fn atomics(all: &[Program]) {
+    let said = |p: &Program| {
+        let a = &p.row.atoms;
+        format!(
+            "{:?} {:5} instructions | atomics on views {}, group memory {} | at one place for the wave {}, by one lane {}, both {} ({} with the answer read, {} loops deep) | views from the heap {}, masked {} and {} ahead of our limit",
+            p.stage, p.row.insts, a.views, a.group, a.one_place, a.one_lane, a.twice, a.answered, a.loops, a.handles, a.masked, a.masked_first
+        )
+    };
+    println!("atomics, of the programs with a time (t: the engine has a text of its own for it):");
+    let (mut with, mut ms_with) = (0, 0.0);
+    for (name, ms, own) in TIMES {
+        let Some(p) = all.iter().find(|p| p.name.starts_with(name)) else { continue };
+        if p.row.atoms.views + p.row.atoms.group > 0 {
+            println!("{name} {ms:.3}{} {}", if *own { "t" } else { " " }, said(p));
+        }
+        if !own && p.row.atoms.twice > 0 {
+            (with, ms_with) = (with + 1, ms_with + ms);
+        }
+    }
+    println!("{with} of those whose own translation runs have an atomic gathered twice, together {ms_with:.3} ms.");
+    for stage in ["Cs", "Ps", "Ms", "Vs"] {
+        let of: Vec<&Program> = all.iter().filter(|p| format!("{:?}", p.stage) == stage).collect();
+        let count = |x: fn(&Atoms) -> usize| (of.iter().filter(|p| x(&p.row.atoms) > 0).count(), of.iter().map(|p| x(&p.row.atoms)).sum::<usize>());
+        println!(
+            "all {stage}: atomics on views in {:?} (programs, sites), at one place for the wave {:?}, and by one lane {:?}; a mask right in front of a view's number {:?}, ahead of our limit {:?}",
+            count(|a| a.views), count(|a| a.one_place), count(|a| a.twice), count(|a| a.masked), count(|a| a.masked_first)
+        );
+    }
+    let mut most: Vec<&Program> = all.iter().filter(|p| p.row.atoms.twice > 0).collect();
+    most.sort_by_key(|p| std::cmp::Reverse((p.row.atoms.twice * 100_000 / p.row.insts, p.row.atoms.twice)));
+    println!("most for their length:");
+    most.iter().take(15).for_each(|p| println!("{} {}", p.name, said(p)));
+}
+
 fn report(all: &[Program]) {
     println!("hash     ms    stage, lanes (n: named), instructions | class tests | views made, reads of our lists, all that takes | reads, again | tests asked again, values joined there | pieces written once, instructions then | in two arms: pieces, instructions, reads, largest, loops deep | held by a rule: pieces, instructions, which | of no use alone | in runs of {RUN} that stand twice, in two arms");
     let time = |p: &Program| TIMES.iter().find(|t| p.name.starts_with(t.0));
@@ -491,6 +540,7 @@ fn report(all: &[Program]) {
         }
     }
     println!("held by a rule, pieces and instructions: {held:?}");
+    atomics(all);
 
     // At the most, as if every instruction took the same time and every wave went both ways.
     let known: Vec<(&Program, f64)> = all.iter().filter_map(|p| time(p).filter(|t| !t.2).map(|t| (p, t.1))).collect();

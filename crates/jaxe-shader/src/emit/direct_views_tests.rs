@@ -15,7 +15,7 @@ fn bytes(words: &[u32]) -> Vec<u8> {
 
 /// A compute program's container with this code: a table in s0 with constants, a buffer, a texture and a buffer to write at its
 /// entries 0 to 3, a root constant in s1, and a table in s2 with a sampler at its 32nd byte.
-fn container(code: &[u32]) -> Vec<u8> {
+pub(in crate::emit) fn container(code: &[u32]) -> Vec<u8> {
     const RECORD: usize = 0x80;
     const DATA: usize = RECORD + 0x54;
     let code = bytes(code);
@@ -70,7 +70,7 @@ fn container(code: &[u32]) -> Vec<u8> {
     out
 }
 
-const fn load(op: u32, to: u32, offset: u32, by: u32) -> [u32; 2] {
+pub(in crate::emit) const fn load(op: u32, to: u32, offset: u32, by: u32) -> [u32; 2] {
     [0x3D << 26 | op << 18 | to << 6, by << 25 | offset]
 }
 
